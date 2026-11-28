@@ -1,6 +1,11 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.358 - Modificati index.html (versione) e js/app.js. 📖 Brochure: la frase di benvenuto diventa «La Brochure Sgorbions è
+//          una sorta di Inventario stampabile degli Sgorbions.» e, a capo, «Estrai e stampa, per ogni serie, l'elenco di
+//          tutti gli articoli Sgorbions esistenti.» (Franco); una riga vuota prima di «Si può creare in due modi:»; la
+//          domanda 1 «Cosa vuoi stampare?» diventa «Da dove vuoi estrarre gli articoli?»; il titolo della pagina
+//          «📖 La Brochure Sgorbions».
 // v7.357 - Modificati index.html (versione) e js/app.js. 📖 Brochure: le serie IN ARRIVO restano fuori anche per l'admin,
 //          coi loro articoli (Franco: «dalla brochure escludi le serie in arrivo»); le nascoste l'admin le vede ancora.
 //          Passo 1: via il numero degli articoli dalla serie (resta «· N» sulle tipologie), più spazio fra triangolino e
@@ -32495,7 +32500,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.357';
+const JS_VERSION = 'v7.358';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // ============================================================
@@ -71087,16 +71092,18 @@ function renderBrochure() {
     + '<span class="br-modo-ico">' + ico + '</span><span class="br-modo-tit">' + tit + '</span><span class="br-modo-sub">' + sub + '</span></button>';
   const passo = (n, tit, dentro) => '<div class="br-passo"><div class="br-passo-tit"><span class="br-passo-n">' + n + '</span>' + tit + '</div>' + dentro + '</div>';
   // 🔄 v7.357 (Franco: «rimpicciolisci un minimo il font del titolo») - 2.2 → 1.9rem
-  const h1 = '<h1 class="titolo-pagina" style="font-family:var(--font-ui);font-size:1.9rem;margin-bottom:0.6rem;">📖 Brochure Sgorbions</h1>';
+  const h1 = '<h1 class="titolo-pagina" style="font-family:var(--font-ui);font-size:1.9rem;margin-bottom:0.6rem;">📖 ' + (it ? 'La Brochure Sgorbions' : 'The Sgorbions Brochure') + '</h1>';   // v7.358 (Franco)
   const testa = h1
     + '<div class="br-intro">' + (it
-      ? '<p>La <strong>Brochure Sgorbions</strong> è una sorta di Inventario stampabile degli Sgorbions: copertina, sommario e, serie per serie, le foto degli articoli.</p>'
-        + '<p>Si può creare in due modi:</p><ol><li>con gli articoli dell\'Inventario;</li><li>con gli articoli della <em>Mia lista</em>.</li></ol>'
-      : '<p>The <strong>Sgorbions Brochure</strong> is a sort of printable Sgorbions Inventory: cover, contents and, series by series, the photos of the items.</p>'
-        + '<p>It can be created in two ways:</p><ol><li>with the items of the Inventory;</li><li>with the items of <em>My list</em>.</li></ol>')
+      // 🔄 v7.358 (Franco) - la frase di benvenuto riscritta, su due righe
+      ? '<p>La <strong>Brochure Sgorbions</strong> è una sorta di Inventario stampabile degli Sgorbions.<br>Estrai e stampa, per ogni serie, l\'elenco di tutti gli articoli Sgorbions esistenti.</p>'
+        + '<p style="margin-top:1.2em;">Si può creare in due modi:</p><ol><li>con gli articoli dell\'Inventario;</li><li>con gli articoli della <em>Mia lista</em>.</li></ol>'
+      : '<p>The <strong>Sgorbions Brochure</strong> is a sort of printable Sgorbions Inventory.<br>Extract and print, for each series, the list of all the existing Sgorbions items.</p>'
+        + '<p style="margin-top:1.2em;">It can be created in two ways:</p><ol><li>with the items of the Inventory;</li><li>with the items of <em>My list</em>.</li></ol>')
       // 🆕 v7.355 (Franco: «Prima delle varie domande metti una frase che dice "Per crearla segui i passi seguenti :"»)
       + '<p style="margin-top:0.6rem;">' + (it ? 'Per crearla segui i passi seguenti :' : 'To create it, follow these steps:') + '</p></div>'
-    + passo(1, it ? 'Cosa vuoi stampare?' : 'What do you want to print?', '<div class="br-modi">'
+    // 🔄 v7.358 (Franco) - era «Cosa vuoi stampare?»
+    + passo(1, it ? 'Da dove vuoi estrarre gli articoli?' : 'Where do you want to extract the items from?', '<div class="br-modi">'
       // 🔄 v7.357 (Franco) - «Dall'Inventario» e «Dalla <em>Mia lista</em>»
       + modo('inventario', '📚', it ? 'Dall\'Inventario' : 'From the Inventory', it ? 'Estrai tutti gli articoli del sito' : 'Extract all the items of the site')
       + modo('lista', '💚', it ? 'Dalla <em>Mia lista</em>' : 'From <em>My list</em>', it ? 'Estrai solo gli articoli segnati nella <em>Mia lista</em>' : 'Extract only the items marked in <em>My list</em>')
