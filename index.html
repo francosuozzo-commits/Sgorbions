@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.356">
+<link rel="stylesheet" href="css/style.css?v=7.357">
 
 
 <style>
@@ -816,6 +816,8 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 #br-albero .br-ramo > summary { cursor: pointer; padding: 0.5rem 0.75rem; }
 #br-albero .br-ramo[open] > summary { border-bottom: 1px solid var(--border); }
 .br-ramo-nome { cursor: pointer; font-weight: 700; }
+/* 🔄 v7.357 (Franco) - un po' più di spazio fra il triangolino della serie e la sua casella */
+.br-ramo-nome > input[type="checkbox"] { margin-left: 0.6rem; }
 /* 🆕 v7.354 (Franco: «quella domanda ha un collassatore di default chiuso» … «anche la domanda numero 3 falla con un default
    collassato chiuso») - `.br-chiuso`, un riquadro che si apre (le tipologie in tutte le serie); `details.br-passo`, una
    domanda intera che si apre (le versioni), con la freccia a destra del titolo */
@@ -833,6 +835,14 @@ details.br-passo[open] > summary.br-passo-tit { margin-bottom: 0.7rem; }
 .br-col-voce { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.3rem 0.2rem 0.7rem; border: 1px solid var(--border2); border-radius: 999px; background: var(--card2); font-size: 0.88rem; }
 .br-col-voce select { padding: 0.1rem 0.3rem; border-radius: 999px; border: 1px solid var(--border2); background: var(--bg2); color: var(--text); }
 .br-tda { display: flex; flex-wrap: wrap; gap: 0.45rem; padding: 0.6rem 0.75rem; }
+/* 🆕 v7.357 (Franco: «usa una riga per ogni tipologia di articolo vai sempre a capo» … «altre versioni») - una tipologia per
+   riga, a destra l'etichetta «altre versioni» e sotto, quando è aperta, le caselle delle versioni */
+.br-tda.br-tda-righe { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+.br-tda-testa { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.br-altre { background: none; border: 1px dashed var(--border2); border-radius: 999px; color: var(--text); cursor: pointer;
+  font-family: var(--font-ui); font-size: 0.8rem; padding: 0.2rem 0.7rem; }
+.br-altre.on { border-style: solid; }
+.br-altre-elenco { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 0.2rem 1.4rem; }
 .br-crea-riga { display: flex; align-items: center; justify-content: center; gap: 0.9rem; flex-wrap: wrap; margin: 1.3rem 0 0.4rem; }
 /* 🆕 v7.118 (Franco: «metti una linguetta admin (arancio) a dx, per la funzione di Impersonifica») - LA LINGUETTA A
    DESTRA, solo per l'admin e solo sul desktop: «🎭 Impersona» apre una finestrella con gli utenti; impersonando
@@ -7288,7 +7298,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.356"></script>
+<script src="js/app.js?v=7.357"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7312,7 +7322,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.356'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.357'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
