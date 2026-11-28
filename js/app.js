@@ -1,6 +1,17 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.357 - Modificati index.html (versione) e js/app.js. 📖 Brochure: le serie IN ARRIVO restano fuori anche per l'admin,
+//          coi loro articoli (Franco: «dalla brochure escludi le serie in arrivo»); le nascoste l'admin le vede ancora.
+//          Passo 1: via il numero degli articoli dalla serie (resta «· N» sulle tipologie), più spazio fra triangolino e
+//          casella della serie; «Scegli serie e tipologie di articolo», sopra
+//          l'elenco «Seleziona gli articoli per ogni serie.»; via la domanda delle versioni (Franco: «togliamo quella
+//          sezione dedicata»): una riga per tipologia e, dove ce ne sono, «altre versioni», che apre le versioni non
+//          base di quella tipologia in quella serie (`_br.versioni` per «serie|tipologia», `_brAltre`). Il titolo
+//          della pagina «📖 Brochure Sgorbions» da 2.2 a 1.9rem. Passo 2: «Torna indietro» e «Crea brochure» della
+//          stessa misura e centrati, il conto delle pagine su una riga sotto. PDF: 6mm in più sopra la foto di copertina. Domanda 1: «Dall'Inventario» e «Dalla *Mia lista*»,
+//          sotto «Estrai tutti gli articoli del sito» e «Estrai solo gli articoli segnati nella *Mia lista*».
+//          «Seleziona tutto» e «Deseleziona tutto» su due righe.
 // v7.356 - Modificati index.html (versione) e js/app.js. 📖 Brochure, passo 2: «Formato» → «In che formato stampiamo?»,
 //          «Articoli per riga» → «Quanti articoli per riga?» (Franco; EN «Which size do we print?», «How many items per
 //          row?»); «Dicitura foto» → «Cosa scriviamo sotto le foto?»; «Foto di copertina» → «Vuoi mettere una
@@ -32484,7 +32495,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.356';
+const JS_VERSION = 'v7.357';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // ============================================================
@@ -70945,31 +70956,46 @@ const _BR_FORMATI = {
 // le basi visibili, per serie (o senza serie) e per tipologia
 function _brGruppi() {
   const ids = new Set(getData('series', []).map(s => s.id));
-  const gruppi = new Map();
+  const gruppi = new Map(), versioni = new Map();
   const tutti = getData('figurines', []);
   // 🆕 v7.347 - chi non è admin vede quello che contano i contatori del sito: fuori le serie in arrivo e nascoste coi loro
   //    articoli (`_serieStatoContabile`, sulla cache grezza come `_articoliDaContare`), e un articolo con una serie che non
   //    vede non finisce fra quelli «senza serie»; con «La Mia lista» solo gli articoli segnati lì
   const adm = !!currentUser?.isAdmin;
   const fuori = new Set();
-  if (!adm) for (const s of (Array.isArray(_cache.series) ? _cache.series : [])) if (!_serieStatoContabile(s)) fuori.add(s.id);
+  // 🔄 v7.357 (Franco: «dalla brochure escludi le serie in arrivo») - le IN ARRIVO restano fuori anche per l'admin, coi
+  //    loro articoli; le nascoste l'admin le vede ancora (spente)
+  for (const s of (Array.isArray(_cache.series) ? _cache.series : [])) if (adm ? _statoSerie(s) === 'in-arrivo' : !_serieStatoContabile(s)) fuori.add(s.id);
   const mie = _br && _br.modo === 'lista' ? new Set(getOwned()) : null;
   for (const f of tutti) {
     if (mie && !mie.has(f.id)) continue;
-    if (!adm && f.seriesId && (fuori.has(f.seriesId) || !ids.has(f.seriesId))) continue;
+    if (f.seriesId && (fuori.has(f.seriesId) || (!adm && !ids.has(f.seriesId)))) continue;
     // 🆕 v7.340 (Franco: «non devono essere inclusi gli articoli senza foto, a meno di quelli con apposito flag») - senza
     //    nessuna foto si entra solo con «Foto non disponibile» (e allora c'è il suo segnaposto)
     if (!f.fotoNonDisponibile && !_brFotoDi(f, tutti).some(Boolean)) continue;
     // 🔄 v7.340 (Franco: «aggiungi come opzione anche le altre tipologie di versione (tutte)») - oltre alle basi, le
     //    versioni spuntate nel pannello (`_br.versioni`, di partenza nessuna)
     if (f.invisibile) continue;
-    if (!_eBase(f) && !(_br && _br.versioni && _VERSIONI_VIVE.some(v => f[v.campo] && _br.versioni.has(v.chiave)))) continue;
     const s = f.seriesId && ids.has(f.seriesId) ? f.seriesId : _BR_SENZA, k = f.section || 'figurines';
     if (!gruppi.has(s)) gruppi.set(s, new Map());
     const g = gruppi.get(s);
     if (!g.has(k)) g.set(k, []);
+    // 🔄 v7.357 (Franco: «togliamo quella sezione dedicata … per ogni tipologia di articolo se esistono delle versioni non
+    //    base … "altre versioni" … l'elenco delle tipologie di versione non base disponibili per quella tipologia di
+    //    articolo di quella serie») - le versioni si scelgono per serie e tipologia (`_br.versioni`: «serie|tipologia» → Set):
+    //    qui si annota quali ci sono (`gruppi.versioni`), e l'articolo entra solo se la sua è spuntata lì
+    if (!_eBase(f)) {
+      const vk = _VERSIONI_VIVE.filter(v => f[v.campo]).map(v => v.chiave);
+      if (!vk.length) continue;
+      const ch = s + '|' + k;
+      if (!versioni.has(ch)) versioni.set(ch, new Map());
+      vk.forEach(x => versioni.get(ch).set(x, (versioni.get(ch).get(x) || 0) + 1));
+      const sp = _br && _br.versioni instanceof Map ? _br.versioni.get(ch) : null;
+      if (!sp || !vk.some(x => sp.has(x))) continue;
+    }
     g.get(k).push(f);
   }
+  gruppi.versioni = versioni;
   return gruppi;
 }
 // l'albero del pannello e della brochure: le serie nel loro ordine (`order`), poi gli articoli senza serie; dentro, le
@@ -70983,7 +71009,9 @@ function _brAlbero(gruppi) {
     // 🔄 v7.340 (Franco: «prima ci sono le fpa, dopo le fcr, come nell'usuale ordine delle tda di una serie») - l'ordine dei
     //    box nella pagina di una serie (`PRODOTTI_INVENTARIO`, quello scritto in console), non quello del descrittore
     const chiavi = PRODOTTI_INVENTARIO.filter(k => g.has(k)).concat([...g.keys()].filter(k => !PRODOTTI_INVENTARIO.includes(k)));
-    return { chiave, serie: s, tda: chiavi.map(k => ({ k, pezzi: g.get(k) })) };
+    // 🔄 v7.357 - con le versioni non base che quella tipologia ha in quella serie (nell'ordine di `_VERSIONI_VIVE`, col loro conto)
+    const vers = k => { const m = gruppi.versioni && gruppi.versioni.get(chiave + '|' + k); return m ? _VERSIONI_VIVE.filter(v => m.has(v.chiave)).map(v => ({ v, n: m.get(v.chiave) })) : []; };
+    return { chiave, serie: s, tda: chiavi.map(k => ({ k, pezzi: g.get(k), versioni: vers(k) })) };
   };
   return serie.map(s => voce(s.id, s)).concat([voce(_BR_SENZA, null)]).filter(Boolean);
 }
@@ -71048,7 +71076,7 @@ function renderBrochure() {
   const box = document.getElementById('brochure-pagina');
   if (!box || !currentUser) return;
   const it = currentLang === 'it', adm = !!currentUser.isAdmin;
-  if (!_br) _br = { modo: null, scelte: null, formato: 'A4', lingua: currentLang === 'en' ? 'en' : 'it', schede: 'nomi', foto: null, versioni: new Set(), macchie: 'con', tutte: 'due', piuUno: new Set(), copertina: 'logo' };
+  if (!_br) _br = { modo: null, scelte: null, formato: 'A4', lingua: currentLang === 'en' ? 'en' : 'it', schede: 'nomi', foto: null, versioni: new Map(), macchie: 'con', tutte: 'due', piuUno: new Set(), copertina: 'logo' };
   // v7.346 - aperta dalla pagina di una serie (`apriBrochureSerie`): l'Inventario, accesa solo lei, tutta, e il suo ramo aperto
   const daSerie = _brSerieDaAprire;
   _brSerieDaAprire = null;
@@ -71058,7 +71086,8 @@ function renderBrochure() {
   const modo = (m, ico, tit, sub) => '<button type="button" class="br-modo' + (_br.modo === m ? ' on' : '') + '" onclick="_brScegliModo(\'' + m + '\')">'
     + '<span class="br-modo-ico">' + ico + '</span><span class="br-modo-tit">' + tit + '</span><span class="br-modo-sub">' + sub + '</span></button>';
   const passo = (n, tit, dentro) => '<div class="br-passo"><div class="br-passo-tit"><span class="br-passo-n">' + n + '</span>' + tit + '</div>' + dentro + '</div>';
-  const h1 = '<h1 class="titolo-pagina" style="font-family:var(--font-ui);font-size:2.2rem;margin-bottom:0.6rem;">📖 Brochure Sgorbions</h1>';
+  // 🔄 v7.357 (Franco: «rimpicciolisci un minimo il font del titolo») - 2.2 → 1.9rem
+  const h1 = '<h1 class="titolo-pagina" style="font-family:var(--font-ui);font-size:1.9rem;margin-bottom:0.6rem;">📖 Brochure Sgorbions</h1>';
   const testa = h1
     + '<div class="br-intro">' + (it
       ? '<p>La <strong>Brochure Sgorbions</strong> è una sorta di Inventario stampabile degli Sgorbions: copertina, sommario e, serie per serie, le foto degli articoli.</p>'
@@ -71068,8 +71097,9 @@ function renderBrochure() {
       // 🆕 v7.355 (Franco: «Prima delle varie domande metti una frase che dice "Per crearla segui i passi seguenti :"»)
       + '<p style="margin-top:0.6rem;">' + (it ? 'Per crearla segui i passi seguenti :' : 'To create it, follow these steps:') + '</p></div>'
     + passo(1, it ? 'Cosa vuoi stampare?' : 'What do you want to print?', '<div class="br-modi">'
-      + modo('inventario', '📚', it ? 'L\'Inventario' : 'The Inventory', it ? 'Tutti gli articoli del sito' : 'All the items of the site')
-      + modo('lista', '💚', it ? 'La <em>Mia lista</em>' : '<em>My list</em>', it ? 'Solo gli articoli segnati nella <em>Mia lista</em>' : 'Only the items marked in <em>My list</em>')
+      // 🔄 v7.357 (Franco) - «Dall'Inventario» e «Dalla <em>Mia lista</em>»
+      + modo('inventario', '📚', it ? 'Dall\'Inventario' : 'From the Inventory', it ? 'Estrai tutti gli articoli del sito' : 'Extract all the items of the site')
+      + modo('lista', '💚', it ? 'Dalla <em>Mia lista</em>' : 'From <em>My list</em>', it ? 'Estrai solo gli articoli segnati nella <em>Mia lista</em>' : 'Extract only the items marked in <em>My list</em>')
       + '</div>');
   if (!_br.modo) { box.innerHTML = testa; return; }
   const albero = _brAlbero();
@@ -71082,20 +71112,40 @@ function renderBrochure() {
       : (it ? 'Nessun articolo.' : 'No items.')) + '</div>';
     return;
   }
-  const quanti = n => n + (it ? (n === 1 ? ' articolo' : ' articoli') : (n === 1 ? ' item' : ' items'));
   const radio = (nome, val, testo) => '<label class="br-chip">'
     + '<input type="radio" name="br-' + nome + '" value="' + val + '"' + (_br[nome] === val ? ' checked' : '') + ' onchange="_brOpzione(\'' + nome + '\', this.value)">' + testo + '</label>';
   const rami = albero.map(v => {
     const sc = _br.scelte.get(v.chiave) || new Set();
-    const tot = v.tda.reduce((a, t) => a + t.pezzi.length, 0);
     const stato = adm && v.serie && !_brPubblicata(v) ? ' <span class="br-quanti">(' + esc(_voceStatoSerie(v.serie)[it ? 'it' : 'en'] || _statoSerie(v.serie)) + ')</span>' : '';
-    return '<details class="br-ramo"' + (daSerie && v.chiave === daSerie ? ' open' : '') + '>'
+    // v7.357 - il ramo aperto resta aperto quando la pagina si ridisegna (una versione spuntata ridisegna)
+    if (daSerie && v.chiave === daSerie) _brAperto('r:' + v.chiave, true);
+    return '<details class="br-ramo" data-br-ramo="' + esc(v.chiave) + '" ontoggle="_brAperto(\'r:\' + this.dataset.brRamo, this.open)"' + (_brAperto('r:' + v.chiave) ? ' open' : '') + '>'
       + '<summary>'
       + '<label class="br-ramo-nome" onclick="event.stopPropagation()"><input type="checkbox" data-br-serie="' + esc(v.chiave) + '" onchange="_brSpuntaSerie(this)"> '
-      + esc(_brNomeGruppo(v, it)) + '</label>' + stato + ' <span class="br-quanti">· ' + quanti(tot) + '</span></summary>'
-      + '<div class="br-tda">'
-      + v.tda.map(t => '<label class="br-chip"><input type="checkbox" data-br-s="' + esc(v.chiave) + '" data-br-k="' + esc(t.k) + '"' + (sc.has(t.k) ? ' checked' : '') + ' onchange="_brSpuntaTda(this)"> '
-        + esc(_nomeSezioneCard(t.k, 2)) + ' <span class="br-quanti">· ' + t.pezzi.length + '</span></label>').join('')
+      // 🔄 v7.357 (Franco: «non scrivere il numero degli articoli … nella schermata di scelta serie» … «lascia il numero degli
+      //    articoli solo dopo il nome della tipologia di articolo e senza scrivere articoli») - via dalla serie, resta sulle
+      //    tipologie («· 12»)
+      + esc(_brNomeGruppo(v, it)) + '</label>' + stato + '</summary>'
+      // 🔄 v7.357 (Franco: «usa una riga per ogni tipologia di articolo … alla destra del nome della tipologia di articolo
+      //    metti una etichetta cliccabile che si chiama "altre versioni" … si apre un'altra sottotendina con l'elenco delle
+      //    tipologie di versione non base disponibili per quella tipologia di articolo di quella serie») - una riga per
+      //    tipologia (`.br-tda-riga`); «altre versioni» solo dove ce ne sono, e sotto le sue caselle (`_brAltre`, `_brVersione`)
+      + '<div class="br-tda br-tda-righe">'
+      + v.tda.map(t => {
+        const ch = v.chiave + '|' + t.k, sp = _br.versioni.get(ch) || new Set(), aperto = _brAperto('v:' + ch);
+        // ⚠️ le caselle delle versioni NON portano `data-br-s`/`data-br-k`: quelle le contano «Seleziona tutto», la casella
+        //    della serie e quella «in tutte le serie», che sono solo delle tipologie
+        const dati = ' data-br-s="' + esc(v.chiave) + '" data-br-k="' + esc(t.k) + '"', datiV = ' data-br-vs="' + esc(v.chiave) + '" data-br-vk="' + esc(t.k) + '"';
+        return '<div class="br-tda-riga"><div class="br-tda-testa"><label class="br-chip"><input type="checkbox"' + dati + (sc.has(t.k) ? ' checked' : '') + ' onchange="_brSpuntaTda(this)"> '
+          + esc(_nomeSezioneCard(t.k, 2)) + ' <span class="br-quanti">· ' + t.pezzi.length + '</span></label>'
+          + (t.versioni.length ? '<button type="button" class="br-altre' + (aperto ? ' on' : '') + '"' + datiV + ' onclick="_brAltre(this)">'
+            + (it ? 'altre versioni' : 'other versions') + (sp.size ? ' · ' + sp.size : '') + ' ' + (aperto ? '▴' : '▾') + '</button>' : '')
+          + '</div>'
+          + (t.versioni.length && aperto ? '<div class="br-altre-elenco">' + t.versioni.map(x => '<label class="br-chip"><input type="checkbox"' + datiV
+            + ' data-br-versione="' + esc(x.v.chiave) + '"' + (sp.has(x.v.chiave) ? ' checked' : '') + ' onchange="_brVersione(this)"> '
+            + esc(it ? x.v.it : x.v.en) + ' <span class="br-quanti">· ' + x.n + '</span></label>').join('') + '</div>' : '')
+          + '</div>';
+      }).join('')
       + '</div></details>';
   }).join('');
   // 🆕 v7.344 (Franco: «dammi la opzione di selezionare una o più tda per tutte le serie, con un solo click (uno per tda)»)
@@ -71126,26 +71176,26 @@ function renderBrochure() {
   const barraPasso = (k, testo) => '<div class="br-quanti" style="margin:0 0 0.8rem;font-weight:600;">' + (it ? 'Passo ' + k + ' di 2 · ' : 'Step ' + k + ' of 2 · ') + testo + '</div>';
   if ((_br.passo || 1) === 1) {
     box.innerHTML = testa + barraPasso(1, it ? 'cosa mettere nella brochure' : 'what goes in the brochure')
-      + passo(++n, it ? 'Serie e tipologie di articolo' : 'Series and item types',
+      // 🔄 v7.357 (Franco) - «Scegli serie e tipologie di articolo», e prima dell'elenco «Seleziona gli articoli per ogni serie»
+      + passo(++n, it ? 'Scegli serie e tipologie di articolo' : 'Choose series and item types',
         // 🔄 v7.354 (Franco: «Tutto diventa seleziona tutto, Niente diventa deseleziona tutto»)
-        '<div class="br-scelte" style="margin-bottom:0.4rem;"><button type="button" class="btn-secondary" onclick="_brTutto(true)">' + (it ? 'Seleziona tutto' : 'Select all') + '</button>'
-        + '<button type="button" class="btn-secondary" onclick="_brTutto(false)">' + (it ? 'Deseleziona tutto' : 'Deselect all') + '</button></div>'
-        + perTda + '<div id="br-albero">' + rami + '</div>')
-      // 🆕 v7.340 (Franco) - le versioni oltre alle basi
-      + passoChiuso(++n, 'versioni', (it ? 'Versioni (oltre alla versione base)' : 'Versions (besides the base version)')
-          + (_br.versioni.size ? ' <span class="br-quanti">· ' + _br.versioni.size + (it ? (_br.versioni.size === 1 ? ' scelta' : ' scelte') : ' chosen') + '</span>' : ''),
-        '<div class="br-scelte">' + _VERSIONI_VIVE.map(v => '<label class="br-chip"><input type="checkbox" data-br-versione="' + esc(v.chiave) + '"'
-          + (_br.versioni.has(v.chiave) ? ' checked' : '') + ' onchange="_brVersione(this)"> ' + esc(it ? v.it : v.en) + '</label>').join('') + '</div>')
+        '<div class="br-scelte" style="margin-bottom:0.4rem;"><button type="button" class="btn-secondary" onclick="_brTutto(true)" style="line-height:1.2;">' + (it ? 'Seleziona<br>tutto' : 'Select<br>all') + '</button>'
+        // 🔄 v7.357 (Franco) - le due parole su due righe
+        + '<button type="button" class="btn-secondary" onclick="_brTutto(false)" style="line-height:1.2;">' + (it ? 'Deseleziona<br>tutto' : 'Deselect<br>all') + '</button></div>'
+        + perTda + '<div class="br-quanti" style="margin:0.6rem 0 0.4rem;">' + (it ? 'Seleziona gli articoli per ogni serie.' : 'Select the items for each series.') + '</div>'
+        + '<div id="br-albero">' + rami + '</div>')
+      // 🗑️ v7.357 (Franco: «per quanto riguarda le versioni non base ho cambiato idea togliamo quella sezione dedicata») - qui
+      //    c'era la domanda delle versioni, per tutte le serie insieme: ora stanno sotto ogni tipologia («altre versioni»)
       + '<div class="br-crea-riga">'
         + '<button type="button" class="btn-primary" id="br-avanti" onclick="_brPasso(2)" style="font-size:1.05rem;padding:0.7rem 1.6rem;">' + (it ? 'Avanti →' : 'Next →') + '</button>'
-        + '<span class="br-quanti">' + (it ? 'Poi: formato, lingua e le altre opzioni del PDF.' : 'Then: size, language and the other PDF options.') + '</span></div>';
+        + '<span class="br-quanti">' + (it ? 'Poi: formato, copertina e le altre opzioni del PDF.' : 'Then: size, cover and the other PDF options.') + '</span></div>';
     _brAggiornaSerie();
     return;
   }
   // il passo 2: in cima cosa si è scelto, e la strada per tornare
   const scelteN = [..._br.scelte.values()].reduce((a, s) => a + s.size, 0);
   const serieN = [..._br.scelte.values()].filter(s => s.size).length;
-  n = 3;
+  n = 2;   // v7.357 - il passo 1 ha due domande (le versioni sono passate dentro la 2)
   box.innerHTML = h1 + barraPasso(2, it ? 'le opzioni del PDF' : 'the PDF options')
     + '<div class="br-passo" style="display:flex;align-items:center;gap:0.8rem;flex-wrap:wrap;">'
       + '<span>' + (it ? 'Hai scelto <b>' + scelteN + '</b> ' + (scelteN === 1 ? 'tipologia' : 'tipologie') + ' in <b>' + serieN + '</b> ' + (serieN === 1 ? 'gruppo' : 'gruppi')
@@ -71188,9 +71238,11 @@ function renderBrochure() {
     + (adm ? passo(++n, (it ? 'Macchie sulle foto' : 'Watermark on the photos') + ' <span class="br-quanti">(admin)</span>',
       '<div class="br-scelte">' + radio('macchie', 'con', it ? 'Con le macchie' : 'With watermark') + radio('macchie', 'senza', it ? 'Senza macchie' : 'Without watermark') + '</div>') : '')
     + '<div class="br-crea-riga">'
-      + '<button type="button" class="btn-secondary" onclick="_brPasso(1)">← ' + (it ? 'Torna indietro' : 'Go back') + '</button>'
+      + '<button type="button" class="btn-secondary" onclick="_brPasso(1)" style="font-size:1.05rem;padding:0.7rem 1.6rem;">← ' + (it ? 'Torna indietro' : 'Go back') + '</button>'
       + '<button type="button" class="btn-primary" id="br-crea" onclick="_brConferma()" style="font-size:1.05rem;padding:0.7rem 1.6rem;">📖 ' + (it ? 'Crea brochure' : 'Create brochure') + '</button>'
-      + '<span id="br-conto" style="font-size:0.9rem;color:var(--text);"></span></div>'
+      // 🔄 v7.357 (Franco: «i due bottoni … non sono centrati») - il conto delle pagine su una riga sua, sotto: accanto
+      //    spingeva i due tasti a sinistra del centro
+      + '<span id="br-conto" style="font-size:0.9rem;color:var(--text);flex-basis:100%;text-align:center;"></span></div>'
     + '<p class="br-quanti" style="text-align:center;">' + (it ? 'Dall\'anteprima, «Stampa» porta alla stampante o a «Salva come PDF».' : 'From the preview, «Print» goes to the printer or to «Save as PDF».') + '</p>';
   _brAggiornaSerie();
 }
@@ -71489,8 +71541,19 @@ async function salvaBrochureCfg() {
 }
 // una versione accesa o spenta cambia i conteggi dell'albero: si ridisegna il pannello (le spunte stanno in `_br`); una
 //    tipologia che compare solo adesso (fatta di sole versioni) entra spenta
+// 🔄 v7.357 - per serie e tipologia (`_br.versioni`: «serie|tipologia» → Set); spuntarne una accende anche la tipologia,
+//    se no la versione scelta non andrebbe in stampa
 function _brVersione(c) {
-  if (c.checked) _br.versioni.add(c.dataset.brVersione); else _br.versioni.delete(c.dataset.brVersione);
+  if (!(_br.versioni instanceof Map)) _br.versioni = new Map();
+  const ch = c.dataset.brVs + '|' + c.dataset.brVk, sp = _br.versioni.get(ch) || new Set();
+  if (c.checked) sp.add(c.dataset.brVersione); else sp.delete(c.dataset.brVersione);
+  _br.versioni.set(ch, sp);
+  if (c.checked) { const sc = _br.scelte.get(c.dataset.brVs) || new Set(); sc.add(c.dataset.brVk); _br.scelte.set(c.dataset.brVs, sc); }
+  renderBrochure();
+}
+// 🆕 v7.357 - «altre versioni»: apre e chiude l'elenco sotto la tipologia (resta com'è quando la pagina si ridisegna)
+function _brAltre(b) {
+  _brAperto('v:' + b.dataset.brVs + '|' + b.dataset.brVk, !_brAperto('v:' + b.dataset.brVs + '|' + b.dataset.brVk));
   renderBrochure();
 }
 function _brFoto(inp) {
@@ -71522,7 +71585,8 @@ function _brPiano() {
     const sc = _br.scelte.get(v.chiave);
     if (!sc || !sc.size) continue;
     for (const t of v.tda) {
-      if (!sc.has(t.k)) continue;
+      // v7.357 - una tipologia fatta di sole versioni, nessuna spuntata, non ha niente da stampare
+      if (!sc.has(t.k) || !t.pezzi.length) continue;
       const pezzi = t.pezzi.slice();
       // 🐞 v7.351 (Franco: «non gestisci bene le sottoserie delle spille. stai mischiando le spille» … «con le holiday non
       //    accade eppure ci sono le sottoserie anche lì») - prima le SOTTOSERIE, nell'ordine dichiarato nella serie
@@ -71837,7 +71901,8 @@ function _brCSS(F) {
     //    mettere sulla stessa riga») - i due tasti più stretti; dal telefono la scritta del caricamento va su una riga sua
     + '#br-barra button{padding:0.45rem 0.9rem;font-size:0.85rem;white-space:nowrap;}'
     + '@media (max-width:860px){#br-carico{flex:1 1 100%;text-align:center;}#br-carico:empty{display:none;}}'
-    + '.br-cop-foto{flex:0 1 auto;max-height:70%;display:flex;justify-content:center;}'
+    // 🔄 v7.357 (Franco: «nella prima pagina della brochure lascia un po' di spazio prima di mettere la foto di copertina»)
+    + '.br-cop-foto{flex:0 1 auto;max-height:70%;display:flex;justify-content:center;margin-top:' + mm(6) + ';}'
     // 🔄 v7.347 - la foto 65% → 58% dell'altezza: sotto ci sono ora l'indirizzo del sito e la frase della home
     + '.br-cop-foto img{max-width:100%;max-height:' + (F.h * 0.58).toFixed(0) + 'mm;object-fit:contain;}'
     + '.br-cop-piede{text-align:center;}'
