@@ -1,6 +1,33 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.359 - Modificati index.html (versione) e js/app.js. 📋 Registro «Attività utenti»: nuova scheda «BROCHURE COMPLETATE»
+//          (Franco: «aggiungi Brochure completata (pressione del tasto Stampa/Salva)»). «Stampa / Salva PDF» chiama
+//          `_brStampa`, che scrive una riga `tipo: 'brochure'` (da dove, formato, lingua, serie, articoli, pagine) e poi
+//          apre la stampa. Una riga sola per anteprima aperta; come le altre, niente righe dell'admin né impersonando.
+//          📖 Brochure: la seconda riga del benvenuto diventa «Con la brochure, estrai e stampi (o salvi), per ogni serie,
+//          l'elenco di tutti gli articoli Sgorbions esistenti.» (Franco). Le domande della Brochure finiscono con « ?»
+//          (Franco: «Ogni domanda che finisce con "?", deve finire con " ?"»), solo in italiano. E poi «in tutto il sito»:
+//          ~105 domande italiane in app.js (conferme, finestre, questionario, collage, annunci, contatti, testi del
+//          dizionario) e 8 testi di index.html. L'inglese resta «word?».
+//          📷 SLIM senza foto propria (Franco: «le versioni SLIM non devono poter accettare una foto … la foto la prende
+//          dall'articolo padre»): `_daAttaccareFotoVietata` le comprende, quindi la scheda mostra la foto del padre con
+//          la nota e il link «articolo padre», senza «Cambia/Rimuovi foto» né «Rimuovi sfondo» (né «Scambia» e i tre
+//          tasti sulle due facce); via anche «Foto non disponibile» e «Orientamento foto». I due caricamenti foto in
+//          blocco (per numero e per nome) saltano le slim, che col numero del padre gli rubavano la foto.
+//          🎭 Campo nuovo «Parodia di» (`parodia`, testo libero) su fcr, fpa e retro (Franco): nella scheda prima della
+//          Descrizione, in lettura (per tutti) e in modifica. La fpa lo eredita dalla fcr: in `_campiEreditatiDaBase` e
+//          nella tabella della console (`CAMPI_EREDITABILI`), quindi sulla fpa è in sola lettura, si copia al salvataggio
+//          e si propaga salvando la fcr; `_parodiaDi` ripiega sulla fcr per la fpa che non l'ha ancora scritto. Filtro
+//          «Parodia» nei «Filtri aggiuntivi», blu e per tutti, nella pagina della serie e nella ricerca per tipologia.
+//          🐛 Card col bollino «New»: il nome corto (una riga) stava centrato, quello lungo a sinistra (Franco, foto dei
+//          retro «1 PUNTO - BSD» contro «2 PUNTI - PLASCOTT»). La riga nome + bollino era `justify-content:center`
+//          (v7.323): ora `flex-start`, il nome parte dal bordo come nelle card senza bollino.
+//          🔢 Retro ordinati per nome con la collazione numerica (Franco: «"10 PUNTI" va dopo "2 PUNTI", "3 PUNTI" e
+//          "5 PUNTI"»): l'ultimo confronto dei retro nell'ordinamento della griglia passa a `{ numeric: true }`. E i retro
+//          si ordinano PER FAMIGLIA (Franco: «come mai il Change viene messo prima del suo parent?»): le chiavi del capo
+//          (`_capoFamiglia`), poi il capo, poi i suoi per `_prioritaTipo`. Prima il change, che eredita Nome, Categoria
+//          e Sottocategoria, risultava pari al padre e prendeva l'ordine d'arrivo dal database.
 // v7.358 - Modificati index.html (versione) e js/app.js. 📖 Brochure: la frase di benvenuto diventa «La Brochure Sgorbions è
 //          una sorta di Inventario stampabile degli Sgorbions.» e, a capo, «Estrai e stampa, per ogni serie, l'elenco di
 //          tutti gli articoli Sgorbions esistenti.» (Franco); una riga vuota prima di «Si può creare in due modi:»; la
@@ -30582,7 +30609,7 @@ function _finestraConferma(opz) {
         h.appendChild(sp);
       });
     } else {
-      h.textContent = o.titolo || (it ? 'Confermi?' : 'Are you sure?');
+      h.textContent = o.titolo || (it ? 'Confermi ?' : 'Are you sure?');
     }
     const x = document.createElement('button');
     x.className = 'modal-close';
@@ -31907,7 +31934,7 @@ async function saveNewsletterConsent() {
   // iscrivere?" suonerebbe come un tentativo di scoraggiarlo.
   if (!enabling) {
     const ok = confirm(L
-      ? 'Vuoi davvero disattivare la newsletter?\n\nNon riceverai più le novità sull\'Inventario Sgorbions.\nPotrai riattivarla quando vuoi da qui.\n\nLe e-mail di servizio (benvenuto, risposte ai tuoi post e ai tuoi messaggi) continueranno comunque ad arrivarti: non sono newsletter.'
+      ? 'Vuoi davvero disattivare la newsletter ?\n\nNon riceverai più le novità sull\'Inventario Sgorbions.\nPotrai riattivarla quando vuoi da qui.\n\nLe e-mail di servizio (benvenuto, risposte ai tuoi post e ai tuoi messaggi) continueranno comunque ad arrivarti: non sono newsletter.'
       : 'Do you really want to turn off the newsletter?\n\nYou will no longer receive updates on the Sgorbions Inventory.\nYou can turn it back on from here whenever you like.\n\nService e-mails (welcome, replies to your posts and messages) will still reach you: they are not newsletters.');
     if (!ok) { if (cb) cb.checked = true; return; } // annullato: la spunta torna accesa
   }
@@ -32070,7 +32097,7 @@ function switchEmailArchiveTab(filter) {
 // raccolta sbagliata significherebbe non cancellare nulla, in silenzio.
 async function deleteLogRow(coll, id) {
   if (!confirm(currentLang === 'it'
-    ? 'Eliminare questa riga dal registro?'
+    ? 'Eliminare questa riga dal registro ?'
     : 'Delete this row from the log?')) return;
   try {
     await fsDelete(coll, id);
@@ -32500,7 +32527,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.358';
+const JS_VERSION = 'v7.359';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // ============================================================
@@ -33735,6 +33762,20 @@ function _applicaEsclamativo(oggetto, campi, elenchi) {
 // 🔄 v7.333 (Franco: «mi serviva anche per i retro; campo, filtri e funzione di calcolo iniziale») - + i retro. Quali
 //    tipologie lo hanno lo dice il descrittore (`orientamentoFoto: true` in `ARTICOLI`), non un elenco scritto qui.
 function _sezOrientFoto(sez) { return !!(ARTICOLI[sez || 'figurines'] && ARTICOLI[sez || 'figurines'].orientamentoFoto); }
+// 🆕 v7.359 (Franco: «aggiungiamo un campo, di testo libero, da mettere sugli articoli fpa, fcr e retro; la fpa lo eredita
+//    dalla fcr; si chiama "Parodia di"») - `parodia`, testo libero. Sulla fpa è un campo ereditato dalla base (la sua fcr,
+//    `_campiEreditatiDaBase`); la slim lo legge dal padre come tutto il resto (non è fra `SLIM_CAMPI_PROPRI`).
+// 📌 Le tipologie col campo le dice il descrittore (`parodia: true` in `ARTICOLI`: fcr, fpa, retro), come `_sezOrientFoto`.
+function _sezParodia(sez) { return !!(ARTICOLI[sez || 'figurines'] && ARTICOLI[sez || 'figurines'].parodia); }
+// La parodia di un articolo: la sua; la fpa collegata che non l'ha scritta prende quella della sua fcr.
+// `idx` (facoltativo): una Map id → articolo, per chi la chiede per molti articoli di fila (i filtri).
+function _parodiaDi(f, idx) {
+  if (!f || !_sezParodia(f.section)) return '';
+  const t = String(f.parodia || '').trim();
+  if (t || f.section !== 'attaccare' || !f.baseFigurineId) return t;
+  const b = idx ? idx.get(f.baseFigurineId) : getData('figurines', []).find(x => x && x.id === f.baseFigurineId);
+  return b ? String(b.parodia || '').trim() : '';
+}
 const _orientamentoMisurato = new Map();   // indirizzo della foto → 'orizzontale' | 'verticale' (misurato, o scelto a mano)
 const _orientamentoRimisura = new Set();   // foto da rimisurare: nella scheda la tendina è stata svuotata a mano
 function _nomeOrientamento(o) {
@@ -34151,7 +34192,7 @@ async function migratePrintErrors() {
   if (!confirm(
     `Trovati ${daMigrare.length} record da convertire in "Errore di stampa" (${dettaglio}).\n\n` +
     `Diventeranno: isPrintError = true, isChange = false, changeType = vuoto.\n\n` +
-    `Sono ${daMigrare.length} SCRITTURE su Firestore. Procedo?`
+    `Sono ${daMigrare.length} SCRITTURE su Firestore. Procedo ?`
   )) return;
 
   if (btn) btn.disabled = true;
@@ -34201,7 +34242,7 @@ async function migratePrintErrors() {
 }
 
 async function migrateFigurinesIntoSeries() {
-  if (!confirm('Migrare tutte le figurine nel nuovo formato per-serie? Operazione da fare una volta sola.')) return;
+  if (!confirm('Migrare tutte le figurine nel nuovo formato per-serie ? Operazione da fare una volta sola.')) return;
   const btn = document.getElementById('migrate-figurines-btn');
   const progressEl = document.getElementById('migrate-figurines-progress');
   if (btn) btn.disabled = true;
@@ -34613,9 +34654,9 @@ const i18n = {
 'wishlist.desc':'<strong>Ciò che cerco</strong> è il tuo spazio personale per raccogliere le figurine (o altro materiale) Sgorbions che vorresti trovare.<br><br><strong>Come si usa ?</strong><br>Navigando nell\'Inventario, premi il tasto <strong>❤️</strong> su ogni articolo che ti interessa: verrà aggiunto alla lista di ciò che cerchi.<br><br>Quando la tua lista &quot;Ciò che cerco&quot; è completa, premi il pulsante 📨 <strong>Invia &quot;Ciò che cerco&quot;</strong> presente qui sotto: il team di figurinesgorbions.it la riceverà e farà del suo meglio per aiutarti a trovare ciò che cerchi, sfruttando la rete degli altri collezionisti iscritti al sito.',
 'wishlist.submit':'📨 Invia "Ciò che cerco"','wishlist.reset':'🗑️ Resetta lista "Ciò che cerco"',
 'profile.anon':'Mostrami come utente anonimo nella classifica',
-'classifica.anonInfo':'🕵️ Vuoi rimanere anonimo? Puoi nascondere il tuo nome agli altri collezionisti. Solo tu lo vedrai. <a href="#" onclick="showPage(\'profile\');return false;" style="color:var(--accent);">Imposta l\'anonimato qui</a>.',
+'classifica.anonInfo':'🕵️ Vuoi rimanere anonimo ? Puoi nascondere il tuo nome agli altri collezionisti. Solo tu lo vedrai. <a href="#" onclick="showPage(\'profile\');return false;" style="color:var(--accent);">Imposta l\'anonimato qui</a>.',
 'nav.onlineSince':'Online dal 21.06.2026',
-'profile.changeNat':'✏️ Cambia nazionalità','profile.setNat':'✏️ Imposta nazionalità','profile.changePwd':'🔑 Cambia password','profile.changePwd.title':'🔑 Cambia password','profile.changeNat.title':'Cambia nazionalità','profile.changeUsername':'✏️ Cambia nome utente','profile.changeUsername.title':'✏️ Cambia nome utente','profile.changeUsername.hint':'Il nome utente è il nome pubblico visibile ad altri utenti (es. nella Classifica).<br><br>Usare solo lettere, numeri e underscore, massimo 20 caratteri.','profile.changeUsername.save':'Salva','profile.changeUsername.welcomeIntro':'Ti abbiamo assegnato questo nome utente in automatico. Vuoi personalizzarlo? Puoi sempre cambiarlo in seguito dal tuo profilo.','profile.deleteAccount':'🗑️ Elimina il mio account','profile.statsTitle':'I tuoi numeri Sgorbions','profile.myMessages.title':'I miei messaggi con lo staff',
+'profile.changeNat':'✏️ Cambia nazionalità','profile.setNat':'✏️ Imposta nazionalità','profile.changePwd':'🔑 Cambia password','profile.changePwd.title':'🔑 Cambia password','profile.changeNat.title':'Cambia nazionalità','profile.changeUsername':'✏️ Cambia nome utente','profile.changeUsername.title':'✏️ Cambia nome utente','profile.changeUsername.hint':'Il nome utente è il nome pubblico visibile ad altri utenti (es. nella Classifica).<br><br>Usare solo lettere, numeri e underscore, massimo 20 caratteri.','profile.changeUsername.save':'Salva','profile.changeUsername.welcomeIntro':'Ti abbiamo assegnato questo nome utente in automatico. Vuoi personalizzarlo ? Puoi sempre cambiarlo in seguito dal tuo profilo.','profile.deleteAccount':'🗑️ Elimina il mio account','profile.statsTitle':'I tuoi numeri Sgorbions','profile.myMessages.title':'I miei messaggi con lo staff',
 'modal.deleteAccount.title':'🗑️ Elimina il mio account','modal.deleteAccount.intro':'Se continui, cancelleremo per sempre:','modal.deleteAccount.item1':'Il tuo profilo: nickname, e-mail, avatar, nazionalità','modal.deleteAccount.item2':'La tua <em>Mia lista</em> e la tua posizione in Classifica','modal.deleteAccount.item3':'La tua lista "Ciò che cerco"','modal.deleteAccount.item4':'Il tuo accesso attuale con questa e-mail — potrai comunque registrare un account nuovo con la stessa e-mail in futuro, ma sarà vuoto: nessun dato di quello vecchio verrà recuperato','modal.deleteAccount.blogNote':'Gli eventuali post o commenti che hai scritto sul blog <strong>restano visibili</strong> agli altri utenti, ma il tuo nome verrà sostituito da "Utente eliminato" — nessuno potrà più risalire a te.','modal.deleteAccount.irreversible':'Questa azione non si può annullare.','modal.deleteAccount.confirmPwd':'Conferma la tua password per procedere','modal.deleteAccount.confirmBtn':'Elimina definitivamente il mio account','modal.deleteAccount.confirmGoogleBtn':'Verifica con Google ed elimina il mio account',
 'modal.scoreBoost.title':'Complimenti !','modal.scoreBoost.ok':'Perfetto !','modal.accountDeleted.title':'Account eliminato','modal.accountDeleted.desc':'Il tuo account e tutti i tuoi dati sono stati cancellati definitivamente. Ci dispiace vederti andare via !','modal.accountDeleted.close':'Chiudi',
 'admin.segnalazioni':'🔔 Segnalazioni','admin.eventi':'🔔 Eventi','admin.punteggi':'🏆 Punteggi rarità','admin.risorse':'🗄️ Risorse',
@@ -34633,7 +34674,7 @@ const i18n = {
 'admin.user.role':'Tipologia di utente','admin.user.collector':'Collezionista','admin.user.admin':'Admin','admin.user.venditore':'Venditore',
 
 'contact.title':'Contatta <span class=\'hi\'>l\'amministratore</span>',
-'contact.intro':'Hai trovato qualche pezzo raro che non è censito nel sito?<br>Vuoi avere altre informazioni sugli Sgorbions?<br>Vuoi segnalare un errore?<br>O vuoi semplicemente fare i complimenti all\'amministratore?<br><br>Per una qualsiasi di queste cose, inviaci un messaggio !',
+'contact.intro':'Hai trovato qualche pezzo raro che non è censito nel sito ?<br>Vuoi avere altre informazioni sugli Sgorbions ?<br>Vuoi segnalare un errore ?<br>O vuoi semplicemente fare i complimenti all\'amministratore ?<br><br>Per una qualsiasi di queste cose, inviaci un messaggio !',
 'contact.email.ph':'la-tua@e-mail.com',
 'contact.info':'Informazioni di contatto',
 'newsletter.title':'Invia Newsletter','newsletter.subject':'Articolo','newsletter.subject.ph':'es. Nuova serie aggiunta !','newsletter.body':'Corpo del messaggio','newsletter.body.ph':'Scrivi il messaggio per gli utenti selezionati...','newsletter.recipients':'Destinatari','newsletter.selectAll':'Seleziona tutti','newsletter.deselectAll':'Deseleziona tutti','newsletter.send':'📧 Invia agli utenti selezionati','newsletter.log':'Ultime e-mail inviate',
@@ -34652,7 +34693,7 @@ const i18n = {
 
 'nav.login':'Accedi','nav.register':'Registrati','nav.logout':'Esci','rc.title':'Ricarica il sito saltando la cache del browser','nav.mialista':'La mia lista Sgorbions',
     'hero.eyebrow':'🇮🇹 Le Figurine Più Orribili degli Anni \'90',
-    'hero.sub':'L\'Universo dei Collezionisti','hero.myvsTotal':'<em>Mia lista</em> / Totale Inventario','hero.challenge':'Sfida gli altri collezionisti','hero.challengeDesc':'Chi ha la lista con maggior punteggio rarità? Puoi anche apparire come anonimo.','hero.desc':'L\'Inventario non ufficiale della leggendaria serie anni \'90.','hero.descShort':'L\'Inventario della mitica serie anni \'90.',
+    'hero.sub':'L\'Universo dei Collezionisti','hero.myvsTotal':'<em>Mia lista</em> / Totale Inventario','hero.challenge':'Sfida gli altri collezionisti','hero.challengeDesc':'Chi ha la lista con maggior punteggio rarità ? Puoi anche apparire come anonimo.','hero.desc':'L\'Inventario non ufficiale della leggendaria serie anni \'90.','hero.descShort':'L\'Inventario della mitica serie anni \'90.',
     'hero.nota':'<strong style="color:var(--accent);">NOTE:</strong><br>Questo sito ha un puro scopo di collezionismo e scambio di informazioni tra persone.<br>Vuole mettere i collezionisti in contatto tra loro, e consentirgli di cercare materiale non in loro possesso, tramite scambi.<br><br>Le informazioni qui contenute rappresentano la conoscenza dell\'amministratore; non pretendono di essere informazione ufficiale.','hero.cta1':'Esplora l\'Inventario Sgorbions !','home.figurine':'Carosello degli articoli Sgorbions del sito','home.figurineShort':'Gli articoli Sgorbions','hero.cta2':'Inizia a collezionare gli Sgorbions !',
     'hero.stat1':'Serie','hero.stat3':'Collezionisti','hero.statLangs':'Lingue del sito',
     'home.featured.eyebrow':'Serie in Evidenza','home.featured.title':'Esplora il Mondo del Moccio','home.featured.sub':'Ogni serie accuratamente documentata con illustrazioni originali, descrizioni e info sulla rarità.',
@@ -34665,10 +34706,10 @@ const i18n = {
     'catalog.add':'+ Aggiungi','catalog.title':'L\'Inventario','catalog.sub':'Tutte le serie Sgorbions mai pubblicate','catalog.subProducts':'Tutti gli articoli Sgorbions mai pubblicati','catalog.browseby':'Sfoglia per','catalog.byseries':'Serie','catalog.byproducts':'Tipologie di articoli','catalog.allSeriesInfo':'Mostra informazioni sommarie\ndi tutte le serie','catalog.allSeriesInfoShort':'Mostra numeriche delle serie','catalog.allSeriesInfoTitle':'Le serie Sgorbions','home.cosaFare':'Ecco cosa puoi fare in questo sito','wz.pulsante':'✨ Crea la tua lista col Questionario Sgorbions','nav.questionario':'Questionario Sgorbions','wz.riprendi':'✨ Riprendi il questionario','series.articoliTitolo':'GLI ARTICOLI DELLA SERIE','catalog.addseries':'+ Aggiungi Serie','catalog.search':'Cerca serie...','catalog.empty':'Nessuna serie ancora. L\'admin può aggiungerle !','catalog.stickers':'Figurine con retro','catalog.retros':'Retro','catalog.cards':'Carte','catalog.albums':'Album','catalog.extras':'Altri articoli','catalog.spille':'Spille','catalog.attaccare':'Figurine per album','catalog.packs':'Bustine','catalog.loading':'Caricamento...','catalog.bulkscore':'Assegna rarità ai risultati','catalog.haveall':'Aggiungi risultati alla tua lista','catalog.havenone':'Rimuovi risultati dalla tua lista','catalog.sections':'Sezioni','catalog.backToSeries':'Serie','form.series.firstNumber':'N. prima figurina','form.series.lastNumber':'N. ultima figurina','admin.foto':'📥 Data import','admin.errori':'⚠️ Errori','admin.importVar.tab':'📊 Importa variazioni','admin.importVar.title':'📊 Importa variazioni da XLS','admin.importVar.desc':'Importa variazioni ufficiali, non ufficiali, Change ed errori di stampa da un file Excel.','admin.importVar.series':'Serie','admin.importVar.file':'File XLS','admin.importVar.fileHint':'Colonne: Serie · Numero Figurina · Nome · Tipo (Ufficiale / Non ufficiale) · Tipo di change · Errore di stampa · Nome errore di stampa · Retro (Categoria) · Retro (Nome)','admin.importVar.start':'▶ Avvia importazione','admin.email.tab':'✉️ Comunicazioni','admin.settings.tab':'⚙️ Impostazioni','admin.pwdReset.title':'🔑 E-mail inviate con Firebase Authentication (reset password)','admin.pwdReset.thisMonth':'richieste questo mese','admin.pwdReset.note':'Conteggio nostro, non quello ufficiale di Firebase (non consultabile dal sito) — ma affidabile, dato che ogni richiesta passa comunque da qui.','admin.email.recalc':'🔄 Ricalcola dal log','admin.email.recalc.hint':'Conta le e-mail di questo mese registrate nel log come "inviate" e riallinea il contatore. Il log conserva le 200 voci più recenti: se ne fossero già state eliminate di questo mese, il conteggio sarebbe per difetto.','admin.email.all':'E-mail inviate','admin.email.newsletterArchive':'Newsletter','admin.email.messagesArchive':'Messaggi inviati','admin.risorse.emailjsTitle':'📧 E-mail inviate con EmailJS','admin.email.outgoingTitle':'🔐 Credenziali posta in uscita','admin.email.outgoingDesc':'Le credenziali del servizio usato per inviare le e-mail (account, password) non sono gestite da questo sito per ragioni di sicurezza. Si trovano nel pannello di','catalog.searchglobal':'Cerca nell\'Inventario...',
     'back':'Inventario','detail.addfig':'+ Aggiungi Figurina',
     'blog.title':'Blog / D&R','blog.sub':'Fai domande, condividi novità e scoperte','blog.post':'+ Nuova domanda / Notizia','blog.empty':'Nessun post ancora. Inizia la conversazione !',
-    'contact.eyebrow':'Mettiti in Contatto','contact.title':"Contatta l'amministratore",'contact.sub':'Hai trovato un pezzo raro? Vuoi contribuire? Scrivici !',
+    'contact.eyebrow':'Mettiti in Contatto','contact.title':"Contatta l'amministratore",'contact.sub':'Hai trovato un pezzo raro ? Vuoi contribuire ? Scrivici !',
     'contact.info.title':'Parliamo di Sgorbions','contact.email':'E-mail','contact.location':'Posizione','contact.location.val':'Italia 🇮🇹','contact.resp':'Tempo di risposta','contact.resp.val':'Di solito entro 24–48 ore',
     "contact.privacy":"Per poterti rispondere conserviamo il tuo indirizzo e-mail e il testo del messaggio. Se non hai un account sul sito, dopo 6 mesi il messaggio viene <strong>cancellato del tutto</strong>, indirizzo compreso. Se ce l'hai, resta finché non elimini l'account.",'form.name':'Il tuo nome','form.name.ph':'Fan degli Sgorbions','form.email':'Indirizzo E-mail','form.subject':'Articolo','form.subject.ph':'Ho trovato uno Sgorbio raro !','form.message':'Messaggio','form.message.ph':'Dimmi tutto...','form.send':'Invia messaggio 🚀',
-    'form.username':'Nome utente','form.password':'Password','form.nationality':'Nazionalità','form.ageConfirm':'Confermo di avere almeno 16 anni','form.newsletterLabel':'Vuoi ricevere la newsletter? *','form.newsletter.opt.none':'— Seleziona —','form.newsletter.opt.yes':'Sì, voglio riceverla','form.newsletter.opt.no':'No, grazie','form.newsletter.hint':'Rispondere è obbligatorio, ma sei libero di dire di no: la registrazione funziona comunque. Potrai cambiare idea quando vuoi dal tuo profilo.','profile.emailPrefs.title':'Preferenze e-mail','profile.newsletter':'Voglio ricevere la newsletter di figurinesgorbions.it','profile.newsletter.hint':'Ricevi le ultime novità sull\'Inventario degli Sgorbions.<br>Puoi attivarla o disattivarla quando vuoi.','newsletterConsent.title':'📧 Vuoi ricevere la newsletter?','newsletterConsent.body':'Non te l\'abbiamo mai chiesto, e senza il tuo consenso non te la mandiamo.<br><br>È solo qualche comunicazione sulle ultime novità dell\'Inventario Sgorbions.<br>Nessuna pubblicità!<br><br>Puoi cambiare idea quando vuoi dal tuo profilo utente.','newsletterConsent.yes':'Sì, iscrivimi','newsletterConsent.no':'No, grazie','form.privacyNotice':'Registrandoti, accetti la nostra <a href="#" onclick="closeModal(\'auth-modal\');showPage(\'privacy\');return false;" style="color:var(--accent);">Informativa sulla Privacy</a>.','auth.forgotPassword':'Password dimenticata?','profile.searchCountry':'Cerca il tuo paese',
+    'form.username':'Nome utente','form.password':'Password','form.nationality':'Nazionalità','form.ageConfirm':'Confermo di avere almeno 16 anni','form.newsletterLabel':'Vuoi ricevere la newsletter ? *','form.newsletter.opt.none':'— Seleziona —','form.newsletter.opt.yes':'Sì, voglio riceverla','form.newsletter.opt.no':'No, grazie','form.newsletter.hint':'Rispondere è obbligatorio, ma sei libero di dire di no: la registrazione funziona comunque. Potrai cambiare idea quando vuoi dal tuo profilo.','profile.emailPrefs.title':'Preferenze e-mail','profile.newsletter':'Voglio ricevere la newsletter di figurinesgorbions.it','profile.newsletter.hint':'Ricevi le ultime novità sull\'Inventario degli Sgorbions.<br>Puoi attivarla o disattivarla quando vuoi.','newsletterConsent.title':'📧 Vuoi ricevere la newsletter ?','newsletterConsent.body':'Non te l\'abbiamo mai chiesto, e senza il tuo consenso non te la mandiamo.<br><br>È solo qualche comunicazione sulle ultime novità dell\'Inventario Sgorbions.<br>Nessuna pubblicità!<br><br>Puoi cambiare idea quando vuoi dal tuo profilo utente.','newsletterConsent.yes':'Sì, iscrivimi','newsletterConsent.no':'No, grazie','form.privacyNotice':'Registrandoti, accetti la nostra <a href="#" onclick="closeModal(\'auth-modal\');showPage(\'privacy\');return false;" style="color:var(--accent);">Informativa sulla Privacy</a>.','auth.forgotPassword':'Password dimenticata ?','profile.searchCountry':'Cerca il tuo paese',
     'form.series.name':'Nome','form.series.year':'Anno','form.series.count':'N. di Figurine','form.series.desc':'Descrizione','form.series.desc.it':'Descrizione (Italiano)','form.series.desc.en':'Descrizione (Inglese)','form.series.descEnPlaceholder':'Describe this series...','form.series.testoPagina.it':'Testo per la pagina Google (Italiano)','form.series.testoPagina.en':'Testo per la pagina Google (Inglese)','form.series.testoPaginaPh':'Che cosa deve dire questa pagina della serie...','form.series.testoPaginaPhEn':'What this page should say about the series...','form.series.testoPaginaHint':'Ogni testo esce tale e quale sulla pagina pubblica della sua lingua. Se ne lasci uno vuoto, quella pagina non ha nessun paragrafo di presentazione: niente viene inventato, e l\'altra lingua non fa da tappabuchi.','form.series.cover':'Immagine di Copertina',
     'form.click':'Clicca per caricare','form.drag':'o trascina e rilascia',
     'admin.funzioni':'Funzioni',
@@ -34676,10 +34717,10 @@ const i18n = {
     'form.post.type':'Tipo di Post','form.post.title':'Titolo','form.post.body':'Contenuto','form.post.question':'❓ Domanda','form.post.news':'📢 Notizia / Scoperta',
     'form.reply.placeholder':'Scrivi una risposta...','comment.admin':'Amministratore','comment.login':'Accedi per rispondere',
     'auth.title':'Bentornato','auth.login':'Accedi','auth.register':'Registrati','auth.login.btn':'Entra','auth.reg.btn':'Conferma registrazione','auth.reg.wait':'La registrazione può richiedere fino a un minuto: non chiudere questa finestra.',
-    'modal.bulkscore.title':'⭐ Assegna rarità ai risultati','modal.bulkscore.desc':'Assegna la stessa rarità a tutti gli articoli restituiti dalla ricerca.','modal.bulkscore.label':'Rarità da assegnare','modal.bulkscore.apply':'Applica rarità ai risultati','contact.q1':'Vuoi avere altre informazioni sugli Sgorbions?','contact.q2':'Vuoi segnalare un errore?','contact.q3':'O vuoi semplicemente fare i complimenti all\'amministratore?','contact.cta':'Per una qualsiasi di queste cose, inviaci un messaggio !','contact.context':'Contesto della domanda','contact.message':'Domanda (o messaggio)','contact.send':'Invia messaggio 🚀','wantlist.desc':'Qui trovi l\'elenco delle serie per le quali la tua lista è completa o incompleta, rispetto all\'Inventario.<br><br>Puoi esportare in Excel i seguenti elenchi:<br>1) Articoli non presenti nella tua lista (figurine, card, retro, album, bustine, altro...)<br>2) Articoli presenti nella tua lista (serie non complete)<br>3) figurine (con retro) e card presenti nella tua lista (serie complete)','wantlist.pageTitle':'Export liste','wantlist.hook':'Vuoi costruire in pochi click liste di articoli Sgorbions, sulla base di una TUA lista costruita sfogliando l\'Inventario?<br>Se la risposta è sì, sei nel posto giusto!!<br><br>','wantlist.missingTitle':'EXPORT 1: OGGETTI NON PRESENTI NELLA TUA LISTA','wantlist.hintMissing':'Clicca su "Escludi da mancolista" sulle serie per cui non ti interessa la mancolista.','wantlist.hintExportMissing':'<span style="color:var(--text);">ISTRUZIONI:</span> Seleziona le serie per cui esportare l\'elenco degli articoli non presenti nella tua lista.<br>Poi premi il tasto <i style="color:var(--text);">Esporta lista articoli non nella tua lista</i>.','wantlist.hintExportIncomplete':'<span style="color:var(--text);">ISTRUZIONI:</span> Seleziona le serie per cui esportare l\'elenco delle figurine nella tua lista.<br>Poi premi il tasto <i style="color:var(--text);">Esporta lista figurine presenti nella tua lista (solo serie incomplete)</i>.','wantlist.exportIncomplete':'Esporta lista figurine presenti nella tua lista (solo serie incomplete)','wantlist.hint':'Clicca su "Escludi da mancolista" sulle serie per cui non ti interessa la mancolista.','wantlist.exportMissing':'Esporta lista articoli non nella tua lista','wantlist.export':'Esporta lista figurine mie serie complete','modal.figdetail.title':'Dettaglio figurina','modal.segnala.send':'Invia segnalazione','modal.segnala.title':'🚩 Segnala errore','modal.segnala.desc':'Descrivi l\'errore che hai trovato su questa figurina. La segnalazione sarà visibile solo all\'amministratore.','modal.segnala.comment':'Commento','modal.segnala.placeholder':'Descrivi l\'errore...','pwd.current':'Password attuale','pwd.resetDesc':'Inserisci il tuo indirizzo e-mail.<br>Se è registrato, riceverai un link per reimpostare la password.',
-'modal.resetPwd.title':'🔑 Resetta la password','modal.resetPwd.emailLabel':'Indirizzo E-mail','modal.resetPwd.emailPh':'la-tua@e-mail.com','modal.resetPwd.send':'Inviami e-mail con link per reset password','modal.resetPwd.forgotEmail':'Hai dimenticato anche l\'e-mail con cui ti sei registrato? <a href="#" onclick="closeModal(\'reset-pwd-modal\');showPage(\'contact\');return false;" style="color:var(--accent);">Contatta l\'amministratore</a>.','modal.series.title':'Aggiungi nuova serie','modal.series.edit':'Modifica serie','modal.series.save':'Salva serie','modal.series.delete':'Elimina serie','form.series.hasSizes':'Figurine per album diverse da figurine con retro','form.series.abilitaModifica':'Abilita modifica figurine per album','form.series.haRistampe':'Ha ristampe','form.series.hasSubseries':'Ha sottoserie','form.series.hasVariations':'Variazioni ufficiali','form.series.hasUnofficialVariations':'Variazioni non ufficiali','form.series.hasChange':'Change','form.series.hasRetroChange':'Change','form.series.noNumbers':'Senza numeri/lettere','form.series.noRetro':'Figurine senza retro','form.series.retroNameHasCategory':'Il nome dei retro ne contiene la categoria','form.fig.isVariation':'Variazione ufficiale','form.fig.isUnofficialVariation':'Variazione non ufficiale','form.fig.isPrintError':'Errore di stampa','form.fig.isChange':'Change','form.fig.baseFigurine':'Figurina base (di cui questa è una variante)','form.fig.baseFigurineHint':'Indica la figurina originale di cui questa è una variazione o un change','form.fig.retroChangeType':'Tipo di change','form.fig.retroChangeTypeHint':'L\'elenco si configura nella scheda della serie','form.fig.printErrorType':'Tipo di errore di stampa','form.fig.retro':'Retro associato','form.fig.retroHint':'Indica il Retro che rappresenta il retro di questa variazione','form.fig.retroBianco':'Retro bianco (la figurina non ha un vero retro)','form.fig.retroBiancoHint':'Diverso dal non aver ancora collegato un retro: qui il retro non esiste, il dietro della figurina è bianco.','form.fig.category':'Categoria','form.fig.series':'Serie','form.fig.subcategory':'Sottocategoria','form.series.countVariations':'N. variazioni ufficiali','form.series.countUnofficialVariations':'N. variazioni non ufficiali','form.series.countChange':'N. change','form.series.countRetroChange':'N. change','form.series.descPlaceholder':'Descrivi questa serie...','form.series.sottoserie':'Sottoserie','form.series.sottoserieHint':'Una riga per sottoserie, con la sua foto. L\'ORDINE conta: è l\'ordine con cui le sottoserie si vedranno. Una sottoserie scritta su un articolo ma non elencata qui non sparisce: si vede in fondo.','form.fig.subseries':'Sottoserie','form.fig.size':'Taglia','form.fig.variations':'Numero di variazioni esistenti','form.fig.variationsHint':'Numero stampato sul retro della figurina (default: 1)','form.fig.score':'Rarità','form.fig.scoreHint':'Quanto è raro. Fa Punteggio rarità a chi ce l\'ha in lista','form.fig.descPlaceholder':'Descrivi questa figurina...','form.fig.forSale':'🏷️ Ebay','form.fig.price':'Prezzo (€)','form.fig.priceUsd':'Prezzo ($)','form.fig.daPubblicare':'📤 In coda per eBay','form.fig.daPubblicareHint':'Si alza da sé quando cambi prezzo, quantità, condizione, titolo, descrizione o foto. Al prossimo lancio del programma l\'annuncio viene creato o aggiornato.','form.fig.quantity':'Quantità','form.fig.condition':'Condizione','form.fig.conditionNew':'Nuovo','form.fig.conditionUsed':'Usato','admin.refresh':'Aggiorna dati','items.adminFilters':'Filtri aggiuntivi','items.searchBox':'La tua ricerca','items.filterIntro':'Aggiungi dei filtri di ricerca preimpostati','items.resetFilters':'Azzera filtri','items.searchHint':'Ricerca per parola chiave','items.searchPlaceholder':'Cerca...','admin.classifica':'Classifica','items.retroViewMode.label':'Modalità visualizzazione:','items.retroViewMode.destraPiena':'Fronte e retro sempre grandi','items.retroViewMode.sotto':'Retro sempre sotto','items.retroViewMode.destra':'Retro sempre a destra','items.retroViewMode.dinamico':'Retro sempre grande','items.retroViewMode.fronteGrande':'Fronte sempre grande','items.filterLegend.title':'📖 Legenda delle versioni delle figurine','items.filterLegend.colorCode':'🎨 <strong style="color:var(--text);">Ogni versione ha il suo colore</strong>, ed è sempre lo stesso in tutto il sito: sulle card, nei filtri di ricerca e nei titoli dei riquadri della ricerca.','items.filterLegend.base':'<strong>Versione base</strong>: figurina appartenente al set base della serie','items.filterLegend.variation':'<strong>Variazione ufficiale</strong>: variante di retro documentata e ad alta tiratura (non rara)','items.filterLegend.unofficialVariation':'<strong>Variazione non ufficiale</strong>: variante di retro non documentata e a bassa tiratura (rara)','items.filterLegend.change':'<strong>Change</strong>: variante voluta dal produttore.<br>Si distinguono due casi:<ul style="margin:0.3rem 0 0 0;padding-left:0;list-style:none;"><li>1) stesso fronte ma con elemento grafico differente nella stampa (il retro coincide con quello della figurina base)</li><li>2) stesso fronte; è il retro a dare vita alla variante</li></ul>','items.filterLegend.free':'<strong>Omaggio</strong>: figurina offerta in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero) sul retro','items.filterLegend.printError':'<strong>Errore di stampa</strong>: variante (frontale o posteriore) mero frutto del processo di stampa','items.filterLegend.titleRetros':'📖 Legenda delle versioni dei retro','items.filterLegend.retroBase':'<strong>Versione base</strong>: retro appartenente al set base della serie','items.filterLegend.retroChange':'<strong>Change</strong>: variante voluta dal produttore; differisce dalla versione base per un elemento grafico differente nella stampa','items.filterLegend.retroFree':'<strong>Omaggio</strong>: retro offerto in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero)','items.filterLegend.retroPrintError':'<strong>Errore di stampa</strong>: variante mero frutto del processo di stampa','detail.myListTitle':'La tua lista','catalog.haveall.hint':'Inserisce nella tua lista ogni risultato della ricerca in corso, su tutte le pagine','catalog.havenone.hint':'Rimuove dalla tua lista ogni risultato della ricerca in corso, su tutte le pagine',
+    'modal.bulkscore.title':'⭐ Assegna rarità ai risultati','modal.bulkscore.desc':'Assegna la stessa rarità a tutti gli articoli restituiti dalla ricerca.','modal.bulkscore.label':'Rarità da assegnare','modal.bulkscore.apply':'Applica rarità ai risultati','contact.q1':'Vuoi avere altre informazioni sugli Sgorbions ?','contact.q2':'Vuoi segnalare un errore ?','contact.q3':'O vuoi semplicemente fare i complimenti all\'amministratore ?','contact.cta':'Per una qualsiasi di queste cose, inviaci un messaggio !','contact.context':'Contesto della domanda','contact.message':'Domanda (o messaggio)','contact.send':'Invia messaggio 🚀','wantlist.desc':'Qui trovi l\'elenco delle serie per le quali la tua lista è completa o incompleta, rispetto all\'Inventario.<br><br>Puoi esportare in Excel i seguenti elenchi:<br>1) Articoli non presenti nella tua lista (figurine, card, retro, album, bustine, altro...)<br>2) Articoli presenti nella tua lista (serie non complete)<br>3) figurine (con retro) e card presenti nella tua lista (serie complete)','wantlist.pageTitle':'Export liste','wantlist.hook':'Vuoi costruire in pochi click liste di articoli Sgorbions, sulla base di una TUA lista costruita sfogliando l\'Inventario ?<br>Se la risposta è sì, sei nel posto giusto!!<br><br>','wantlist.missingTitle':'EXPORT 1: OGGETTI NON PRESENTI NELLA TUA LISTA','wantlist.hintMissing':'Clicca su "Escludi da mancolista" sulle serie per cui non ti interessa la mancolista.','wantlist.hintExportMissing':'<span style="color:var(--text);">ISTRUZIONI:</span> Seleziona le serie per cui esportare l\'elenco degli articoli non presenti nella tua lista.<br>Poi premi il tasto <i style="color:var(--text);">Esporta lista articoli non nella tua lista</i>.','wantlist.hintExportIncomplete':'<span style="color:var(--text);">ISTRUZIONI:</span> Seleziona le serie per cui esportare l\'elenco delle figurine nella tua lista.<br>Poi premi il tasto <i style="color:var(--text);">Esporta lista figurine presenti nella tua lista (solo serie incomplete)</i>.','wantlist.exportIncomplete':'Esporta lista figurine presenti nella tua lista (solo serie incomplete)','wantlist.hint':'Clicca su "Escludi da mancolista" sulle serie per cui non ti interessa la mancolista.','wantlist.exportMissing':'Esporta lista articoli non nella tua lista','wantlist.export':'Esporta lista figurine mie serie complete','modal.figdetail.title':'Dettaglio figurina','modal.segnala.send':'Invia segnalazione','modal.segnala.title':'🚩 Segnala errore','modal.segnala.desc':'Descrivi l\'errore che hai trovato su questa figurina. La segnalazione sarà visibile solo all\'amministratore.','modal.segnala.comment':'Commento','modal.segnala.placeholder':'Descrivi l\'errore...','pwd.current':'Password attuale','pwd.resetDesc':'Inserisci il tuo indirizzo e-mail.<br>Se è registrato, riceverai un link per reimpostare la password.',
+'modal.resetPwd.title':'🔑 Resetta la password','modal.resetPwd.emailLabel':'Indirizzo E-mail','modal.resetPwd.emailPh':'la-tua@e-mail.com','modal.resetPwd.send':'Inviami e-mail con link per reset password','modal.resetPwd.forgotEmail':'Hai dimenticato anche l\'e-mail con cui ti sei registrato ? <a href="#" onclick="closeModal(\'reset-pwd-modal\');showPage(\'contact\');return false;" style="color:var(--accent);">Contatta l\'amministratore</a>.','modal.series.title':'Aggiungi nuova serie','modal.series.edit':'Modifica serie','modal.series.save':'Salva serie','modal.series.delete':'Elimina serie','form.series.hasSizes':'Figurine per album diverse da figurine con retro','form.series.abilitaModifica':'Abilita modifica figurine per album','form.series.haRistampe':'Ha ristampe','form.series.hasSubseries':'Ha sottoserie','form.series.hasVariations':'Variazioni ufficiali','form.series.hasUnofficialVariations':'Variazioni non ufficiali','form.series.hasChange':'Change','form.series.hasRetroChange':'Change','form.series.noNumbers':'Senza numeri/lettere','form.series.noRetro':'Figurine senza retro','form.series.retroNameHasCategory':'Il nome dei retro ne contiene la categoria','form.fig.isVariation':'Variazione ufficiale','form.fig.isUnofficialVariation':'Variazione non ufficiale','form.fig.isPrintError':'Errore di stampa','form.fig.isChange':'Change','form.fig.baseFigurine':'Figurina base (di cui questa è una variante)','form.fig.baseFigurineHint':'Indica la figurina originale di cui questa è una variazione o un change','form.fig.retroChangeType':'Tipo di change','form.fig.retroChangeTypeHint':'L\'elenco si configura nella scheda della serie','form.fig.printErrorType':'Tipo di errore di stampa','form.fig.retro':'Retro associato','form.fig.retroHint':'Indica il Retro che rappresenta il retro di questa variazione','form.fig.retroBianco':'Retro bianco (la figurina non ha un vero retro)','form.fig.retroBiancoHint':'Diverso dal non aver ancora collegato un retro: qui il retro non esiste, il dietro della figurina è bianco.','form.fig.category':'Categoria','form.fig.series':'Serie','form.fig.subcategory':'Sottocategoria','form.series.countVariations':'N. variazioni ufficiali','form.series.countUnofficialVariations':'N. variazioni non ufficiali','form.series.countChange':'N. change','form.series.countRetroChange':'N. change','form.series.descPlaceholder':'Descrivi questa serie...','form.series.sottoserie':'Sottoserie','form.series.sottoserieHint':'Una riga per sottoserie, con la sua foto. L\'ORDINE conta: è l\'ordine con cui le sottoserie si vedranno. Una sottoserie scritta su un articolo ma non elencata qui non sparisce: si vede in fondo.','form.fig.subseries':'Sottoserie','form.fig.size':'Taglia','form.fig.variations':'Numero di variazioni esistenti','form.fig.variationsHint':'Numero stampato sul retro della figurina (default: 1)','form.fig.score':'Rarità','form.fig.scoreHint':'Quanto è raro. Fa Punteggio rarità a chi ce l\'ha in lista','form.fig.descPlaceholder':'Descrivi questa figurina...','form.fig.forSale':'🏷️ Ebay','form.fig.price':'Prezzo (€)','form.fig.priceUsd':'Prezzo ($)','form.fig.daPubblicare':'📤 In coda per eBay','form.fig.daPubblicareHint':'Si alza da sé quando cambi prezzo, quantità, condizione, titolo, descrizione o foto. Al prossimo lancio del programma l\'annuncio viene creato o aggiornato.','form.fig.quantity':'Quantità','form.fig.condition':'Condizione','form.fig.conditionNew':'Nuovo','form.fig.conditionUsed':'Usato','admin.refresh':'Aggiorna dati','items.adminFilters':'Filtri aggiuntivi','items.searchBox':'La tua ricerca','items.filterIntro':'Aggiungi dei filtri di ricerca preimpostati','items.resetFilters':'Azzera filtri','items.searchHint':'Ricerca per parola chiave','items.searchPlaceholder':'Cerca...','admin.classifica':'Classifica','items.retroViewMode.label':'Modalità visualizzazione:','items.retroViewMode.destraPiena':'Fronte e retro sempre grandi','items.retroViewMode.sotto':'Retro sempre sotto','items.retroViewMode.destra':'Retro sempre a destra','items.retroViewMode.dinamico':'Retro sempre grande','items.retroViewMode.fronteGrande':'Fronte sempre grande','items.filterLegend.title':'📖 Legenda delle versioni delle figurine','items.filterLegend.colorCode':'🎨 <strong style="color:var(--text);">Ogni versione ha il suo colore</strong>, ed è sempre lo stesso in tutto il sito: sulle card, nei filtri di ricerca e nei titoli dei riquadri della ricerca.','items.filterLegend.base':'<strong>Versione base</strong>: figurina appartenente al set base della serie','items.filterLegend.variation':'<strong>Variazione ufficiale</strong>: variante di retro documentata e ad alta tiratura (non rara)','items.filterLegend.unofficialVariation':'<strong>Variazione non ufficiale</strong>: variante di retro non documentata e a bassa tiratura (rara)','items.filterLegend.change':'<strong>Change</strong>: variante voluta dal produttore.<br>Si distinguono due casi:<ul style="margin:0.3rem 0 0 0;padding-left:0;list-style:none;"><li>1) stesso fronte ma con elemento grafico differente nella stampa (il retro coincide con quello della figurina base)</li><li>2) stesso fronte; è il retro a dare vita alla variante</li></ul>','items.filterLegend.free':'<strong>Omaggio</strong>: figurina offerta in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero) sul retro','items.filterLegend.printError':'<strong>Errore di stampa</strong>: variante (frontale o posteriore) mero frutto del processo di stampa','items.filterLegend.titleRetros':'📖 Legenda delle versioni dei retro','items.filterLegend.retroBase':'<strong>Versione base</strong>: retro appartenente al set base della serie','items.filterLegend.retroChange':'<strong>Change</strong>: variante voluta dal produttore; differisce dalla versione base per un elemento grafico differente nella stampa','items.filterLegend.retroFree':'<strong>Omaggio</strong>: retro offerto in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero)','items.filterLegend.retroPrintError':'<strong>Errore di stampa</strong>: variante mero frutto del processo di stampa','detail.myListTitle':'La tua lista','catalog.haveall.hint':'Inserisce nella tua lista ogni risultato della ricerca in corso, su tutte le pagine','catalog.havenone.hint':'Rimuove dalla tua lista ogni risultato della ricerca in corso, su tutte le pagine',
     'modal.fig.title':'Aggiungi Figurina','modal.fig.save':'Salva figurina',
-    'modal.post.title':'Nuovo Post','modal.post.save':'Pubblica Post','modal.post.titlePh':'Qual è la tua domanda o novità?',
+    'modal.post.title':'Nuovo Post','modal.post.save':'Pubblica Post','modal.post.titlePh':'Qual è la tua domanda o novità ?',
     'profile.title':'Il Mio Profilo','profile.owned':'Nella Mia Lista','profile.total':'Totale','profile.series':'Serie Tracciate','profile.collection':'La Mia Collezione','profile.myListHint':'La tua lista personale: cosa significhi per te lo decidi solo tu — non è visibile né interpretabile da altri utenti.',
     'profile.sliderHint':'Prova a toccare il selettore <em>Mia lista</em> !!!',
     'admin.title':'Pannello Admin','admin.series':'Serie','admin.figurines':'Figurine','admin.contacts':'Messaggi','admin.users':'Utenti',
@@ -34979,6 +35020,7 @@ let _senzaPersonaggioFilter = false;   // v6.980
 //    SULL'ARTICOLO: una versione che lo prende soltanto dalla base non c'e', perche' li' non c'e'
 //    niente da rivedere - si rivede la base.
 let _conNomiAlternativiFilter = false;   // v6.987
+let _parodiaFilter = false;   // v7.359 - «Parodia», per tutti (fcr, fpa, retro)
 let _conCommentoFilter = false;   // v7.179 - «Con commento album», fpa e fcr
 // 🆕 v7.304 (Franco: «nelle form di ricerca - tutte - aggiungi un filtro admin "Con doppie" che restituisce solo gli
 //    articoli per i quali sono censite nel sito delle disponibilità a livello di singolo articolo») - `disponibili` > 0,
@@ -36716,6 +36758,7 @@ function _rtNuovo() {
            _fotoFilter: null, _noteFilter: false, _senzaRaritaFilter: false, _senzaPersonaggioFilter: false,
            _conNomiAlternativiFilter: false, _conNomeCaroselloFilter: false, _visibilitaFilter: 'all',
            _conDoppieFilter: false,   // v7.304
+           _parodiaFilter: false,     // v7.359 - per tutti
            _ownedFilter: 'all', _wishlistFilter: false };   // 🆕 v7.009 - la tua lista
 }
 // 🆕 v7.333 - i due stati di `_fotoFilter` che vedono tutti (l'orientamento della foto)
@@ -36727,6 +36770,7 @@ function _rtAcceso() {
     || (currentUser?.isAdmin ? x._fotoFilter : _rtOrientamento(x._fotoFilter)) || x._noteFilter || x._senzaRaritaFilter || x._senzaPersonaggioFilter
     || x._conNomiAlternativiFilter || x._conNomeCaroselloFilter || x._visibilitaFilter !== 'all'
     || x._conDoppieFilter   // v7.304
+    || x._parodiaFilter     // v7.359
     || x._ownedFilter !== 'all' || x._wishlistFilter));   // v7.009
 }
 // La versione di un articolo: 'base' o la chiave della sua versione (le chiavi di `VERSIONI_ARTICOLO`).
@@ -36753,7 +36797,9 @@ function _rtFiltrati(esclusa) {
   // 🆕 v7.009 - la lista e ciò che cerchi si leggono una volta, e solo a filtro acceso
   const mia = (currentUser && x._ownedFilter !== 'all') ? getOwned() : null;
   const cerco = (currentUser && x._wishlistFilter) ? getWishlist() : null;
+  const idxPar = (x._parodiaFilter && _sezParodia(sec)) ? new Map(tutte.map(t => [t.id, t])) : null;   // v7.359
   return tutte.filter(f => (f.section || 'figurines') === sec
+    && (!idxPar || !!_parodiaDi(f, idxPar))   // v7.359 - «Parodia», per tutti
     && (!qn || _figMatchRicerca(f, qn))
     && (!qc || _matchRicerca(_catChiave(f.category), _catChiave(qc)))   // v7.259: «?» e «!» non contano
     && (!qs || _matchRicerca(f.subcategory, qs))
@@ -36872,9 +36918,10 @@ function renderRicercaTipologia() {
   const bott = (acceso, onclick, et) => '<div style="display:flex;align-items:center;gap:0.4rem;"><button class="toggle-btn-blue ' + (acceso ? 'on' : '') + '" onclick="' + onclick + '" title="' + et + '"></button><span style="font-size:0.82rem;color:var(--text);">' + et + '</span></div>';
   // 🔄 v6.999 (Franco: «volevo che nascessero tutti collassati») - chiudibile anche lui, e il conto
   //    da chiuso sono i filtri admin accesi
-  const _nAdmin = adm ? [x._fotoFilter, x._noteFilter, x._senzaRaritaFilter, x._senzaPersonaggioFilter,
+  const _nAdmin = (adm ? [x._fotoFilter, x._noteFilter, x._senzaRaritaFilter, x._senzaPersonaggioFilter,
     x._conNomiAlternativiFilter, x._conNomeCaroselloFilter, x._visibilitaFilter !== 'all', x._conDoppieFilter].filter(Boolean).length   // v7.304
-    : (_rtOrientamento(x._fotoFilter) ? 1 : 0);   // v7.333: chi admin non è ha solo l'orientamento
+    : (_rtOrientamento(x._fotoFilter) ? 1 : 0))   // v7.333: chi admin non è ha solo l'orientamento
+    + ((x._parodiaFilter && _sezParodia(_rtSez)) ? 1 : 0);   // v7.359: e «Parodia», di tutti
   // 🔄 v7.333 (Franco) - si chiama «Filtri aggiuntivi»; le voci di sempre sono del solo admin, con l'interruttore arancio.
   // 🆕 v7.333 (Franco: «i due filtri nuovi mancano nella pagina di ricerca per Retro, FPA e FCR se entro all'Inventario per
   //    TDA») - «Con foto orizzontale» e «Con foto verticale», blu e per tutti, dove la tipologia ha l'orientamento
@@ -36897,7 +36944,9 @@ function renderRicercaTipologia() {
     + bott(x._conNomeCaroselloFilter, "_rtToggle('_conNomeCaroselloFilter')", it ? 'Con Nome mobile e Carosello alterato' : 'With altered mobile and carousel name')   // v7.144
     + bott(x._visibilitaFilter === 'visibili', "_rtVisibilita('visibili')", it ? 'Visibili' : 'Visible')
     + bott(x._visibilitaFilter === 'invisibili', "_rtVisibilita('invisibili')", it ? 'Invisibili' : 'Invisible')
-    ).split('class="toggle-btn-blue ').join('class="toggle-btn-blue toggle-btn-admin ')).replace(_RT_ORIENT, _rtOrient);
+    ).split('class="toggle-btn-blue ').join('class="toggle-btn-blue toggle-btn-admin ')).replace(_RT_ORIENT, _rtOrient)
+    // 🆕 v7.359 - «Parodia», blu e per tutti, in fondo (fcr, fpa, retro)
+    + (_sezParodia(_rtSez) ? bott(x._parodiaFilter, "_rtToggle('_parodiaFilter')", it ? 'Parodia' : 'Parody') : '');
   const adminHTML = !_rtVoci ? '' : chiudibile('admin', it ? 'Filtri aggiuntivi' : 'More filters', _nAdmin,
     '<div style="display:flex;flex-wrap:wrap;gap:0.6rem 1.2rem;">' + _rtVoci + '</div>');
   // 🔄 v6.996 (Franco: «lascia che sia "Cerca in tutte le serie"; non serve ripetere il nome della
@@ -37412,7 +37461,7 @@ async function signInWithGoogle() {
     // Stesso requisito del form di registrazione: conferma di avere
     // almeno 16 anni, obbligatoria anche per chi si registra con Google
     const ageConfirmed = confirm(currentLang === 'it'
-      ? 'Per registrarti devi confermare di avere almeno 16 anni. Confermi?'
+      ? 'Per registrarti devi confermare di avere almeno 16 anni. Confermi ?'
       : 'To register you must confirm you are at least 16 years old. Do you confirm?');
     if (!ageConfirmed) {
       try { const { fbDeleteAuthUser } = window._fbAuth; await fbDeleteAuthUser(cred.user); } catch(e) { console.warn('cleanup unconfirmed google account failed', e.message); }
@@ -38070,7 +38119,7 @@ async function doResetPassword() {
 //    si chiami direttamente.
 async function logout() {
   const domanda = currentLang === 'it'
-    ? 'Vuoi uscire dal tuo account?'
+    ? 'Vuoi uscire dal tuo account ?'
     : 'Do you want to sign out?';
   if (!confirm(domanda)) return;
 
@@ -41399,6 +41448,7 @@ const ARTICOLI = {
   //    diventati «Figurine con retro» (strumenti/migrazione-v6831.js), e la tipologia e' uscita.
   figurines: {
     orientamentoFoto: true,   // v7.333 - il campo e i filtri «Con foto orizzontale / verticale» (`_sezOrientFoto`)
+    parodia: true,            // v7.359 - il campo «Parodia di» e il filtro «Parodia» (`_sezParodia`)
     questionarioQuattro: true,   // v7.156 (Franco): nel questionario le quattro carte; la console lo può cambiare
     riquadro: 1,   // v6.654
     // 🆕 v7.149 (Franco) - nel carosello del desktop, senza sottoserie, la riga resta vuota: non dice la tipologia
@@ -41441,6 +41491,7 @@ const ARTICOLI = {
   },
   attaccare: {
     orientamentoFoto: true,   // v7.333 - il campo e i filtri «Con foto orizzontale / verticale» (`_sezOrientFoto`)
+    parodia: true,            // v7.359 - il campo «Parodia di» e il filtro «Parodia» (`_sezParodia`)
     questionarioQuattro: true,   // v7.156 (Franco): nel questionario le quattro carte; la console lo può cambiare
     riquadro: 1,   // v6.654
     caroselloSenzaTipologia: true,   // v7.149, come le figurine con retro
@@ -41647,6 +41698,7 @@ const ARTICOLI = {
   },
   retros: {
     orientamentoFoto: true,   // v7.333 (Franco: «mi serviva anche per i retro») - vedi `_sezOrientFoto`
+    parodia: true,            // v7.359 - il campo «Parodia di» e il filtro «Parodia» (`_sezParodia`)
     questionarioQuattro: true,   // v7.156 (Franco): nel questionario le quattro carte; la console lo può cambiare
     // 📌 1.6 e' il valore che il codice applicava gia': era l'unico ramo
     //    dichiarato dell'`if` che questa release ha tolto.
@@ -41807,6 +41859,7 @@ const _ETICHETTE_DESCRITTORE = {
   questionarioQuattro: 'Questionario a quattro carte',   // v7.156
   lettera: 'Lettera al posto del numero',                // v7.211
   orientamentoFoto: 'Orientamento foto',                 // v7.333
+  parodia: 'Parodia di',                                 // v7.359
   numero: 'Numero', ordina: 'Ordinamento',
   ordinaDove: 'Ordina dove', nomeCompleto: 'Nome completo', nomeCompletoDove: 'Nome completo dove'
 };
@@ -41896,7 +41949,7 @@ function _valoreOrdinamentoDescrittore(v) {
 const _TESTA_A_PAROLE = ['orientamentoFoto', 'questionarioQuattro', 'riquadro', 'caroselloSenzaTipologia', 'sottoserieInGriglia',
   'colonne', 'nomeCompleto', 'nomeCompletoDove', 'fotoRuotata', 'lettera', 'sottoserieInTab'];
 // 🆕 v7.333 (Franco) - le colonne che stanno in fondo alla tabella, in quest'ordine
-const _COLONNE_IN_FONDO = ['orientamentoFoto', 'questionarioQuattro', 'riquadro', 'caroselloSenzaTipologia', 'sottoserieInGriglia'];
+const _COLONNE_IN_FONDO = ['orientamentoFoto', 'questionarioQuattro', 'riquadro', 'caroselloSenzaTipologia', 'sottoserieInGriglia', 'parodia'];   // v7.359: + Parodia di, l'ultima
 // 🆕 v7.334 (Franco) - i campi del descrittore che non hanno più una colonna: li dice «N. foto»
 // 🔄 v7.335 (Franco: «togli la colonna Carosello») - la decide console → 🎠 Caroselli (`_vaInCarosello`, v6.982)
 const _COLONNE_ASSORBITE = ['fotoRuotata', 'pagine', 'carosello'];
@@ -42579,7 +42632,7 @@ function renderAdminQuestionario() {
   const th = 'padding:5px 8px;font-size:0.76rem;color:var(--text);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
   const td = 'padding:5px 8px;font-size:0.82rem;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--border);';
   box.innerHTML =
-    '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;">📝 ' + (it ? 'Questionario: la domanda «quante ne hai?»' : 'Questionnaire: the «how many?» question') + '</h4>' +
+    '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;">📝 ' + (it ? 'Questionario: la domanda «quante ne hai ?»' : 'Questionnaire: the «how many?» question') + '</h4>' +
     '<p style="font-size:0.85rem;color:var(--text);margin-bottom:0.9rem;line-height:1.5;">' +
       (it
         // 🔄 v7.294 (Franco: «"Accesa" e "Spenta" vanno in azzurro»; «Tutte, Nessuna, Poche e Molte, vanno tra "»)
@@ -45775,7 +45828,7 @@ async function _annApplicaDaAlbum() {
   const ok = await _finestraConferma({
     titolo: '📥 ' + (it ? 'Applica valori da album e account' : 'Apply values from album and account'),   // v7.202
     testo: it ? 'Aggiornare ' + (scelti.length === 1 ? 'l’annuncio selezionato' : 'tutti i ' + scelti.length + ' annunci selezionati')
-        + ' con Titolo ITA, Titolo ENG, Descrizione ITA e Descrizione ENG del loro album, per il loro account? I campi che l’album non ha scritto restano come sono.'
+        + ' con Titolo ITA, Titolo ENG, Descrizione ITA e Descrizione ENG del loro album, per il loro account ? I campi che l’album non ha scritto restano come sono.'
       : 'Update ' + scelti.length + ' selected listing(s) with the album’s Title ITA/ENG and Description ITA/ENG for their seller? Fields the album has not written stay as they are.',
     ok: it ? 'Aggiorna' : 'Update', annulla: it ? 'Annulla' : 'Cancel'
   });
@@ -46105,7 +46158,7 @@ async function _annElimina(i) {
   const r = _annRighe[i];
   if (!r) return;
   const ok = await _finestraConferma({
-    titolo: '🗑️ ' + (it ? 'Eliminare questo annuncio?' : 'Delete this listing?'),
+    titolo: '🗑️ ' + (it ? 'Eliminare questo annuncio ?' : 'Delete this listing?'),
     testo: (r.sito || '') + ' · ' + (r.titolo || ''),
     ok: it ? 'Elimina' : 'Delete', annulla: it ? 'Annulla' : 'Cancel'
   });
@@ -46328,7 +46381,7 @@ h1 { font-size:22px; margin:6px 0 4px; }
 </style></head><body><main>
 <div class="testa"><h1 id="fa-titolo">📸 Crea foto per annuncio album</h1><button type="button" class="esci" id="esci" title="Chiudi">✕</button></div>
 <div class="nota">Le foto restano in questa finestra: sul sito non si salva niente.</div>
-<section class="passo"><h2 id="fa-passo1">1. Quale album?</h2><div class="scelte" id="scelta-album"></div></section>
+<section class="passo"><h2 id="fa-passo1">1. Quale album ?</h2><div class="scelte" id="scelta-album"></div></section>
 <section class="passo"><h2>2. Le foto delle pagine</h2>
   <div class="scelte">
     <label class="btn primario" id="carica">Carica le foto<input type="file" id="file" accept="image/*" multiple hidden></label>
@@ -46347,9 +46400,9 @@ h1 { font-size:22px; margin:6px 0 4px; }
 </section>
 <!-- v7.185 (Franco: «dovremmo invertire gli step 2 e 3; prima si caricano le foto e dopo si sceglie il sito») -->
 <!-- 🔄 v7.338 (Franco: l'account «obbligatorio, prima del sito») - ogni account ha le sue foto annunci: prima l'account, poi il sito -->
-<section class="passo"><h2>3. Per quale account?</h2><div class="nota" id="fa-nota-account">Ogni account ha il suo modo di unire le pagine (scheda dell’album, tab Annunci); mette già il suo tessuto.</div><div class="scelte" id="scelta-venditore"></div>
-  <h2 style="margin-top:14px;">Per quale sito servono le foto?</h2><div class="scelte" id="scelta-sito"></div><div class="piano" id="piano"></div>
-  <div id="venditore-box" style="display:none;"><h2 style="margin-top:14px;">Quale texture di sfondo?</h2><div class="scelte" id="scelta-texture"></div></div>
+<section class="passo"><h2>3. Per quale account ?</h2><div class="nota" id="fa-nota-account">Ogni account ha il suo modo di unire le pagine (scheda dell’album, tab Annunci); mette già il suo tessuto.</div><div class="scelte" id="scelta-venditore"></div>
+  <h2 style="margin-top:14px;">Per quale sito servono le foto ?</h2><div class="scelte" id="scelta-sito"></div><div class="piano" id="piano"></div>
+  <div id="venditore-box" style="display:none;"><h2 style="margin-top:14px;">Quale texture di sfondo ?</h2><div class="scelte" id="scelta-texture"></div></div>
   <div id="multi-quante" style="display:none;"></div></section>
 <section class="passo"><h2>4. Le foto per l'annuncio</h2>
   <div class="scelte"><button class="btn primario" id="componi" disabled>Prepara le foto</button><button class="btn primario" id="scarica" disabled>⬇️ Scarica tutte</button><span class="nota" id="componi-perche" style="align-self:center;"></span></div>
@@ -46411,7 +46464,7 @@ function _faApri(parti) {
     _fa.multi = { voci: [], attivo: 0 };
     w.document.title = 'Crea annuncio più album';
     $('fa-titolo').textContent = '🗂️ Crea annuncio più album';
-    $('fa-passo1').textContent = '1. Quali album? (da 2 a ' + _FM_MAX_ALBUM + ', uno per serie, ognuno con una sua copia)';
+    $('fa-passo1').textContent = '1. Quali album ? (da 2 a ' + _FM_MAX_ALBUM + ', uno per serie, ognuno con una sua copia)';
     $('fa-nota-account').textContent = 'L’account mette già il suo tessuto.';
     $('carica').style.display = 'none'; $('demo').style.display = 'none'; $('copia-riga').style.display = 'none';
     $('copia-foto').onclick = () => _fmCaricaSubito();
@@ -46462,7 +46515,7 @@ function _faSvuota() {
 function _faTestoAlbum(chiave) {
   const nomeCampo = chiave === 'titoloIt' ? 'Titolo - ITA' : 'Descrizione - ITA';
   if (!_fa.album) return { errore: 'Scegli prima l’album (passo 1).' };
-  if (!_fa.venditore) return { errore: 'Scegli prima l’account (passo 3, «Per quale account?»).' };
+  if (!_fa.venditore) return { errore: 'Scegli prima l’account (passo 3, «Per quale account ?»).' };
   const idx = _indiceArticoli(), art = idx.get(_fa.album.id);
   if (!art) return { errore: 'Non trovo l’album sul sito.' };
   const testo = String(_annValoreDaAlbum(art, _fa.venditore, chiave, idx) || '').trim();
@@ -46819,7 +46872,7 @@ function _fmDisegnaScelte() {
   const qb = _fa$('multi-quante'); qb.innerHTML = '';
   qb.style.display = _fa.sito && M.voci.length ? '' : 'none';
   if (_fa.sito && M.voci.length) {
-    const h = d.createElement('h2'); h.style.marginTop = '14px'; h.textContent = 'Quante foto per ogni album?';
+    const h = d.createElement('h2'); h.style.marginTop = '14px'; h.textContent = 'Quante foto per ogni album ?';
     const nota = d.createElement('div'); nota.className = 'nota';
     nota.textContent = 'Le foto degli interni: al massimo ' + (_fa.sito.limite - 2) + ' su ' + _fa.sito.nome + '. In una foto stanno fino a 4 foto di pagine; le pagine che non ci stanno restano fuori, dalle ultime.';
     qb.append(h, nota);
@@ -47697,7 +47750,7 @@ function _faMiniature() {
     c.title = 'Correggi il ritaglio';
     c.onclick = () => _faApriEditor(f);
     const sel = d.createElement('select');
-    const vuota = d.createElement('option'); vuota.value = ''; vuota.textContent = '— quale pagina? —'; sel.appendChild(vuota);
+    const vuota = d.createElement('option'); vuota.value = ''; vuota.textContent = '— quale pagina ? —'; sel.appendChild(vuota);
     for (let i = 0; i < N; i++) { const o = d.createElement('option'); o.value = i; o.textContent = _faNomePagina(i, N); if (f.pagina === i) o.selected = true; sel.appendChild(o); }
     // 🔄 v7.271 (Franco: «non deve sostituirla con la foto che sta nel numero indicato dalla nuova posizione
     //    selezionata, bensì deve inserirla in quella posizione facendo shiftare in avanti tutte le altre foto ed
@@ -47764,7 +47817,7 @@ function _faApriEditor(f) {
   //    pagina di questa (le due si scambiano)
   // 🔄 v7.271 - stessa regola nuova delle miniature: la foto si inserisce e le altre scalano (`_faSpostaPagina`)
   const sel = _fa$('ed-pagina');
-  sel.innerHTML = '<option value="">— quale pagina? —</option>'
+  sel.innerHTML = '<option value="">— quale pagina ? —</option>'
     + Array.from({ length: N }, (_, p) => '<option value="' + p + '"' + (f.pagina === p ? ' selected' : '') + '>' + esc(_faNomePagina(p, N)) + '</option>').join('');
   // 🔄 v7.310 (Franco: «se apro la foto 5 e la sposto in posizione 20, dopo che lo spostamento viene effettuato vorrei essere
   //    spostato alla foto successiva … scorro il set fotografico una volta, in modo lineare; ora, invece, sono sempre
@@ -49870,6 +49923,8 @@ const CAMPI_EREDITABILI = [
   // 🆕 v7.335 (Franco: «aggiungi alla lista dei campi ereditati dalla base, il campo "Nomi alternativi"») - in ogni
   //    tipologia; non spuntato di partenza: una versione senza i suoi continua a leggere quelli della base (`_nomiAlternativi`)
   { k: 'nomeAlternativo', it: 'Nomi alternativi', en: 'Alternative names', dove: () => true },
+  // 🆕 v7.359 (Franco: «la fpa lo eredita dalla fcr») - «Parodia di», spuntato di partenza sulle fpa
+  { k: 'parodia', it: 'Parodia di', en: 'Parody of', dove: sez => sez === 'attaccare' },
 ];
 // Le colonne: le tipologie di serie (senza «Altri articoli») e poi le tipologie senza serie, come le altre tabelle
 function _colonneTDA() {
@@ -51306,7 +51361,7 @@ const _RAGGR_VERSIONE = {
   // qui dentro, sotto le pillole che quella legenda definisce, cioe' l'ha promosso a comando - e
   // il colore era rimasto quello di prima. Non e' una scelta estetica: un elemento che cambia
   // mestiere e non cambia veste continua a dichiarare il mestiere vecchio.
-  pieHTML: () => `<button onclick="openFilterLegendModal()" title="${currentLang === 'it' ? 'Cosa significano questi termini?' : 'What do these terms mean?'}" style="background:none;border:none;color:var(--text);font-size:0.75rem;text-decoration:underline;cursor:pointer;padding:0;font-family:inherit;white-space:normal;text-align:right;line-height:1.25;">${currentLang === 'it' ? 'Legenda versioni' : 'Versions glossary'}</button>`,
+  pieHTML: () => `<button onclick="openFilterLegendModal()" title="${currentLang === 'it' ? 'Cosa significano questi termini ?' : 'What do these terms mean?'}" style="background:none;border:none;color:var(--text);font-size:0.75rem;text-decoration:underline;cursor:pointer;padding:0;font-family:inherit;white-space:normal;text-align:right;line-height:1.25;">${currentLang === 'it' ? 'Legenda versioni' : 'Versions glossary'}</button>`,
   valoreDi: f => _chiaveTipo(f),
   etichettaDi: val => {
     // 🔄 v6.475 (Franco: *"la pillola «Base» etichettala «Versioni base»"*, poi al
@@ -53890,7 +53945,7 @@ function _personaggioDaNome(nome, d, senzaConferma) {
     toast((it ? 'Esiste già un personaggio scritto quasi uguale: ' : 'A character spelled almost the same already exists: ') + d.personaggi.find(p => p.i === id).n, 'error');
     return null;
   }
-  if (!senzaConferma && !confirm(it ? 'Il personaggio «' + N + '» non esiste.\n\nLo creo?' : 'The character «' + N + '» does not exist.\n\nCreate it?')) return null;
+  if (!senzaConferma && !confirm(it ? 'Il personaggio «' + N + '» non esiste.\n\nLo creo ?' : 'The character «' + N + '» does not exist.\n\nCreate it?')) return null;
   d.personaggi.push({ i: id, n: N });
   return id;
 }
@@ -53952,7 +54007,7 @@ function _persAggiungi() {
     if (!id) return;
     const simile = _personaggiDati.perId.get(id);
     if (simile) { toast((it ? 'Esiste già un personaggio scritto quasi uguale: ' : 'A character spelled almost the same already exists: ') + simile.nome, 'error'); return; }
-    if (!confirm(it ? 'Il personaggio «' + N + '» non esiste.\n\nLo creo? (nasce quando salvi)' : 'The character «' + N + '» does not exist.\n\nCreate it? (it is created when you save)')) return;
+    if (!confirm(it ? 'Il personaggio «' + N + '» non esiste.\n\nLo creo ? (nasce quando salvi)' : 'The character «' + N + '» does not exist.\n\nCreate it? (it is created when you save)')) return;
     m.nuovi.push({ i: id, n: N });
     pid = id;
   }
@@ -54040,7 +54095,7 @@ async function allineaPersonaggiGemella() {
   // 🔄 v7.178 (Franco: «la finestra di allineamento tra le 2 serie è piccola. tutte le righe vanno a capo») - da
   //    `confirm()`, che non si allarga, alla finestra del sito larga come quella degli Aggiornamenti massivi
   if (!await _finestraConferma({ titolo: '🔗 ' + (it ? 'Allinea i personaggi' : 'Align the characters'), larghezza: '1100px', aCapo: true, ok: it ? 'Allinea' : 'Align', testo: it
-    ? 'Allineo i personaggi di ' + s.name + ' e ' + g.name + '?\n\n· ' + daGem + ' articoli di ' + s.name + ' prendono il personaggio da ' + g.name
+    ? 'Allineo i personaggi di ' + s.name + ' e ' + g.name + ' ?\n\n· ' + daGem + ' articoli di ' + s.name + ' prendono il personaggio da ' + g.name
       + '\n· ' + versoGem + ' articoli di ' + g.name + ' prendono il personaggio da ' + s.name + (conflitti ? ' (di cui ' + conflitti + ' diversi: vince ' + s.name + ')' : '')
       + (elencoDiversi.length ? '\n\nI diversi:\n' + elencoDiversi.join('\n') : '')
     : 'Align the characters of ' + s.name + ' and ' + g.name + '?\n\n· ' + daGem + ' from ' + g.name + '\n· ' + versoGem + ' to ' + g.name + (conflitti ? ' (' + conflitti + ' different: ' + s.name + ' wins)' : '') })) return;
@@ -54121,7 +54176,7 @@ async function allineaFotoRetroCondivisi() {
   });
   if (!scritture.length) { toast(it ? 'Già allineate: niente da copiare' + (diversi.length ? ' (' + diversi.length + ' con foto diverse)' : '') : 'Already aligned', 'success'); return; }
   if (!confirm(it
-    ? 'Copio ' + scritture.length + ' foto di retro fra ' + s.name + ' e ' + c.name + ', dove un lato non l’ha?'
+    ? 'Copio ' + scritture.length + ' foto di retro fra ' + s.name + ' e ' + c.name + ', dove un lato non l’ha ?'
       + (diversi.length ? '\n\nNon tocco questi ' + diversi.length + ', che hanno due foto diverse:\n' + diversi.join('\n') : '')
     : 'Copy ' + scritture.length + ' back photos between ' + s.name + ' and ' + c.name + '?')) return;
   let fatti = 0;
@@ -54190,7 +54245,7 @@ async function _salvaPersMod(f) {
     const D = _personaggiDati, p = D && D.perId.get(pid);
     if (!p) continue;
     if (articoliDelPersonaggio(pid, _indiciPersonaggi()).length) continue;
-    if (!confirm(it ? '«' + p.nome + '» resta senza articoli.\n\nLo elimino?' : '«' + p.nome + '» has no items left.\n\nDelete it?')) continue;
+    if (!confirm(it ? '«' + p.nome + '» resta senza articoli.\n\nLo elimino ?' : '«' + p.nome + '» has no items left.\n\nDelete it?')) continue;
     try {
       await _scriviPacchetto(d => { d.personaggi = d.personaggi.filter(x => x.i !== pid); d.associazioni = d.associazioni.filter(a => a.p !== pid); });
       toast((it ? 'Eliminato: ' : 'Deleted: ') + p.nome, 'success');
@@ -54255,7 +54310,7 @@ async function _rinominaPersonaggio(pid) {
 }
 async function _eliminaPersonaggio(pid) {
   const it = currentLang === 'it', p = _personaggiDati.perId.get(pid);
-  if (!p || !confirm(it ? 'Elimino il personaggio «' + p.nome + '»?' : 'Delete the character «' + p.nome + '»?')) return;
+  if (!p || !confirm(it ? 'Elimino il personaggio «' + p.nome + '» ?' : 'Delete the character «' + p.nome + '»?')) return;
   try { await _scriviPacchetto(d => { d.personaggi = d.personaggi.filter(x => x.i !== pid); d.associazioni = d.associazioni.filter(a => a.p !== pid); }); }
   catch (e) { toast((it ? '⚠️ NON eliminato: ' : '⚠️ NOT deleted: ') + (e?.message || e), 'error'); return; }
   toast((it ? 'Eliminato: ' : 'Deleted: ') + p.nome, 'success');
@@ -54549,7 +54604,7 @@ async function _rinominaPubblicita(id) {
 }
 async function _eliminaPubblicita(id) {
   const it = currentLang === 'it', p = _pubDati.perId.get(id);
-  if (!p || !confirm(it ? 'Elimino la pubblicità «' + p.nome + '»? Il suo retro resta, senza pubblicità.' : 'Delete the advertisement «' + p.nome + '»?')) return;
+  if (!p || !confirm(it ? 'Elimino la pubblicità «' + p.nome + '» ? Il suo retro resta, senza pubblicità.' : 'Delete the advertisement «' + p.nome + '»?')) return;
   try { await _scriviPacchettoPub(d => { d.pubblicita = d.pubblicita.filter(x => x.i !== id); d.associazioni = d.associazioni.filter(a => a.p !== id); }); }
   catch (e) { toast((it ? '⚠️ NON eliminata: ' : '⚠️ NOT deleted: ') + (e?.message || e), 'error'); return; }
   toast((it ? 'Eliminata: ' : 'Deleted: ') + p.nome, 'success');
@@ -54610,7 +54665,7 @@ async function creaPubblicitaDaiRetro() {
     String(f.name).trim().replace(/\s+/g, ' ').toUpperCase(), { img: u ? cloudinaryUrl(u) : '' }, nomeSerie.get(f.seriesId) || '',
     _retroCatLabel(_catNome(f.category)), f.number != null && f.number !== '' ? String(f.number) : '']; });
   if (!await _finestraConferma({ titolo: '📣 ' + (it ? 'Crea le pubblicità' : 'Create advertisements'), larghezza: '1100px', aCapo: true, ok: it ? 'Crea' : 'Create', testo: it
-    ? 'Creo ' + nuove.pubblicita.length + ' pubblicità da ' + cand.length + ' retro senza personaggio delle serie 3 e 4?'
+    ? 'Creo ' + nuove.pubblicita.length + ' pubblicità da ' + cand.length + ' retro senza personaggio delle serie 3 e 4 ?'
       + (cand.length > nuove.pubblicita.length ? '\n(i retro con lo stesso nome vanno nella stessa pubblicità)' : '')
     : 'Create ' + nuove.pubblicita.length + ' advertisements from ' + cand.length + ' backs?',
     colonne: it ? ['Pubblicità', 'Retro', 'Serie', 'Categoria', 'N.'] : ['Advertisement', 'Back', 'Series', 'Category', 'No.'], righe })) return;
@@ -54687,7 +54742,7 @@ function _pubAggiungi() {
     const s = _slugPersonaggio(N);
     if (!s) return;
     if (_pubDati.perId.get(s)) { toast((it ? 'Esiste già una pubblicità scritta quasi uguale: ' : 'An advertisement spelled almost the same already exists: ') + _pubDati.perId.get(s).nome, 'error'); return; }
-    if (!confirm(it ? 'La pubblicità «' + N + '» non esiste.\n\nLa creo? (nasce quando salvi)' : 'The advertisement «' + N + '» does not exist.\n\nCreate it? (it is created when you save)')) return;
+    if (!confirm(it ? 'La pubblicità «' + N + '» non esiste.\n\nLa creo ? (nasce quando salvi)' : 'The advertisement «' + N + '» does not exist.\n\nCreate it? (it is created when you save)')) return;
     m.nuova = { i: s, n: N };
     id = s;
   } else {
@@ -54696,7 +54751,7 @@ function _pubAggiungi() {
     const altri = (_pubDati.artPerPub.get(id) || []).filter(a => a !== riga);
     if (altri.length) {
       const a = _indiciPersonaggi().perId.get(altri[0]), sn = a ? ((getData('series', []).find(x => x.id === a.seriesId) || {}).name || '') : '';
-      if (!confirm(it ? '«' + N + '» è già collegata a un altro retro' + (a ? ' (' + sn + ', «' + a.name + '»)' : '') + '.\n\nLa collego anche a questo?'
+      if (!confirm(it ? '«' + N + '» è già collegata a un altro retro' + (a ? ' (' + sn + ', «' + a.name + '»)' : '') + '.\n\nLa collego anche a questo ?'
                       : '«' + N + '» is already linked to another back.\n\nLink it to this one too?')) return;
     }
   }
@@ -57846,7 +57901,7 @@ async function _rendiVisibile(id) {
   const f = tutte.find(x => x && x.id === id);
   if (!f || !f.invisibile) return;
   const nome = (f.fullName && f.fullName.trim()) ? f.fullName : (f.name || '');
-  if (!confirm(it ? 'Rendere visibile a tutti «' + nome + '»?' : 'Make «' + nome + '» visible to everyone?')) return;
+  if (!confirm(it ? 'Rendere visibile a tutti «' + nome + '» ?' : 'Make «' + nome + '» visible to everyone?')) return;
   try {
     await fsSave('figurines', Object.assign(Object.create(Object.getPrototypeOf(f)), f, { invisibile: false }));
   } catch (e) {
@@ -62985,10 +63040,10 @@ function _wzQuanteDomanda(p, n, nome, ver) {
     : 'Of the ' + N + ' ' + nome.toLowerCase() + ' of this ' + (String(p).split('|')[0] === 'attaccare' ? 'album' : 'series') + ', how many are in your list?';
   // 🔄 v7.294 (Franco: «Retro è maschile»; «stessa per Album») - il genere del descrittore: «Dei 212 retro…, quanti…»;
   //    davanti a un numero che si legge con una vocale (8, 11, 80…, 800…) «Degli»
-  if (ver) return 'Di questa versione, nella serie ce ne sono ' + N + ': ' + _wzG(p, 'quante', 'quanti') + ' sono nella tua lista?';
-  if (String(p).split('|')[0] === 'attaccare') return 'Delle ' + N + ' figurine di questo album, quante ce ne sono nella tua lista?';
+  if (ver) return 'Di questa versione, nella serie ce ne sono ' + N + ': ' + _wzG(p, 'quante', 'quanti') + ' sono nella tua lista ?';
+  if (String(p).split('|')[0] === 'attaccare') return 'Delle ' + N + ' figurine di questo album, quante ce ne sono nella tua lista ?';
   const art = _wzMasc(p) ? (/^(8|11(\d{3})*$)/.test(String(n)) ? 'Degli ' : 'Dei ') : 'Delle ';
-  return art + N + ' ' + nome.toLowerCase() + ' di questa serie, ' + _wzG(p, 'quante', 'quanti') + ' ce ne sono nella tua lista?';
+  return art + N + ' ' + nome.toLowerCase() + ' di questa serie, ' + _wzG(p, 'quante', 'quanti') + ' ce ne sono nella tua lista ?';
 }
 // 🆕 v7.294 (Franco: «Retro è maschile; ma nel questionario a volte ci si riferisce al femminile»; «stessa per Album: è
 //    maschile») - IL GENERE DI UNA SCHERMATA, dal descrittore della sua tipologia (`genere: 'm'`, come `_wzParolaConto`);
@@ -63891,7 +63946,7 @@ function _wzDisegna(tieni) {
         // 🗑️ v7.300 (Franco: «alla stessa altezza dei bottoni prosegui e indietro») - via anche quello sopra la foto
         + '<div class="wz-grande-foto">' + _wzImg(s.img, 600, 600, '') + '</div>'
         + '</div><div class="wz-due-dx">'
-        + '<div class="wz-domanda wz-rosa">' + (it ? 'Cosa c\'è di questa serie nella tua lista?' : 'What do you have from this series?') + '</div>'
+        + '<div class="wz-domanda wz-rosa">' + (it ? 'Cosa c\'è di questa serie nella tua lista ?' : 'What do you have from this series?') + '</div>'
         // 🔄 v7.089 (Franco, telefono e desktop) - la frase nuova; l'inglese è mio
         + '<p class="wz-testo">' + (it ? 'Clicca sul quadrante che raffigura gli articoli per la tua lista.' : 'Click on the tiles showing the items for your list.') + '</p>'
         // 🔄 v7.129 (Franco) - «Quelli già accesi…», non più «I quadranti già accesi…»
@@ -63941,7 +63996,7 @@ function _wzDisegna(tieni) {
       //    album da mostrare») - via la foto della sezione accanto alla domanda: le foto degli album stanno subito sotto
       // 🔄 v7.300 (Franco: «il titolo ci deve essere sempre») - il nome della tipologia sta nella testata (`_wzTesta`),
       //    come in tutte le schermate; la domanda gialla come nelle versioni (`wz-quante`)
-      corpo += '<p class="wz-testo wz-quante">' + (it ? 'Quali album ci sono nella tua lista?' : 'Which albums do you have?') + '</p>'
+      corpo += '<p class="wz-testo wz-quante">' + (it ? 'Quali album ci sono nella tua lista ?' : 'Which albums do you have?') + '</p>'
         // v7.058: la frase di Franco. 🔄 v7.087 (Franco: «le tre frasi, mettile ognuna su una riga dedicata»), e il
         //    `</p>` torna: stava dopo un commento a metà riga, quindi non veniva mai scritto.
         + '<p class="wz-testo">' + (it ? 'Tocca quelli della tua lista.<br>Se non ce ne sono, vai avanti.<br>Se non sai quale selezionare, scegli il primo.' : 'Tap the ones you have.<br>If you have none, go on.<br>If you do not know which one to select, choose the first one.') + '</p>'
@@ -63984,7 +64039,7 @@ function _wzDisegna(tieni) {
           + '<div class="wz-emoji">' + emoji + '</div><div class="wz-carta-titolo">' + tit + '</div>' + (sotto ? '<div class="wz-carta-sotto">' + sotto + '</div>' : '') + '</button>';
         corpo += intest + '<div class="wz-due wz-centro"><div class="wz-due-sx"><div class="wz-grande-foto">' + _wzImg(_wzFotoSez(p, s.id), 800, 800, '') + '</div></div></div>'
           + '<p class="wz-testo wz-sopra-carte wz-centro wz-quante">' + (it
-              ? (n === 1 ? 'Ci risulta che nella tua lista c\'è <b>1</b> ' : 'Ci risulta che nella tua lista ci sono <b>' + nfmtWz(n) + '</b> ') + esc(_wzNomeQuanti(p, n)) + '. Confermi?'
+              ? (n === 1 ? 'Ci risulta che nella tua lista c\'è <b>1</b> ' : 'Ci risulta che nella tua lista ci sono <b>' + nfmtWz(n) + '</b> ') + esc(_wzNomeQuanti(p, n)) + '. Confermi ?'
               : 'We see that your list has <b>' + nfmtWz(n) + '</b> ' + esc(_wzNomeQuanti(p, n)) + '. Do you confirm?') + '</p>'
           + '<div class="wz-scelte">'
           + cartaG('si', '👍', it ? 'Sì' : 'Yes', it ? 'Il numero è giusto' : 'The number is right')
@@ -64062,7 +64117,7 @@ function _wzDisegna(tieni) {
           + '<div class="wz-emoji">' + emoji + '</div><div class="wz-carta-titolo">' + tit + '</div>' + (sotto ? '<div class="wz-carta-sotto">' + sotto + '</div>' : '') + '</button>';
         // v7.130 (Franco) - la domanda è sua; le carte «Poche» / «Tante» (erano «Ne ho di meno» / «Me ne mancano di meno»)
         // v7.294 - il genere (`_wzG`): «molti o pochi», «Pochi», «Tanti», «quelli» per i maschili
-        corpo += intest + '<p class="wz-testo">' + (it ? 'Nella tua lista ce ne sono ' + _wzG(p, 'molte o poche', 'molti o pochi') + '?' : 'Does your list have many or few of them?') + '</p>'
+        corpo += intest + '<p class="wz-testo">' + (it ? 'Nella tua lista ce ne sono ' + _wzG(p, 'molte o poche', 'molti o pochi') + ' ?' : 'Does your list have many or few of them?') + '</p>'
           + '<div class="wz-scelte">'
           // v7.130 (Franco) - anche le righe sotto: «Tocca quelle già nella tua lista» / «… mancanti nella tua lista»
           // 🔄 v7.299 (Franco: «lo metterei in tutte le pagine in modo da usare un approccio coerente») - IL GRASSETTO DEL
@@ -64097,8 +64152,8 @@ function _wzDisegna(tieni) {
             // 🔄 v7.097 (Franco: «"Come vuoi selezionare le figurine che hai?" diventa "Come vuoi indicare…"») - e così
             //    anche la gemella «…che ti mancano?», che è la stessa domanda dall'altro verso
             // v7.294 - niente «mancare» e niente verbo avere (Franco)
-            ? (it ? 'Come vuoi indicare le figurine che <b>sono nella tua lista</b>?' : 'How do you want to mark the stickers that are <b>in your list</b>?')
-            : (it ? 'Come vuoi indicare le figurine che <b>non sono nella tua lista</b>?' : 'How do you want to mark the stickers that are <b>not in your list</b>?')) + '</div>'
+            ? (it ? 'Come vuoi indicare le figurine che <b>sono nella tua lista</b> ?' : 'How do you want to mark the stickers that are <b>in your list</b>?')
+            : (it ? 'Come vuoi indicare le figurine che <b>non sono nella tua lista</b> ?' : 'How do you want to mark the stickers that are <b>not in your list</b>?')) + '</div>'
           + '<div class="wz-scelte">'
           // 🔄 v7.067 (Franco: «il titolo diventa "Cliccando direttamente sulle pagine"; niente sottotitolo»)
           + carta('album', '📖', it ? 'Cliccando direttamente sulle pagine' : 'Clicking directly on the pages', '')
@@ -64548,6 +64603,13 @@ function toggleSenzaPersonaggioFilter() {
   try { renderItems(); } catch(e) { console.error('renderItems (toggleSenzaPersonaggioFilter)', e); }
 }
 
+// 🆕 v7.359 (Franco: «aggiungi anche un filtro nuovo nella sezione Altri filtri, visibile a tutti, chiamato "Parodia"») -
+//    acceso, restano gli articoli con «Parodia di» scritto (la fpa con quello della sua fcr)
+function toggleParodiaFilter() {
+  _parodiaFilter = !_parodiaFilter;
+  currentItemPage = 1;
+  try { renderItems(); } catch(e) { console.error('renderItems (toggleParodiaFilter)', e); }
+}
 // 🆕 v6.987 - «Con nomi alternativi», copiato da «Senza rarità»
 function toggleConNomiAlternativiFilter() {
   _conNomiAlternativiFilter = !_conNomiAlternativiFilter;
@@ -64846,6 +64908,8 @@ function renderItemTypeFilters() {
         ? _orientBtn('orizzontale', itl ? 'Con foto orizzontale' : 'With landscape photo') + _orientBtn('verticale', itl ? 'Con foto verticale' : 'With portrait photo')
         : '';
       ha = ha.replace(_ORIENT_SEGNO, _orient);
+      // 🆕 v7.359 - «Parodia», blu e per tutti, in fondo, dove il campo esiste (fcr, fpa, retro)
+      if (_sezParodia(currentSection)) ha += `<div style="display:flex;align-items:center;gap:0.4rem;"><button class="toggle-btn-blue ${_parodiaFilter ? 'on' : ''}" onclick="toggleParodiaFilter()" title="${itl ? 'Parodia' : 'Parody'}"></button><span style="font-size:0.82rem;color:var(--text);">${itl ? 'Parodia' : 'Parody'}</span></div>`;
 
       elAdmT.innerHTML = ha;
       // v7.333 - il riquadro c'è se ha almeno una voce (chi admin non è, fuori da fcr e fpa, non ne ha)
@@ -65290,7 +65354,7 @@ async function confirmEbayBulkApply() {
 async function unmarkFilteredForSale() {
   await _applyBulkFigurineUpdate(
     it => ({ ...it, forSale: false, price: null, quantity: null, condition: null }),
-    n => currentLang === 'it' ? `Togliere "Ebay" a tutti i ${n} articoli attualmente visualizzati?` : `Remove "Ebay" from all ${n} currently displayed items?`,
+    n => currentLang === 'it' ? `Togliere "Ebay" a tutti i ${n} articoli attualmente visualizzati ?` : `Remove "Ebay" from all ${n} currently displayed items?`,
     n => currentLang === 'it' ? `✅ "Ebay" tolto da ${n} articoli` : `✅ "Ebay" removed from ${n} items`
   );
 }
@@ -65386,6 +65450,8 @@ const _FILTRI = [
                                   acceso: () => _senzaPersonaggioFilter },
   { nome: 'con nomi alternativi', azzera: () => { _conNomiAlternativiFilter = false; },   // v6.987
                                   acceso: () => _conNomiAlternativiFilter },
+  { nome: 'parodia',              azzera: () => { _parodiaFilter = false; },   // v7.359
+                                  acceso: () => _parodiaFilter },
   { nome: 'con commento album',   azzera: () => { _conCommentoFilter = false; },   // v7.179
                                   acceso: () => _conCommentoFilter },
   { nome: 'con doppie',           azzera: () => { _conDoppieFilter = false; },   // v7.304
@@ -65598,6 +65664,8 @@ function getCurrentlyFilteredItems(opts) {
                               _conNomiAlternativiFilter, _conNomeCaroselloFilter, _visibilitaFilter,
                               _lettoreCommentoFiltro: _conCommentoFilter ? _lettoreCommentoAlbum(allFigs) : null,   // v7.179
                               _conDoppieFilter };   // v7.304
+  // 🆕 v7.359 - «Parodia»: l'indice per leggere la fcr di una fpa, una volta sola e solo a filtro acceso
+  const _idxParodia = _parodiaFilter ? new Map(allFigs.map(x => [x.id, x])) : null;
   return allFigs.filter(f => {
     if (f.seriesId !== currentSeriesId || f.section !== currentSection) return false;
     // 🆕 v6.651 - LA SOTTOSERIE CHE SI STA GUARDANDO. Sta qui e non in un secondo modo di
@@ -65669,6 +65737,7 @@ function getCurrentlyFilteredItems(opts) {
     // 🔄 v6.994 - i filtri admin stanno in `_passaFiltriAdmin`, la stessa funzione della ricerca
     //    nella pagina della tipologia: una regola, due posti che la chiedono.
     if (!_passaFiltriAdmin(f, allFigs, _statoFiltriAdmin)) return false;
+    if (_idxParodia && _sezParodia(f.section) && !_parodiaDi(f, _idxParodia)) return false;   // v7.359 - «Parodia», per tutti
     if (_own) {
       const ceLho = _own.includes(f.id);
       if (_ownedFilter === 'owned' && !ceLho) return false;
@@ -67920,11 +67989,25 @@ function _comparatoreGriglia(sez, elenco, _idx, _allFigs) {
       return (a.fullName || a.name || '').localeCompare(b.fullName || b.name || '', 'it', { numeric: true });
     }
     if (sez === 'retros') {
-      const catCmp = (a.category||'').localeCompare(b.category||'', 'it');
+      // 🔄 v7.359 (Franco: «come mai il Change viene messo prima del suo parent, nell'ordinamento in griglia?») - PER
+      //    FAMIGLIA, come le altre tipologie qui sotto. Il change eredita Nome, Categoria e Sottocategoria dal retro base:
+      //    con le sole tre chiavi i due risultavano pari, e l'ordine era quello d'arrivo dal database. Adesso si
+      //    confrontano le chiavi del CAPO, poi dentro la famiglia prima il capo e poi i suoi nell'ordine dichiarato.
+      const capoA = _capoFamiglia(a, _idx) || a, capoB = _capoFamiglia(b, _idx) || b;
+      const catCmp = (capoA.category||'').localeCompare(capoB.category||'', 'it');
       if (catCmp !== 0) return catCmp;
-      const subcatCmp = (a.subcategory||'').localeCompare(b.subcategory||'', 'it');
+      const subcatCmp = (capoA.subcategory||'').localeCompare(capoB.subcategory||'', 'it');
       if (subcatCmp !== 0) return subcatCmp;
-      return (a.name||'').localeCompare(b.name||'', 'it');
+      // 🔄 v7.359 (Franco: «quando il nome inizia per dei numeri, deve essere usato l'ordinamento numerico; solo dopo
+      //    inizia quello alfabetico») - collazione numerica: «2 PUNTI», «3 PUNTI», «5 PUNTI», poi «10 PUNTI»
+      const nomeCmp = (capoA.name||'').localeCompare(capoB.name||'', 'it', { numeric: true });
+      if (nomeCmp !== 0) return nomeCmp;
+      if (capoA !== capoB) return String(capoA.id || '').localeCompare(String(capoB.id || ''));
+      const pA = _prioritaTipo(a), pB = _prioritaTipo(b);
+      if (pA !== pB) return pA - pB;
+      const pienoCmp = (a.fullName || a.name || '').localeCompare(b.fullName || b.name || '', 'it', { numeric: true });
+      if (pienoCmp !== 0) return pienoCmp;
+      return String(a.id || '').localeCompare(String(b.id || ''));
     }
     // v6.077 (Franco) - album, bustine e altri oggetti: prima il campo Ordinamento, poi il NOME.
     // Il campo e' lo stesso `number` di sempre, ma qui non e' un dato dell'oggetto - e' solo la
@@ -68693,7 +68776,7 @@ function _cardArticoloHTML(f, C) {
         ${(f.section || 'figurines') === 'figurines' && !_isMobileViewport() ? _rigaCard(esc(_commentoAlbumCard(f)), 'font-size:0.8rem;color:#ffd84d;line-height:1.3;margin-bottom:0.35rem;', 'commento') : ''}
         ${/* 🔄 v7.323 (Franco: «mettilo affianco al nome») - con il badge «New» il nome e la stella stanno in fila */''}
         ${/* 🔄 v7.326 (Franco: «nella sezione NOVITA', il bollino NEW non ha senso; qui non va; ovunque ma non qui») - `C.senzaNuovo` */''}
-        ${!C.senzaNuovo && _articoloNuovo(f) ? `<div class="fig-name-con-nuovo" style="display:flex;align-items:center;justify-content:center;gap:4px;"><div class="fig-name" style="min-width:0;">${figNameInner}</div>${_badgeNuovo(f)}</div>` : `<div class="fig-name">${figNameInner}</div>`}
+        ${!C.senzaNuovo && _articoloNuovo(f) ? `<div class="fig-name-con-nuovo" style="display:flex;align-items:center;justify-content:flex-start;gap:4px;"><div class="fig-name" style="min-width:0;">${figNameInner}</div>${_badgeNuovo(f)}</div>` : `<div class="fig-name">${figNameInner}</div>`}
         ${_sottonomeRigaHTML}${_personaggioRigaHTML}${isRetroCard ? _retroRigheHTML : (_eProdottoExtraSerie(f) ? _extraRigheHTML : famigliaHTML + _catTDARigheHTML)}
         ${retroNameHTML}${cartoncinoHTML}
         ${typeIndicatorHTML}
@@ -68715,7 +68798,7 @@ function _cardArticoloHTML(f, C) {
         ${slotSinistraHTML}
         <div class="fig-act fig-act-mylist"><span class="fig-act-label">${t('owned.toggle')}</span><button class="owned-btn ${isOwned?'on':''}" title="${isOwned ? (currentLang==='it'?'\u00c8 nella tua lista \u2014 clicca per toglierla':'In your list \u2014 click to remove') : (currentLang==='it'?'Aggiungi alla tua lista':'Add to your list')}" onclick="event.stopPropagation();toggleOwned('${f.id}')">\u2713</button></div>
         ${(currentUser && !currentUser.isAdmin) ? `<div class="fig-act fig-act-wishlist"><span class="fig-act-label">${currentLang==='it'?'Ciò che cerco':'Looking for'}</span><button class="wishlist-heart-btn" data-wishlist-id="${f.id}" title="${currentLang==='it'?(_wishlist.includes(f.id)?'Togli da &quot;Ciò che cerco&quot;':'Aggiungi a &quot;Ciò che cerco&quot;'):(_wishlist.includes(f.id)?'Remove from &quot;What I\'m looking for&quot;':'Add to &quot;What I\'m looking for&quot;')}" style="background:${_wishlist.includes(f.id)?'rgba(var(--danger-rgb),0.15)':'transparent'};border:1px solid ${_wishlist.includes(f.id)?'var(--danger)':'rgba(255,255,255,0.15)'};color:${_wishlist.includes(f.id)?'var(--danger)':'var(--muted)'};border-radius:8px;padding:3px 8px;cursor:pointer;font-size:1rem;line-height:1;position:relative;z-index:2;">${_wishlist.includes(f.id)?'❤️':'♡'}</button></div>` : ''}
-        ${reportBtn ? `<div class="fig-act fig-act-report"><span class="fig-act-label">${currentLang==='it'?'Errore?':'Error?'}</span>${reportBtn}</div>` : ''}
+        ${reportBtn ? `<div class="fig-act fig-act-report"><span class="fig-act-label">${currentLang==='it'?'Errore ?':'Error?'}</span>${reportBtn}</div>` : ''}
         </div>
       </div>
     </div>`;
@@ -69416,7 +69499,7 @@ function ebayCampiCambiati(prima, dopo) {
 let _savingFigurine = false;
 
 async function deleteFigurine(id) {
-  if (!confirm('Eliminare questo articolo?')) return;
+  if (!confirm('Eliminare questo articolo ?')) return;
   await fsDelete('figurines', id);
   _cache.figurines = _cache.figurines.filter(x => x.id !== id);
   renderItems(); renderHomeStats(); updateSectionCounts();
@@ -69776,9 +69859,9 @@ async function saveAnonSetting() {
   const enabling = cb?.checked || false;
   const L = currentLang === 'it';
   const msg = enabling
-    ? (L ? `Attivando l'anonimato, il tuo nome sarà "Collezionista Anonimo". Gli altri non potranno identificarti, ma vedrai sempre la tua posizione.\n\nConfermi?`
+    ? (L ? `Attivando l'anonimato, il tuo nome sarà "Collezionista Anonimo". Gli altri non potranno identificarti, ma vedrai sempre la tua posizione.\n\nConfermi ?`
          : `By enabling anonymity, your name becomes "Anonymous Collector". Others won't identify you, but you'll still see your own position.\n\nConfirm?`)
-    : (L ? `Disattivando l'anonimato, il tuo nome e avatar torneranno visibili a tutti.\n\nConfermi?`
+    : (L ? `Disattivando l'anonimato, il tuo nome e avatar torneranno visibili a tutti.\n\nConfermi ?`
          : `By disabling anonymity, your name and avatar will be visible to everyone again.\n\nConfirm?`);
   if (!confirm(msg)) {
     cb.checked = !enabling; // revert
@@ -71096,14 +71179,14 @@ function renderBrochure() {
   const testa = h1
     + '<div class="br-intro">' + (it
       // 🔄 v7.358 (Franco) - la frase di benvenuto riscritta, su due righe
-      ? '<p>La <strong>Brochure Sgorbions</strong> è una sorta di Inventario stampabile degli Sgorbions.<br>Estrai e stampa, per ogni serie, l\'elenco di tutti gli articoli Sgorbions esistenti.</p>'
+      ? '<p>La <strong>Brochure Sgorbions</strong> è una sorta di Inventario stampabile degli Sgorbions.<br>Con la brochure, estrai e stampi (o salvi), per ogni serie, l\'elenco di tutti gli articoli Sgorbions esistenti.</p>'
         + '<p style="margin-top:1.2em;">Si può creare in due modi:</p><ol><li>con gli articoli dell\'Inventario;</li><li>con gli articoli della <em>Mia lista</em>.</li></ol>'
       : '<p>The <strong>Sgorbions Brochure</strong> is a sort of printable Sgorbions Inventory.<br>Extract and print, for each series, the list of all the existing Sgorbions items.</p>'
         + '<p style="margin-top:1.2em;">It can be created in two ways:</p><ol><li>with the items of the Inventory;</li><li>with the items of <em>My list</em>.</li></ol>')
       // 🆕 v7.355 (Franco: «Prima delle varie domande metti una frase che dice "Per crearla segui i passi seguenti :"»)
       + '<p style="margin-top:0.6rem;">' + (it ? 'Per crearla segui i passi seguenti :' : 'To create it, follow these steps:') + '</p></div>'
     // 🔄 v7.358 (Franco) - era «Cosa vuoi stampare?»
-    + passo(1, it ? 'Da dove vuoi estrarre gli articoli?' : 'Where do you want to extract the items from?', '<div class="br-modi">'
+    + passo(1, it ? 'Da dove vuoi estrarre gli articoli ?' : 'Where do you want to extract the items from?', '<div class="br-modi">'
       // 🔄 v7.357 (Franco) - «Dall'Inventario» e «Dalla <em>Mia lista</em>»
       + modo('inventario', '📚', it ? 'Dall\'Inventario' : 'From the Inventory', it ? 'Estrai tutti gli articoli del sito' : 'Extract all the items of the site')
       + modo('lista', '💚', it ? 'Dalla <em>Mia lista</em>' : 'From <em>My list</em>', it ? 'Estrai solo gli articoli segnati nella <em>Mia lista</em>' : 'Extract only the items marked in <em>My list</em>')
@@ -71209,18 +71292,18 @@ function renderBrochure() {
         : 'You chose <b>' + scelteN + '</b> item types in <b>' + serieN + '</b> groups') + '.</span>'
       + '<button type="button" class="btn-secondary" onclick="_brPasso(1)">← ' + (it ? 'Modifica le scelte' : 'Change the choices') + '</button></div>'
     // 🔄 v7.356 (Franco: «La domanda numero 4 diventa "in che formato stampiamo?"») - era «Formato»
-    + passo(++n, it ? 'In che formato stampiamo?' : 'Which size do we print?', '<div class="br-scelte">' + radio('formato', 'A4', 'A4') + radio('formato', 'A5', 'A5')
+    + passo(++n, it ? 'In che formato stampiamo ?' : 'Which size do we print?', '<div class="br-scelte">' + radio('formato', 'A4', 'A4') + radio('formato', 'A5', 'A5')
       + '<span class="br-quanti" style="align-self:center;">' + (it ? 'verticale' : 'portrait') + '</span></div>')
     // 🗑️ v7.354 (Franco: «La domanda sulla lingua la trovo inutile in quanto l'utente ha già autenticato con una delle due
     //    lingue quindi toglila») - qui stava «Lingua»: la brochure è nella lingua del sito (`_br.lingua` la segue, sopra)
     // 🔄 v7.354 (Franco: «La domanda numero 6 chiamala "dicitura foto"») - era «Sotto ogni foto»
     // 🔄 v7.356 (Franco: «La domanda numero 5 diventa "cosa scriviamo sotto le foto?"»)
-    + passo(++n, it ? 'Cosa scriviamo sotto le foto?' : 'What do we write under the photos?', '<div class="br-scelte">' + radio('schede', 'nomi', it ? 'Nome e numero' : 'Name and number')
+    + passo(++n, it ? 'Cosa scriviamo sotto le foto ?' : 'What do we write under the photos?', '<div class="br-scelte">' + radio('schede', 'nomi', it ? 'Nome e numero' : 'Name and number')
       + radio('schede', 'card', it ? 'Come la card della griglia' : 'Like the grid card') + '</div>')
     // 🆕 v7.351 (Franco) - quanti articoli per riga, per tipologia: quello di sempre o uno in più (`_brColonneHTML`)
     // 🔄 v7.354 (Franco: «prima [delle] diverse tipologie di Articolo, metti una frasetta che dice a cosa serve questa opzione»)
     // 🔄 v7.356 (Franco: «[La] domanda … diventa "Quanti articoli per riga?"») - era «Articoli per riga»
-    + passo(++n, it ? 'Quanti articoli per riga?' : 'How many items per row?',
+    + passo(++n, it ? 'Quanti articoli per riga ?' : 'How many items per row?',
       '<div class="br-quanti" style="margin-bottom:0.5rem;">' + (it ? 'Quanti articoli mettere in ogni riga della pagina, tipologia per tipologia.'
         : 'How many items go in each row of the page, item type by item type.') + '</div>'
       + '<div id="br-colonne">' + _brColonneHTML() + '</div>'
@@ -71231,7 +71314,7 @@ function renderBrochure() {
     // 🔄 v7.356 (Franco: «La domanda numero 8 diventa "vuoi mettere una copertina?" … due opzioni: la opzione 1 è "logo
     //    sgorbions standard", la seconda opzione è "uso una mia foto". Quindi nella nota … togli la frase che dice che viene
     //    usato il logo») - `_br.copertina` ('logo' | 'mia'); il campo del file solo con «Uso una mia foto»
-    + passo(++n, it ? 'Vuoi mettere una copertina?' : 'Do you want a cover?',
+    + passo(++n, it ? 'Vuoi mettere una copertina ?' : 'Do you want a cover?',
       '<div class="br-scelte">' + radio('copertina', 'logo', it ? 'Logo Sgorbions standard' : 'Standard Sgorbions logo')
         + radio('copertina', 'mia', it ? 'Uso una mia foto' : 'I use my own photo') + '</div>'
       + (_br.copertina === 'mia'
@@ -71651,6 +71734,18 @@ function _brPiano() {
   return { F, col, righe, sezioni: tappe, fogli, pagSommario, inPrima, totale: 1 + pagSommario + fogli.length };
 }
 
+// 🆕 v7.359 (Franco: «aggiungi Brochure completata (pressione del tasto Stampa/Salva)») - una riga sola per anteprima
+//    aperta: premere di nuovo «Stampa» sulla stessa brochure non la riscrive
+function _brStampa() {
+  const s = _br && _br.stampata;
+  if (s && !s.registrata) {
+    s.registrata = true;
+    _registraAttivita('brochure', { modo: s.modo || null, formato: s.formato || null, lingua: s.lingua || null,
+      serie: s.serie || 0, articoli: s.articoli || 0, pagine: s.pagine || 0 });
+  }
+  window.print();
+}
+
 function _brApri() {
   // 🔄 v7.347 - per tutti quelli che hanno fatto l'accesso; le macchie le sceglie solo l'admin (`macchie` qui sotto)
   if (!currentUser || !_br) return;
@@ -71663,7 +71758,12 @@ function _brApri() {
     //    chiede anche se l'admin le ha spente con «Togli macchie», «senza» le toglie dalle foto protette
     _fpSenzaScritta = macchie === 'senza';
     if (macchie !== 'senza') _adminSenzaMacchie = false;
-    html = _brHTML(_brPiano());
+    const piano = _brPiano();
+    html = _brHTML(piano);
+    // 🆕 v7.359 - quello che finisce nel registro «Attività utenti» quando si preme «Stampa / Salva PDF» (`_brStampa`)
+    _br.stampata = { registrata: false, modo: _br.modo, formato: _br.formato, lingua: _br.lingua,
+      serie: new Set(piano.sezioni.map(t => t.v.chiave)).size,
+      articoli: piano.sezioni.reduce((n, t) => n + t.pezzi.length, 0), pagine: piano.totale };
   } finally {
     currentLang = prima.lang; currentSeriesId = prima.s; currentSection = prima.sez; _tipoProdottoCorrente = prima.tipo;
     _fpSenzaScritta = false; _adminSenzaMacchie = prima.macchie;
@@ -71677,7 +71777,7 @@ function _brApri() {
   const ov = document.createElement('div');
   ov.id = 'br-anteprima';
   ov.innerHTML = '<div id="br-barra"><span id="br-carico"></span>'
-    + '<button type="button" class="btn-primary" id="br-stampa" onclick="window.print()">🖨️ ' + (it ? 'Stampa / Salva PDF' : 'Print / Save PDF') + '</button>'
+    + '<button type="button" class="btn-primary" id="br-stampa" onclick="_brStampa()">🖨️ ' + (it ? 'Stampa / Salva PDF' : 'Print / Save PDF') + '</button>'
     + '<button type="button" class="btn-secondary" onclick="_brChiudi()">✕ ' + (it ? 'Chiudi' : 'Close') + '</button></div>'
     // v7.345 - `crossorigin` PRIMA che parta la richiesta: senza, la foto «sporca» la tela e non si converte (`_brJpeg`)
     + html.replace(/<img /g, '<img crossorigin="anonymous" ');
@@ -72129,7 +72229,7 @@ async function _orfaniChiedi() {
   if (!currentUser || !currentUser.isAdmin || !_orfaniScelti.size) return;
   const it = currentLang === 'it', n = _orfaniScelti.size;
   const ok = await _finestraConferma({
-    titolo: '🗑️ ' + (it ? 'Cancellare ' + n + ' foto orfane?' : 'Delete ' + n + ' orphan photos?'),
+    titolo: '🗑️ ' + (it ? 'Cancellare ' + n + ' foto orfane ?' : 'Delete ' + n + ' orphan photos?'),
     testo: it ? 'Il sito non le usa. Le cancella il PC stasera, o alla prossima accensione, ricontrollando prima ognuna: una foto tornata in uso resta. Ne salva una copia in «Backup sito», che resta 90 giorni.'
       : 'The site does not use them. The PC deletes them this evening, checking each one first, and keeps a copy for 90 days.',
     ok: it ? 'Cancella' : 'Delete', annulla: it ? 'Annulla' : 'Cancel'
@@ -72609,7 +72709,7 @@ async function sendContactReply(id) {
 }
 
 async function deleteContactMsg(id) {
-  if (!confirm(currentLang === 'it' ? 'Eliminare questo messaggio?' : 'Delete this message?')) return;
+  if (!confirm(currentLang === 'it' ? 'Eliminare questo messaggio ?' : 'Delete this message?')) return;
   await fsDelete('contact_messages', id);
   if (_cache.contact_messages) _cache.contact_messages = _cache.contact_messages.filter(m => m.id !== id);
   renderAdminContacts();
@@ -72894,7 +72994,7 @@ async function saveLevel() {
 }
 
 async function deleteLevel(id) {
-  if (!confirm(currentLang === 'it' ? 'Eliminare questo livello?' : 'Delete this level?')) return;
+  if (!confirm(currentLang === 'it' ? 'Eliminare questo livello ?' : 'Delete this level?')) return;
   let levels = getData('levels', []);
   levels = levels.filter(l => l.id !== id);
   _cache.levels = levels;
@@ -72973,7 +73073,7 @@ async function recalcEmailCounterFromLog() {
       e.status === 'sent' && typeof e.date === 'string' && e.date.slice(0, 7) === monthKey
     ).length;
     const msg = L
-      ? `Nel log risultano ${sentThisMonth} e-mail inviate in questo mese (${monthKey}).\n\nImpostare il contatore su questo valore?\n\nNota: il log conserva le 200 voci più recenti — se ne fossero già state eliminate di questo mese, il conteggio sarebbe per difetto.`
+      ? `Nel log risultano ${sentThisMonth} e-mail inviate in questo mese (${monthKey}).\n\nImpostare il contatore su questo valore ?\n\nNota: il log conserva le 200 voci più recenti — se ne fossero già state eliminate di questo mese, il conteggio sarebbe per difetto.`
       : `The log shows ${sentThisMonth} e-mails sent this month (${monthKey}).\n\nSet the counter to this value?\n\nNote: the log keeps the 200 most recent entries — if any from this month were already trimmed, the count would be an underestimate.`;
     if (!confirm(msg)) return;
     await saveEmailCounter(sentThisMonth);
@@ -73227,7 +73327,7 @@ async function _eventiEliminaScelti() {
   if (!ids.length) return;
   const it = currentLang === 'it';
   const ok = await _finestraConferma({
-    titolo: '🗑️ ' + (it ? 'Eliminare ' + ids.length + (ids.length === 1 ? ' evento' : ' eventi') + ' dal registro?' : 'Delete ' + ids.length + (ids.length === 1 ? ' event' : ' events') + ' from the log?'),
+    titolo: '🗑️ ' + (it ? 'Eliminare ' + ids.length + (ids.length === 1 ? ' evento' : ' eventi') + ' dal registro ?' : 'Delete ' + ids.length + (ids.length === 1 ? ' event' : ' events') + ' from the log?'),
     testo: it ? 'Gli eventi selezionati spariscono dal registro. Non si possono recuperare.' : 'The selected events disappear from the log. They cannot be recovered.',
     ok: it ? 'Elimina' : 'Delete', annulla: it ? 'Annulla' : 'Cancel'
   });
@@ -73251,7 +73351,7 @@ async function _eventiEliminaScelti() {
 // ripartire puliti quel tempo e' troppo.
 async function deleteEvento(id) {
   if (!confirm(currentLang === 'it'
-    ? 'Eliminare questo evento dal registro?'
+    ? 'Eliminare questo evento dal registro ?'
     : 'Delete this event from the log?')) return;
   try {
     await fsDelete('eventi', id);
@@ -73296,6 +73396,7 @@ const _ATTIVITA_TIPI = [
   { k: 'lista',    it: '<em>MIA LISTA</em>',     en: '<em>MY LIST</em>' },
   { k: 'q_inizio', it: 'QUESTIONARI INIZIATI',   en: 'QUESTIONNAIRES STARTED' },
   { k: 'q_fine',   it: 'QUESTIONARI COMPLETATI', en: 'QUESTIONNAIRES COMPLETED' },
+  { k: 'brochure', it: 'BROCHURE COMPLETATE',    en: 'BROCHURES COMPLETED' },   // v7.359 - il tasto «Stampa / Salva PDF»
 ];
 // 🗑️ v7.328 - qui c'era la sotto-scheda «MANCOLISTE INVIATE» (v7.325): la mancolista ora è un messaggio dei Contatti
 let _attivitaVista = 'cerco';
@@ -73337,7 +73438,7 @@ async function _attivitaCancella(id) {
   if (!currentUser || !currentUser.isAdmin || !id) return;
   const it = currentLang === 'it';
   const ok = await _finestraConferma({
-    titolo: '🗑️ ' + (it ? 'Eliminare questa voce dal registro?' : 'Delete this entry from the log?'),
+    titolo: '🗑️ ' + (it ? 'Eliminare questa voce dal registro ?' : 'Delete this entry from the log?'),
     testo: it ? 'La voce sparisce dal registro «Attività utenti». Non si può recuperare.' : 'The entry disappears from the «User activity» log. It cannot be recovered.',
     ok: it ? 'Elimina' : 'Delete', annulla: it ? 'Annulla' : 'Cancel'
   });
@@ -73401,6 +73502,15 @@ function _attivitaDisegna() {
     tab = '<table class="data-table compact"><thead><tr><th style="' + th + '">' + (it ? 'Data' : 'Date') + '</th><th style="' + th + '">' + (it ? 'Utente' : 'User') + '</th>'
       + '<th style="' + th + '">' + (it ? 'Volta' : 'Time') + '</th><th></th></tr></thead><tbody>'
       + righe.map(r => '<tr>' + td1 + quando(r) + '</td><td>' + _attivitaUtente(r) + '</td><td>' + (r.ripresa ? (it ? 'ripreso' : 'resumed') : (it ? 'prima volta' : 'first time')) + '</td>' + _attivitaTastoCancella(r) + '</tr>').join('')
+      + '</tbody></table>';
+  } else if (_attivitaVista === 'brochure') {
+    // 🆕 v7.359 - da dove, formato, lingua, e quanto è venuta grande
+    const da = r => r.modo === 'lista' ? (it ? 'Dalla <em>Mia lista</em>' : 'From <em>My list</em>') : r.modo === 'inventario' ? (it ? 'Dall\'Inventario' : 'From the Inventory') : '';
+    tab = '<table class="data-table compact"><thead><tr><th style="' + th + '">' + (it ? 'Data' : 'Date') + '</th><th style="' + th + '">' + (it ? 'Utente' : 'User') + '</th>'
+      + '<th style="' + th + '">' + (it ? 'Da dove' : 'From') + '</th><th style="' + th + '">' + (it ? 'Formato' : 'Size') + '</th><th style="' + th + '">' + (it ? 'Lingua' : 'Language') + '</th>'
+      + '<th style="' + th + '">' + (it ? 'Serie' : 'Series') + '</th><th style="' + th + '">' + (it ? 'Articoli' : 'Items') + '</th><th style="' + th + '">' + (it ? 'Pagine' : 'Pages') + '</th><th></th></tr></thead><tbody>'
+      + righe.map(r => '<tr>' + td1 + quando(r) + '</td><td>' + _attivitaUtente(r) + '</td><td>' + da(r) + '</td><td>' + esc(r.formato || '') + '</td><td>' + esc(String(r.lingua || '').toUpperCase()) + '</td>'
+        + '<td>' + (r.serie || 0) + '</td><td>' + (r.articoli || 0) + '</td><td>' + (r.pagine || 0) + '</td>' + _attivitaTastoCancella(r) + '</tr>').join('')
       + '</tbody></table>';
   } else {
     tab = '<table class="data-table compact"><thead><tr><th style="' + th + '">' + (it ? 'Data' : 'Date') + '</th><th style="' + th + '">' + (it ? 'Utente' : 'User') + '</th>'
@@ -73502,7 +73612,7 @@ function impersonateUser(userId, resta) {
   if (!currentUser || !currentUser.isAdmin) return;
   const user = getData('users', []).find(u => u.id === userId);
   if (!user || user.isAdmin) return;
-  const msg = (currentLang === 'it' ? 'Impersonare ' : 'Impersonate ') + user.username + '?';
+  const msg = (currentLang === 'it' ? 'Impersonare ' + user.username + ' ?' : 'Impersonate ' + user.username + '?');
   if (!confirm(msg)) return;
   _realAdmin = { ...currentUser };
   currentUser = { ...user };
@@ -73931,7 +74041,10 @@ function _daAttaccareFotoVietata(f) {
   // 🆕 v7.192 (Franco: «le variazioni di retro devono prevedere di non avere una propria foto; non serve una foto dato che
   //    non hanno un cambio del disegno o nella grafica; cambia solo lo spessore») - la foto è quella del retro base
   const _variazioneRetro = !!(f && f.section === 'retros' && f.isVariation);
-  return !!f && (f.section === 'attaccare' || _omaggioFigurina || _erroreDietro || _variazioneRetro);
+  // 🆕 v7.359 (Franco: «le versioni SLIM non devono poter accettare una foto, dato che la SLIM differisce solo per lo
+  //    spessore. la foto la prende dall'articolo padre») - la foto la legge già dalla parent (il prototipo, v7.263)
+  const _slim = !!(f && f.isSlim);
+  return !!f && (f.section === 'attaccare' || _omaggioFigurina || _erroreDietro || _variazioneRetro || _slim);
 }
 function _daAttaccareModificaVietata(f) {
   if (!f || f.section !== 'attaccare') return false;
@@ -74936,6 +75049,11 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
   if (currentUser?.isAdmin && _sezOrientFoto(f.section)) {
     const _o = (() => { try { return _orientamentoDellaFoto(f, getData('figurines', [])); } catch (e) { return null; } })();
     if (_o) rows.push(`<div class="detail-row"><span class="detail-label">${currentLang === 'it' ? 'Orientamento foto' : 'Photo orientation'}</span><span class="detail-value">${_nomeOrientamento(_o)}</span></div>`);
+  }
+  // 🆕 v7.359 - «Parodia di», per tutti, come in modifica prima della Descrizione (la fpa mostra quella della sua fcr)
+  {
+    const _par = _parodiaDi(f);
+    if (_par) rows.push(`<div class="detail-row"><span class="detail-label">${currentLang === 'it' ? 'Parodia di' : 'Parody of'}</span><span class="detail-value">${esc(_par)}</span></div>`);
   }
   if (f.desc) {
     rows.push(`<div class="detail-row" style="align-items:flex-start;"><span class="detail-label">${currentLang === 'it' ? 'Descrizione' : 'Description'}</span><span class="detail-value" style="font-size:0.88rem;line-height:1.5;">${f.desc}</span></div>`);
@@ -77732,7 +77850,7 @@ async function _cpFotoTogliTutte(campo) {
   if (!elenco.length) { if (st) { st.style.color = 'var(--info)'; st.textContent = it ? 'Nessuna foto da eliminare.' : 'No photos to delete.'; } return; }
   const ok = await _finestraConferma({
     titolo: '🗑️ ' + (it ? 'Elimina tutte le foto (' + nome + ')' : 'Delete all photos (' + nome + ')'),
-    testo: it ? 'Elimino tutte le ' + elenco.length + ' foto della linguetta ' + nome + ' di questa copia? Escono subito dalla copia, senza Salva.'
+    testo: it ? 'Elimino tutte le ' + elenco.length + ' foto della linguetta ' + nome + ' di questa copia ? Escono subito dalla copia, senza Salva.'
       : 'Delete all ' + elenco.length + ' photos of the ' + nome + ' tab of this copy? They leave the copy right away, without Save.',
     ok: it ? 'Elimina' : 'Delete', annulla: it ? 'Annulla' : 'Cancel'
   });
@@ -78279,7 +78397,7 @@ async function _copiaSalva(artId, chiave, passo) {
       if (via === null) return;
       annSposta = via;
       if (via.length && !await _finestraConferma({
-        titolo: '🔀 ' + (it ? 'Spostare la copia e i suoi annunci?' : 'Move the copy and its listings?'),
+        titolo: '🔀 ' + (it ? 'Spostare la copia e i suoi annunci ?' : 'Move the copy and its listings?'),
         testo: it ? 'La copia passa a «' + _annNomeArticolo(artDest) + '», e con lei ' + (via.length === 1 ? 'il suo annuncio' : 'i suoi ' + via.length + ' annunci') + ':'
           : 'The copy moves to «' + _annNomeArticolo(artDest) + '», with its ' + via.length + ' listing' + (via.length === 1 ? '' : 's') + ':',
         colonne: it ? ['Sito', 'Account', 'Titolo', 'Finale'] : ['Site', 'Account', 'Title', 'Final'],
@@ -78703,7 +78821,7 @@ async function _copiaCancella(artId, chiave) {
   const n = String(copie[i].n ?? '');
   if (via.length) { await _copieConAnnunciAvviso(via, () => n); return; }
   if (!await _finestraConferma({
-    titolo: '🗑️ ' + (it ? 'Cancellare la copia' + (n ? ' n. ' + n : '') + '?' : 'Delete copy' + (n ? ' no. ' + n : '') + '?'),
+    titolo: '🗑️ ' + (it ? 'Cancellare la copia' + (n ? ' n. ' + n : '') + ' ?' : 'Delete copy' + (n ? ' no. ' + n : '') + '?'),
     testo: it ? 'La copia esce dall’articolo «' + _annNomeArticolo(art) + '». Non ha annunci collegati.' : 'The copy is removed from the item «' + _annNomeArticolo(art) + '». It has no linked listings.',
     ok: it ? 'Cancella' : 'Delete', annulla: it ? 'Annulla' : 'Cancel'
   })) return;
@@ -79382,7 +79500,8 @@ function switchToEditMode(figId) {
     //    figlio di `.fe-due-foto`, e il foglio lo posa a cavallo dei due riquadri (`.fe-scambia`). Fuori dai riquadri,
     //    così il ridisegno di uno dei due non lo tocca.
     const _fotoHTML = (_dueFacce ? '<div class="fe-due-foto">'
-        + '<button type="button" class="btn-foto fe-scambia" onclick="scambiaFronteRetro()" title="' + (currentLang === 'it' ? 'Scambia fronte e retro' : 'Swap front and back') + '">⇄ ' + (currentLang === 'it' ? 'Scambia' : 'Swap') + '</button>'
+        // v7.359 - la slim non tocca le foto (le prende dal padre): niente «Scambia» né i tre tasti sotto
+        + (f.isSlim ? '' : '<button type="button" class="btn-foto fe-scambia" onclick="scambiaFronteRetro()" title="' + (currentLang === 'it' ? 'Scambia fronte e retro' : 'Swap front and back') + '">⇄ ' + (currentLang === 'it' ? 'Scambia' : 'Swap') + '</button>')
         + '<div style="display:flex;gap:0.3rem;align-items:flex-start;">' : '')
       + _slotFotoEdit('fronte', f.img, f, _dueFacce)
       // 🆕 v7.132 - il «Fronte ruotato» fra il fronte e il retro, sulle tipologie che lo dichiarano (Olografiche)
@@ -79397,7 +79516,7 @@ function switchToEditMode(figId) {
       //    quanto la riga delle due foto (stesso genitore, stesso spazio fra i pezzi, 0,3rem) e i tre tasti se la
       //    dividono (`flex: 1 1 0`, regola nell'index), quindi il bordo sinistro del primo e il destro dell'ultimo
       //    cadono sui bordi delle due foto. Ordine: chi mette, chi scambia, chi toglie.
-      + (_dueFacce ? '<div class="fe-tre-tasti">'
+      + (_dueFacce && f.isSlim ? '</div>' : _dueFacce ? '<div class="fe-tre-tasti">'
           + '<label><span class="btn-foto">\u{1F4F7} ' + (currentLang === 'it' ? 'Carica entrambe le foto' : 'Upload both photos') + '</span>'
           + '<input type="file" accept="image/*" multiple style="display:none;" onchange="handleEntrambeFoto(event)"></label>'
           // v7.089: spento se manca una delle due foto (poi lo tiene aggiornato `_aggiornaBgEntrambe`)
@@ -80046,7 +80165,8 @@ function switchToEditMode(figId) {
   // 📌 v7.258 - «Quante» (v7.254), ora «Disponibilità in set doppi», sta nel tab «Doppi» (`_bloccoDoppiEdit`)
   // 📌 v7.258 - la «Disponibilità» sta nel tab «Doppi» (`_bloccoDoppiEdit`), non qui
 
-  html += '<div class="detail-row"><span class="detail-label">' + (currentLang==='it'?'Foto non disponibile':'Photo unavailable') + '</span>' +
+  // v7.359 - non sulla slim: la sua foto è quella del padre, e il campo non è suo (`SLIM_CAMPI_PROPRI`)
+  if (!f.isSlim) html += '<div class="detail-row"><span class="detail-label">' + (currentLang==='it'?'Foto non disponibile':'Photo unavailable') + '</span>' +
     '<span class="detail-value"><label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.9rem;">' +
     '<input type="checkbox" id="fe-foto-non-disponibile" ' + (f.fotoNonDisponibile ? 'checked' : '') + ' style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">' +
     '</label></span></div>';
@@ -80054,7 +80174,7 @@ function switchToEditMode(figId) {
   // 🆕 v7.333 (Franco: «il nuovo campo sull'orientamento della foto deve essere popolabile anche a mano; per correggere
   //    eventuali errori») - la tendina: scelto a mano vince sulla misura (`_orientamentoMisurato`, al salvataggio); vuoto =
   //    si rimisura. Sulla fpa che lo eredita dalla fcr è in sola lettura, come gli altri campi ereditati.
-  if (_sezOrientFoto(f.section)) {
+  if (_sezOrientFoto(f.section) && !f.isSlim) {   // v7.359: la slim ha la foto del padre
     const _it = currentLang === 'it', _oEred = _feEreditati.includes('orientamentoFoto');
     const _oVal = f.orientamentoFoto || '';
     const _opz = (v, t) => '<option value="' + v + '"' + (_oVal === v ? ' selected' : '') + '>' + t + '</option>';
@@ -80078,6 +80198,14 @@ function switchToEditMode(figId) {
     '<span class="detail-value"><label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.9rem;">' +
     '<input type="checkbox" id="fe-invisibile" ' + (f.invisibile ? 'checked' : '') + ' onchange="_dipingiInvisibile(\'fe-invisibile\',\'fe-invisibile-label\',\'\')" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">' +
     '</label></span></div>';
+
+  // 🆕 v7.359 (Franco) - «Parodia di», testo libero, su fcr, fpa e retro, prima della Descrizione. Sulla fpa è in sola
+  //    lettura e mostra quella della sua fcr (`_parodiaDi`); la slim la prende dal padre, quindi lì la riga non c'è.
+  if (_sezParodia(f.section) && !f.isSlim) {
+    const _pEred = _feEreditati.includes('parodia');
+    html += '<div class="detail-row"' + _eredAttr('parodia') + '><span class="detail-label">' + (currentLang==='it'?'Parodia di':'Parody of') + '</span>'
+      + '<span class="detail-value"><input class="form-input" type="text" id="fe-parodia"' + _eredRO('parodia') + ' value="' + esc(_pEred ? _parodiaDi(f) : (f.parodia || '')) + '" style="padding:0.3rem 0.5rem;font-size:0.9rem;"></span></div>';
+  }
 
   // Descrizione (in fondo, campo più grande)
   // v7.205: anche la Descrizione può venire dalla base (tabella «Informazioni ereditate dalla base»)
@@ -80585,7 +80713,12 @@ function _slotFotoEdit(slot, url, f, stretto) {
     // 🆕 v7.192 - il retro variazione: la foto è quella del retro base
     const _varRetro = f.section === 'retros' && !!f.isVariation;
     const rb = _linkModifica(_pId, currentLang === 'it' ? 'retro base' : 'base retro');
-    const nota = _varRetro
+    // 🆕 v7.359 - la slim: la foto è quella dell'articolo padre
+    const pd = _linkModifica(f.baseFigurineId || _pId, currentLang === 'it' ? 'articolo padre' : 'parent item');
+    const nota = f.isSlim
+      ? (currentLang === 'it' ? 'La foto arriva dall\'' + pd + ': la slim cambia solo lo spessore, qui non se ne attacca una propria.'
+                              : 'The photo comes from the ' + pd + ': the slim only changes the thickness, no photo of its own here.')
+      : _varRetro
       ? (currentLang === 'it' ? 'La foto arriva dal ' + rb + ': la variazione cambia solo lo spessore, qui non se ne attacca una propria.'
                               : 'The photo comes from the ' + rb + ': the variation only changes the thickness, no photo of its own here.')
       : currentLang === 'it'
@@ -81491,7 +81624,7 @@ function _prelevaTestiApri(btn) {
   const chiudi = 'document.getElementById(\'preleva-testi-modal\').remove()';
   ov.innerHTML = '<div class="modal" style="max-width:520px;width:94vw;"><div class="modal-header"><h2 class="modal-title">' + (it ? 'Preleva descrizioni' : 'Copy descriptions') + '</h2>'
     + '<button type="button" class="modal-close" onclick="' + chiudi + '">✕</button></div>'
-    + '<div style="padding:0 1.2rem 1.4rem;"><label class="detail-label" for="preleva-testi-scelta" style="display:block;margin-bottom:0.3rem;">' + (it ? 'Da quale articolo?' : 'From which item?') + '</label>'
+    + '<div style="padding:0 1.2rem 1.4rem;"><label class="detail-label" for="preleva-testi-scelta" style="display:block;margin-bottom:0.3rem;">' + (it ? 'Da quale articolo ?' : 'From which item?') + '</label>'
     + '<select id="preleva-testi-scelta" class="form-select">' + altri.map(x => '<option value="' + esc(x.id) + '">' + esc(nome(x)) + (pieno(x) ? ' ●' : '') + '</option>').join('') + '</select>'
     + '<div style="font-size:0.75rem;color:var(--text);margin:0.4rem 0 0.9rem;">' + (it ? '● = ha testi scritti. I titoli e le descrizioni di questo articolo vengono sostituiti.' : '● = has texts. The titles and descriptions of this item are replaced.') + '</div>'
     + '<div style="display:flex;gap:0.5rem;justify-content:flex-end;"><button type="button" class="btn-secondary" onclick="' + chiudi + '">' + (it ? 'Annulla' : 'Cancel') + '</button>'
@@ -81908,7 +82041,7 @@ async function paginaGrandeElimina() {
   const i = _pagGrandeQui;
   if (i < 0 || i >= pag.length) return;
   const it = currentLang === 'it';
-  if (!confirm(it ? ('Vuoi togliere la pagina ' + (i + 1) + ' di ' + pag.length + ' da questo album?\n\nLa foto resta su Cloudinary: si toglie dall\'elenco delle pagine.')
+  if (!confirm(it ? ('Vuoi togliere la pagina ' + (i + 1) + ' di ' + pag.length + ' da questo album ?\n\nLa foto resta su Cloudinary: si toglie dall\'elenco delle pagine.')
                   : ('Remove page ' + (i + 1) + ' of ' + pag.length + ' from this album?\n\nThe photo stays on Cloudinary: it is removed from the page list.'))) return;
   await pagineRimuovi(i);
   // \uD83C\uDD95 v6.902 (Franco: \u00ABquando cancello una pagina mostra un messaggio che lo dice\u00BB).
@@ -82139,7 +82272,7 @@ async function pagineEliminaTutte() {
   if (!pag.length) return;
   const it = currentLang === 'it';
   const ok = await _finestraConferma({
-    titolo: [{ t: '\uD83D\uDDD1\uFE0F ' + (it ? 'Togliere tutte le pagine?' : 'Remove all pages?') }],
+    titolo: [{ t: '\uD83D\uDDD1\uFE0F ' + (it ? 'Togliere tutte le pagine ?' : 'Remove all pages?') }],
     testo: it
       ? 'Questo album ha ' + pag.length + ' pagine: le togli tutte insieme. Le foto restano su Cloudinary, ma il sito non le trova piu.'
       : 'This album has ' + pag.length + ' pages: you are removing them all. The photos stay on Cloudinary, but the site will not find them any more.',
@@ -82841,7 +82974,7 @@ async function removeBgFromSeries() {
 }
 function removeFigPhoto(slot) {
   slot = slot || 'fronte';
-  if (!confirm(currentLang === 'it' ? 'Rimuovere la foto da questo articolo?' : 'Remove the photo from this item?')) return;
+  if (!confirm(currentLang === 'it' ? 'Rimuovere la foto da questo articolo ?' : 'Remove the photo from this item?')) return;
   _scriviSlot(slot, '__remove__'); // segnale speciale per saveFigFromDetail
   // 🔄 v6.599 - QUI STAVA LA TERZA COPIA DEL MARKUP: un segnaposto «Nessuna foto» ricostruito a
   // mano, con stili suoi — e infatti divergenti (`width:160px` contro il `width:100%` di
@@ -83054,7 +83187,8 @@ function _campiEreditatiDaBase(section, tipo) {
   // 🔄 v6.964 (Franco: «teoricamente quello dovrebbe essere un campo ereditato dalla fcr
   //    associata») - e la SOTTOSERIE: nella scheda non si modifica, la comanda la figurina con retro.
   // 🔄 v7.333 (Franco) - e l'ORIENTAMENTO DELLA FOTO: la foto di una fpa collegata è quella della sua fcr
-  if (section === 'attaccare') return ['name', 'number', 'famiglia', 'subseries', 'orientamentoFoto'];
+  // 🔄 v7.359 (Franco) - e «Parodia di»: la fpa la eredita dalla fcr
+  if (section === 'attaccare') return ['name', 'number', 'famiglia', 'subseries', 'orientamentoFoto', 'parodia'];
   // 🔄 v6.843 (Franco) - sulle figurine con retro anche la FAMIGLIA: «editabile solo nelle figurine base;
   //    le sue versioni la ereditano». Scritto per sezione e non con `TDA_CON_FAMIGLIA`: le prove estraggono
   //    questa funzione da sola.
@@ -83688,6 +83822,9 @@ async function saveFigFromDetail(figId, opzioni) {
       invisibile: document.getElementById('fe-invisibile')?.checked || false, // v6.080
       subseries: document.getElementById('fe-subseries')?.value.trim() || '',
       desc: document.getElementById('fe-desc')?.value.trim() || '',
+      // 🆕 v7.359 - «Parodia di»: solo se la casella c'era (fcr, fpa, retro); sulla fpa che la eredita la scrive il
+      //    blocco della base più sotto
+      ...(document.getElementById('fe-parodia') ? { parodia: document.getElementById('fe-parodia').value.trim() } : {}),
       // v6.096 - la nota si scrive SOLO da admin. Per chiunque altro il campo non e' nel DOM,
       // e leggerlo darebbe '' cancellando quello che c'e' scritto: si conserva il valore del
       // record. E' la stessa precauzione del `note` in saveFigurine.
@@ -83815,6 +83952,7 @@ async function saveFigFromDetail(figId, opzioni) {
     if (_baseScheda) {
       if (_campiDallaBase.includes('desc')) updates.desc = _baseScheda.desc || '';
       if (_campiDallaBase.includes('year')) updates.year = _baseScheda.year ?? null;
+      if (_campiDallaBase.includes('parodia')) updates.parodia = String(_baseScheda.parodia || '').trim();   // v7.359
     }
 
     // v6.235 - cinque, non quattro. ⚠️ Se l'omaggio non entrasse in questo controllo, si
@@ -84155,7 +84293,7 @@ async function deleteItemFromDetail(itemId) {
   const _daTogliere = (getData('figurines', []) || []).find(x => x.id === itemId) || { section: 'figurines' };
   const _sogg = _soggettoArticolo(_daTogliere);
   const _cosa = _sogg.charAt(0).toLowerCase() + _sogg.slice(1);
-  if (!confirm((currentLang === 'it' ? 'Eliminare ' : 'Delete ') + _cosa + '?')) return;
+  if (!confirm(currentLang === 'it' ? 'Eliminare ' + _cosa + ' ?' : 'Delete ' + _cosa + '?')) return;
   try {
     await fsDelete('figurines', itemId);
   } catch(e) {
@@ -84272,7 +84410,7 @@ function renderAdminSegnalazioni() {
 }
 
 async function deleteSegnalazione(id) {
-  if (!confirm(currentLang === 'it' ? 'Eliminare questa segnalazione?' : 'Delete this comment?')) return;
+  if (!confirm(currentLang === 'it' ? 'Eliminare questa segnalazione ?' : 'Delete this comment?')) return;
   await fsDelete('segnalazioni', id);
   _cache.segnalazioni = (_cache.segnalazioni || []).filter(s => s.id !== id);
   updateBellBadge();
@@ -84305,7 +84443,7 @@ async function deleteUserFromModal() {
   const users = getData('users', []);
   const user = users.find(u => u.id === userId);
   if (!user) return;
-  if (!confirm('Eliminare definitivamente l\'utente ' + user.username + '?\n\n⚠️ Promemoria: dopo la cancellazione, ricordati di eliminare a mano anche il suo account da Firebase Console → Authentication — non possiamo farlo automaticamente dal sito.')) return;
+  if (!confirm('Eliminare definitivamente l\'utente ' + user.username + ' ?\n\n⚠️ Promemoria: dopo la cancellazione, ricordati di eliminare a mano anche il suo account da Firebase Console → Authentication — non possiamo farlo automaticamente dal sito.')) return;
   await deleteUser(userId);
   closeModal('edit-user-modal');
 }
@@ -84360,7 +84498,7 @@ async function adminResetPassword() {
   const user = users.find(u => u.id === userId);
   if (!user) return;
   if (!user.email) { toast(currentLang === 'it' ? 'Utente senza e-mail associata: reset non possibile' : 'User has no e-mail address: reset not possible', 'error'); return; }
-  if (!confirm('Inviare a ' + user.username + ' (' + user.email + ') un\'e-mail per reimpostare la password?')) return;
+  if (!confirm('Inviare a ' + user.username + ' (' + user.email + ') un\'e-mail per reimpostare la password ?')) return;
 
   const fb = document.getElementById('admin-reset-pwd-feedback');
   try {
@@ -86983,7 +87121,7 @@ async function resetRetroLinksForSeries() {
     return;
   }
   const confirmMsg = currentLang === 'it'
-    ? `Azzerare il collegamento Retro su ${toReset.length} figurine della serie "${series.name}"? L'operazione non è annullabile.`
+    ? `Azzerare il collegamento Retro su ${toReset.length} figurine della serie "${series.name}" ? L'operazione non è annullabile.`
     : `Reset the Retro link on ${toReset.length} stickers in series "${series.name}"? This cannot be undone.`;
   if (!confirm(confirmMsg)) return;
   series.items.forEach((it, idx) => {
@@ -87019,7 +87157,7 @@ async function deleteDuplicateBaseFig(figId) {
       : `⚠️ Not deleted: it has ${linkedVariations.length} linked variations/change. Move those links to the other duplicate first.`), 'error');
     return;
   }
-  if (!confirm(currentLang === 'it' ? `Eliminare definitivamente "${fig.name}"?` : `Permanently delete "${fig.name}"?`)) return;
+  if (!confirm(currentLang === 'it' ? `Eliminare definitivamente "${fig.name}" ?` : `Permanently delete "${fig.name}"?`)) return;
   const seriesList = getData('series', []);
   const sIdx = seriesList.findIndex(s => s.id === fig.seriesId);
   if (sIdx < 0) { toast(currentLang === 'it' ? 'Serie non trovata' : 'Series not found', 'error'); return; }
@@ -87857,7 +87995,7 @@ async function moveFigurinesToSeries() {
     ? `\n\nATTENZIONE — numeri già presenti come base nella destinazione: ${collisions.join(', ')}. (Non blocca: la disambiguazione per Nome è attiva.)`
     : `\n\nWARNING — numbers already present as base in target: ${collisions.join(', ')}. (Not blocking: name disambiguation is active.)`);
   if (warnings.length) msg += '\n\n' + warnings.join('\n');
-  msg += (it ? '\n\nRiscrive 2 documenti serie. Operazione non annullabile. Procedo?' : '\n\nRewrites 2 series documents. Not undoable. Proceed?');
+  msg += (it ? '\n\nRiscrive 2 documenti serie. Operazione non annullabile. Procedo ?' : '\n\nRewrites 2 series documents. Not undoable. Proceed?');
   if (!confirm(msg)) { mostra(it ? 'Operazione annullata.' : 'Cancelled.'); return; }
 
   const moveSet = new Set([...figIdSet, ...allMovingRetroIdSet]);
@@ -89278,7 +89416,7 @@ async function applicaSlim() {
   const { sid, nuovi } = _pianoSlim;
   const s = getData('series', []).find(x => x.id === sid);
   if (!s) return;
-  if (!confirm(it ? `Creare ${nuovi.length} slim in ${s.name}?` : `Create ${nuovi.length} slim versions in ${s.name}?`)) return;
+  if (!confirm(it ? `Creare ${nuovi.length} slim in ${s.name} ?` : `Create ${nuovi.length} slim versions in ${s.name}?`)) return;
   if (btn) btn.disabled = true;
   // UNA scrittura per la serie, come le funzioni 5, 6 e 7
   s.items = s.items || [];
@@ -89358,7 +89496,7 @@ async function applicaVariazioniRetro() {
   const { sid, nuovi } = _pianoVarRetro;
   const s = getData('series', []).find(x => x.id === sid);
   if (!s) return;
-  if (!confirm(it ? `Creare ${nuovi.length} variazioni di retro in ${s.name}?` : `Create ${nuovi.length} retro variations in ${s.name}?`)) return;
+  if (!confirm(it ? `Creare ${nuovi.length} variazioni di retro in ${s.name} ?` : `Create ${nuovi.length} retro variations in ${s.name}?`)) return;
   if (btn) btn.disabled = true;
   // UNA scrittura per la serie, come le funzioni 5 e 6: gli articoli vivono dentro il suo documento
   const conNuovi = getData('figurines', []).concat(nuovi);
@@ -89449,7 +89587,7 @@ async function applicaCopiaSerie() {
   const sA = getData('series', []).find(x => x.id === a);
   if (!sA) return;
   // §14: la conferma nomina il numero
-  if (!confirm(it ? `Creare ${nuovi.length} ${getSectionLabel(sez)} in ${sA.name}?` : `Create ${nuovi.length} ${getSectionLabel(sez)} in ${sA.name}?`)) return;
+  if (!confirm(it ? `Creare ${nuovi.length} ${getSectionLabel(sez)} in ${sA.name} ?` : `Create ${nuovi.length} ${getSectionLabel(sez)} in ${sA.name}?`)) return;
   if (btn) btn.disabled = true;
   // UNA scrittura per la serie di arrivo, come la funzione 5: gli articoli vivono dentro il suo documento
   const conNuovi = getData('figurines', []).concat(nuovi);
@@ -89602,7 +89740,7 @@ async function applicaDaAttaccare() {
   const totale = _pianoAttacca.reduce((n, r) => n + r.mancanti.length, 0);
   // §14, regola 2: la conferma NOMINA il numero. «Sei sicuro?» senza un numero non e' una domanda.
   if (!confirm(it
-    ? `Creare ${totale} figurine per album in ${_pianoAttacca.length} serie? Nome, Numero e foto le erediteranno dalla figurina con retro di partenza.`
+    ? `Creare ${totale} figurine per album in ${_pianoAttacca.length} serie ? Nome, Numero e foto le erediteranno dalla figurina con retro di partenza.`
     : `Create ${totale} ${_nomiAttacca().att.toLowerCase()} across ${_pianoAttacca.length} series? Name, number and photo are inherited from the source ${_nomiAttacca().figS}.`)) return;
   if (btn) btn.disabled = true;
   let creati = 0, serieScritte = 0;
@@ -89714,7 +89852,7 @@ async function applicaFixRetroChange() {
     return;
   }
   if (!confirm(it
-      ? 'Ricollego ' + _pianoFixRetro.length + ' Change al loro retro-change?\n\nL’operazione scrive sul database e non si annulla.'
+      ? 'Ricollego ' + _pianoFixRetro.length + ' Change al loro retro-change ?\n\nL’operazione scrive sul database e non si annulla.'
       : 'Relink ' + _pianoFixRetro.length + ' Changes to their change back?\n\nThis writes to the database and cannot be undone.')) return;
   if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; }
   let ok = 0; const errori = [];
@@ -89904,7 +90042,7 @@ async function applicaAllineaFigli() {
   }
   // La conferma nomina il numero: "sei sicuro?" senza un numero non e' una domanda, e' un ostacolo.
   if (!confirm(it
-      ? 'Allineo ' + _pianoAllinea.length + ' record ai valori della loro base?\n\nL’operazione scrive sul database e non si annulla.'
+      ? 'Allineo ' + _pianoAllinea.length + ' record ai valori della loro base ?\n\nL’operazione scrive sul database e non si annulla.'
       : 'Align ' + _pianoAllinea.length + ' records to their base values?\n\nThis writes to the database and cannot be undone.')) return;
   if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; }
   let ok = 0; const errori = [];
@@ -90082,8 +90220,8 @@ function renderAdminFoto() {
     <div id="import-fotonn-section-content" style="display:none;">
     <p style="color:var(--text);font-size:0.85rem;margin-bottom:1.25rem;">
       ${currentLang==='it'
-        ? 'ISTRUZIONI:<br>Per figurine senza numero e per i Retro (base e Change), che non hanno un numero proprio. Seleziona la serie e indica cosa stai caricando (Figurine o Retro), poi seleziona le foto.<br><br><b>Figurine</b>: nome file = Nome esatto della figurina, es. <code>SGORBIO MAXIMUS.jpg</code>.<br><b>Retro (base e Change)</b>: nome file = <b>Nome completo</b> del Retro, esattamente come appare nella colonna "Nome Completo" della Vista tabellare. Il Nome completo include già Categoria, Nome e — per i Change — il Tipo in MAIUSCOLO, quindi distingue da solo un Change dal suo Retro base, e due Retro con lo stesso Nome in Categorie diverse. Es. <code>Animali - Gatto.jpg</code> per un Retro base, <code>Animali - Gatto - BORDO ORO.jpg</code> per un Change.<br><br>Nota: i caratteri <code>\ / : * ? " &lt; &gt; |</code> non sono ammessi nei nomi file, quindi vanno <b>omessi</b> dal nome del file — il confronto li ignora automaticamente da entrambe le parti (es. il Nome completo <code>Ma davvero? - Rosso</code> si abbina al file <code>Ma davvero - Rosso.jpg</code>, e <code>COMIC / FLICK IT - Anita</code> si abbina a <code>COMIC FLICK IT - Anita.jpg</code>). Vanno <b>tolti</b>, non sostituiti: se al posto di uno di questi metti un trattino o un underscore, il file non viene riconosciuto.<br><br>Se il nome del file non corrisponde a nessun articolo (o corrisponde a più di uno), viene segnalato e saltato.<br>Lo script rimuove lo sfondo, con AI, e aggiorna il database (Firebase).'
-        : 'INSTRUCTIONS:<br>For unnumbered stickers and for Retros (base and Change), which don\'t have a number of their own. Select the series and what you\'re uploading (Stickers or Retro), then select the photos.<br><br><b>Stickers</b>: filename = exact sticker Name, e.g. <code>SGORBIO MAXIMUS.jpg</code>.<br><b>Retro (base and Change)</b>: filename = the Retro\'s <b>Full name</b>, exactly as shown in the "Full name" column of the Table view. The full name already includes Category, Name and — for Changes — the Type in UPPERCASE, so it alone tells a Change apart from its base Retro, and two Retros sharing the same Name in different Categories. E.g. <code>Animali - Gatto.jpg</code> for a base Retro, <code>Animali - Gatto - BORDO ORO.jpg</code> for a Change.<br><br>Note: the characters <code>\ / : * ? " &lt; &gt; |</code> aren\'t allowed in filenames, so <b>leave them out</b> — the match ignores them on both sides (e.g. the full name <code>Ma davvero? - Rosso</code> matches <code>Ma davvero - Rosso.jpg</code>, and <code>COMIC / FLICK IT - Anita</code> matches <code>COMIC FLICK IT - Anita.jpg</code>). They must be <b>removed</b>, not replaced: a dash or underscore in their place will not match.<br><br>If the filename doesn\'t match any item (or matches more than one), it is flagged and skipped.<br>The script removes the background with AI and updates the database (Firebase).'}
+        ? 'ISTRUZIONI:<br>Per figurine senza numero e per i Retro (base e Change), che non hanno un numero proprio. Seleziona la serie e indica cosa stai caricando (Figurine o Retro), poi seleziona le foto.<br><br><b>Figurine</b>: nome file = Nome esatto della figurina, es. <code>SGORBIO MAXIMUS.jpg</code>.<br><b>Retro (base e Change)</b>: nome file = <b>Nome completo</b> del Retro, esattamente come appare nella colonna "Nome Completo" della Vista tabellare. Il Nome completo include già Categoria, Nome e — per i Change — il Tipo in MAIUSCOLO, quindi distingue da solo un Change dal suo Retro base, e due Retro con lo stesso Nome in Categorie diverse. Es. <code>Animali - Gatto.jpg</code> per un Retro base, <code>Animali - Gatto - BORDO ORO.jpg</code> per un Change.<br><br>Nota: i caratteri <code>\ / : * ? " &lt; &gt; |</code> non sono ammessi nei nomi file, quindi vanno <b>omessi</b> dal nome del file — il confronto li ignora automaticamente da entrambe le parti (es. il Nome completo <code>Ma davvero ? - Rosso</code> si abbina al file <code>Ma davvero - Rosso.jpg</code>, e <code>COMIC / FLICK IT - Anita</code> si abbina a <code>COMIC FLICK IT - Anita.jpg</code>). Vanno <b>tolti</b>, non sostituiti: se al posto di uno di questi metti un trattino o un underscore, il file non viene riconosciuto.<br><br>Se il nome del file non corrisponde a nessun articolo (o corrisponde a più di uno), viene segnalato e saltato.<br>Lo script rimuove lo sfondo, con AI, e aggiorna il database (Firebase).'
+        : 'INSTRUCTIONS:<br>For unnumbered stickers and for Retros (base and Change), which don\'t have a number of their own. Select the series and what you\'re uploading (Stickers or Retro), then select the photos.<br><br><b>Stickers</b>: filename = exact sticker Name, e.g. <code>SGORBIO MAXIMUS.jpg</code>.<br><b>Retro (base and Change)</b>: filename = the Retro\'s <b>Full name</b>, exactly as shown in the "Full name" column of the Table view. The full name already includes Category, Name and — for Changes — the Type in UPPERCASE, so it alone tells a Change apart from its base Retro, and two Retros sharing the same Name in different Categories. E.g. <code>Animali - Gatto.jpg</code> for a base Retro, <code>Animali - Gatto - BORDO ORO.jpg</code> for a Change.<br><br>Note: the characters <code>\ / : * ? " &lt; &gt; |</code> aren\'t allowed in filenames, so <b>leave them out</b> — the match ignores them on both sides (e.g. the full name <code>Ma davvero ? - Rosso</code> matches <code>Ma davvero - Rosso.jpg</code>, and <code>COMIC / FLICK IT - Anita</code> matches <code>COMIC FLICK IT - Anita.jpg</code>). They must be <b>removed</b>, not replaced: a dash or underscore in their place will not match.<br><br>If the filename doesn\'t match any item (or matches more than one), it is flagged and skipped.<br>The script removes the background with AI and updates the database (Firebase).'}
     </p>
 
     <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem;margin-bottom:1rem;">
@@ -90093,7 +90231,7 @@ function renderAdminFoto() {
         ${series.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
       </select>
 
-      <label class="form-label">${currentLang==='it'?'Cosa stai caricando?':'What are you uploading?'}</label>
+      <label class="form-label">${currentLang==='it'?'Cosa stai caricando ?':'What are you uploading?'}</label>
       <select id="fotonn-scope-select" class="form-select" style="margin-bottom:0.75rem;">
         <option value="">-- ${currentLang==='it'?'Seleziona':'Select'} --</option>
         <option value="figurine">${currentLang==='it'?'Figurine (senza numero)':'Stickers (unnumbered)'}</option>
@@ -90291,7 +90429,8 @@ async function startAdminFotoUpload() {
   try {
     if (await _rileggiFigurine()) fotoLog((currentLang==='it'?'Elenco articoli riletto dal database.':'Item list re-read from the database.'), 'info');
   } catch(e) { console.warn('_rileggiFigurine', e); fotoLog((currentLang==='it'?'Rilettura non riuscita: uso l\u2019elenco gia\u2019 in memoria.':'Re-read failed: using the list already in memory.'), 'warn'); }
-  const allFigs = getData('figurines', []).filter(f => f.seriesId === seriesId && (f.section || 'figurines') === 'figurines');
+  // v7.359 - senza le slim: la foto la prendono dal padre (e col suo stesso numero la ruberebbero)
+  const allFigs = getData('figurines', []).filter(f => f.seriesId === seriesId && (f.section || 'figurines') === 'figurines' && !f.isSlim);
   fotoLog((currentLang==='it'?'Figurine nella serie:':'Stickers in series:') + ' ' + allFigs.length, 'info');
 
   let ok = 0, skip = 0, errors = 0;
@@ -90459,7 +90598,7 @@ async function startAdminFotoNoNumberUpload() {
   } catch(e) { console.warn('_rileggiFigurine', e); fotoNnLog((currentLang==='it'?'Rilettura non riuscita: uso l\u2019elenco gia\u2019 in memoria.':'Re-read failed: using the list already in memory.'), 'warn'); }
   const allFigs = getData('figurines', []);
   const candidates = allFigs
-    .filter(f => f.seriesId === seriesId && (scope === 'retro' ? f.section === 'retros' : (f.section === 'figurines' && !f.number && !f.isVariation && !f.isUnofficialVariation && !f.isChange)))
+    .filter(f => f.seriesId === seriesId && !f.isSlim && (scope === 'retro' ? f.section === 'retros' : (f.section === 'figurines' && !f.number && !f.isVariation && !f.isUnofficialVariation && !f.isChange)))   // v7.359: senza le slim
     .map(f => ({ item: f, key: (scope === 'retro') ? (f.fullName || computeFullName(f, allFigs)) : f.name }));
   fotoNnLog((currentLang==='it'?'Articoli candidati nella serie:':'Candidate items in series:') + ' ' + candidates.length, 'info');
 
@@ -90828,10 +90967,10 @@ async function setAllOwned(ownAll) {
   const n = items.length;
   const msg = ownAll
     ? (currentLang === 'it'
-        ? `Aggiungere alla tua lista ${n} ${n === 1 ? 'articolo' : 'articoli'}?`
+        ? `Aggiungere alla tua lista ${n} ${n === 1 ? 'articolo' : 'articoli'} ?`
         : `Add ${n} ${n === 1 ? 'item' : 'items'} to your list?`)
     : (currentLang === 'it'
-        ? `Rimuovere dalla tua lista ${n} ${n === 1 ? 'articolo' : 'articoli'}?`
+        ? `Rimuovere dalla tua lista ${n} ${n === 1 ? 'articolo' : 'articoli'} ?`
         : `Remove ${n} ${n === 1 ? 'item' : 'items'} from your list?`);
   if (!confirm(msg)) return;
   let owned = getOwned();
@@ -91065,7 +91204,7 @@ async function aggiornaVistaTabellare() {
   // righe non ha nessun modo di rifarle in fretta.
   const nSel = document.querySelectorAll('.bulk-select-row:checked').length;
   if (nSel > 0 && !confirm(currentLang === 'it'
-      ? 'Hai ' + nSel + ' righe selezionate, e aggiornando la selezione si perde.\n\nProcedo lo stesso?'
+      ? 'Hai ' + nSel + ' righe selezionate, e aggiornando la selezione si perde.\n\nProcedo lo stesso ?'
       : 'You have ' + nSel + ' rows selected, and refreshing clears the selection.\n\nProceed anyway?')) return;
 
   if (btn) {
@@ -92297,7 +92436,7 @@ function updateBulkDeleteCount() {
 async function deleteBulkSelected() {
   const ids = Array.from(document.querySelectorAll('.bulk-select-row:checked')).map(cb => cb.dataset.id);
   if (!ids.length) return;
-  if (!confirm((currentLang === 'it' ? 'Eliminare definitivamente ' : 'Permanently delete ') + ids.length + (currentLang === 'it' ? ' articoli selezionati? L\u2019operazione non è reversibile.' : ' selected items? This cannot be undone.'))) return;
+  if (!confirm((currentLang === 'it' ? 'Eliminare definitivamente ' : 'Permanently delete ') + ids.length + (currentLang === 'it' ? ' articoli selezionati ? L\u2019operazione non è reversibile.' : ' selected items? This cannot be undone.'))) return;
 
   const btn = document.getElementById('bulk-delete-btn');
   if (btn) btn.disabled = true;
@@ -92521,7 +92660,7 @@ async function saveBulkScore() {
   if (isNaN(score) || score < 0) { toast(currentLang === 'it' ? 'Inserisci una rarità valida' : 'Enter a valid rarity', 'error'); return; }
   const items = getCurrentlyFilteredItems();
   if (!items.length) { toast(currentLang === 'it' ? 'Nessun articolo visibile con i filtri attuali' : 'No items visible with the current filters', 'error'); return; }
-  if (!confirm((currentLang === 'it' ? 'Assegnare la rarità ' + score + ' a tutti i ' + items.length + ' articoli attualmente visibili (non nascosti dai filtri)?' : 'Assign rarity ' + score + ' to all ' + items.length + ' currently visible items (not hidden by filters)?'))) return;
+  if (!confirm((currentLang === 'it' ? 'Assegnare la rarità ' + score + ' a tutti i ' + items.length + ' articoli attualmente visibili (non nascosti dai filtri) ?' : 'Assign rarity ' + score + ' to all ' + items.length + ' currently visible items (not hidden by filters)?'))) return;
   const fb = document.getElementById('bulk-score-feedback');
   const btn = document.querySelector('#bulk-score-modal .btn-primary');
   if (btn) btn.disabled = true;
@@ -92666,7 +92805,7 @@ async function saveLevelClassifica() {
 }
 
 async function deleteLevelClassifica(id) {
-  if (!confirm(currentLang === 'it' ? 'Eliminare questo livello?' : 'Delete this level?')) return;
+  if (!confirm(currentLang === 'it' ? 'Eliminare questo livello ?' : 'Delete this level?')) return;
   await fsDelete('levels', id);
   _cache.levels = (_cache.levels || []).filter(l => l.id !== id);
   const levelsEl = document.getElementById('classifica-levels-table');
@@ -92850,7 +92989,7 @@ async function resetWishlist() {
   const n = (_wishlist || []).length;
   if (!n) { toast(it ? 'La lista è già vuota' : 'The list is already empty', 'error'); return; }
   const domanda = it
-    ? ('Svuotare la lista "Ciò che cerco"?\n\nVerranno tolti tutti i ' + n + ' articoli che contiene. L\'operazione non si può annullare.')
+    ? ('Svuotare la lista "Ciò che cerco" ?\n\nVerranno tolti tutti i ' + n + ' articoli che contiene. L\'operazione non si può annullare.')
     : ('Empty your "What I\'m looking for" list?\n\nAll ' + n + ' items will be removed. This cannot be undone.');
   if (!confirm(domanda)) return;
   _wishlist = [];
@@ -93009,7 +93148,7 @@ function renderWishlistAdmin(el) {
 
 
 async function deleteWishlistMsg(msgId) {
-  if (!confirm(currentLang === 'it' ? 'Eliminare questa lista "Ciò che cerco"?' : 'Delete this "What I\'m looking for" list?')) return;
+  if (!confirm(currentLang === 'it' ? 'Eliminare questa lista "Ciò che cerco" ?' : 'Delete this "What I\'m looking for" list?')) return;
   await fsDelete('contact_messages', msgId);
   // Rimuovi dalla cache
   if (_cache.contact_messages) {
@@ -93095,11 +93234,11 @@ function promptMultiline(labelText) {
 
 async function submitWishlist() {
   if (!currentUser || !_wishlist.length) return;
-  if (!confirm(currentLang === 'it' ? 'Confermi di inviare allo staff la tua lista "Ciò che cerco"?' : 'Do you confirm sending your "What I\'m looking for" list to the staff?')) return;
+  if (!confirm(currentLang === 'it' ? 'Confermi di inviare allo staff la tua lista "Ciò che cerco" ?' : 'Do you confirm sending your "What I\'m looking for" list to the staff?')) return;
 
   // Chiede se aggiungere un commento
   let userComment = '';
-  if (confirm(currentLang === 'it' ? 'Vuoi aggiungere un commento per lo staff prima di inviare?' : 'Do you want to add a comment for the staff before sending?')) {
+  if (confirm(currentLang === 'it' ? 'Vuoi aggiungere un commento per lo staff prima di inviare ?' : 'Do you want to add a comment for the staff before sending?')) {
     userComment = await promptMultiline(
       currentLang === 'it' ? 'Scrivi il tuo commento per lo staff:' : 'Write your comment for the staff:'
     );
