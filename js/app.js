@@ -1,6 +1,22 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.361 - Modificati index.html (versione) e js/app.js. 📖 Brochure, LE SOTTOSERIE. (1) Nel passo 1, accanto a una
+//          tipologia con almeno due sottoserie in quella serie, «sottoserie ▾»: apre le sue caselle, accese di partenza,
+//          con «Tutte» per prima e il conto di ognuna (Franco: «quando ci sono le sotto categorie, nelle spille non le
+//          gestisci; le spille o le stampi tutte o no io invece vorrei che sia chiesto quali stampare»). `t.sottoserie` in
+//          `_brAlbero`, `_br.ssVia` (le spente), `_brSottoserie`, `_brSsApri`; `_brScelti` le filtra. (2) Nel PDF ogni
+//          sottoserie ha il suo titolo e i soli suoi articoli (Franco: «vorrei che ogni sottoserie di spille abbia il suo
+//          titolo e che ogni sezione contenga solo spille di quella sezione»): `_brPiano` fa una tappa per sottoserie
+//          (`ss`), col titolo «Spille · Nome (N)», e ognuna apre un foglio suo. In fondo al passo 2 la sezione nuova
+//          «Layout di stampa» con «Inizia ogni sottoserie da pagina bianca» Sì (di partenza) / No (Franco): con «No» una
+//          sottoserie prosegue il foglio della sottoserie prima se ci sta tutta (`_br.ssPagina`). Con «Sì» anche la prima:
+//          la foto della serie prende un foglio da sola (`soloFoto`), e il sommario manda la serie lì (`daSerie`). La
+//          foto della serie al 75% del suo spazio (Franco: «questa foto è enorme; passala al 75% di dimensione»). Il sommario ha una riga per sottoserie; il riepilogo somma le sottoserie in una riga sola.
+//          Sul primo foglio di una serie la foto della serie viene prima del titolo della prima sottoserie (Franco).
+//          ☐ Nel PDF, in fondo a ogni casella, un quadratino da spuntare a penna con «Ce l'ho» («I have it»), uno per
+//          articolo (Franco). Il verbo avere qui va bene: «siamo fuori dal sito; ciò che viene stampato rimane su carta
+//          o file». Nella vista «Come la card» card e spunta stanno in `.br-card-e-spunta`, che `_brAdatta` rimpicciolisce.
 // v7.360 - Modificati index.html (versione e stile della brochure) e js/app.js. 📖 Brochure, «altre versioni»: una
 //          versione spuntata che ha dei tipi (Change, Omaggio, Errore di stampa) li elenca sotto di sé, ognuno col suo
 //          numero, spenti di partenza e con «Tutte» per primo (Franco: «se scelgo Change, mi deve elencare le tipologie
@@ -32540,7 +32556,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.360';
+const JS_VERSION = 'v7.361';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // ============================================================
@@ -71160,7 +71176,18 @@ function _brAlbero(gruppi) {
       return t ? [...t.entries()].sort((a, b) => (a[0] === '') - (b[0] === '') || a[0].localeCompare(b[0], 'it', { sensitivity: 'base', numeric: true })) : [];
     };
     const vers = k => { const m = gruppi.versioni && gruppi.versioni.get(chiave + '|' + k); return m ? _VERSIONI_VIVE.filter(v => m.has(v.chiave)).map(v => ({ v, n: m.get(v.chiave), tipi: tipiDi(k, v.chiave) })) : []; };
-    return { chiave, serie: s, tda: chiavi.map(k => ({ k, pezzi: g.get(k), versioni: vers(k) })) };
+    // 🆕 v7.361 (Franco: «quando ci sono le sotto categorie, nelle spille non le gestisci; le spille o le stampi tutte o no
+    //    io invece vorrei che sia chiesto quali stampare») - le sottoserie di quella tipologia in quella serie, nell'ordine
+    //    della serie (`_sottoserieUsate`), col loro conto: [nome, quanti]. Solo se sono almeno due (con una non c'è scelta)
+    const sottoserie = k => {
+      if (!s) return [];
+      try {
+        const pezzi = g.get(k), ss = _sottoserieUsate(s, pezzi);
+        if (ss.length < 2) return [];
+        return ss.map(x => [x, pezzi.filter(f => String(f.subseries || '').trim() === x).length]).filter(([, n]) => n);
+      } catch (e) { return []; }
+    };
+    return { chiave, serie: s, tda: chiavi.map(k => ({ k, pezzi: g.get(k), versioni: vers(k), sottoserie: sottoserie(k) })) };
   };
   return serie.map(s => voce(s.id, s)).concat([voce(_BR_SENZA, null)]).filter(Boolean);
 }
@@ -71225,7 +71252,8 @@ function renderBrochure() {
   const box = document.getElementById('brochure-pagina');
   if (!box || !currentUser) return;
   const it = currentLang === 'it', adm = !!currentUser.isAdmin;
-  if (!_br) _br = { modo: null, scelte: null, formato: 'A4', lingua: currentLang === 'en' ? 'en' : 'it', schede: 'nomi', foto: null, versioni: new Map(), tipiSi: new Map(), macchie: 'con', tutte: 'due', piuUno: new Set(), copertina: 'logo' };
+  if (!_br) _br = { modo: null, scelte: null, formato: 'A4', lingua: currentLang === 'en' ? 'en' : 'it', schede: 'nomi', foto: null, versioni: new Map(), tipiSi: new Map(), ssVia: new Map(), ssPagina: 'si', macchie: 'con', tutte: 'due', piuUno: new Set(), copertina: 'logo' };
+  if (!_br.ssPagina) _br.ssPagina = 'si';   // v7.361 - «Inizia ogni sottoserie da pagina bianca», di partenza «Sì»
   // v7.346 - aperta dalla pagina di una serie (`apriBrochureSerie`): l'Inventario, accesa solo lei, tutta, e il suo ramo aperto
   const daSerie = _brSerieDaAprire;
   _brSerieDaAprire = null;
@@ -71287,11 +71315,23 @@ function renderBrochure() {
         // ⚠️ le caselle delle versioni NON portano `data-br-s`/`data-br-k`: quelle le contano «Seleziona tutto», la casella
         //    della serie e quella «in tutte le serie», che sono solo delle tipologie
         const dati = ' data-br-s="' + esc(v.chiave) + '" data-br-k="' + esc(t.k) + '"', datiV = ' data-br-vs="' + esc(v.chiave) + '" data-br-vk="' + esc(t.k) + '"';
+        // v7.361 - le sottoserie: le caselle (`datiS`), quelle spente, il riquadro aperto
+        const datiS = ' data-br-ss-s="' + esc(v.chiave) + '" data-br-ss-k="' + esc(t.k) + '"';
+        const ssVia = (_br.ssVia instanceof Map && _br.ssVia.get(ch)) || new Set(), ssAperto = _brAperto('s:' + ch);
         return '<div class="br-tda-riga"><div class="br-tda-testa"><label class="br-chip"><input type="checkbox"' + dati + (sc.has(t.k) ? ' checked' : '') + ' onchange="_brSpuntaTda(this)"> '
           + esc(_nomeSezioneCard(t.k, 2)) + ' <span class="br-quanti">· ' + t.pezzi.length + '</span></label>'
           + (t.versioni.length ? '<button type="button" class="br-altre' + (aperto ? ' on' : '') + '"' + datiV + ' onclick="_brAltre(this)">'
             + (it ? 'altre versioni' : 'other versions') + (sp.size ? ' · ' + sp.size : '') + ' ' + (aperto ? '▴' : '▾') + '</button>' : '')
+          // 🆕 v7.361 (Franco: «io invece vorrei che sia chiesto quali stampare») - «sottoserie», dove ce ne sono almeno due:
+          //    apre le sue caselle, accese di partenza, con «Tutte» per prima (`_brSsApri`, `_brSottoserie`, `_br.ssVia`).
+          //    ⚠️ come le versioni, senza `data-br-s`/`data-br-k`: non sono tipologie
+          + (t.sottoserie.length ? '<button type="button" class="br-altre' + (ssAperto ? ' on' : '') + '"' + datiS + ' onclick="_brSsApri(this)">'
+            + _parolaSottoserie().toLowerCase() + (ssVia.size ? ' · ' + (t.sottoserie.length - t.sottoserie.filter(([x]) => ssVia.has(x)).length) + '/' + t.sottoserie.length : '') + ' ' + (ssAperto ? '▴' : '▾') + '</button>' : '')
           + '</div>'
+          + (t.sottoserie.length && ssAperto ? '<div class="br-tipi-elenco">'
+            + '<label class="br-chip"><input type="checkbox"' + datiS + ' data-br-ss-tutte="1"' + (t.sottoserie.every(([x]) => !ssVia.has(x)) ? ' checked' : '') + ' onchange="_brSottoserie(this)"> ' + (it ? 'Tutte' : 'All') + '</label>'
+            + t.sottoserie.map(([x, n]) => '<label class="br-chip"><input type="checkbox"' + datiS + ' data-br-ss="' + esc(x) + '"' + (ssVia.has(x) ? '' : ' checked') + ' onchange="_brSottoserie(this)"> '
+              + esc(_etichettaSottoserieDi(x, t.k)) + ' <span class="br-quanti">· ' + n + '</span></label>').join('') + '</div>' : '')
           // 🔄 v7.360 (Franco: «se scelgo Change, mi deve elencare le tipologie di change»; poi «le vorrei tutte
           //    deselezionate, al massimo ci metti un "tutte" come prima opzione, che le accende tutte») - una versione
           //    spuntata che ha dei tipi li mostra sotto di sé, spenti di partenza, e per primo «Tutte»; entrano in brochure
@@ -71402,6 +71442,12 @@ function renderBrochure() {
     //    possibilità di selezionare l'opzione macchie»)
     + (adm ? passo(++n, (it ? 'Macchie sulle foto' : 'Watermark on the photos') + ' <span class="br-quanti">(admin)</span>',
       '<div class="br-scelte">' + radio('macchie', 'con', it ? 'Con le macchie' : 'With watermark') + radio('macchie', 'senza', it ? 'Senza macchie' : 'Without watermark') + '</div>') : '')
+    // 🆕 v7.361 (Franco: «alla fine aggiungiamo delle opzioni circa il layout di stampa; la sezione chiama proprio "Layout di
+    //    stampa"; come opzione metti questa "Inizia ogni sottoserie da pagina bianca"; default value: si») - `_br.ssPagina`
+    //    'si'/'no', letto da `_brPiano`
+    + passo(++n, it ? 'Layout di stampa' : 'Print layout',
+      '<div style="margin-bottom:0.4rem;">' + (it ? 'Inizia ogni sottoserie da pagina bianca' : 'Start each subseries on a blank page') + '</div>'
+      + '<div class="br-scelte">' + radio('ssPagina', 'si', it ? 'Sì' : 'Yes') + radio('ssPagina', 'no', 'No') + '</div>')
     + '<div class="br-crea-riga">'
       + '<button type="button" class="btn-secondary" onclick="_brPasso(1)" style="font-size:1.05rem;padding:0.7rem 1.6rem;">← ' + (it ? 'Torna indietro' : 'Go back') + '</button>'
       + '<button type="button" class="btn-primary" id="br-crea" onclick="_brConferma()" style="font-size:1.05rem;padding:0.7rem 1.6rem;">📖 ' + (it ? 'Crea brochure' : 'Create brochure') + '</button>'
@@ -71434,10 +71480,13 @@ async function _brConferma() {
   const it = currentLang === 'it', p = _brPiano();
   if (!p.sezioni.length) return;
   const perSerie = new Map();
+  // 🔄 v7.361 - le tappe di una stessa tipologia (una per sottoserie) fanno una riga sola, con la somma
   for (const s of p.sezioni) {
-    if (!perSerie.has(s.v.chiave)) perSerie.set(s.v.chiave, { v: s.v, tda: [] });
-    perSerie.get(s.v.chiave).tda.push({ t: s.pezzi.length + ' ' + _nomeSezioneCard(s.k, 2) });
+    if (!perSerie.has(s.v.chiave)) perSerie.set(s.v.chiave, { v: s.v, conti: new Map() });
+    const m = perSerie.get(s.v.chiave).conti;
+    m.set(s.k, (m.get(s.k) || 0) + s.pezzi.length);
   }
+  for (const x of perSerie.values()) x.tda = [...x.conti].map(([k, n]) => ({ t: n + ' ' + _nomeSezioneCard(k, 2) }));
   const st = _brStima(p), num = n => n.toLocaleString(it ? 'it-IT' : 'en-GB');
   const ok = await _finestraConferma({
     // 🔄 v7.356 (Franco: «La pagina "riepilogo della brochure" chiamala "riepilogo brochure"»)
@@ -71723,7 +71772,27 @@ function _brVersione(c) {
 //    versioni spuntate (`t.pezzi`), spenta le sole versioni spuntate
 function _brScelti(v, t) {
   const sc = _br && _br.scelte instanceof Map ? _br.scelte.get(v.chiave) : null;
-  return sc && sc.has(t.k) ? t.pezzi : t.pezzi.filter(f => !_eBase(f));
+  const out = sc && sc.has(t.k) ? t.pezzi : t.pezzi.filter(f => !_eBase(f));
+  // 🆕 v7.361 - e solo delle sottoserie lasciate accese (`_br.ssVia`: «serie|tipologia» → le sottoserie spente)
+  const via = t.sottoserie && t.sottoserie.length && _br && _br.ssVia instanceof Map ? _br.ssVia.get(v.chiave + '|' + t.k) : null;
+  return via && via.size ? out.filter(f => !via.has(String(f.subseries || '').trim())) : out;
+}
+// 🆕 v7.361 - una sottoserie accesa o spenta; «Tutte» (`data-br-ss-tutte`) le accende o le spegne tutte. Accenderne una
+//    accende anche la tipologia: le sottoserie sono i suoi articoli, e da spenta non entrerebbero
+function _brSottoserie(c) {
+  if (!(_br.ssVia instanceof Map)) _br.ssVia = new Map();
+  const s = c.dataset.brSsS, k = c.dataset.brSsK, ch = s + '|' + k, via = _br.ssVia.get(ch) || new Set();
+  const box = c.closest('.br-tipi-elenco');
+  const tutte = c.dataset.brSsTutte ? (box ? [...box.querySelectorAll('input[data-br-ss]')].map(x => x.dataset.brSs) : []) : [c.dataset.brSs];
+  tutte.forEach(x => { if (c.checked) via.delete(x); else via.add(x); });
+  _br.ssVia.set(ch, via);
+  if (c.checked) { const sc = _br.scelte.get(s) || new Set(); sc.add(k); _br.scelte.set(s, sc); }
+  renderBrochure();
+}
+function _brSsApri(b) {
+  const ch = 's:' + b.dataset.brSsS + '|' + b.dataset.brSsK;
+  _brAperto(ch, !_brAperto(ch));
+  renderBrochure();
 }
 // c'è almeno un articolo scelto? (per «Avanti»)
 function _brCeQualcosa(albero) {
@@ -71783,15 +71852,25 @@ function _brPiano() {
       //    (`_sottoserieUsate`: quello delle card), poi dentro ognuna l'ordine della griglia. Nel sito ogni sottoserie è una
       //    pagina sua; qui stavano tutte insieme, e il comparatore della griglia non la guarda: con le Holiday il numero le
       //    teneva unite per caso, le spille (senza numero) andavano per nome e si mischiavano.
+      let ss = [];
       try {
         if (!_idx) _idx = _figIndex(allFigs);
         const cmp = _comparatoreGriglia(t.k, pezzi, _idx, allFigs);
-        const ss = v.serie ? _sottoserieUsate(v.serie, pezzi) : [];
+        ss = v.serie ? _sottoserieUsate(v.serie, pezzi) : [];
         const pos = f => { const i = ss.indexOf(String(f.subseries || '').trim()); return i < 0 ? ss.length : i; };
         pezzi.sort(ss.length > 1 ? (a, b) => (pos(a) - pos(b)) || cmp(a, b) : cmp);
       } catch (e) { console.error('_brPiano', e); }
       const doppia = pezzi.some(f => _brFotoDi(f, allFigs).length > 1);
       const [c, r] = misura(t.k, doppia);
+      // 🆕 v7.361 (Franco: «vorrei che ogni sottoserie di spille abbia il suo titolo e che ogni sezione contenga solo spille
+      //    di quella sezione») - con più sottoserie, una tappa per sottoserie (`ss`: il nome, '' = senza sottoserie), nel
+      //    loro ordine; ognuna ha il suo titolo e i soli suoi articoli. Le misure sono quelle della tipologia, uguali per tutte
+      if (ss.length > 1) {
+        const gruppi = new Map();
+        pezzi.forEach(f => { const x = String(f.subseries || '').trim(); if (!gruppi.has(x)) gruppi.set(x, []); gruppi.get(x).push(f); });
+        for (const [x, qui] of gruppi) tappe.push({ v, k: t.k, pezzi: qui, col: c, righe: r, ss: x });
+        continue;
+      }
       tappe.push({ v, k: t.k, pezzi, col: c, righe: r });
     }
   }
@@ -71809,16 +71888,33 @@ function _brPiano() {
     // 🆕 v7.340 (Franco: «prima di ogni serie, mettere la foto della serie, a inizio pagina») - il primo foglio di una serie
     //    porta in cima la sua foto, che vale `_BR_RIGHE_FOTO` righe di caselle
     const ultimo = fogli[fogli.length - 1];
-    const fotoSerie = (!ultimo || ultimo.serie !== s.v.chiave) && s.v.serie && s.v.serie.img ? s.v.serie : null;
+    let fotoSerie = (!ultimo || ultimo.serie !== s.v.chiave) && s.v.serie && s.v.serie.img ? s.v.serie : null;
+    // 🔄 v7.361 (Franco: «non funziona; la prima sottoserie inizia nella pagina della foto della serie») - con «Inizia ogni
+    //    sottoserie da pagina bianca» anche la prima: la foto della serie prende un foglio da sola (`soloFoto`, senza
+    //    blocchi), e la sottoserie comincia in quello dopo. Il sommario manda la serie al foglio della foto (`daSerie`)
+    if (fotoSerie && s.ss !== undefined && _br.ssPagina !== 'no') {
+      const n = 2 + pagSommario + fogli.length;
+      fogli.push({ n, serie: s.v.chiave, R: s.righe, usate: s.righe, fotoSerie, blocchi: [], soloFoto: true });
+      s.daSerie = n;
+      fotoSerie = null;
+    }
     // i fogli della tipologia, a righe (`_brTagli`)
-    const tagli = _brTagli(s.pezzi, s.col, s.righe, allFigs, fotoSerie ? s.righe - _BR_RIGHE_FOTO : s.righe, _br.schede !== 'card');
+    // 🔄 v7.361 (Franco: «la foto della immagine della serie va prima di elencare le sottoserie; invece la hai messa dopo il
+    //    titolo della prima sottoserie») - sul primo foglio di una serie, se la prima tappa è una sottoserie, in testa resta
+    //    la sola tipologia e il titolo della sottoserie scende sotto la foto (`titoloSs`: una riga in più del foglio)
+    const titoloSs = !!fotoSerie && s.ss !== undefined;
+    const tagli = _brTagli(s.pezzi, s.col, s.righe, allFigs, fotoSerie ? s.righe - _BR_RIGHE_FOTO - (titoloSs ? 1 : 0) : s.righe, _br.schede !== 'card');
     const servono = tagli.length === 1 ? tagli[0].righe : Infinity;
     // 🔄 v7.356 - le tipologie possono avere righe di altezza diversa (articoli per riga, dimensione delle foto): una che
     //    prosegue il foglio prima occupa le righe del FOGLIO in proporzione alle sue (`span`: le sue righe × R del foglio ÷
     //    le sue R), e dentro tiene le sue righe e le sue colonne. Prima (v7.352) prendeva le righe del foglio, e un album
     //    ingrandito sarebbe tornato piccolo.
     const span = servono === Infinity ? Infinity : (ultimo && ultimo.R !== s.righe ? Math.ceil(servono * ultimo.R / s.righe) : servono);
-    if (_BR_ACCODA.includes(s.k) && ultimo && ultimo.serie === s.v.chiave && ultimo.R - ultimo.usate >= 1 + span) {
+    // 🔄 v7.361 - e una sottoserie prosegue il foglio della sottoserie prima della stessa tipologia, col suo titolo, se ci
+    //    sta tutta; se no comincia un foglio suo (mai una sottoserie a metà fra due fogli insieme a un'altra)
+    // 🔄 v7.361 - solo se «Inizia ogni sottoserie da pagina bianca» è «No» (di partenza «Sì»: ogni sottoserie a foglio nuovo)
+    const ssDopo = _br.ssPagina === 'no' && s.ss !== undefined && ultimo && ultimo.serie === s.v.chiave && ultimo.blocchi.length > 0 && ultimo.blocchi[ultimo.blocchi.length - 1].s.k === s.k;
+    if ((_BR_ACCODA.includes(s.k) || ssDopo) && ultimo && ultimo.serie === s.v.chiave && ultimo.R - ultimo.usate >= 1 + span) {
       ultimo.blocchi.push({ s, pezzi: s.pezzi, righe: servono, span, titolo: true });
       ultimo.usate += 1 + span;
       s.da = ultimo.n;
@@ -71828,7 +71924,8 @@ function _brPiano() {
       const n = 2 + pagSommario + fogli.length;
       if (!i) s.da = n;
       const foto = i ? null : fotoSerie;
-      fogli.push({ n, serie: s.v.chiave, R: s.righe, usate: tg.righe + (foto ? _BR_RIGHE_FOTO : 0), fotoSerie: foto, blocchi: [{ s, pezzi: tg.pezzi, righe: tg.righe, segue: i > 0 }] });
+      const tit = !i && titoloSs;   // v7.361 - il titolo della sottoserie sotto la foto della serie
+      fogli.push({ n, serie: s.v.chiave, R: s.righe, usate: tg.righe + (foto ? _BR_RIGHE_FOTO : 0) + (tit ? 1 : 0), fotoSerie: foto, blocchi: [{ s, pezzi: tg.pezzi, righe: tg.righe, segue: i > 0, titolo: tit }] });
     });
   }
   return { F, col, righe, sezioni: tappe, fogli, pagSommario, inPrima, totale: 1 + pagSommario + fogli.length };
@@ -71981,8 +72078,9 @@ function _brHTML(P) {
   const righe = [];
   let ultima = null;
   P.sezioni.forEach(s => {
-    if (s.v.chiave !== ultima) { ultima = s.v.chiave; righe.push({ serie: true, nome: _brNomeGruppo(s.v, it), p: s.da }); }
-    righe.push({ serie: false, nome: _nomeSezioneCard(s.k, 2), p: s.da });
+    if (s.v.chiave !== ultima) { ultima = s.v.chiave; righe.push({ serie: true, nome: _brNomeGruppo(s.v, it), p: s.daSerie || s.da }); }   // v7.361 - `daSerie`: il foglio della sola foto
+    // v7.361 - una riga per sottoserie, col suo nome
+    righe.push({ serie: false, nome: _nomeSezioneCard(s.k, 2) + (s.ss !== undefined ? ' · ' + _etichettaSottoserieDi(s.ss, s.k) : ''), p: s.da });
   });
   const rigaSom = r => '<div class="br-som-riga' + (r.serie ? ' br-som-serie' : '') + '"><span>' + esc(r.nome) + '</span><span class="br-punti"></span><span>' + r.p + '</span></div>';
   // 🔄 v7.356 (Franco: «Il titolo all'interno del documento … "BROCHURE SGORBIONS"») - era «SGORBIONS»
@@ -72024,11 +72122,18 @@ function _brHTML(P) {
   const card = _br.schede === 'card';
   let colOra = 1, righeOra = 1;   // le colonne e le righe del blocco che si sta scrivendo (per le caselle larghe)
   _tipoProdottoCorrente = null;
+  // 🆕 v7.361 (Franco: «nel pdf che viene stampato, vorrei aggiungere, sotto ad ogni foto, una spunta, chiamata "Ce l'ho" (in
+  //    Inglese "I have it"); a forma di quadrato da spuntare») - in fondo a ogni casella, una per articolo (la coppia
+  //    fronte-retro è un articolo solo). 📌 Il verbo avere qui va bene: «siamo fuori dal sito; ciò che viene stampato
+  //    rimane su carta o file» (Franco)
+  const spunta = '<div class="br-spunta"><span class="br-quadro"></span>' + (it ? 'Ce l\'ho' : 'I have it') + '</div>';
   const cella = f => {
       // ⚠️ senza gli `onload` delle foto: nella griglia girano la coppia fronte-retro quando arrivano le misure
       //    (`_checkBothOrientationForStack`), e ognuno rimisura la pagina; con centinaia di card la scheda si bloccava
       //    (misurato in preview). E cercano la card per id, che nella brochure è lo stesso della griglia.
-      if (card) return '<div class="br-cella br-cella-card">' + _cardArticoloHTML(f, C).replace(/\sonload="[^"]*"/g, '') + '</div>';
+      // 🔄 v7.361 - la card e la spunta in un contenitore solo: `_brAdatta` rimpicciolisce il primo figlio della casella,
+      //    e così la spunta resta dentro insieme alla card
+      if (card) return '<div class="br-cella br-cella-card"><div class="br-card-e-spunta">' + _cardArticoloHTML(f, C).replace(/\sonload="[^"]*"/g, '') + spunta + '</div></div>';
       // 🆕 v7.340 (Franco: «nelle figurine con retro, serve la foto del retro, affianco al fronte»; «il nome del retro va
       //    sotto alla foto del retro») - la coppia della card (`_coppiaFronteRetro`): sotto il fronte il suo nome (senza
       //    quello del retro, che il nome completo porta) e il numero, sotto il retro il nome del retro
@@ -72037,7 +72142,8 @@ function _brHTML(P) {
         const rid = _retroEffettivo(f, allFigs, _idx), rr = rid ? _idx.get(rid) : null;
         const faccia = (url, nome, num) => '<div class="br-faccia"><div class="br-foto">' + (url ? '<img src="' + cloudinaryUrl(url) + '" alt="">' : '') + '</div>'
           + '<div class="br-nome">' + esc(nome || '') + '</div>' + (num ? '<div class="br-num">#' + esc(String(num)) + '</div>' : '') + '</div>';
-        return '<div class="br-cella br-coppia">' + faccia(cp.fronte, f.name, f.number) + faccia(cp.retroImg, rr && rr.name, null) + '</div>';
+        // v7.361 - le due facce in fila, e sotto la spunta (una sola: è un articolo)
+        return '<div class="br-cella"><div class="br-coppia">' + faccia(cp.fronte, f.name, f.number) + faccia(cp.retroImg, rr && rr.name, null) + '</div>' + spunta + '</div>';
       }
       const nome = f.fullName || computeFullName(f, allFigs) || f.name || '';
       // 🆕 v7.340 - più foto: le prime due affiancate (fronte e retro), o tutte con «Tutte le foto»; una casella larga prende
@@ -72051,15 +72157,17 @@ function _brHTML(P) {
         return '<div class="br-cella"' + stile + '><div class="br-fila" style="grid-template-columns:repeat(' + m + ',minmax(0,1fr));">'
           + mostra.map(u => '<div class="br-foto">' + (u ? '<img src="' + cloudinaryUrl(u) + '" alt="">' : '') + '</div>').join('') + '</div>'
           + '<div class="br-nome">' + esc(nome) + '</div>'
-          + (f.number ? '<div class="br-num">#' + esc(String(f.number)) + '</div>' : '') + '</div>';
+          + (f.number ? '<div class="br-num">#' + esc(String(f.number)) + '</div>' : '') + spunta + '</div>';
       }
       const foto = _fotoFigurina(f, allFigs);
       return '<div class="br-cella"><div class="br-foto">' + (foto ? '<img src="' + cloudinaryUrl(foto) + '" alt="">' : '') + '</div>'
         + '<div class="br-nome">' + esc(nome) + '</div>'
-        + (f.number ? '<div class="br-num">#' + esc(String(f.number)) + '</div>' : '') + '</div>';
+        + (f.number ? '<div class="br-num">#' + esc(String(f.number)) + '</div>' : '') + spunta + '</div>';
   };
   // 🆕 v7.340 (Franco: «quando inizia una sezione con una nuova TDA, affianco al nome della TDA, tra (), metti il numero di articoli»)
-  const titoloTda = (s, segue) => esc(_nomeSezioneCard(s.k, 2)) + (segue ? ' <span class="br-segue">(' + (it ? 'segue' : 'continued') + ')</span>' : ' (' + s.pezzi.length + ')');
+  // 🔄 v7.361 - una tappa di una sottoserie porta anche il suo nome: «Spille · Grandi senza nome (12)»
+  const conSs = s => esc(_nomeSezioneCard(s.k, 2)) + (s.ss !== undefined ? ' · ' + esc(_etichettaSottoserieDi(s.ss, s.k)) : '');
+  const titoloTda = (s, segue) => conSs(s) + (segue ? ' <span class="br-segue">(' + (it ? 'segue' : 'continued') + ')</span>' : ' (' + s.pezzi.length + ')');
   P.fogli.forEach(fo => {
     const primo = fo.blocchi[0];
     const corpo = fo.blocchi.map(b => {
@@ -72076,9 +72184,19 @@ function _brHTML(P) {
     //    sottoserie degli articoli della pagina (nell'ordine in cui compaiono), precedute da «Sottoserie»
     const ssPag = [];
     fo.blocchi.forEach(b => b.pezzi.forEach(f => { const v = String(f.subseries || '').trim(); if (v && !ssPag.includes(v)) ssPag.push(v); }));
+    // 🆕 v7.361 - il foglio della sola foto della serie (`soloFoto`): in testa il nome della serie, poi la foto su tutto il
+    //    stesso spazio di sempre (`_BR_RIGHE_FOTO` righe; l'indirizzo è lo stesso: nessuna trasformazione Cloudinary nuova)
+    if (fo.soloFoto) {
+      pagine.push('<section class="br-pag"><div class="br-testa"><div class="br-tda">' + esc(_brNomeGruppo({ serie: fo.fotoSerie }, it)) + '</div></div>'
+        + '<div class="br-corpo" style="grid-template-rows:repeat(' + fo.R + ',minmax(0,1fr));">'
+        + '<div class="br-foto-serie" style="grid-row:span ' + _BR_RIGHE_FOTO + ';"><img src="' + cloudinaryUrl(fo.fotoSerie.img, 'w_400,h_400,c_fit,q_auto,f_auto') + '" alt=""></div>'
+        + '</div>' + piede(fo.n) + '</section>');
+      return;
+    }
     pagine.push('<section class="br-pag"><div class="br-testa"><div class="br-serie">' + esc(_brNomeGruppo(primo.s.v, it))
       + (ssPag.length ? ' · ' + _parolaSottoserie() + ' ' + esc(ssPag.join(', ')) : '') + '</div>'   // la parola in un posto solo (v6.781)
-      + '<div class="br-tda">' + titoloTda(primo.s, primo.segue) + '</div></div>'
+      // v7.361 - se il titolo della prima sottoserie sta sotto la foto della serie (`primo.titolo`), in testa la sola tipologia
+      + '<div class="br-tda">' + (primo.titolo && primo.s.ss !== undefined ? esc(_nomeSezioneCard(primo.s.k, 2)) : titoloTda(primo.s, primo.segue)) + '</div></div>'
       + '<div class="br-corpo" style="grid-template-rows:repeat(' + fo.R + ',minmax(0,1fr));">'
       + (fo.fotoSerie ? '<div class="br-foto-serie" style="grid-row:span ' + _BR_RIGHE_FOTO + ';"><img src="' + cloudinaryUrl(fo.fotoSerie.img, 'w_400,h_400,c_fit,q_auto,f_auto') + '" alt=""></div>' : '')
       + corpo + '</div>' + piede(fo.n) + '</section>');
@@ -72130,12 +72248,19 @@ function _brCSS(F) {
     + '.br-foto{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;}'
     + '.br-foto img{max-width:100%;max-height:100%;object-fit:contain;}'
     + '.br-foto-serie{min-height:0;display:flex;align-items:center;justify-content:center;}'
-    + '.br-foto-serie img{max-width:100%;max-height:100%;object-fit:contain;}'
+    // 🔄 v7.361 (Franco: «questa foto è enorme; passala al 75% di dimensione») - 100% → 75% del suo spazio
+    + '.br-foto-serie img{max-width:75%;max-height:75%;object-fit:contain;}'
     + '.br-fila{flex:1;min-height:0;display:grid;grid-auto-rows:minmax(0,1fr);gap:' + mm(1.5) + ';}'
     + '.br-nome{font-size:' + mm(2.7) + ';font-weight:700;text-align:center;line-height:1.15;margin-top:' + mm(1) + ';overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}'
     + '.br-num{font-size:' + mm(2.5) + ';text-align:center;color:#555;}'
     + '.br-cella-card{border:none;padding:0;background:transparent;}'
-    + '.br-coppia{flex-direction:row;gap:' + mm(2) + ';}'
+    // 🔄 v7.361 - la coppia è una fila dentro la casella (sotto c'è la spunta)
+    + '.br-coppia{flex:1;min-height:0;display:flex;flex-direction:row;gap:' + mm(2) + ';}'
+    // 🆕 v7.361 - «Ce l'ho»: un quadratino vuoto da spuntare a penna, e la scritta accanto
+    + '.br-spunta{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:' + mm(1.2) + ';margin-top:' + mm(1) + ';font-size:' + mm(2.5) + ';color:#333;line-height:1;}'
+    + '.br-quadro{display:inline-block;width:' + mm(3) + ';height:' + mm(3) + ';border:0.3mm solid #333;border-radius:0.3mm;box-sizing:border-box;flex:0 0 auto;}'
+    + '.br-card-e-spunta{display:flex;flex-direction:column;}'
+    + '.br-card-e-spunta > :first-child{width:100%;max-width:100%;margin:0;box-sizing:border-box;}'
     + '.br-faccia{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;}'
     + '.br-cella-card{align-items:center;justify-content:flex-start;}'
     + '.br-cella-card > *{width:100%;max-width:100%;margin:0;box-sizing:border-box;flex:0 0 auto;transform-origin:top center;}'
