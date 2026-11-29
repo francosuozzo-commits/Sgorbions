@@ -1,6 +1,17 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.362 - Modificati index.html (versione) e js/app.js. 📖 Brochure, «Quanti articoli per riga ?»: in A5 la tendina
+//          arriva fino a 5 per riga (Franco: «fammi arrivare a 5 articoli per riga anche nel formato a5»); in A4 resta
+//          il numero di partenza e quello dopo. `_brPiuMax`, `_brPiuDi`, `_br.piuN` (le colonne in più per tipologia;
+//          `_br.piuUno` resta per una). Le righe crescono in proporzione, come prima (`_brRighe`).
+//          🐞 Con «Nome e numero» sotto la foto il NOME (`f.name`, come la card della griglia), non il Nome completo
+//          (Franco: «non abbiamo mai detto di stampare il nome completo»): per le spille ripeteva la sottoserie. Col
+//          sottonome fra parentesi, quando c'è (Franco: «si, quando presente, metti anche il sottonome»).
+//          ⚙️ Console → 📖 Brochure, colonna nuova «Sotto la foto», per tipologia: «Nome e numero (se presente)», «Nome,
+//          sottonome, numero (se presente)» (di partenza), «Come la card della griglia» (Franco). `settings/brochure.sotto`
+//          → `_BR_SOTTO`, `_brSottoFoto`, `_brCard`; misure, tagli e caselle per tipologia. Via la domanda del passo 2
+//          «Cosa scriviamo sotto le foto ?» (Franco: «via la domanda»).
 // v7.361 - Modificati index.html (versione) e js/app.js. 📖 Brochure, LE SOTTOSERIE. (1) Nel passo 1, accanto a una
 //          tipologia con almeno due sottoserie in quella serie, «sottoserie ▾»: apre le sue caselle, accese di partenza,
 //          con «Tutte» per prima e il conto di ognuna (Franco: «quando ci sono le sotto categorie, nelle spille non le
@@ -32556,7 +32567,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.361';
+const JS_VERSION = 'v7.362';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // ============================================================
@@ -71413,8 +71424,8 @@ function renderBrochure() {
     //    lingue quindi toglila») - qui stava «Lingua»: la brochure è nella lingua del sito (`_br.lingua` la segue, sopra)
     // 🔄 v7.354 (Franco: «La domanda numero 6 chiamala "dicitura foto"») - era «Sotto ogni foto»
     // 🔄 v7.356 (Franco: «La domanda numero 5 diventa "cosa scriviamo sotto le foto?"»)
-    + passo(++n, it ? 'Cosa scriviamo sotto le foto ?' : 'What do we write under the photos?', '<div class="br-scelte">' + radio('schede', 'nomi', it ? 'Nome e numero' : 'Name and number')
-      + radio('schede', 'card', it ? 'Come la card della griglia' : 'Like the grid card') + '</div>')
+    // 🗑️ v7.362 (Franco: «in cfg: per ogni tda, fammi impostare cosa mettere sotto la foto»; alla domanda: «via la
+    //    domanda») - qui stava «Cosa scriviamo sotto le foto ?»: lo decide la console, tipologia per tipologia (`_brSottoFoto`)
     // 🆕 v7.351 (Franco) - quanti articoli per riga, per tipologia: quello di sempre o uno in più (`_brColonneHTML`)
     // 🔄 v7.354 (Franco: «prima [delle] diverse tipologie di Articolo, metti una frasetta che dice a cosa serve questa opzione»)
     // 🔄 v7.356 (Franco: «[La] domanda … diventa "Quanti articoli per riga?"») - era «Articoli per riga»
@@ -71627,7 +71638,24 @@ let _BR_DIM = {};
 function _impostaBrochure(d) {
   _BR_CFG = (d && d.colonne && typeof d.colonne === 'object') ? d.colonne : {};
   _BR_DIM = (d && d.dimensioni && typeof d.dimensioni === 'object') ? d.dimensioni : {};
+  _BR_SOTTO = (d && d.sotto && typeof d.sotto === 'object') ? d.sotto : {};   // v7.362
 }
+// 🆕 v7.362 (Franco: «metti anche questo aspetto, in cfg: per ogni tda, fammi impostare cosa mettere sotto la foto di un
+//    articolo di quella tda; opzioni: 1) Nome e numero (se presente) 2) Nome, sottonome, numero (se presente) 3) Come la
+//    card della griglia») - COSA C'È SOTTO LA FOTO, per tipologia (`settings/brochure` { sotto: { spille: 'sotto' } } →
+//    `_BR_SOTTO`). Di partenza «Nome, sottonome, numero»: è quello che la brochure fa da quando Franco l'ha chiesto, e per
+//    le tipologie senza sottonome è uguale al primo. Prende il posto della domanda del passo 2 (una per tutte).
+let _BR_SOTTO = {};
+const _BR_SOTTO_VOCI = [['nomi', 'Nome e numero (se presente)', 'Name and number (if any)'],
+  ['sotto', 'Nome, sottonome, numero (se presente)', 'Name, subname, number (if any)'],
+  ['card', 'Come la card della griglia', 'Like the grid card']];
+const _BR_SOTTO_DI_SEMPRE = 'sotto';
+function _brSottoFoto(k) {
+  const v = typeof _BR_SOTTO !== 'undefined' ? _BR_SOTTO[k] : null;
+  return ['nomi', 'sotto', 'card'].includes(v) ? v : _BR_SOTTO_DI_SEMPRE;
+}
+// 📌 il `typeof`: i banchi di prova fanno girare le misure senza il resto
+const _brCard = k => typeof _brSottoFoto === 'function' ? _brSottoFoto(k) === 'card' : !!(_br && _br.schede === 'card');
 function _brDimensione(k) {
   const v = Number(typeof _BR_DIM !== 'undefined' ? _BR_DIM[k] : 0);
   return v >= 1 ? v : ((typeof _BR_DIM_DI_SEMPRE !== 'undefined' && _BR_DIM_DI_SEMPRE[k]) || 100);
@@ -71642,17 +71670,27 @@ function _brMisuraDiSempre(F, k, doppia, sch) {
   return (F.alzate || []).includes(k) ? [m0[0] + 1, _brRighe(m0, m0[0] + 1, m0[1])] : m0;
 }
 function _brMisura(F, k, doppia) {
-  const sch = _br.schede === 'card' ? 'card' : 'nomi';
+  const sch = (typeof _brCard === 'function' ? _brCard(k) : _br.schede === 'card') ? 'card' : 'nomi';   // v7.362 - per tipologia
   const m0 = _brBase(F, k, doppia, sch), m = _brMisuraDiSempre(F, k, doppia, sch);
   const c = (F.nome && typeof _BR_CFG !== 'undefined') ? Number(_BR_CFG[F.nome + ':' + sch + ':' + k]) : 0;
   if (!(c >= 1 && c !== m[0])) return m;
   return [c, c > m[0] ? _brRighe(m0, c, m[1]) : m[1]];
 }
+// 🆕 v7.362 (Franco: «fammi arrivare a 5 articoli per riga anche nel formato a5») - quante colonne in più si possono
+//    chiedere: in A5 fino ad arrivare a 5 per riga (almeno una), in A4 una come prima
+const _brPiuMax = (F, c) => F === _BR_FORMATI.A5 ? Math.max(1, 5 - c) : 1;
+// le colonne in più chieste per una tipologia: `_br.piuN` (v7.362, il numero), se no `_br.piuUno` (una); mai oltre il massimo
+function _brPiuDi(F, k, c) {
+  const n = _br.piuN instanceof Map && _br.piuN.has(k) ? _br.piuN.get(k) : (_br.piuUno && _br.piuUno.has(k) ? 1 : 0);
+  return Math.max(0, Math.min(n, _brPiuMax(F, c)));
+}
 function _brMisuraTda(F, k, doppia) {
   let m = _brMisura(F, k, doppia);
-  if (_br.piuUno && _br.piuUno.has(k)) {
-    const m0 = _brBase(F, k, doppia, _br.schede === 'card' ? 'card' : 'nomi');
-    m = [m[0] + 1, _brRighe(m0, m[0] + 1, m[1])];
+  // 📌 il `typeof` come per `_brDimensione`: i banchi di prova girano questa funzione da sola
+  const piu = typeof _brPiuDi === 'function' ? _brPiuDi(F, k, m[0]) : (_br.piuUno && _br.piuUno.has(k) ? 1 : 0);
+  if (piu) {
+    const m0 = _brBase(F, k, doppia, (typeof _brCard === 'function' ? _brCard(k) : _br.schede === 'card') ? 'card' : 'nomi');
+    m = [m[0] + piu, _brRighe(m0, m[0] + piu, m[1])];
   }
   // 🆕 v7.356 - la dimensione delle foto: righe alte il suo percento (almeno una riga per pagina)
   const p = typeof _brDimensione === 'function' ? _brDimensione(k) : 100;
@@ -71670,16 +71708,21 @@ function _brColonneHTML() {
   // 🔄 v7.354 (Franco: «articoli per righe, non mi piace come viene posta occupa troppo spazio») - non più una riga per
   //    tipologia con due caselle: una pillola per tipologia (nome e tendina col numero), tutte di fila
   return '<div class="br-scelte">' + [...doppie].map(([k, doppia]) => {
-    const c = _brMisura(F, k, doppia)[0], piu = !!(_br.piuUno && _br.piuUno.has(k));
+    // 🔄 v7.362 - da c a c + `_brPiuMax` (in A5 fino a 5 per riga)
+    const c = _brMisura(F, k, doppia)[0], piu = _brPiuDi(F, k, c), max = _brPiuMax(F, c);
+    let opz = '';
+    for (let i = 0; i <= max; i++) opz += '<option value="' + i + '"' + (piu === i ? ' selected' : '') + '>' + (c + i) + '</option>';
     return '<label class="br-col-voce">' + esc(_nomeSezioneCard(k, 2))
-      + '<select data-br-col="' + esc(k) + '" onchange="_brColonnePiu(\'' + esc(k) + '\', this.value === \'1\')">'
-      + '<option value="0"' + (piu ? '' : ' selected') + '>' + c + '</option>'
-      + '<option value="1"' + (piu ? ' selected' : '') + '>' + (c + 1) + '</option></select></label>';
+      + '<select data-br-col="' + esc(k) + '" onchange="_brColonnePiu(\'' + esc(k) + '\', this.value === \'1\', +this.value)">'
+      + opz + '</select></label>';
   }).join('') + '</div>';
 }
-function _brColonnePiu(k, piu) {
+function _brColonnePiu(k, piu, n) {
   if (!_br.piuUno) _br.piuUno = new Set();
   if (piu) _br.piuUno.add(k); else _br.piuUno.delete(k);
+  // v7.362 - il numero esatto di colonne in più (0, 1, 2…)
+  if (!(_br.piuN instanceof Map)) _br.piuN = new Map();
+  _br.piuN.set(k, n === undefined ? (piu ? 1 : 0) : n);
   _brAggiornaSerie();
 }
 // 🆕 v7.352 (Franco: «rendi questi valori di default configurabili. Aggiungi una nuova sezione se non c'è già nella admin
@@ -71706,18 +71749,23 @@ function renderAdminBrochure() {
       // 🆕 v7.356 - la dimensione delle foto, in percento (vuota = quella di sempre, in grigio)
       + '<td style="' + td + 'text-align:center;"><input type="number" min="50" max="300" step="10" data-br-dim="' + esc(sez) + '"'
         + ' value="' + (_BR_DIM[sez] ? esc(String(_BR_DIM[sez])) : '') + '" placeholder="' + ((_BR_DIM_DI_SEMPRE[sez]) || 100) + '" style="' + st + '"> %</td>'
+      // 🆕 v7.362 - cosa c'è sotto la foto (in fondo: le colonne nuove vanno ultime)
+      + '<td style="' + td + '"><select data-br-sotto="' + esc(sez) + '" style="padding:2px 4px;background:var(--bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;">'
+        + _BR_SOTTO_VOCI.map(([v, vit, ven]) => '<option value="' + v + '"' + (_brSottoFoto(sez) === v ? ' selected' : '') + '>' + esc(it ? vit : ven) + '</option>').join('') + '</select></td>'
       + '</tr>';
   }).join('');
   box.innerHTML = '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;color:var(--info);">📖 ' + (it ? 'Articoli per riga' : 'Items per row') + '</h4>'
     + '<p style="font-size:0.85rem;color:var(--text);margin-bottom:0.9rem;line-height:1.5;max-width:900px;">' + (it
       ? 'Quanti articoli per riga ha ogni tipologia quando si apre la brochure. Una casella vuota usa il numero di sempre, scritto in grigio.<br>'
         + 'Nella brochure resta sempre la scelta con uno in più. Le righe per pagina seguono il numero, nella stessa proporzione: la casella resta della stessa forma.<br>'
-        + '«Dimensione foto»: quanto è alta la riga, in percento (150 = una volta e mezza). Gli articoli per riga restano quelli, le righe per pagina diminuiscono.'
+        + '«Dimensione foto»: quanto è alta la riga, in percento (150 = una volta e mezza). Gli articoli per riga restano quelli, le righe per pagina diminuiscono.<br>'
+        + '«Sotto la foto»: cosa si scrive sotto ogni articolo di quella tipologia. Con «Come la card della griglia» valgono le colonne «Come la card».'
       : 'How many items per row each item type has when the brochure opens. An empty box uses the usual number, in grey.') + '</p>'
     + '<div style="overflow-x:auto;"><table style="border-collapse:collapse;">'
     + '<tr><th style="' + th + '">' + (it ? 'Tipologia di articolo' : 'Item type') + '</th>'
     + _BR_CFG_COLONNE.map(c => '<th style="' + th + 'text-align:center;">' + esc(nomeCol(c)) + '</th>').join('')
-    + '<th style="' + th + 'text-align:center;">' + (it ? 'Dimensione foto' : 'Photo size') + '</th></tr>'
+    + '<th style="' + th + 'text-align:center;">' + (it ? 'Dimensione foto' : 'Photo size') + '</th>'
+    + '<th style="' + th + '">' + (it ? 'Sotto la foto' : 'Under the photo') + '</th></tr>'   // v7.362
     + righe + '</table></div>'
     + '<div style="display:flex;align-items:center;gap:0.9rem;margin-top:0.9rem;">'
     // 🔄 v7.353 (Franco: «da telefonino non c'è tutto quello che è in console ma che sta anche fuori, sicuramente ha
@@ -71744,9 +71792,14 @@ async function salvaBrochureCfg() {
     if (Number.isInteger(n) && n >= 50 && n <= 300) dimensioni[x.dataset.brDim] = n; else scartati++;
   });
   if (scartati) { toast(it ? '⚠️ Dimensione foto: numeri interi da 50 a 300.' : '⚠️ Photo size: whole numbers from 50 to 300.', 'error'); return; }
+  // 🆕 v7.362 - cosa c'è sotto la foto, per tipologia (si salva solo quello diverso dal di sempre)
+  const sotto = {};
+  document.querySelectorAll('#admin-brochure-box select[data-br-sotto]').forEach(x => {
+    if (['nomi', 'sotto', 'card'].includes(x.value) && x.value !== _BR_SOTTO_DI_SEMPRE) sotto[x.dataset.brSotto] = x.value;
+  });
   try {
-    await fsSave('settings', { id: 'brochure', colonne, dimensioni });
-    _impostaBrochure({ colonne, dimensioni });
+    await fsSave('settings', { id: 'brochure', colonne, dimensioni, sotto });
+    _impostaBrochure({ colonne, dimensioni, sotto });
     toast(it ? '✅ Salvato. Vale da subito per tutti.' : '✅ Saved.', 'success');
   } catch (e) {
     console.error('salvaBrochureCfg', e);
@@ -71903,7 +71956,7 @@ function _brPiano() {
     //    titolo della prima sottoserie») - sul primo foglio di una serie, se la prima tappa è una sottoserie, in testa resta
     //    la sola tipologia e il titolo della sottoserie scende sotto la foto (`titoloSs`: una riga in più del foglio)
     const titoloSs = !!fotoSerie && s.ss !== undefined;
-    const tagli = _brTagli(s.pezzi, s.col, s.righe, allFigs, fotoSerie ? s.righe - _BR_RIGHE_FOTO - (titoloSs ? 1 : 0) : s.righe, _br.schede !== 'card');
+    const tagli = _brTagli(s.pezzi, s.col, s.righe, allFigs, fotoSerie ? s.righe - _BR_RIGHE_FOTO - (titoloSs ? 1 : 0) : s.righe, !(typeof _brCard === 'function' ? _brCard(s.k) : _br.schede === 'card'));   // v7.362 - per tipologia
     const servono = tagli.length === 1 ? tagli[0].righe : Infinity;
     // 🔄 v7.356 - le tipologie possono avere righe di altezza diversa (articoli per riga, dimensione delle foto): una che
     //    prosegue il foglio prima occupa le righe del FOGLIO in proporzione alle sue (`span`: le sue righe × R del foglio ÷
@@ -72119,7 +72172,8 @@ function _brHTML(P) {
     senzaNuovo: true,
     soloFronte: _brSoloFronte   // v7.346 - le spille senza retro anche «come la card»
   };
-  const card = _br.schede === 'card';
+  // 🔄 v7.362 - la card o il nome si decidono per tipologia (`_brSottoFoto`), blocco per blocco: `card` e `sottoOra`
+  let card = false, sottoOra = 'sotto';
   let colOra = 1, righeOra = 1;   // le colonne e le righe del blocco che si sta scrivendo (per le caselle larghe)
   _tipoProdottoCorrente = null;
   // 🆕 v7.361 (Franco: «nel pdf che viene stampato, vorrei aggiungere, sotto ad ogni foto, una spunta, chiamata "Ce l'ho" (in
@@ -72145,7 +72199,13 @@ function _brHTML(P) {
         // v7.361 - le due facce in fila, e sotto la spunta (una sola: è un articolo)
         return '<div class="br-cella"><div class="br-coppia">' + faccia(cp.fronte, f.name, f.number) + faccia(cp.retroImg, rr && rr.name, null) + '</div>' + spunta + '</div>';
       }
-      const nome = f.fullName || computeFullName(f, allFigs) || f.name || '';
+      // 🐞 v7.362 (Franco: «non abbiamo mai detto di stampare il nome completo. ma solo nome e numero, oppure quello che
+      //    abbiamo in card griglia») - il NOME, come la card della griglia (`f.name`), non il Nome completo: per le spille
+      //    quello ripeteva la sottoserie sotto ogni foto
+      // 🔄 v7.362 (Franco: «si, quando presente, metti anche il sottonome») - fra parentesi, come sulla card; solo se la
+      //    tipologia in console dice «Nome, sottonome, numero»
+      const sotto = sottoOra === 'sotto' ? String(f.subname || '').trim() : '';
+      const nome = (f.name || '') + (sotto ? ' (' + sotto + ')' : '');
       // 🆕 v7.340 - più foto: le prime due affiancate (fronte e retro), o tutte con «Tutte le foto»; una casella larga prende
       //    la riga intera (`_brLargo`), con le righe contate da `_brTagli`
       const tutte = _brFotoDi(f, allFigs);
@@ -72174,6 +72234,7 @@ function _brHTML(P) {
       currentSeriesId = b.s.v.serie ? b.s.v.serie.id : null;
       currentSection = b.s.k;
       colOra = b.s.col; righeOra = b.s.righe;
+      sottoOra = _brSottoFoto(b.s.k); card = sottoOra === 'card';   // v7.362
       return (b.titolo ? '<div class="br-sottotda">' + titoloTda(b.s, false) + '</div>' : '')
         // 🔄 v7.356 - `span`: le righe del foglio che il blocco occupa (diverse dalle sue quando prosegue un foglio con altre R)
         + '<div class="br-griglia" style="grid-row:span ' + (b.span || b.righe) + ';grid-template-columns:repeat(' + b.s.col + ',minmax(0,1fr));grid-template-rows:repeat(' + b.righe + ',minmax(0,1fr));">'
@@ -72206,7 +72267,6 @@ function _brHTML(P) {
 
 function _brCSS(F) {
   const k = F.k, mm = v => (v * k).toFixed(2) + 'mm';
-  const [col, righe] = _br.schede === 'card' ? F.card : F.nomi;
   return '@page{size:' + (F === _BR_FORMATI.A5 ? 'A5' : 'A4') + ' portrait;margin:0;}'
     + '#br-anteprima{position:fixed;inset:0;z-index:100000;overflow:auto;background:#5a5a5a;}'
     + '#br-barra{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:0.8rem;flex-wrap:wrap;padding:0.6rem;background:#222;color:#eee;font-family:var(--font-ui);font-size:0.9rem;}'
