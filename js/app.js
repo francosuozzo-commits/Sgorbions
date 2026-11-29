@@ -1,6 +1,19 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.360 - Modificati index.html (versione e stile della brochure) e js/app.js. 📖 Brochure, «altre versioni»: una
+//          versione spuntata che ha dei tipi (Change, Omaggio, Errore di stampa) li elenca sotto di sé, ognuno col suo
+//          numero, spenti di partenza e con «Tutte» per primo (Franco: «se scelgo Change, mi deve elencare le tipologie
+//          di change»; «le vorrei tutte deselezionate, al massimo ci metti un "tutte" come prima opzione»). Entrano in
+//          brochure solo i tipi spuntati (`_brTipoVers`, `_brTipoOk`, `_brTipoSpuntato`, `_brTipoVersione`, `_br.tipiSi`,
+//          `gruppi.tipi`); con il solo «senza tipo» niente elenco e gli articoli entrano come prima. Il tipo si chiede a
+//          `valoreDi` / `_tipoErroreStampa`, che guardano anche il retro. Via la riga «Poi: formato, copertina e le altre
+//          opzioni del PDF.» sotto «Avanti» (Franco), e nel passo 2 quella sotto «Crea brochure», «Dall'anteprima,
+//          «Stampa» porta alla stampante o a «Salva come PDF».».
+//          🐞 Spuntare una versione accendeva anche la sua tipologia, e con lei tutte le basi (Franco: «se volessi
+//          estrarre solamente retro di tipo change di una serie, non ci riesco; mi considera sempre dentro alla estrazione
+//          anche i retro standard»). Ora la casella della tipologia porta le basi, le versioni spuntate entrano anche da
+//          sole: `_brScelti` (piano, «Articoli per riga», «Hai scelto N tipologie»), `_brCeQualcosa` («Avanti»).
 // v7.359 - Modificati index.html (versione) e js/app.js. 📋 Registro «Attività utenti»: nuova scheda «BROCHURE COMPLETATE»
 //          (Franco: «aggiungi Brochure completata (pressione del tasto Stampa/Salva)»). «Stampa / Salva PDF» chiama
 //          `_brStampa`, che scrive una riga `tipo: 'brochure'` (da dove, formato, lingua, serie, articoli, pagine) e poi
@@ -32527,7 +32540,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.359';
+const JS_VERSION = 'v7.360';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // ============================================================
@@ -71044,7 +71057,7 @@ const _BR_FORMATI = {
 // le basi visibili, per serie (o senza serie) e per tipologia
 function _brGruppi() {
   const ids = new Set(getData('series', []).map(s => s.id));
-  const gruppi = new Map(), versioni = new Map();
+  const gruppi = new Map(), versioni = new Map(), tipi = new Map(), daVedere = new Map();
   const tutti = getData('figurines', []);
   // 🆕 v7.347 - chi non è admin vede quello che contano i contatori del sito: fuori le serie in arrivo e nascoste coi loro
   //    articoli (`_serieStatoContabile`, sulla cache grezza come `_articoliDaContare`), e un articolo con una serie che non
@@ -71078,13 +71091,56 @@ function _brGruppi() {
       const ch = s + '|' + k;
       if (!versioni.has(ch)) versioni.set(ch, new Map());
       vk.forEach(x => versioni.get(ch).set(x, (versioni.get(ch).get(x) || 0) + 1));
+      // 🆕 v7.360 (Franco: «quando seleziono la tipologia di versione mi mostri le sue tipologie … se scelgo Change, mi deve
+      //    elencare le tipologie di change») - per le versioni che hanno un tipo (change, omaggio, errore di stampa) si
+      //    annotano anche i tipi (`gruppi.tipi`: «serie|tipologia» → versione → tipo → quanti), e l'articolo entra solo
+      //    se il suo tipo è spuntato (`_brTipoOk`). Si sa solo a giro finito se una versione ha dei tipi da scegliere:
+      //    per questo l'articolo entra adesso e si controlla dopo (`daVedere`)
+      if (!tipi.has(ch)) tipi.set(ch, new Map());
+      vk.forEach(x => {
+        const t = _brTipoVers(f, x);
+        if (t === null) return;
+        const m = tipi.get(ch);
+        if (!m.has(x)) m.set(x, new Map());
+        m.get(x).set(t, (m.get(x).get(t) || 0) + 1);
+      });
       const sp = _br && _br.versioni instanceof Map ? _br.versioni.get(ch) : null;
       if (!sp || !vk.some(x => sp.has(x))) continue;
+      daVedere.set(f, { ch, vk: vk.filter(x => sp.has(x)) });
     }
     g.get(k).push(f);
   }
+  // v7.360 - via le versioni il cui tipo non è spuntato
+  if (daVedere.size) for (const g of gruppi.values()) for (const [k, arr] of g) {
+    g.set(k, arr.filter(f => { const d = daVedere.get(f); return !d || d.vk.some(x => _brTipoOk(d.ch, x, _brTipoVers(f, x), tipi)); }));
+  }
   gruppi.versioni = versioni;
+  gruppi.tipi = tipi;
   return gruppi;
+}
+// 🆕 v7.360 - il tipo di un articolo per una versione (`null` se quella versione un tipo non ce l'ha; '' = senza tipo).
+//    Lo chiede a chi lo sa già: per change e omaggio `valoreDi` (che guarda anche il retro), per l'errore di stampa
+//    `_tipoErroreStampa` (idem)
+function _brTipoVers(f, chiave) {
+  const v = _VERSIONI_VIVE.find(x => x.chiave === chiave);
+  if (!v || !v.campoTipo) return null;
+  if (chiave === 'printError') return _tipoErroreStampa(f, null, _indiceArticoli());
+  const t = v.valoreDi ? v.valoreDi(f) : (f[v.campoTipo] || '');
+  return (t || '').trim();
+}
+// i tipi spuntati, per «serie|tipologia|versione» (`_br.tipiSi`): di partenza nessuno (Franco: «le vorrei tutte
+//    deselezionate, al massimo ci metti un "tutte" come prima opzione»)
+function _brTipoSpuntato(ch, chiave, t) {
+  const si = _br && _br.tipiSi instanceof Map ? _br.tipiSi.get(ch + '|' + chiave) : null;
+  return !!(si && si.has(t));
+}
+// un articolo di quella versione entra? Sì se la versione un tipo non ce l'ha, o ha solo «senza tipo» (niente elenco da
+//    spuntare: com'era prima della v7.360); se no solo col suo tipo spuntato
+function _brTipoOk(ch, chiave, t, tipi) {
+  if (t === null) return true;
+  const m = tipi && tipi.get(ch), tv = m && m.get(chiave);
+  if (!tv || ![...tv.keys()].some(x => x !== '')) return true;
+  return _brTipoSpuntato(ch, chiave, t);
 }
 // l'albero del pannello e della brochure: le serie nel loro ordine (`order`), poi gli articoli senza serie; dentro, le
 //    tipologie nell'ordine dichiarato (una tipologia che il descrittore non conosce va in fondo, non si perde)
@@ -71098,7 +71154,12 @@ function _brAlbero(gruppi) {
     //    box nella pagina di una serie (`PRODOTTI_INVENTARIO`, quello scritto in console), non quello del descrittore
     const chiavi = PRODOTTI_INVENTARIO.filter(k => g.has(k)).concat([...g.keys()].filter(k => !PRODOTTI_INVENTARIO.includes(k)));
     // 🔄 v7.357 - con le versioni non base che quella tipologia ha in quella serie (nell'ordine di `_VERSIONI_VIVE`, col loro conto)
-    const vers = k => { const m = gruppi.versioni && gruppi.versioni.get(chiave + '|' + k); return m ? _VERSIONI_VIVE.filter(v => m.has(v.chiave)).map(v => ({ v, n: m.get(v.chiave) })) : []; };
+    // 🔄 v7.360 - e i tipi di ciascuna (`tipi`: [tipo, quanti] in ordine alfabetico, il «senza tipo» in fondo)
+    const tipiDi = (k, vk) => {
+      const m = gruppi.tipi && gruppi.tipi.get(chiave + '|' + k), t = m && m.get(vk);
+      return t ? [...t.entries()].sort((a, b) => (a[0] === '') - (b[0] === '') || a[0].localeCompare(b[0], 'it', { sensitivity: 'base', numeric: true })) : [];
+    };
+    const vers = k => { const m = gruppi.versioni && gruppi.versioni.get(chiave + '|' + k); return m ? _VERSIONI_VIVE.filter(v => m.has(v.chiave)).map(v => ({ v, n: m.get(v.chiave), tipi: tipiDi(k, v.chiave) })) : []; };
     return { chiave, serie: s, tda: chiavi.map(k => ({ k, pezzi: g.get(k), versioni: vers(k) })) };
   };
   return serie.map(s => voce(s.id, s)).concat([voce(_BR_SENZA, null)]).filter(Boolean);
@@ -71164,7 +71225,7 @@ function renderBrochure() {
   const box = document.getElementById('brochure-pagina');
   if (!box || !currentUser) return;
   const it = currentLang === 'it', adm = !!currentUser.isAdmin;
-  if (!_br) _br = { modo: null, scelte: null, formato: 'A4', lingua: currentLang === 'en' ? 'en' : 'it', schede: 'nomi', foto: null, versioni: new Map(), macchie: 'con', tutte: 'due', piuUno: new Set(), copertina: 'logo' };
+  if (!_br) _br = { modo: null, scelte: null, formato: 'A4', lingua: currentLang === 'en' ? 'en' : 'it', schede: 'nomi', foto: null, versioni: new Map(), tipiSi: new Map(), macchie: 'con', tutte: 'due', piuUno: new Set(), copertina: 'logo' };
   // v7.346 - aperta dalla pagina di una serie (`apriBrochureSerie`): l'Inventario, accesa solo lei, tutta, e il suo ramo aperto
   const daSerie = _brSerieDaAprire;
   _brSerieDaAprire = null;
@@ -71231,9 +71292,20 @@ function renderBrochure() {
           + (t.versioni.length ? '<button type="button" class="br-altre' + (aperto ? ' on' : '') + '"' + datiV + ' onclick="_brAltre(this)">'
             + (it ? 'altre versioni' : 'other versions') + (sp.size ? ' · ' + sp.size : '') + ' ' + (aperto ? '▴' : '▾') + '</button>' : '')
           + '</div>'
-          + (t.versioni.length && aperto ? '<div class="br-altre-elenco">' + t.versioni.map(x => '<label class="br-chip"><input type="checkbox"' + datiV
+          // 🔄 v7.360 (Franco: «se scelgo Change, mi deve elencare le tipologie di change»; poi «le vorrei tutte
+          //    deselezionate, al massimo ci metti un "tutte" come prima opzione, che le accende tutte») - una versione
+          //    spuntata che ha dei tipi li mostra sotto di sé, spenti di partenza, e per primo «Tutte»; entrano in brochure
+          //    solo i tipi spuntati (`_brTipoVersione`, `_br.tipiSi`). Con il solo «senza tipo» niente elenco
+          + (t.versioni.length && aperto ? '<div class="br-altre-elenco">' + t.versioni.map(x => '<div class="br-vers-riga"><label class="br-chip"><input type="checkbox"' + datiV
             + ' data-br-versione="' + esc(x.v.chiave) + '"' + (sp.has(x.v.chiave) ? ' checked' : '') + ' onchange="_brVersione(this)"> '
-            + esc(it ? x.v.it : x.v.en) + ' <span class="br-quanti">· ' + x.n + '</span></label>').join('') + '</div>' : '')
+            + esc(it ? x.v.it : x.v.en) + ' <span class="br-quanti">· ' + x.n + '</span></label>'
+            + (sp.has(x.v.chiave) && x.tipi.some(([tp]) => tp !== '') ? '<div class="br-tipi-elenco">'
+              + '<label class="br-chip"><input type="checkbox"' + datiV + ' data-br-versione="' + esc(x.v.chiave) + '" data-br-tutti="1"'
+              + (x.tipi.every(([tp]) => _brTipoSpuntato(ch, x.v.chiave, tp)) ? ' checked' : '') + ' onchange="_brTipoVersione(this)"> ' + (it ? 'Tutte' : 'All') + '</label>'
+              + x.tipi.map(([tp, n]) => '<label class="br-chip"><input type="checkbox"' + datiV
+              + ' data-br-versione="' + esc(x.v.chiave) + '" data-br-tipo="' + esc(tp) + '"' + (_brTipoSpuntato(ch, x.v.chiave, tp) ? ' checked' : '') + ' onchange="_brTipoVersione(this)"> '
+              + esc(_raggrLabel(tp)) + ' <span class="br-quanti">· ' + n + '</span></label>').join('') + '</div>' : '')
+            + '</div>').join('') + '</div>' : '')
           + '</div>';
       }).join('')
       + '</div></details>';
@@ -71278,13 +71350,16 @@ function renderBrochure() {
       //    c'era la domanda delle versioni, per tutte le serie insieme: ora stanno sotto ogni tipologia («altre versioni»)
       + '<div class="br-crea-riga">'
         + '<button type="button" class="btn-primary" id="br-avanti" onclick="_brPasso(2)" style="font-size:1.05rem;padding:0.7rem 1.6rem;">' + (it ? 'Avanti →' : 'Next →') + '</button>'
-        + '<span class="br-quanti">' + (it ? 'Poi: formato, copertina e le altre opzioni del PDF.' : 'Then: size, cover and the other PDF options.') + '</span></div>';
+        // v7.360 (Franco: «"Poi: formato, copertina e le altre opzioni del PDF." -> eliminare») - via la riga sotto «Avanti»
+        + '</div>';
     _brAggiornaSerie();
     return;
   }
   // il passo 2: in cima cosa si è scelto, e la strada per tornare
-  const scelteN = [..._br.scelte.values()].reduce((a, s) => a + s.size, 0);
-  const serieN = [..._br.scelte.values()].filter(s => s.size).length;
+  // 🔄 v7.360 - si contano le tipologie con qualcosa da stampare (anche spente, con versioni spuntate)
+  const conScelti = albero.map(v => v.tda.filter(t => _brScelti(v, t).length).length);
+  const scelteN = conScelti.reduce((a, x) => a + x, 0);
+  const serieN = conScelti.filter(x => x).length;
   n = 2;   // v7.357 - il passo 1 ha due domande (le versioni sono passate dentro la 2)
   box.innerHTML = h1 + barraPasso(2, it ? 'le opzioni del PDF' : 'the PDF options')
     + '<div class="br-passo" style="display:flex;align-items:center;gap:0.8rem;flex-wrap:wrap;">'
@@ -71332,8 +71407,8 @@ function renderBrochure() {
       + '<button type="button" class="btn-primary" id="br-crea" onclick="_brConferma()" style="font-size:1.05rem;padding:0.7rem 1.6rem;">📖 ' + (it ? 'Crea brochure' : 'Create brochure') + '</button>'
       // 🔄 v7.357 (Franco: «i due bottoni … non sono centrati») - il conto delle pagine su una riga sua, sotto: accanto
       //    spingeva i due tasti a sinistra del centro
-      + '<span id="br-conto" style="font-size:0.9rem;color:var(--text);flex-basis:100%;text-align:center;"></span></div>'
-    + '<p class="br-quanti" style="text-align:center;">' + (it ? 'Dall\'anteprima, «Stampa» porta alla stampante o a «Salva come PDF».' : 'From the preview, «Print» goes to the printer or to «Save as PDF».') + '</p>';
+      + '<span id="br-conto" style="font-size:0.9rem;color:var(--text);flex-basis:100%;text-align:center;"></span></div>';
+  // v7.360 (Franco) - via la frase «Dall'anteprima, «Stampa» porta alla stampante o a «Salva come PDF».» sotto i tasti
   _brAggiornaSerie();
 }
 // 🆕 v7.347 (Franco: «una schermata finale di conferma per l'utente dove gli riepiloghi serie e TDA e dove gli dici quante
@@ -71402,7 +71477,7 @@ function _brAperto(chiave, aperto) {
 // 🆕 v7.352 - da un passo all'altro (al 2 solo con almeno una tipologia), e la pagina riparte dall'alto
 function _brPasso(k) {
   if (!_br) return;
-  if (k === 2 && ![...(_br.scelte || new Map()).values()].some(s => s.size)) {
+  if (k === 2 && !_brCeQualcosa()) {   // v7.360 - anche le sole versioni
     toast(currentLang === 'it' ? 'Scegli almeno una tipologia.' : 'Choose at least one item type.', 'info');
     return;
   }
@@ -71428,7 +71503,7 @@ function _brAggiornaSerie() {
   });
   // 🆕 v7.352 - nel passo 1, «Avanti» si accende con almeno una tipologia
   const avanti = document.getElementById('br-avanti');
-  if (avanti && _br) avanti.disabled = ![...(_br.scelte || new Map()).values()].some(s => s.size);
+  if (avanti && _br) avanti.disabled = !_brCeQualcosa();   // v7.360 - anche le sole versioni
   const conto = document.getElementById('br-conto');
   if (conto && _br) {
     const it = currentLang === 'it', p = _brPiano();
@@ -71539,8 +71614,9 @@ function _brColonneHTML() {
   const doppie = new Map();
   // 🔄 v7.352 - nel passo 2: solo le tipologie scelte nel passo 1
   for (const v of _brAlbero()) for (const t of v.tda) {
-    if (_br.scelte && !(_br.scelte.get(v.chiave) || new Set()).has(t.k)) continue;
-    if (!doppie.get(t.k)) doppie.set(t.k, t.pezzi.some(f => _brFotoDi(f, tutti).length > 1));
+    const pezzi = _brScelti(v, t);   // v7.360 - anche una tipologia spenta con versioni spuntate
+    if (!pezzi.length) continue;
+    if (!doppie.get(t.k)) doppie.set(t.k, pezzi.some(f => _brFotoDi(f, tutti).length > 1));
   }
   // 🔄 v7.354 (Franco: «articoli per righe, non mi piace come viene posta occupa troppo spazio») - non più una riga per
   //    tipologia con due caselle: una pillola per tipologia (nome e tendina col numero), tutte di fila
@@ -71638,7 +71714,32 @@ function _brVersione(c) {
   const ch = c.dataset.brVs + '|' + c.dataset.brVk, sp = _br.versioni.get(ch) || new Set();
   if (c.checked) sp.add(c.dataset.brVersione); else sp.delete(c.dataset.brVersione);
   _br.versioni.set(ch, sp);
-  if (c.checked) { const sc = _br.scelte.get(c.dataset.brVs) || new Set(); sc.add(c.dataset.brVk); _br.scelte.set(c.dataset.brVs, sc); }
+  // 🐞 v7.360 (Franco: «se volessi estrarre solamente retro di tipo change di una serie, non ci riesco; mi considera
+  //    sempre dentro alla estrazione anche i retro standard») - non accende più la tipologia: la sua casella porta le
+  //    BASI, e le versioni spuntate entrano anche da sole (`_brScelti`)
+  renderBrochure();
+}
+// 🆕 v7.360 - gli articoli che vanno in stampa per una tipologia di una serie: con la sua casella accesa le basi e le
+//    versioni spuntate (`t.pezzi`), spenta le sole versioni spuntate
+function _brScelti(v, t) {
+  const sc = _br && _br.scelte instanceof Map ? _br.scelte.get(v.chiave) : null;
+  return sc && sc.has(t.k) ? t.pezzi : t.pezzi.filter(f => !_eBase(f));
+}
+// c'è almeno un articolo scelto? (per «Avanti»)
+function _brCeQualcosa(albero) {
+  return (albero || _brAlbero()).some(v => v.tda.some(t => _brScelti(v, t).length));
+}
+// 🆕 v7.360 - un tipo di una versione acceso o spento (`_br.tipiSi`: «serie|tipologia|versione» → i tipi spuntati);
+//    «Tutte» (`data-br-tutti`) li accende o li spegne tutti, cioè quelli della sua riga
+function _brTipoVersione(c) {
+  if (!(_br.tipiSi instanceof Map)) _br.tipiSi = new Map();
+  const ch = c.dataset.brVs + '|' + c.dataset.brVk + '|' + c.dataset.brVersione, si = _br.tipiSi.get(ch) || new Set();
+  if (c.dataset.brTutti) {
+    const box = c.closest('.br-tipi-elenco');
+    const tutti = box ? [...box.querySelectorAll('input[data-br-tipo]')].map(x => x.dataset.brTipo) : [];
+    tutti.forEach(t => { if (c.checked) si.add(t); else si.delete(t); });
+  } else if (c.checked) si.add(c.dataset.brTipo); else si.delete(c.dataset.brTipo);
+  _br.tipiSi.set(ch, si);
   renderBrochure();
 }
 // 🆕 v7.357 - «altre versioni»: apre e chiude l'elenco sotto la tipologia (resta com'è quando la pagina si ridisegna)
@@ -71672,12 +71773,11 @@ function _brPiano() {
   let _idx = null;
   const tappe = [];   // ⚠️ non `sezioni`: prova-v6646 vieta quella scritta (una vecchia lista a mano)
   for (const v of _brAlbero()) {
-    const sc = _br.scelte.get(v.chiave);
-    if (!sc || !sc.size) continue;
     for (const t of v.tda) {
       // v7.357 - una tipologia fatta di sole versioni, nessuna spuntata, non ha niente da stampare
-      if (!sc.has(t.k) || !t.pezzi.length) continue;
-      const pezzi = t.pezzi.slice();
+      // 🔄 v7.360 - spenta, porta le sole versioni spuntate (`_brScelti`)
+      const pezzi = _brScelti(v, t).slice();
+      if (!pezzi.length) continue;
       // 🐞 v7.351 (Franco: «non gestisci bene le sottoserie delle spille. stai mischiando le spille» … «con le holiday non
       //    accade eppure ci sono le sottoserie anche lì») - prima le SOTTOSERIE, nell'ordine dichiarato nella serie
       //    (`_sottoserieUsate`: quello delle card), poi dentro ognuna l'ordine della griglia. Nel sito ogni sottoserie è una
