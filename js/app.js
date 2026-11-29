@@ -1,6 +1,10 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.363 - Modificati index.html (versione) e js/app.js. 📖 Brochure: nel riepilogo «← Modifica le scelte» e «📖 Crea
+//          brochure» al centro (Franco: «devono sempre essere centrati rispetto alla pagina»): `_finestraConferma` impara
+//          `tastiAlCentro`, solo la brochure la chiede. E al centro anche la riga «Hai scelto …» con «← Modifica le
+//          scelte» in cima al passo 2.
 // v7.362 - Modificati index.html (versione) e js/app.js. 📖 Brochure, «Quanti articoli per riga ?»: in A5 la tendina
 //          arriva fino a 5 per riga (Franco: «fammi arrivare a 5 articoli per riga anche nel formato a5»); in A4 resta
 //          il numero di partenza e quello dopo. `_brPiuMax`, `_brPiuDi`, `_br.piuN` (le colonne in più per tipologia;
@@ -30743,6 +30747,8 @@ function _finestraConferma(opz) {
 
     const piede = document.createElement('div');
     piede.style.cssText = 'display:flex;gap:0.6rem;justify-content:flex-end;flex-wrap:wrap;';
+    // 🆕 v7.363 - `tastiAlCentro`: i due tasti al centro invece che a destra (il riepilogo della brochure)
+    if (o.tastiAlCentro) piede.style.justifyContent = 'center';
     const bNo = document.createElement('button');
     bNo.className = 'btn-secondary btn-admin-ghost';
     bNo.type = 'button';
@@ -32567,7 +32573,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.362';
+const JS_VERSION = 'v7.363';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // ============================================================
@@ -71413,7 +71419,8 @@ function renderBrochure() {
   const serieN = conScelti.filter(x => x).length;
   n = 2;   // v7.357 - il passo 1 ha due domande (le versioni sono passate dentro la 2)
   box.innerHTML = h1 + barraPasso(2, it ? 'le opzioni del PDF' : 'the PDF options')
-    + '<div class="br-passo" style="display:flex;align-items:center;gap:0.8rem;flex-wrap:wrap;">'
+    // 🔄 v7.363 (Franco: «"Modifica le scelte" … sempre centrati rispetto alla pagina») - la riga al centro
+    + '<div class="br-passo" style="display:flex;align-items:center;justify-content:center;text-align:center;gap:0.8rem;flex-wrap:wrap;">'
       + '<span>' + (it ? 'Hai scelto <b>' + scelteN + '</b> ' + (scelteN === 1 ? 'tipologia' : 'tipologie') + ' in <b>' + serieN + '</b> ' + (serieN === 1 ? 'gruppo' : 'gruppi')
         : 'You chose <b>' + scelteN + '</b> item types in <b>' + serieN + '</b> groups') + '.</span>'
       + '<button type="button" class="btn-secondary" onclick="_brPasso(1)">← ' + (it ? 'Modifica le scelte' : 'Change the choices') + '</button></div>'
@@ -71516,6 +71523,8 @@ async function _brConferma() {
       + '\n' + (it ? 'Peso del PDF: circa ' : 'PDF size: about ') + num(st.mb) + ' MB',
     ok: it ? '📖 Crea brochure' : '📖 Create brochure',
     annulla: it ? '← Modifica le scelte' : '← Change the choices',
+    // 🆕 v7.363 (Franco: «i tasti "Modifica le scelte" e "Crea brochure" devono sempre essere centrati rispetto alla pagina»)
+    tastiAlCentro: true,
     blu: true
   });
   if (ok) _brApri();
