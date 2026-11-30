@@ -1,6 +1,21 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.367 - Modificati index.html (versione) e js/app.js. Errori di stampa senza foto: invisibili al salvataggio (Franco:
+//          «facciamo una via di mezzo; se si tratta di errori di stampa, nascondiamoli al salvataggio»). In
+//          `saveFigFromDetail`, dopo il Nome completo: `isPrintError`, niente «Foto non disponibile» e
+//          `_mancaLaFotoChePorta` → `invisibile = true`, con un avviso. Gli altri articoli tengono «IN ARRIVO !» (v7.308).
+//          · Tasti delle pagine (griglia, personaggi, pubblicità) blu: `btn-primary` (Franco). Anche css/style.css.
+//          · Badge della versione tutti alti come «Errore di stampa»; quelli su una riga (`fig-badge-1riga`: Change,
+//            Omaggio, SLIM) col carattere una volta e mezza (Franco).
+//          · Card in *Mia lista*: cornice blu del tasto acceso (`--action`), solo css (`.fig-card:has(… .owned-btn.on)`);
+//            il passaggio del mouse resta verde (Franco: «OK» al blu).
+//          · 🐛 Ordine per categoria senza segni (Franco: «"C'era una volta" deve essere ordinato come se fosse "Cera una
+//            volta"»): `_cmpSenzaSegni` in griglia e vista tabellare dei retro (Categoria, Sottocategoria) e nello
+//            specchietto delle categorie (`_retroCatCounts`).
+//          · Retro, ordinamento misto (Franco): prima chiave la Categoria, dove manca il Nome (`_primaChiaveRetro`),
+//            in griglia e vista tabellare. Scritta nella NOTA dei retro di «↕️ Ordinamento delle griglie» (Franco).
+//          · Premendo «Mia lista» la pagina non si muove (Franco): `_mlPrendiPosto` / `_mlTieniPosto` in `toggleOwned`.
 // v7.366 - Modificati index.html (versione) e js/app.js. Retro, la SOTTOCATEGORIA nei raggruppamenti come la Categoria
 //          (v7.259): «?», «!» e gli spazi doppi non contano (Franco). `_nomeGruppoDi(campo, c)`, con `_catNome` e il
 //          nuovo `_subNome`: «RISATE ! ROSSO» sta con «RISATE ROSSO», «RISATE ! VERDE» con «RISATE VERDE»,
@@ -32592,7 +32607,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.366';
+const JS_VERSION = 'v7.367';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // ============================================================
@@ -38904,9 +38919,10 @@ function cmpVistaTabellare(sezione) {
       if (capoA !== capoB) { const r = _cmpCfg(capoA, capoB); if (r) return r; }
     }
     if (sezione === 'retros') {
-      const catCmp = (a.category||'').localeCompare(b.category||'', 'it');
+      // v7.367 - senza segni: «C'era una volta» come «Cera una volta» (`_cmpSenzaSegni`)
+      const catCmp = _cmpSenzaSegni(_primaChiaveRetro(a), _primaChiaveRetro(b));   // v7.367: senza categoria, il Nome
       if (catCmp !== 0) return catCmp;
-      const subcatCmp = _subNome(a.subcategory).localeCompare(_subNome(b.subcategory), 'it');   // v7.366: per gruppo
+      const subcatCmp = _cmpSenzaSegni(_subNome(a.subcategory), _subNome(b.subcategory));   // v7.366: per gruppo
       if (subcatCmp !== 0) return subcatCmp;
       const nameCmp = (a.name||'').localeCompare(b.name||'', 'it');
       if (nameCmp !== 0) return nameCmp;
@@ -49662,6 +49678,10 @@ function renderAdminOrdinamentiTDA() {
     }
     if (sez !== 'albums' || conSs) pezzi[0] = _maiuscola(pezzi[0]);
     if (sezConTipi.has(sez)) pezzi.push('Dentro il box di un tipo senza serie comanda l’ordinamento scritto sul tipo.');
+    // 🆕 v7.367 (Franco: «ovviamente documenta questa regola di ordinamento nel pannello di configurazione degli
+    //    ordinamenti») - le due regole dei retro della 7.367 (`_primaChiaveRetro`, `_cmpSenzaSegni`), che valgono con la
+    //    casella vuota: con le chiavi scritte, «categoria» è la Categoria e basta.
+    if (sez === 'retros') pezzi.push('Con la casella vuota: la Categoria, e dove la Categoria manca il Nome (un retro senza categoria va al posto del suo nome, non in testa); poi Sottocategoria e Nome. Nella Categoria e nella Sottocategoria i segni non contano: «C’era una volta» si ordina come «Cera una volta».');
     // 🔄 v7.082 (Franco: «la nota mettila dopo l'ordinamento in cfg; non prima / precedi la nota con
     //    "NOTA: " / fai partire la nota dall'inizio del campo») - sotto la riga, nella colonna della casella.
     return '<tr><td style="border-bottom:1px solid var(--border);"></td>'
@@ -53490,7 +53510,8 @@ function _persSdraiata(img) {
 function _paginazionePersonaggi(tot) {
   if (tot <= 1) return '';
   const it = currentLang === 'it', cur = _personaggiPagina;
-  const b = (p, testo, spento) => '<button class="btn-secondary" style="padding:0.4rem 1rem;' + (spento ? 'opacity:0.3;' : '') + '"' + (spento ? ' disabled' : ' onclick="_vaiPaginaPersonaggi(' + p + ')"') + '>' + testo + '</button>';
+  // 🔄 v7.367 (Franco: «i tasti per scorrere le pagine della griglia facciamoli blu come tutti i tasti azione utente») - btn-primary
+  const b = (p, testo, spento) => '<button class="btn-primary" style="padding:0.4rem 1rem;' + (spento ? 'opacity:0.3;' : '') + '"' + (spento ? ' disabled' : ' onclick="_vaiPaginaPersonaggi(' + p + ')"') + '>' + testo + '</button>';
   return '<div class="pag-row" style="grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:1rem;">'
     + b(1, '⏮ ' + (it ? 'Prima' : 'First'), cur === 1) + b(cur - 1, '◀ ' + (it ? 'Precedente' : 'Previous'), cur === 1)
     + '<span class="pag-label" style="font-family:var(--font-ui);color:var(--text);font-size:0.9rem;">' + (it ? 'Pagina ' + cur + ' di ' + tot : 'Page ' + cur + ' of ' + tot) + '</span>'
@@ -54589,7 +54610,8 @@ function _cardPubblicitaHTML(p, ix) {
 function _paginazionePubblicita(tot) {
   if (tot <= 1) return '';
   const it = currentLang === 'it', cur = _pubPagina;
-  const b = (p, testo, spento) => '<button class="btn-secondary" style="padding:0.4rem 1rem;' + (spento ? 'opacity:0.3;' : '') + '"' + (spento ? ' disabled' : ' onclick="_pubPagina=' + p + ';renderCatalog();"') + '>' + testo + '</button>';
+  // 🔄 v7.367 - blu come le azioni utente (btn-primary), come la griglia
+  const b = (p, testo, spento) => '<button class="btn-primary" style="padding:0.4rem 1rem;' + (spento ? 'opacity:0.3;' : '') + '"' + (spento ? ' disabled' : ' onclick="_pubPagina=' + p + ';renderCatalog();"') + '>' + testo + '</button>';
   return '<div class="pag-row" style="grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:1rem;">'
     + b(1, '⏮ ' + (it ? 'Prima' : 'First'), cur === 1) + b(cur - 1, '◀ ' + (it ? 'Precedente' : 'Previous'), cur === 1)
     + '<span class="pag-label" style="font-family:var(--font-ui);color:var(--text);font-size:0.9rem;">' + (it ? 'Pagina ' + cur + ' di ' + tot : 'Page ' + cur + ' of ' + tot) + '</span>'
@@ -56186,6 +56208,22 @@ function _nomeGruppoDi(campo, c) {
 }
 function _catNome(c) { return _nomeGruppoDi('category', c); }
 function _subNome(c) { return _nomeGruppoDi('subcategory', c); }
+// 🆕 v7.367 (Franco: «BACO: nell'ordinare gli articoli per categoria, i caratteri speciali non contano; "C'era una volta"
+//    deve essere ordinato come se fosse "Cera una volta"») - CONFRONTO SENZA SEGNI: per ordinare contano solo lettere,
+//    cifre e spazi (apostrofi, punti, «?», «!» via; accenti e maiuscole li pesa `localeCompare`). A pari chiave decide il
+//    testo intero, così due grafie diverse non si mescolano a caso. Lo usano la griglia e la vista tabellare dei retro
+//    (Categoria e Sottocategoria) e lo specchietto delle categorie. Il dato non cambia.
+function _cmpSenzaSegni(a, b, opz) {
+  const k = s => String(s == null ? '' : s).replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
+  return k(a).localeCompare(k(b), 'it', opz) || String(a || '').localeCompare(String(b || ''), 'it', opz);
+}
+// 🆕 v7.367 (Franco: «oggi l'ordinamento è per categoria; lasciando i retro senza categoria all'inizio; vorrei fare un
+//    ordinamento misto: per categoria, ma ove la categoria non c'è, usa il campo Nome per ordinare») - LA PRIMA CHIAVE
+//    DEI RETRO: la Categoria, e dove è vuota il Nome. Così un retro senza categoria va al suo posto fra le categorie
+//    («FABBRICA» fra «CINEMA» e «GIOCHI») invece che in testa. Le chiavi dopo (Sottocategoria, Nome) restano.
+function _primaChiaveRetro(f) {
+  return String((f && f.category) || '').trim() || String((f && f.name) || '').trim();
+}
 
 function _perRicerca(s) {
   return String(s == null ? '' : s)
@@ -57910,7 +57948,12 @@ function _badgeVersioneHTML(f, sez) {
   if ((_vBadge.chiave === 'variation' || _vBadge.chiave === 'unofficialVariation') && sez !== 'figurines') return '';
   const _codaLatoBadge = _latoErroreStampaTesto(f);
   const _testoBadge = (currentLang === 'it' ? _vBadge.badgeIt : _vBadge.badgeEn) + (_codaLatoBadge ? ' ' + _codaLatoBadge : '');
-  return _testoBadge ? `<div class="fig-owned-badge ${_vBadge.badge}">${_testoBadge}</div>` : '';
+  // 🆕 v7.367 (Franco: «il badge che indica la tipologia di versione facciamolo alto il doppio; il font più grande ma solo
+  //    se il nome della versione non prende poi 2 righe»; poi «va bene la altezza di errore di stampa, ma che sia sempre
+  //    quella») - tutti alti quanto «Errore di stampa» (due righe). Chi sta su UNA riga (nessun a capo nel testo: Change,
+  //    Omaggio, SLIM) porta `fig-badge-1riga`: carattere più grande, interlinea alta due righe (style.css).
+  const _unaRiga = !/<br\s*\/?>/i.test(_testoBadge);
+  return _testoBadge ? `<div class="fig-owned-badge ${_vBadge.badge}${_unaRiga ? ' fig-badge-1riga' : ''}">${_testoBadge}</div>` : '';
 }
 function _segnoAnnuncio(f) {
   if (!currentUser?.isAdmin || !_albumHaTestiAnnuncio(f)) return '';
@@ -64508,10 +64551,39 @@ async function toggleOwned(figId) {
   _cache.ownedMap[currentUser.id] = owned;
   LOCAL.set('owned_' + currentUser.id, owned);
   // v7.302 - il registro «Attività utenti», solo se la lista è stata salvata davvero
+  // 🆕 v7.367 (Franco: «ci sono dei casi nei quali premere MIA LISTA fa muovere la pagina; non serve pero'») - la card
+  //    premuta si segna PRIMA dell'attesa sul server (dopo, l'evento non c'è più), e dopo i ridisegni torna allo stesso
+  //    punto dello schermo (`_mlTieniPosto`).
+  const _posto = _mlPrendiPosto(figId);
   if (await saveOwnedToFirebase(currentUser.id, owned)) _registraSpunta('lista', figId, owned.includes(figId));
   renderItems(); renderProfile();
   refreshSeriesMeta();   // i contatori in alto seguono la lista (v5.709)
   _novitaSeAperta();   // v7.324 - la spunta presa nella linguetta «Novità» si vede lì
+  _mlTieniPosto(_posto);
+}
+// 🆕 v7.367 - LA PAGINA NON SI MUOVE PREMENDO «MIA LISTA». `toggleOwned` ridisegna la griglia (`renderItems`), i
+//    contatori sopra (`refreshSeriesMeta`) e le Novità: se qualcosa sopra la card cambia altezza (uno specchietto che si
+//    allunga, le foto che si ricaricano), la card scivola via da sotto il dito. Si prende dove stava la card sullo
+//    schermo e, ridisegnato tutto, si scorre di quanto si è spostata. Se la card non c'è più (un filtro la toglie) si
+//    torna allo scorrimento di prima. Una seconda correzione al fotogramma dopo, per le altezze che arrivano tardi.
+// ⚠️ Nomi `_ml…` apposta: `_postoCard()` esiste già (v7.150, quale riduzione usa la card) e un doppione la sostituirebbe.
+function _mlPrendiPosto(figId) {
+  let card = null;
+  try { card = (window.event && window.event.target && window.event.target.closest) ? window.event.target.closest('.fig-card') : null; } catch (e) {}
+  const scelta = card ? (card.closest('.griglia-novita') ? '.griglia-novita ' : '#items-grid ') : '';
+  if (!card) card = document.querySelector('.fig-card[onclick*="' + figId + '"]');
+  return { figId, scelta, y: window.scrollY, top: card ? card.getBoundingClientRect().top : null };
+}
+function _mlTieniPosto(p) {
+  if (!p) return;
+  const correggi = () => {
+    const card = p.top == null ? null
+      : (document.querySelector(p.scelta + '.fig-card[onclick*="' + p.figId + '"]') || document.querySelector('.fig-card[onclick*="' + p.figId + '"]'));
+    if (card) { const d = card.getBoundingClientRect().top - p.top; if (Math.abs(d) > 1) window.scrollBy(0, d); }
+    else if (Math.abs(window.scrollY - p.y) > 1) window.scrollTo(0, p.y);
+  };
+  correggi();
+  try { requestAnimationFrame(correggi); } catch (e) {}
 }
 
 async function saveOwnedToFirebase(userId, owned) {
@@ -65898,7 +65970,8 @@ function _retroCatCounts(items) {
     const sm = map.get(cat);
     sm.set(sub, (sm.get(sub) || 0) + 1);
   }
-  const ordina = (a, b) => a[0].localeCompare(b[0], 'it', { sensitivity: 'base' });
+  // v7.367 - senza segni, come la griglia (`_cmpSenzaSegni`)
+  const ordina = (a, b) => _cmpSenzaSegni(a[0], b[0], { sensitivity: 'base' });
   return [...map.entries()].sort(ordina).map(([cat, sm]) => {
     const totale = [...sm.values()].reduce((s, n) => s + n, 0);
     const soloVuota = sm.size === 1 && sm.has('');
@@ -68077,10 +68150,11 @@ function _comparatoreGriglia(sez, elenco, _idx, _allFigs) {
       //    con le sole tre chiavi i due risultavano pari, e l'ordine era quello d'arrivo dal database. Adesso si
       //    confrontano le chiavi del CAPO, poi dentro la famiglia prima il capo e poi i suoi nell'ordine dichiarato.
       const capoA = _capoFamiglia(a, _idx) || a, capoB = _capoFamiglia(b, _idx) || b;
-      const catCmp = (capoA.category||'').localeCompare(capoB.category||'', 'it');
+      // v7.367 - senza segni: «C'era una volta» come «Cera una volta» (`_cmpSenzaSegni`)
+      const catCmp = _cmpSenzaSegni(_primaChiaveRetro(capoA), _primaChiaveRetro(capoB));   // v7.367: senza categoria, il Nome
       if (catCmp !== 0) return catCmp;
       // v7.366 - per gruppo: «RISATE ! ROSSO» e «RISATE ROSSO» non si alternano più con le «VERDE»
-      const subcatCmp = _subNome(capoA.subcategory).localeCompare(_subNome(capoB.subcategory), 'it');
+      const subcatCmp = _cmpSenzaSegni(_subNome(capoA.subcategory), _subNome(capoB.subcategory));
       if (subcatCmp !== 0) return subcatCmp;
       // 🔄 v7.359 (Franco: «quando il nome inizia per dei numeri, deve essere usato l'ordinamento numerico; solo dopo
       //    inizia quello alfabetico») - collazione numerica: «2 PUNTI», «3 PUNTI», «5 PUNTI», poi «10 PUNTI»
@@ -69169,11 +69243,11 @@ function renderItems() {
       ? `Pagina ${cur} di ${tot}${tailStr}`
       : `Page ${cur} of ${tot}${tailStr}`;
     return `<div class="pag-row" style="display:flex;align-items:center;justify-content:center;gap:1rem;margin-bottom:1rem;flex-wrap:wrap;">
-      ${cur > 1 ? `<button onclick="changeItemPage(1)" class="btn-secondary" style="padding:0.4rem 1rem;">⏮ ${currentLang === 'it' ? 'Prima' : 'First'}</button>` : ''}
-      <button onclick="changeItemPage(${cur - 1})" ${cur === 1 ? 'disabled style="opacity:0.3;"' : ''} class="btn-secondary" style="padding:0.4rem 1rem;">◀ ${currentLang === 'it' ? 'Precedente' : 'Previous'}</button>
+      ${cur > 1 ? `<button onclick="changeItemPage(1)" class="btn-primary" style="padding:0.4rem 1rem;">⏮ ${currentLang === 'it' ? 'Prima' : 'First'}</button>` : ''}
+      <button onclick="changeItemPage(${cur - 1})" ${cur === 1 ? 'disabled style="opacity:0.3;"' : ''} class="btn-primary" style="padding:0.4rem 1rem;">◀ ${currentLang === 'it' ? 'Precedente' : 'Previous'}</button>
       <span class="pag-label" style="font-family:var(--font-ui);color:var(--text);font-size:0.9rem;">${label}</span>
-      <button onclick="changeItemPage(${cur + 1})" ${cur === tot ? 'disabled style="opacity:0.3;"' : ''} class="btn-secondary" style="padding:0.4rem 1rem;">${currentLang === 'it' ? 'Successiva' : 'Next'} ▶</button>
-      ${cur < tot ? `<button onclick="changeItemPage(${tot})" class="btn-secondary" style="padding:0.4rem 1rem;">${currentLang === 'it' ? 'Ultima' : 'Last'} ⏭</button>` : ''}
+      <button onclick="changeItemPage(${cur + 1})" ${cur === tot ? 'disabled style="opacity:0.3;"' : ''} class="btn-primary" style="padding:0.4rem 1rem;">${currentLang === 'it' ? 'Successiva' : 'Next'} ▶</button>
+      ${cur < tot ? `<button onclick="changeItemPage(${tot})" class="btn-primary" style="padding:0.4rem 1rem;">${currentLang === 'it' ? 'Ultima' : 'Last'} ⏭</button>` : ''}
     </div>`;
   }
   if (paginationTop) paginationTop.innerHTML = paginationHTML(currentItemPage, totalPagesTop, allItems.length);
@@ -84507,6 +84581,19 @@ async function saveFigFromDetail(figId, opzioni) {
     // dell'articolo, cioe' quello scelto nella tendina. Questa riga non lo tocca.
     if (merged.isPrintError) merged.printErrorType = _tipoErroreStampa(merged, getData('figurines', [])) || null;
     merged.fullName = computeFullName(merged, getData('figurines', []));
+    // 🆕 v7.367 (Franco: «facciamo una via di mezzo; se si tratta di errori di stampa, nascondiamoli al salvataggio») -
+    //    la via di mezzo fra la v7.308 (timbro «IN ARRIVO !» per tutti) e l'idea scartata di nascondere ogni articolo
+    //    senza foto. UN ERRORE DI STAMPA SENZA LA FOTO CHE CONTA, e senza «Foto non disponibile», si salva INVISIBILE.
+    //    «Senza foto» è `_mancaLaFotoChePorta`, la stessa domanda della pagina Errori: per l'errore col difetto davanti
+    //    il fronte della base non basta. Vale solo salvando, e solo per accendere: con la foto caricata la spunta
+    //    «Invisibile» si toglie a mano. Gli altri articoli tengono il timbro «IN ARRIVO !».
+    if (merged.isPrintError && !merged.fotoNonDisponibile && !merged.invisibile
+        && _mancaLaFotoChePorta(merged, getData('figurines', []))) {
+      merged.invisibile = true;
+      toast(currentLang === 'it'
+        ? '🙈 Errore di stampa senza foto: salvato invisibile'
+        : '🙈 Print error without photo: saved as hidden', 'info');
+    }
 
     // v6.103 (§12.1) - LA CODA DI PUBBLICAZIONE, la stessa regola dell'altra form (v5.981).
     // Prima quello che dice la spunta — o il valore che c'era, se la spunta era nascosta perche'
