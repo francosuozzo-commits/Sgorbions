@@ -1,7 +1,14 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
-// v7.363 - Modificati index.html (versione) e js/app.js. 📖 Brochure: nel riepilogo «← Modifica le scelte» e «📖 Crea
+// v7.364 - Modificati index.html (versione), css/style.css e js/app.js (versione). Hub della serie: il numero di
+//          articoli sempre in fondo alla card (Franco: «in alcuni casi invece è rialzato»). La card è una colonna, il
+//          corpo prende l'altezza che avanza e il nome la riempie: icona e numero in fondo in tutte le card della riga.
+//          🆕 Console → Funzioni, la FUNZIONE 9 «Copia una sottoserie in un'altra» (Franco: le spille «4.1 CM … (piatte)»
+//          come copia esatta delle «(bombate)», solo le base, «una copia della foto, non un collegamento», e «anche le 2
+//          foto di copertina»): `_pianoCopiaSsDi`, `anteprimaCopiaSs`, `applicaCopiaSs`. Copia come il clone; le foto
+//          (fronte, retro, ruotato) e la copertina si ricaricano su Cloudinary dall'indirizzo, etichetta «copia».
+// v7.363 -Modificati index.html (versione) e js/app.js. 📖 Brochure: nel riepilogo «← Modifica le scelte» e «📖 Crea
 //          brochure» al centro (Franco: «devono sempre essere centrati rispetto alla pagina»): `_finestraConferma` impara
 //          `tastiAlCentro`, solo la brochure la chiede. E al centro anche la riga «Hai scelto …» con «← Modifica le
 //          scelte» in cima al passo 2.
@@ -32573,7 +32580,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.363';
+const JS_VERSION = 'v7.364';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // ============================================================
@@ -89654,6 +89661,39 @@ function renderAdminFunzioni() {
         '</div>' +
         '<div id="slim-esito" style="margin-top:1rem;"></div>' +
       '</div>' +
+      // 🆕 v7.364 (Franco: «ho aggiunto 2 sottoserie alla serie delle spille … vorrei riempirle con una copia esatta delle
+      //    spille presenti nelle rispettive serie … solo le spille in versione base … Per le foto, crea una copia della
+      //    foto, non un collegamento»; «copia anche le 2 foto di copertina delle sottoserie di partenza») - LA FUNZIONE 9.
+      //    Scritta per una serie e due sottoserie qualunque, come la 6: la prossima coppia non chiede una release.
+      '<div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem;margin-top:1.25rem;">' +
+        '<h4 style="font-family:var(--font-ui);margin:0 0 0.4rem;color:var(--info);">' + (it ? '9. Copia una sottoserie in un’altra' : '9. Copy a subseries into another') + '</h4>' +
+        '<p style="color:var(--text);font-size:0.85rem;margin-bottom:0.9rem;">' +
+          (it ? 'Crea nella <b>sottoserie di arrivo</b> una copia di ogni articolo <b>base</b> della <b>sottoserie di partenza</b>, nella stessa serie.<br><br>' +
+                '<b>Cosa si copia:</b> tutti i campi dell’articolo (Tipologia, Nome, Numero, Sottonome, Categoria, Famiglia, rarità, descrizione, personaggi…). Cambia solo la sottoserie.<br>' +
+                '<b>Le foto:</b> fronte, retro e fronte ruotato si <b>ricaricano come file nuovi</b>, non come collegamento; e così la <b>foto di copertina</b> della sottoserie, che va sulla sottoserie di arrivo.<br>' +
+                '<b>Cosa no:</b> versioni, Quante, Disponibilità, copie doppie, eBay (annuncio e sua foto), pagine.<br><br>' +
+                '<b>NOTE:</b><br>' +
+                'Si può <b>rilanciare</b>: un articolo con la stessa tipologia, lo stesso nome e lo stesso numero già presente nella sottoserie di arrivo viene saltato.<br>' +
+                'Mostra l’anteprima e chiede conferma.'
+              : 'Creates in the <b>target subseries</b> a copy of every <b>base</b> item of the <b>source subseries</b>, in the same series.<br><br>' +
+                '<b>Copied:</b> all the item fields; only the subseries changes. <b>Photos</b> (front, back, rotated front) and the subseries <b>cover photo</b> are uploaded again as new files, not linked.<br>' +
+                '<b>Not copied:</b> versions, quantity, availability, duplicate copies, eBay, pages.<br><br>' +
+                '<b>NOTES:</b><br>It can be <b>re-run</b>: items already present are skipped.<br>It previews and asks for confirmation.') + '</p>' +
+        '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.75rem;margin-bottom:0.75rem;">' +
+          '<div><label class="form-label">' + (it ? 'Serie' : 'Series') + '</label>' +
+            '<select id="copiass-serie" class="form-select" onchange="_copiaSsSottoserie()"><option value="">—</option>' +
+            serie.filter(x => _sottoserieDef(x).length >= 2).map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') + '</select></div>' +
+          '<div><label class="form-label">' + (it ? 'Sottoserie di partenza' : 'Source subseries') + '</label>' +
+            '<select id="copiass-da" class="form-select"><option value="">—</option></select></div>' +
+          '<div><label class="form-label">' + (it ? 'Sottoserie di arrivo' : 'Target subseries') + '</label>' +
+            '<select id="copiass-a" class="form-select"><option value="">—</option></select></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
+          '<button class="btn-primary btn-admin" onclick="anteprimaCopiaSs()">&#128269; ' + (it ? 'Anteprima' : 'Preview') + '</button>' +
+          '<button class="btn-primary btn-admin" id="copiass-applica-btn" onclick="applicaCopiaSs()" style="display:none;">&#9989; ' + (it ? 'Crea' : 'Create') + '</button>' +
+        '</div>' +
+        '<div id="copiass-esito" style="margin-top:1rem;"></div>' +
+      '</div>' +
       // 🗄️ v7.276 - ARCHIVIATA LA FUNZIONE 9 «Collega gli annunci alle copie» (Franco: «la funzione 9 possiamo
       //    archiviarla»). Nata nella v7.263, lanciata da Franco: gli annunci hanno il loro `copiaId`. Il codice
       //    (`_pianoAnnCopieDi`, `_annCopieGruppi`, `anteprimaAnnCopie`, `applicaAnnCopie`) sta nelle cartelle archiviate
@@ -89669,6 +89709,7 @@ function renderAdminFunzioni() {
   _pianoCopia = null;    // v7.087
   _pianoVarRetro = null; // v7.192
   _pianoSlim = null;     // v7.263
+  _pianoCopiaSs = null;  // v7.364
 }
 
 // 🆕 v7.263 - LA FUNZIONE 8: una slim per ogni fcr base e ogni retro base standard (Sottoserie vuota, «Retro standard»).
@@ -89902,6 +89943,117 @@ async function applicaCopiaSerie() {
     + (errore ? '❌ ' + esc(errore) : (it ? '✅ Creati <b>' + nuovi.length + '</b> articoli in ' + esc(sA.name) + '.' : '✅ Created <b>' + nuovi.length + '</b> items in ' + esc(sA.name) + '.'))
     + '<br>' + (it ? 'Ricontati dopo la scrittura: ' : 'Recounted after writing: ') + '<b>' + restanti + '</b> ' + (it ? 'ancora da creare.' : 'still to create.') + '</div>';
   if (!errore) toast(it ? `✅ ${nuovi.length} articoli creati in ${sA.name}` : `✅ ${nuovi.length} items created`, 'success');
+  try { updateSectionCounts(); } catch (e) {}
+}
+
+// 🆕 v7.364 - LA FUNZIONE 9: copia gli articoli base di una sottoserie in un'altra della stessa serie, foto comprese.
+// 📌 LA COPIA È QUELLA DEL CLONE (`cloneFigurine`): tutto l'articolo, meno ciò che è del pezzo fisico o del suo annuncio
+//    (Quante, Disponibilità, copie doppie, eBay, pagine). Cambia la sottoserie.
+// 🔴 LE FOTO SI RICARICANO, NON SI COLLEGANO (Franco: «crea una copia della foto, non un collegamento»): Cloudinary
+//    accetta come `file` l'indirizzo di una foto e ne fa un file nuovo. Con l'etichetta «copia», come le foto delle copie
+//    doppie: se il salvataggio fallisce dopo i caricamenti, la pulizia serale butta quelle che nessuno nomina.
+// 📌 «Già presente» = stessa chiave della funzione 6 (tipologia, numero, nome) dentro la sottoserie di arrivo, contata
+//    come multiinsieme: si può rilanciare senza raddoppiare.
+let _pianoCopiaSs = null;
+const _CAMPI_FOTO_COPIA_SS = ['img', 'imgRetro', 'imgRuotato'];
+const _baseDiSs = (sid, nome) => getData('figurines', []).filter(f => f.seriesId === sid && _eBase(f) && String(f.subseries || '').trim() === nome);
+function _copiaSsSottoserie() {
+  const sid = document.getElementById('copiass-serie')?.value || '';
+  const s = getData('series', []).find(x => x.id === sid);
+  const opz = _sottoserieDef(s).map(v => '<option value="' + esc(v.nome) + '">' + esc(v.nome) + ' (' + _baseDiSs(sid, v.nome).length + ')</option>').join('');
+  ['copiass-da', 'copiass-a'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = '<option value="">—</option>' + opz; });
+}
+function _pianoCopiaSsDi(sid, da, a) {
+  const gia = new Map();
+  _baseDiSs(sid, a).forEach(f => { const k = _chiaveCopia(f); gia.set(k, (gia.get(k) || 0) + 1); });
+  const nuovi = [];
+  _baseDiSs(sid, da)
+    .sort((x, y) => String(x.section || '').localeCompare(String(y.section || '')) || ((x.number ?? 1e9) - (y.number ?? 1e9)) || String(x.name || '').localeCompare(String(y.name || ''), 'it'))
+    .forEach(f => {
+      const k = _chiaveCopia(f), n = gia.get(k) || 0;
+      if (n > 0) { gia.set(k, n - 1); return; }
+      const rec = { ...f, id: _generateFigurineId(), subseries: a,
+        quante: null, disponibili: null, disponibiliCopia: null, copie: [], ebay: null, ebayImg: null,
+        pagine: [], sfogliabile: false, fullName: '' };
+      // le foto si ricaricano al momento di scrivere: fino ad allora il record non ne porta nessuna
+      _CAMPI_FOTO_COPIA_SS.forEach(c => { rec[c] = null; });
+      nuovi.push({ da: f, rec });
+    });
+  return nuovi;
+}
+function anteprimaCopiaSs() {
+  const it = currentLang === 'it';
+  const esito = document.getElementById('copiass-esito'), btn = document.getElementById('copiass-applica-btn');
+  const sid = document.getElementById('copiass-serie')?.value || '', da = document.getElementById('copiass-da')?.value || '', a = document.getElementById('copiass-a')?.value || '';
+  _pianoCopiaSs = null; if (btn) btn.style.display = 'none';
+  if (!esito) return;
+  if (!sid || !da || !a) { esito.innerHTML = '<div style="color:var(--warn);font-size:0.9rem;">' + (it ? 'Scegli la serie, la sottoserie di partenza e quella di arrivo.' : 'Choose the series, the source and the target subseries.') + '</div>'; return; }
+  if (da === a) { esito.innerHTML = '<div style="color:var(--danger);font-size:0.9rem;">' + (it ? 'Partenza e arrivo sono la stessa sottoserie.' : 'Source and target are the same subseries.') + '</div>'; return; }
+  const s = getData('series', []).find(x => x.id === sid);
+  const nuovi = _pianoCopiaSsDi(sid, da, a);
+  const nFoto = nuovi.reduce((t, n) => t + _CAMPI_FOTO_COPIA_SS.filter(c => n.da[c]).length, 0);
+  const cop = _fotoSottoserie(s, da), copA = _fotoSottoserie(s, a);
+  esito.innerHTML = '<div style="font-size:0.9rem;margin-bottom:0.6rem;">'
+    + (it ? '<b>' + nuovi.length + '</b> articoli da creare in <b>' + esc(a) + '</b>, con <b>' + nFoto + '</b> foto da ricaricare.<br>'
+          + 'Foto di copertina: ' + (cop ? (copA ? 'quella di «' + esc(da) + '» <b>sostituisce</b> quella che c’è già in «' + esc(a) + '».' : 'quella di «' + esc(da) + '» va su «' + esc(a) + '».') : '«' + esc(da) + '» non ne ha: niente da copiare.')
+          : '<b>' + nuovi.length + '</b> items to create in <b>' + esc(a) + '</b>, with <b>' + nFoto + '</b> photos to upload again.<br>'
+          + 'Cover photo: ' + (cop ? (copA ? 'replaces the one already in the target.' : 'copied to the target.') : 'the source has none.'))
+    + '</div>'
+    + (nuovi.length ? '<div style="max-height:320px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:0.5rem;font-size:0.8rem;line-height:1.5;">'
+      + nuovi.map(n => esc((n.rec.number != null && n.rec.number !== '' ? n.rec.number + ' ' : '— ') + (n.rec.name || '') + (n.rec.subname ? ' · ' + n.rec.subname : ''))).join('<br>') + '</div>' : '');
+  if (nuovi.length || cop) { _pianoCopiaSs = { sid, da, a, nuovi, cop }; if (btn) btn.style.display = ''; }
+}
+async function applicaCopiaSs() {
+  const it = currentLang === 'it';
+  const esito = document.getElementById('copiass-esito'), btn = document.getElementById('copiass-applica-btn');
+  if (!_pianoCopiaSs) { toast(it ? 'Fai prima l’anteprima' : 'Run the preview first', 'error'); return; }
+  const { sid, da, a, nuovi, cop } = _pianoCopiaSs;
+  const s = getData('series', []).find(x => x.id === sid);
+  if (!s) return;
+  const nFoto = nuovi.reduce((t, n) => t + _CAMPI_FOTO_COPIA_SS.filter(c => n.da[c]).length, 0) + (cop ? 1 : 0);
+  // §14: la conferma nomina il numero
+  if (!confirm(it ? `Creare ${nuovi.length} articoli in «${a}» e ricaricare ${nFoto} foto ?` : `Create ${nuovi.length} items in «${a}» and upload ${nFoto} photos?`)) return;
+  if (btn) btn.disabled = true;
+  // 1. le foto, una alla volta: la stessa foto usata in due campi si ricarica una volta sola
+  const fatte = new Map();
+  let caricate = 0, errore = '';
+  const ricarica = async url => {
+    if (!fatte.has(url)) { fatte.set(url, await uploadToCloudinary(url, 'copia')); caricate++; }
+    if (esito) esito.innerHTML = '<div style="font-size:0.9rem;">' + (it ? 'Ricarico le foto… ' : 'Uploading photos… ') + caricate + ' / ' + nFoto + '</div>';
+    return fatte.get(url);
+  };
+  let copNuova = null;
+  try {
+    for (const n of nuovi) for (const c of _CAMPI_FOTO_COPIA_SS) if (n.da[c]) n.rec[c] = await ricarica(n.da[c]);
+    if (cop) copNuova = await ricarica(cop);
+  } catch (e) { errore = (it ? 'caricamento di una foto fallito: ' : 'photo upload failed: ') + (e?.message || e); }
+  // 2. UNA scrittura per la serie, come le funzioni 6 e 7: gli articoli e l'elenco delle sottoserie vivono nel suo documento
+  const recs = nuovi.map(n => n.rec);
+  // la serie com'era, per rimetterla se la scrittura fallisce (il campo grezzo delle sottoserie lo legge solo `_sottoserieDef`)
+  const prima = { ...s };
+  if (!errore) {
+    const conNuovi = getData('figurines', []).concat(recs);
+    recs.forEach(r => { try { r.fullName = computeFullName(r, conNuovi); } catch (e) { console.error('computeFullName (copia sottoserie)', e); } });
+    s.items = (s.items || []).concat(recs);
+    if (copNuova) Object.assign(s, { sottoserie: _sottoserieDef(s).map(v => { const img = (v.nome === a) ? copNuova : v.img; return img ? { nome: v.nome, img } : v.nome; }) });
+    try {
+      await fsSave('series', s);
+      const figs = getData('figurines', []); recs.forEach(r => figs.push(r)); _cache.figurines = figs;
+      // come la matita: se la scheda della serie è aperta, la sua riga prende la foto nuova (la trappola della v6.443)
+      const riga = copNuova && (typeof _ssRighe !== 'undefined' ? (_ssRighe || []) : []).find(r => r.nome === a);
+      if (riga) riga.img = copNuova;
+    } catch (e) { Object.assign(s, prima); errore = e.message; }
+  }
+  if (btn) { btn.disabled = false; btn.style.display = 'none'; }
+  // §14, regola 3: si riconta da capo
+  const restanti = errore ? nuovi.length : _pianoCopiaSsDi(sid, da, a).length;
+  _pianoCopiaSs = null;
+  if (esito) esito.innerHTML = '<div style="font-size:0.9rem;color:' + (errore || restanti ? 'var(--warn)' : 'var(--success)') + ';">'
+    + (errore ? '❌ ' + esc(errore) + '<br>' + (it ? 'Non è stato scritto niente.' : 'Nothing was written.')
+              : (it ? '✅ Creati <b>' + recs.length + '</b> articoli in «' + esc(a) + '», ricaricate <b>' + caricate + '</b> foto' + (copNuova ? ' (compresa la copertina)' : '') + '.'
+                    : '✅ Created <b>' + recs.length + '</b> items, uploaded <b>' + caricate + '</b> photos.'))
+    + '<br>' + (it ? 'Ricontati dopo la scrittura: ' : 'Recounted after writing: ') + '<b>' + restanti + '</b> ' + (it ? 'ancora da creare.' : 'still to create.') + '</div>';
+  if (!errore) toast(it ? `✅ ${recs.length} articoli creati in «${a}»` : `✅ ${recs.length} items created`, 'success');
   try { updateSectionCounts(); } catch (e) {}
 }
 
