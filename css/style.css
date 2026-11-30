@@ -1985,6 +1985,14 @@ footer {
    QUESTO stesso elemento — `updateSectionCounts` scrive le due righe separate da un <br> —
    quindi qui non c'e' modo di colorarle diverse, ne' motivo. */
 .section-choice-count { font-size: 0.88rem; color: var(--text); }
+/* 🆕 v7.364 (Franco: «nell'hub delle serie, il numero di articoli, nelle singole card, deve essere sempre scritto in
+   basso; in alcuni casi invece è rialzato») - LE CARD DI UNA RIGA SONO ALTE UGUALI (la griglia le stira), ma il numero
+   stava subito sotto il nome: un nome su due righe lo spingeva giù, uno su una riga lo lasciava su. Adesso la card è una
+   colonna, il suo corpo prende tutta l'altezza che avanza e il NOME si allarga a riempirla: l'icona e il numero vanno in
+   fondo, in tutte le card della riga. Vale per le tipologie, le sottoserie e le famiglie (tutte col loro conteggio). */
+.section-choice-card { display: flex; flex-direction: column; }
+.section-choice-card > div:has(> .section-choice-count) { flex: 1 1 auto; display: flex; flex-direction: column; }
+.section-choice-card > div > .section-choice-title { flex: 1 1 auto; }
 
 /* 🆕 v6.677 - LE PILLOLE DELLE SOTTOSERIE DENTRO LA CARD DELLA SEZIONE.
    Sono le stesse `.card-sotto` / `.card-badge-sotto` della card della serie (v6.670): qui
