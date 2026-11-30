@@ -1095,6 +1095,16 @@ body {
   display: flex; flex-direction: column;
 }
 .fig-card:hover { border-color: var(--accent); transform: translateY(-4px); box-shadow: 0 8px 30px rgba(181,255,46,0.15); }
+/* 🆕 v7.367 (Franco: «una cornice verde lungo il rettangolo delle card, quando MIA LISTA è true?; oppure blu, del blu di
+   MIA LISTA»; «OK» al blu) - LA CARD IN *MIA LISTA* HA LA CORNICE BLU del tasto acceso (`--action`). Il verde no: è il
+   bordo del passaggio del mouse, che resta verde anche qui.
+   📌 Nessuna classe nel codice: la card si riconosce dal suo tasto acceso (`:has`), quindi premendolo la cornice segue da
+   sola. Senza spostare niente: bordo di 1px + un anello interno.
+   🔄 v7.367 (Franco: «troppo fine; farlo spesso il triplo») - da 2px a 6px. Non più un'ombra interna, che si dipinge
+   SOTTO il contenuto (la foto la copre): un contorno di 5px rientrato dentro il bordo (`outline-offset` negativo), che si
+   dipinge sopra e segue gli angoli arrotondati. */
+.fig-card:has(.fig-act-mylist .owned-btn.on) { border-color: var(--action); outline: 5px solid var(--action); outline-offset: -6px; }
+.fig-card:has(.fig-act-mylist .owned-btn.on):hover { border-color: var(--accent); outline-color: var(--accent); }
 .fig-img {
   width: 100%; aspect-ratio: 1; background: var(--bg3);
   display: flex; align-items: center; justify-content: center; font-size: 3rem;
@@ -1189,6 +1199,11 @@ body {
 /* I badge NON dichiarano piu' il proprio colore: lo prendono dal codice colore
    definito in :root. Prima ognuno se lo scriveva addosso — e tre punti che
    dichiarano lo stesso colore sono tre punti che prima o poi divergono. */
+/* 🆕 v7.367 (Franco: «alto il doppio; il font più grande ma solo se il nome della versione non prende poi 2 righe»;
+   «va bene la altezza di errore di stampa, ma che sia sempre quella») - IL BADGE SU UNA RIGA (Change, Omaggio, SLIM:
+   `fig-badge-1riga`, lo mette `_badgeVersioneHTML`) è alto quanto quello su due: interlinea = due righe del corpo
+   normale (0,7rem × 1,15 × 2), carattere una volta e mezza. Le stesse coppie per il telefono stanno più sotto. */
+.fig-owned-badge.fig-badge-1riga { font-size: 1.05rem; line-height: calc(0.7rem * 2.3); white-space: nowrap; }
 .fig-badge-base       { background: var(--type-base); }
 .fig-badge-official   { background: var(--type-official); }
 .fig-badge-unofficial { background: var(--type-unofficial); }
@@ -2708,11 +2723,15 @@ footer {
     position: static !important;
     font-size: 0.62rem; padding: 1px 5px; line-height: 1.15;
   }
+  /* 🆕 v7.367 - su una riga: alto come due righe da 0,62rem, carattere una volta e mezza */
+  :is(#items-grid, .griglia-novita) .fig-badge-row .fig-owned-badge.fig-badge-1riga {
+    font-size: 0.93rem; line-height: calc(0.62rem * 2.3);
+  }
 
   /* v5.853 — paginazione: i quattro tasti su UNA riga, l'etichetta "Pagina N di M…" a capo
      sotto di loro (occupa tutta la larghezza, quindi spinge sé stessa su una riga propria) */
   .pag-row { gap: 0.35rem !important; margin-bottom: 0.7rem !important; }
-  .pag-row .btn-secondary { padding: 0.35rem 0.5rem !important; font-size: 0.72rem; }
+  .pag-row :is(.btn-secondary, .btn-primary) { padding: 0.35rem 0.5rem !important; font-size: 0.72rem; }
   .pag-row .pag-label { order: 1; flex-basis: 100%; text-align: center; font-size: 0.72rem !important; }
 
   /* v5.867 — le tre azioni (Mia lista / Ciò che cerco / Errore?) IMPILATE su telefono, una per
@@ -3095,6 +3114,10 @@ body:not(.wz-visibile) .solo-wz { display: none !important; }
   :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge {
     top: auto; bottom: 3px; right: 3px;
     font-size: 0.55rem; padding: 1px 4px; line-height: 1.1; border-radius: 6px;
+  }
+  /* 🆕 v7.367 - su una riga: alto come due righe da 0,55rem, carattere una volta e mezza */
+  :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge.fig-badge-1riga {
+    font-size: 0.82rem; line-height: calc(0.55rem * 2.2);
   }
 }
 /* 🆕 v7.149 (Franco: «nella versione mobile quando nella navbar viene visualizzato il logo, non è al centro») - SUL
