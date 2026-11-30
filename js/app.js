@@ -1,6 +1,14 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.366 - Modificati index.html (versione) e js/app.js. Retro, la SOTTOCATEGORIA nei raggruppamenti come la Categoria
+//          (v7.259): «?», «!» e gli spazi doppi non contano (Franco). `_nomeGruppoDi(campo, c)`, con `_catNome` e il
+//          nuovo `_subNome`: «RISATE ! ROSSO» sta con «RISATE ROSSO», «RISATE ! VERDE» con «RISATE VERDE»,
+//          «PUBBLICITÀ PROGRESSO !?!» con «PUBBLICITÀ PROGRESSO». Specchietto dei retro (conti e filtro), ricerca per
+//          sottocategoria, ordine della griglia dei retro, collage (tendina, filtro, ordine, foto per sottocategoria).
+//          Il dato non cambia: card e scheda mostrano la sottocategoria scritta com'è.
+//          🔄 E «(piatte)» / «(bombate)» a capo SOLO nella card della sottoserie dell'hub (Franco: non nelle numeriche):
+//          gli altri sette punti della v7.365 tornano su una riga.
 // v7.365 - Modificati index.html (versione) e js/app.js. Sottoserie: «(piatte)» e «(bombate)» sempre a capo (Franco;
 //          «solo per queste 2 casistiche»): `_ssACapo` su nome già passato da esc(), nelle card e nei titoli delle
 //          sottoserie, nei tab, nella tabella dei conteggi della serie, nei badge della card della serie e nella brochure
@@ -32584,7 +32592,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.365';
+const JS_VERSION = 'v7.366';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // ============================================================
@@ -36859,7 +36867,7 @@ function _rtFiltrati(esclusa) {
     && (!idxPar || !!_parodiaDi(f, idxPar))   // v7.359 - «Parodia», per tutti
     && (!qn || _figMatchRicerca(f, qn))
     && (!qc || _matchRicerca(_catChiave(f.category), _catChiave(qc)))   // v7.259: «?» e «!» non contano
-    && (!qs || _matchRicerca(f.subcategory, qs))
+    && (!qs || _matchRicerca(_catChiave(f.subcategory), _catChiave(qs)))   // v7.366: anche qui «?» e «!» non contano
     && (esclusa === 'serie' || !x.serie.size || x.serie.has(f.seriesId))
     && (esclusa === 'versioni' || !x.versioni.size || x.versioni.has(_rtVersione(f)))
     && (!st || _passaFiltriAdmin(f, tutte, st))
@@ -38898,7 +38906,7 @@ function cmpVistaTabellare(sezione) {
     if (sezione === 'retros') {
       const catCmp = (a.category||'').localeCompare(b.category||'', 'it');
       if (catCmp !== 0) return catCmp;
-      const subcatCmp = (a.subcategory||'').localeCompare(b.subcategory||'', 'it');
+      const subcatCmp = _subNome(a.subcategory).localeCompare(_subNome(b.subcategory), 'it');   // v7.366: per gruppo
       if (subcatCmp !== 0) return subcatCmp;
       const nameCmp = (a.name||'').localeCompare(b.name||'', 'it');
       if (nameCmp !== 0) return nameCmp;
@@ -40099,8 +40107,10 @@ function _etichettaSottoserieDi(v, sez) {
   return _etichettaSottoserie(v);
 }
 // 🆕 v7.365 (Franco: «"(piatte)" e "(bombate)" scrivili sempre a capo»; alla domanda: «solo per queste 2 casistiche») -
-//    riceve il nome GIA' passato da esc() e manda a capo la parentesi. Solo dove si scrive HTML: tendine, attributi e
-//    nomi di file restano su una riga, e il dato non cambia.
+//    riceve il nome GIA' passato da esc() e manda a capo la parentesi. Il dato non cambia.
+// 🔄 v7.366 (Franco: «doveva andare a capo solamente nella card dell'hub della serie invece vedo che va a capo anche
+//    nelle numeriche della pagina della serie») - SOLO NELLA CARD DELLA SOTTOSERIE dell'hub. Numeriche, titoli dei
+//    blocchi, tab, badge della card della serie e brochure tornano su una riga.
 // 📌 Chi la chiama la passa con la guardia `typeof _ssACapo === 'function'` (se no `String`): una ventina di banchi di
 //    prova fanno girare quelle funzioni senza il resto del sito (come v7.149).
 function _ssACapo(htmlEsc) {
@@ -43774,7 +43784,7 @@ function _collageCategorieDi(el) {
 function _collageSottocategorieDi(el) {
   const it = currentLang === 'it';
   const conti = {};
-  el.forEach(f => { const c = String(f.subcategory || '').trim(); if (c) conti[c] = (conti[c] || 0) + 1; });
+  el.forEach(f => { const c = _subNome(f.subcategory); if (c) conti[c] = (conti[c] || 0) + 1; });   // v7.366: per gruppo
   const voci = Object.keys(conti).sort((a, b) => a.localeCompare(b, 'it', { sensitivity: 'base' }));
   if (!voci.length) return '';
   return '<option value="">' + (it ? 'Tutte' : 'All') + '</option>' +
@@ -43972,7 +43982,7 @@ function _collageCandidati(senzaNumeri, finoAllaFamiglia) {
   if (cat) el = el.filter(f => _catNome(f.category) === cat);   // v7.259
   // v7.245 - la sottocategoria, se scelta (c'è solo con la categoria scelta)
   const sub = cat ? (document.getElementById(da === 'serie' ? 'collage-sito-serie-sub' : 'collage-sito-tda-sub') || {}).value || '' : '';
-  if (sub) el = el.filter(f => String(f.subcategory || '').trim() === sub);
+  if (sub) el = el.filter(f => _subNome(f.subcategory) === sub);   // v7.366
   // v7.235 - coi numeri specifici, gli articoli con uno di quei numeri; `mancano` = i numeri che non hanno nessuno
   let mancano = [];
   if (spec) {
@@ -44162,7 +44172,7 @@ async function _collagePesca() {
   //    articoli devono essere ordinati sì alfabeticamente ma all'interno di un sovraordinamento fatto per sotto
   //    categoria») - prima la sottocategoria (in ordine alfabetico, chi non ce l'ha in fondo), poi come prima. Con la
   //    sottocategoria scelta sono tutti uguali e non cambia niente; nelle tipologie senza sottocategorie neppure.
-  const subA = f => String(f.subcategory || '').trim();
+  const subA = f => _subNome(f.subcategory);   // v7.366: per gruppo
   const perSub = (x, y) => (!subA(x) - !subA(y)) || subA(x).localeCompare(subA(y), 'it', { sensitivity: 'base', numeric: true });
   if (alfa) a.sort((x, y) => perSub(x, y) || (!numA(x) - !numA(y)) || numA(x).localeCompare(numA(y), 'it', { numeric: true })
     || String(x.name || '').localeCompare(String(y.name || ''), 'it', { sensitivity: 'base', numeric: true }));
@@ -44836,7 +44846,7 @@ async function _collageCrea() {
     //    insieme le foto e i loro retro. v7.261: solo se a «Tengo unite le sottocategorie ?» è sì
     const tutti = getData('figurines', []);
     const unisci = (document.querySelector('input[name="collage-unisci-sub"]:checked') || {}).value !== 'no';
-    const g = unisci && _collageDividiPerSub(_collageFoto.map(x => { const f = x.fig && tutti.find(y => y.id === x.fig); return f ? String(f.subcategory || '').trim() : ''; }), maxFoto);
+    const g = unisci && _collageDividiPerSub(_collageFoto.map(x => { const f = x.fig && tutti.find(y => y.id === x.fig); return f ? _subNome(f.subcategory) : ''; }), maxFoto);   // v7.366: per gruppo
     if (g) await _collageCreaParti(tipo, g.ordine.map(i => imgs[i]), retri && g.ordine.map(i => retri[i]), sfondo, grande, jpg, g.misure);
     else await _collageCreaParti(tipo, imgs, retri, sfondo, grande, jpg, misure);
     return;
@@ -56154,20 +56164,28 @@ function renderCatalog() {
 //    CINEMA, INCREDIBILE. Nessun doppione per maiuscole, accenti o altri segni.
 // 📌 Le varianti si contano una volta per catalogo e si rifanno quando cambia l'elenco degli articoli.
 const _catChiave = c => String(c == null ? '' : c).replace(/[?!]/g, '').replace(/\s+/g, ' ').trim();
-let _catVariantiCache = null;
-function _catNome(c) {
+// 🔄 v7.366 (Franco: «la Sottocategoria dei retro, nei raggruppamenti, non deve contare caratteri speciali e spazi») -
+//    LA STESSA REGOLA VALE PER LA SOTTOCATEGORIA (`_subNome`): una funzione sola, `_nomeGruppoDi(campo, c)`, con le
+//    varianti contate campo per campo. Al 30/11 le coppie erano 3, tutte nei retro: «RISATE ! ROSSO» / «RISATE ROSSO»,
+//    «RISATE ! VERDE» / «RISATE VERDE», «PUBBLICITÀ PROGRESSO !?!» / «PUBBLICITÀ PROGRESSO». La chiave toglie «?» e «!»
+//    e stringe gli spazi doppi che restano al loro posto («RISATE ! ROSSO» → «RISATE ROSSO»).
+const _gruppoVariantiCache = {};
+function _nomeGruppoDi(campo, c) {
   const t = String(c == null ? '' : c).trim();
   const k = _catChiave(t);
   if (k === t || !k) return t;
   const tutti = typeof getData === 'function' ? getData('figurines', []) : [];
-  if (!_catVariantiCache || _catVariantiCache.ref !== tutti || _catVariantiCache.n !== tutti.length) {
+  const cc = _gruppoVariantiCache[campo];
+  if (!cc || cc.ref !== tutti || cc.n !== tutti.length) {
     const m = new Map();
-    tutti.forEach(f => { const v = String((f && f.category) || '').trim(); if (v) { const kk = _catChiave(v); if (!m.has(kk)) m.set(kk, new Set()); m.get(kk).add(v); } });
-    _catVariantiCache = { ref: tutti, n: tutti.length, m };
+    tutti.forEach(f => { const v = String((f && f[campo]) || '').trim(); if (v) { const kk = _catChiave(v); if (!m.has(kk)) m.set(kk, new Set()); m.get(kk).add(v); } });
+    _gruppoVariantiCache[campo] = { ref: tutti, n: tutti.length, m };
   }
-  const v = _catVariantiCache.m.get(k);
+  const v = _gruppoVariantiCache[campo].m.get(k);
   return v && v.size > 1 ? k : t;
 }
+function _catNome(c) { return _nomeGruppoDi('category', c); }
+function _subNome(c) { return _nomeGruppoDi('subcategory', c); }
 
 function _perRicerca(s) {
   return String(s == null ? '' : s)
@@ -57050,7 +57068,7 @@ function renderCatalogSearch(q) {
             <!-- 🆕 v6.610 - IL TITOLO DIVENTA UNA RIGA, per fare posto al pulsante senza
                  mandarlo a capo su schermi stretti. Il pulsante e' l'ULTIMO elemento e ha
                  «margin-left:auto»: sta a destra senza che nessuno debba misurare niente. -->
-            <div style="font-size:1.125rem;color:var(--text);font-weight:600;margin-bottom:0.25rem;display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;"><span>${(typeof _ssACapo === 'function' ? _ssACapo : String)(esc(_b.eti))}:</span><span style="font-size:0.9375rem;font-weight:400;color:var(--accent);">${_frasePerQuesta(_b.items.length)}</span>${_tastoRG()}${_b.items.length > 1 ? `<button onclick="event.stopPropagation();apriTabellaDaRicerca('${s.id}','${sec}',true)" title="${currentLang === 'it' ? 'Apri questi risultati nella vista tabellare' : 'Open these results in the table view'}" class="btn-primary rg-mostra-tabella" style="border-radius:8px;font-size:0.85rem;padding:0.15rem 0.6rem;line-height:1.4;display:inline-flex;align-items:center;gap:0.3rem;white-space:nowrap;"><span>\u25A4</span>${currentLang === 'it' ? 'Mostra in tabella' : 'Show in table'}</button><button onclick="event.stopPropagation();apriTabellaDaRicerca('${s.id}','${sec}',false)" title="${currentLang === 'it' ? 'Apri questi risultati nella vista a griglia' : 'Open these results in the grid view'}" class="btn-primary" style="border-radius:8px;font-size:0.85rem;padding:0.15rem 0.6rem;line-height:1.4;display:inline-flex;align-items:center;gap:0.3rem;white-space:nowrap;"><span>\u229E</span>${currentLang === 'it' ? 'Mostra in griglia' : 'Show in grid'}</button>` : ''}</div>
+            <div style="font-size:1.125rem;color:var(--text);font-weight:600;margin-bottom:0.25rem;display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;">${esc(_b.eti)}:<span style="font-size:0.9375rem;font-weight:400;color:var(--accent);">${_frasePerQuesta(_b.items.length)}</span>${_tastoRG()}${_b.items.length > 1 ? `<button onclick="event.stopPropagation();apriTabellaDaRicerca('${s.id}','${sec}',true)" title="${currentLang === 'it' ? 'Apri questi risultati nella vista tabellare' : 'Open these results in the table view'}" class="btn-primary rg-mostra-tabella" style="border-radius:8px;font-size:0.85rem;padding:0.15rem 0.6rem;line-height:1.4;display:inline-flex;align-items:center;gap:0.3rem;white-space:nowrap;"><span>\u25A4</span>${currentLang === 'it' ? 'Mostra in tabella' : 'Show in table'}</button><button onclick="event.stopPropagation();apriTabellaDaRicerca('${s.id}','${sec}',false)" title="${currentLang === 'it' ? 'Apri questi risultati nella vista a griglia' : 'Open these results in the grid view'}" class="btn-primary" style="border-radius:8px;font-size:0.85rem;padding:0.15rem 0.6rem;line-height:1.4;display:inline-flex;align-items:center;gap:0.3rem;white-space:nowrap;"><span>\u229E</span>${currentLang === 'it' ? 'Mostra in griglia' : 'Show in grid'}</button>` : ''}</div>
             <div data-rg-corpo style="display:flex;flex-wrap:wrap;gap:0.7rem;">
               ${gruppi.map(gruppo => '<div style="display:inline-flex;flex-wrap:wrap;gap:0.3rem;">' + gruppo.items.map(f => {
                 _elencoRicercaGlobale.push(f.id); // v6.097 - l'ordine e' questo, perche' e' qui che si disegna
@@ -58098,7 +58116,7 @@ function seriesCardHTML(s) {
         ${/* 🆕 v7.191 (Franco: «nella versione mobile, nel caso di fpa e fcr, scrivi tutto il nome della tda sotto al
                numero: invece che "256 Figurine" e poi "per album" a capo, abbiamo "256" e poi, a capo, "Figurine per
                album"») - sul telefono il nome lungo andava a capo a metà; ora il numero ha la sua riga. */''}
-        ${_conteggiSezione.map(([sez, n, sotto]) => `<div class="card-gruppo"><span class="card-badge">${n}${(_isMobileViewport() && (sez === 'figurines' || sez === 'attaccare')) ? '<br><span style="white-space:nowrap;">' + _nomeBadge(sez, n) + '</span>' : ' ' + _nomeBadge(sez, n)}</span>${sotto.length ? `<div class="card-sotto">${sotto.map(([v, sn]) => `<span class="card-badge-sotto">${sn} ${(typeof _ssACapo === 'function' ? _ssACapo : String)(esc(typeof _etichettaSottoserieDi === 'function' ? _etichettaSottoserieDi(v, sez) : _etichettaSottoserie(v)))}</span>`).join('')}</div>` : ''}</div>`).join('')}
+        ${_conteggiSezione.map(([sez, n, sotto]) => `<div class="card-gruppo"><span class="card-badge">${n}${(_isMobileViewport() && (sez === 'figurines' || sez === 'attaccare')) ? '<br><span style="white-space:nowrap;">' + _nomeBadge(sez, n) + '</span>' : ' ' + _nomeBadge(sez, n)}</span>${sotto.length ? `<div class="card-sotto">${sotto.map(([v, sn]) => `<span class="card-badge-sotto">${sn} ${esc(typeof _etichettaSottoserieDi === 'function' ? _etichettaSottoserieDi(v, sez) : _etichettaSottoserie(v))}</span>`).join('')}</div>` : ''}</div>`).join('')}
       </div>
     </div>
   </div>`;
@@ -59810,7 +59828,7 @@ function _blocchiHub(cats, sezRows, _pfx, BULLET, colonna) {
     + '<div style="grid-column:1 / -1;color:var(--accent);font-weight:700;font-size:1.15em;margin:'
     + (stacco ? '0.9rem 0 0.15rem' : '0 0 0.15rem') + ';">' + esc(testo) + '</div></div>';
   const nome = t => '<div class="hub-cat-name" style="font-weight:700;color:var(--text);">'
-    + (typeof _ssACapo === 'function' ? _ssACapo : String)(esc(t)) + '</div>';
+    + esc(t) + '</div>';
   const sotto = [], tipologie = [];
   cats.forEach(c => {
     const items = tutti.filter(f => (f.section || 'figurines') === c);
@@ -61947,7 +61965,7 @@ function _rendiTabSottoserie() {
       + 'border-radius:10px 10px 0 0;border:1px solid ' + (attivo ? 'var(--accent)' : 'var(--border)') + ';border-bottom:none;margin-bottom:' + (attivo ? '-2px' : '0') + ';'
       + 'padding:' + (attivo ? '0.55rem 1.3rem' : '0.4rem 1.1rem') + ';'
       + 'background:' + (attivo ? 'var(--accent)' : 'var(--bg3)') + ';color:' + (attivo ? 'var(--bg)' : 'var(--muted)') + ';'
-      + 'font-weight:' + (attivo ? '700' : '400') + ';">' + (typeof _ssACapo === 'function' ? _ssACapo : String)(esc(_etichettaSottoserieDi(v, currentSection))) + '</button>';
+      + 'font-weight:' + (attivo ? '700' : '400') + ';">' + esc(_etichettaSottoserieDi(v, currentSection)) + '</button>';
   }).join('');
   _allineaTabSottoserie();
 }
@@ -65762,7 +65780,7 @@ function getCurrentlyFilteredItems(opts) {
     if (!_skipSub && _retroSubcategoryFilter.size && currentSection === 'retros') {
       const _cat = _catNome(f.category);   // v7.259
       if (_catConSotto.has(_cat)
-          && !_retroSubcategoryFilter.has(_chiaveSottocat(_cat, (f.subcategory || '').trim()))) return false;
+          && !_retroSubcategoryFilter.has(_chiaveSottocat(_cat, _subNome(f.subcategory)))) return false;   // v7.366: il nome del gruppo
     }
     // Filtro per tipo (v5.809 per i Change, v6.079 per gli Errori di stampa, v6.266 per l'Omaggio):
     // mostra SOLO gli oggetti di quella versione che hanno uno dei tipi scelti.
@@ -65875,7 +65893,7 @@ function _retroCatCounts(items) {
   for (const f of items) {
     // 🔄 v7.259 - il nome del GRUPPO ('' = senza categoria): «CINEMA !» e «CINEMA» stanno insieme (`_catNome`)
     const cat = _catNome(f.category);
-    const sub = (f.subcategory || '').trim();
+    const sub = _subNome(f.subcategory);   // v7.366: «RISATE ! ROSSO» e «RISATE ROSSO» stanno insieme
     if (!map.has(cat)) map.set(cat, new Map());
     const sm = map.get(cat);
     sm.set(sub, (sm.get(sub) || 0) + 1);
@@ -68061,7 +68079,8 @@ function _comparatoreGriglia(sez, elenco, _idx, _allFigs) {
       const capoA = _capoFamiglia(a, _idx) || a, capoB = _capoFamiglia(b, _idx) || b;
       const catCmp = (capoA.category||'').localeCompare(capoB.category||'', 'it');
       if (catCmp !== 0) return catCmp;
-      const subcatCmp = (capoA.subcategory||'').localeCompare(capoB.subcategory||'', 'it');
+      // v7.366 - per gruppo: «RISATE ! ROSSO» e «RISATE ROSSO» non si alternano più con le «VERDE»
+      const subcatCmp = _subNome(capoA.subcategory).localeCompare(_subNome(capoB.subcategory), 'it');
       if (subcatCmp !== 0) return subcatCmp;
       // 🔄 v7.359 (Franco: «quando il nome inizia per dei numeri, deve essere usato l'ordinamento numerico; solo dopo
       //    inizia quello alfabetico») - collazione numerica: «2 PUNTI», «3 PUNTI», «5 PUNTI», poi «10 PUNTI»
@@ -71367,7 +71386,7 @@ function renderBrochure() {
           + (t.sottoserie.length && ssAperto ? '<div class="br-tipi-elenco">'
             + '<label class="br-chip"><input type="checkbox"' + datiS + ' data-br-ss-tutte="1"' + (t.sottoserie.every(([x]) => !ssVia.has(x)) ? ' checked' : '') + ' onchange="_brSottoserie(this)"> ' + (it ? 'Tutte' : 'All') + '</label>'
             + t.sottoserie.map(([x, n]) => '<label class="br-chip"><input type="checkbox"' + datiS + ' data-br-ss="' + esc(x) + '"' + (ssVia.has(x) ? '' : ' checked') + ' onchange="_brSottoserie(this)"> '
-              + (typeof _ssACapo === 'function' ? _ssACapo : String)(esc(_etichettaSottoserieDi(x, t.k))) + ' <span class="br-quanti">· ' + n + '</span></label>').join('') + '</div>' : '')
+              + esc(_etichettaSottoserieDi(x, t.k)) + ' <span class="br-quanti">· ' + n + '</span></label>').join('') + '</div>' : '')
           // 🔄 v7.360 (Franco: «se scelgo Change, mi deve elencare le tipologie di change»; poi «le vorrei tutte
           //    deselezionate, al massimo ci metti un "tutte" come prima opzione, che le accende tutte») - una versione
           //    spuntata che ha dei tipi li mostra sotto di sé, spenti di partenza, e per primo «Tutte»; entrano in brochure
@@ -72163,7 +72182,7 @@ function _brHTML(P) {
     // v7.361 - una riga per sottoserie, col suo nome
     righe.push({ serie: false, nome: _nomeSezioneCard(s.k, 2) + (s.ss !== undefined ? ' · ' + _etichettaSottoserieDi(s.ss, s.k) : ''), p: s.da });
   });
-  const rigaSom = r => '<div class="br-som-riga' + (r.serie ? ' br-som-serie' : '') + '"><span>' + (typeof _ssACapo === 'function' ? _ssACapo : String)(esc(r.nome)) + '</span><span class="br-punti"></span><span>' + r.p + '</span></div>';
+  const rigaSom = r => '<div class="br-som-riga' + (r.serie ? ' br-som-serie' : '') + '"><span>' + esc(r.nome) + '</span><span class="br-punti"></span><span>' + r.p + '</span></div>';
   // 🔄 v7.356 (Franco: «Il titolo all'interno del documento … "BROCHURE SGORBIONS"») - era «SGORBIONS»
   // 🔄 v7.356 (Franco: «Nel pdf generato stiamo usando una pagina per il solo logo. Io invece farei cominciare il tutto
   //    all'inizio della prima pagina di modo che il sommario per le esportazioni semplici riesci a metterlo nella prima
@@ -72254,7 +72273,7 @@ function _brHTML(P) {
   };
   // 🆕 v7.340 (Franco: «quando inizia una sezione con una nuova TDA, affianco al nome della TDA, tra (), metti il numero di articoli»)
   // 🔄 v7.361 - una tappa di una sottoserie porta anche il suo nome: «Spille · Grandi senza nome (12)»
-  const conSs = s => esc(_nomeSezioneCard(s.k, 2)) + (s.ss !== undefined ? ' · ' + (typeof _ssACapo === 'function' ? _ssACapo : String)(esc(_etichettaSottoserieDi(s.ss, s.k))) : '');
+  const conSs = s => esc(_nomeSezioneCard(s.k, 2)) + (s.ss !== undefined ? ' · ' + esc(_etichettaSottoserieDi(s.ss, s.k)) : '');
   const titoloTda = (s, segue) => conSs(s) + (segue ? ' <span class="br-segue">(' + (it ? 'segue' : 'continued') + ')</span>' : ' (' + s.pezzi.length + ')');
   P.fogli.forEach(fo => {
     const primo = fo.blocchi[0];
