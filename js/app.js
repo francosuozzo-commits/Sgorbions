@@ -1,6 +1,16 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.369 - 🏷️ RETRO «NON STANDARD» NELLA STESSA GRIGLIA (Franco: «mostriamo anche i retro Non standard nella stessa
+//          tab degli altri ma gli apponiamo un badge "Non standard" sopra; per il colore, accetto tue proposte»;
+//          «aggiungi quindi il filtro "non standard" alla sezione "Filtra per versione"»): dove le sottoserie stavano nei
+//          tab (`sottoserieInTab`, i retro) niente più tab (`_sottoserieDellaSezione` → []), badge lilla
+//          (`--sottoserie-badge`, `_badgeSottoserieHTML`, testo senza «Retro» davanti) in basso a sinistra sulla card e
+//          nella fila dei badge della scheda; pillola in coda a «Filtra per versione» (`_pilloleSottoserieBadgeHTML`,
+//          stato `_ssBadgeFiltro`, in AND con le versioni, azzerata da «Azzera filtri»).
+// v7.369 - Modificati css/style.css, index.html (versione) e js/app.js (versione). Cornice della *Mia lista* su tutta la
+//          card (Franco: «hanno il bordo spesso solo nella parte bassa; … anche la parte alta»): l'`outline` rientrato
+//          stava sotto la foto (`.fig-img` è posizionata); ora è un `::after` assoluto sopra tutto, 5px, che non prende i clic.
 // v7.368 - Modificati index.html (versione, tasto «Chiudi filtri») e js/app.js. 🎭 «Parodia di» nella ricerca a testo
 //          (`_campiRicercaFigurina`, la fpa con quella della sua fcr, indice `_ixParodiaRicerca`) e nella vista
 //          tabellare (colonna `parodia` in fondo, prima di Mia lista; scrivibile dall'admin dove la scheda la fa
@@ -32640,7 +32650,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.368';
+const JS_VERSION = 'v7.369';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // ============================================================
@@ -40147,10 +40157,65 @@ function _gruppiSottoserieInGriglia() {
   return g.some(v => v) ? g : [];
 }
 
+// 🆕 v7.369 (Franco: «per i retro della serie 4, ho cambiato idea; mostriamo anche i retro Non standard nella stessa tab
+//    degli altri ma gli apponiamo un badge "Non standard" sopra»; «aggiungi quindi il filtro "non standard" alla sezione
+//    "Filtra per versione"») - DOVE LE SOTTOSERIE STAVANO NEI TAB (i retro, `sottoserieInTab`), ORA NIENTE TAB: tutti
+//    nella stessa griglia, e chi ha una sottoserie porta un badge col suo nome (`_sottoserieBadge`). L'elenco delle
+//    sottoserie di retro della serie (`sottoserieRetro`) resta il loro: continuano a non fare card nell'hub.
+function _sottoserieComeBadge(sez) {
+  return !!sez && typeof _sottoserieInTab === 'function' && _sottoserieInTab(sez);
+}
+// La sottoserie che fa da badge, o '' (vuota, o tipologia non in badge)
+function _sottoserieBadge(f) {
+  if (!f || !_sottoserieComeBadge(f.section || 'figurines')) return '';
+  return String(f.subseries || '').trim();
+}
+// Il testo del badge e della pillola: senza il nome della tipologia davanti («Retro non standard» → «Non standard»)
+function _testoSottoserieBadge(v, sez) {
+  const t = String(v || '').trim();
+  const pre = String(getSectionLabel(sez || 'retros') || '').trim();
+  const r = (pre && t.toLowerCase().startsWith(pre.toLowerCase() + ' ')) ? t.slice(pre.length + 1).trim() : t;
+  return r ? _maiuscola(r) : t;
+}
+function _badgeSottoserieHTML(f) {
+  const v = _sottoserieBadge(f);
+  if (!v) return '';
+  return '<div class="fig-owned-badge fig-badge-sottoserie fig-badge-1riga">' + esc(_testoSottoserieBadge(v, f.section)) + '</div>';
+}
+// La pillola: le sottoserie scelte (vuoto = spenta). Più d'una = l'una o l'altra; con le versioni vale in AND.
+let _ssBadgeFiltro = new Set();
+function _ssBadgeSet(v) {
+  if (_ssBadgeFiltro.has(v) && _ssBadgeFiltro.size === 1) _ssBadgeFiltro = new Set(); else _ssBadgeFiltro = new Set([v]);
+  currentItemPage = 1; renderItems();
+}
+function _ssBadgeAdd(v) {
+  if (_ssBadgeFiltro.has(v)) _ssBadgeFiltro.delete(v); else _ssBadgeFiltro.add(v);
+  _ssBadgeFiltro = new Set(_ssBadgeFiltro);
+  currentItemPage = 1; renderItems();
+}
+// Le pillole da aggiungere al riquadro «Filtra per versione»: una per sottoserie presente nella sezione
+function _pilloleSottoserieBadgeHTML() {
+  if (!currentSeriesId || !_sottoserieComeBadge(currentSection)) return '';
+  const it = currentLang === 'it';
+  const tutti = getData('figurines', []).filter(f => f.seriesId === currentSeriesId && f.section === currentSection);
+  const valori = [...new Set(tutti.map(_sottoserieBadge).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it'));
+  if (!valori.length) return '';
+  const passano = getCurrentlyFilteredItems({ skipNonStd: true });
+  return valori.map(v => {
+    const js = esc(JSON.stringify(v)).replace(/'/g, '&#39;');
+    return _chipTipoHTML({ it, n: passano.filter(f => _sottoserieBadge(f) === v).length, attiva: _ssBadgeFiltro.has(v),
+      etichetta: _testoSottoserieBadge(v, currentSection), colore: 'var(--sottoserie-badge)',
+      onSet: '_ssBadgeSet(' + js + ')', onAdd: '_ssBadgeAdd(' + js + ')',
+      titolo: it ? 'Solo questi' : 'Only these' });
+  }).join('');
+}
+
 function _sottoserieDellaSezione() {
   if (!currentSeriesId || !currentSection) return [];
   // 🔄 v6.964 - dove le sottoserie stanno nella griglia non si entra in UNA di loro: si vedono tutte.
   if (_sottoserieInGriglia(currentSection)) return [];
+  // 🔄 v7.369 - e dove sono un badge (i retro) nemmeno: niente tab. Il `typeof` come in `_sottoserieUsate`: i banchi di prova
+  if (typeof _sottoserieComeBadge === 'function' && _sottoserieComeBadge(currentSection)) return [];
   const s = getData('series', []).find(x => x.id === currentSeriesId);
   return _sottoserieUsate(s, getData('figurines', [])
     .filter(f => f.seriesId === currentSeriesId && f.section === currentSection));
@@ -65707,6 +65772,8 @@ const _FILTRI = [
                                   acceso: () => _conNomiAlternativiFilter },
   { nome: 'parodia',              azzera: () => { _parodiaFilter = false; },   // v7.359
                                   acceso: () => _parodiaFilter },
+  { nome: 'sottoserie in badge',  azzera: () => { _ssBadgeFiltro = new Set(); },   // v7.369 - «Non standard»
+                                  acceso: () => _ssBadgeFiltro.size > 0 },
   { nome: 'con commento album',   azzera: () => { _conCommentoFilter = false; },   // v7.179
                                   acceso: () => _conCommentoFilter },
   { nome: 'con doppie',           azzera: () => { _conDoppieFilter = false; },   // v7.304
@@ -65936,6 +66003,8 @@ function getCurrentlyFilteredItems(opts) {
     // 🆕 v7.260 - `tuttiITab`: dove le sottoserie stanno nei TAB (i retro) chi decide QUALI riquadri esistono guarda
     //    tutti i tab, così cambiando tab i riquadri restano (vedi `_tuttiITab`)
     if (!(opts && opts.tuttiITab && _tuttiITab()) && !_delGruppoAttivo(f)) return false;
+    // 🆕 v7.369 - la pillola «Non standard» di «Filtra per versione» (`_ssBadgeFiltro`); `skipNonStd` per contarla
+    if (_ssBadgeFiltro.size && !(opts && opts.skipNonStd) && !_ssBadgeFiltro.has(_sottoserieBadge(f))) return false;
     // Filtro per categoria (solo Retro), attivato cliccando un box nello specchietto risultati (v5.762)
     // v6.157 - il filtro per categoria vale nei retro E dentro un box di tipo prodotto. Accendere
     // un chip che poi non filtra sarebbe peggio che non averlo: un comando che non fa niente.
@@ -67614,6 +67683,14 @@ function renderRaggrSummaries() {
       + `</div>`;
   }).join('');
   el.innerHTML = html;
+  // 🆕 v7.369 (Franco: «aggiungi quindi il filtro "non standard" alla sezione "Filtra per versione"») - in coda alle
+  //    pillole delle versioni, le sottoserie che fanno da badge (`_pilloleSottoserieBadgeHTML`)
+  try {
+    const _ssPill = _pilloleSottoserieBadgeHTML();
+    const _boxVer = _ssPill && el.querySelector(':scope > div[data-bm="versione"]');
+    const _unaPill = _boxVer && _boxVer.querySelector('span[style*="border-radius:999px"]');
+    if (_unaPill && _unaPill.parentElement) _unaPill.parentElement.insertAdjacentHTML('beforeend', _ssPill);
+  } catch (e) { console.error('_pilloleSottoserieBadgeHTML', e); }
   // 🆕 v7.000 - ogni riquadro diventa una barra da toccare
   el.querySelectorAll(':scope > div[data-bm]').forEach(w => _bmApplica(w.firstElementChild, 'raggr-' + w.dataset.bm));
   // v6.268/v6.329 - in colonna, e la distanza fra i riquadri e' un `gap` solo.
@@ -68557,6 +68634,8 @@ function _cardArticoloHTML(f, C) {
       // 🔄 v7.330 - il corpo è andato in `_badgeVersioneHTML`, che serve anche alla scheda (Franco)
       typeBadgeHTML = _badgeVersioneHTML(f, currentSection);
     }
+    // 🆕 v7.369 (Franco) - il badge della sottoserie dove le sottoserie non fanno più tab («Non standard» sui retro)
+    typeBadgeHTML += _badgeSottoserieHTML(f);
     // 🆕 v6.361 - i due tasti della card (Modifica e Clona) spariscono su una da-incollare che
     // non puo' essere diversa dalla sua figurina con velina: vedi `_daAttaccareCreazioneVietata`
     // e `_daAttaccareModificaVietata` (v6.366, prima era una sola).
@@ -75749,7 +75828,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     // 📌 La riga c'è SEMPRE, anche vuota (altezza minima): scorrendo con le frecce fra un articolo che li ha e uno che no
     //    le foto non salgono e scendono - la regola anti-sfarfallio della v5.916.
     photoEl.insertAdjacentHTML('afterbegin', '<div class="fd-badge-row">'
-      + _badgeVersioneHTML(f, f.section || 'figurines') + _badgeNuovo(f) + '</div>');
+      + _badgeSottoserieHTML(f) + _badgeVersioneHTML(f, f.section || 'figurines') + _badgeNuovo(f) + '</div>');   // v7.369: + sottoserie
   }
 
   // v6.028 (Franco) - "Mia lista" e il cuore "Ciò che cerco" stanno SOTTO LA FOTO, centrati, in
