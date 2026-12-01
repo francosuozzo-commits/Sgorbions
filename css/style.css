@@ -67,6 +67,12 @@
   --action-hover: #1d4ed8;
   --action-rgb:   37,99,235;
 
+  /* MIA LISTA — la cornice delle card nella lista (v7.370, Franco: «io la farei verde; alla fine il blu è il colore delle
+     azioni e questa non è una azione»; il passaggio del mouse «mi sembra giallo; magari fallo ancora più giallo»).
+     Un verde pieno, distinto dal lime della firma; al passaggio un giallo vero. */
+  --mia-lista:       #16c75a;
+  --mia-lista-hover: #ffd400;
+
   /* AZIONE ADMIN — potere elevato (v5.729). Le azioni riservate all'admin (migrazioni,
      ricalcoli, import, gestione catalogo/utenti/newsletter/ebay) hanno un colore CALDO
      che stacca nettamente dal blu freddo: arancio. A colpo d'occhio "questa e' una leva
@@ -86,7 +92,10 @@
   --type-unofficial: #7fd4ff;  /* variazione non ufficiale */
   --type-change:     #ff9ecb;  /* Change */
   --type-printerror: #ff7a6b;  /* Errore di stampa (v5.711) */
-  --sottoserie-badge: #c9a7ff; /* v7.369 - il badge «Non standard» dei retro (e la sua pillola) */
+  /* v7.369 - il badge «Non standard» dei retro (e la sua pillola). 🔄 v7.370 (Franco: «proverei a farlo color oro, con
+     scritta bianca o nera») - oro, scritta nera: sul giallo il bianco non si legge */
+  --sottoserie-badge: #d4af37;
+  --sottoserie-badge-testo: #000000;
 
   /* IL ROSSO, UNO SOLO (v5.719). Ce n'erano TRE che si somigliavano — #ff6464 (usato
      ~80 volte), #ff6b6b (nelle classi dei pulsanti) e #ff4444 (sparso) — piu' una
@@ -1108,11 +1117,12 @@ body {
    essere con lo stesso bordo; anche la parte alta») - IL CONTORNO STAVA SOTTO LA FOTO. Un `outline` si dipinge prima dei
    figli posizionati, e `.fig-img` è `position: relative`: copriva i suoi 5px in alto e ai lati della foto. Ora è un
    velo (`::after`) assoluto sopra tutto, largo quanto la card, che non prende i clic. */
-.fig-card:has(.fig-act-mylist .owned-btn.on) { border-color: var(--action); }
-.fig-card:has(.fig-act-mylist .owned-btn.on)::after { content: ''; position: absolute; inset: 0; border: 5px solid var(--action);
+/* 🔄 v7.370 - verde, e giallo al passaggio del mouse (i token --mia-lista in testa) */
+.fig-card:has(.fig-act-mylist .owned-btn.on) { border-color: var(--mia-lista); }
+.fig-card:has(.fig-act-mylist .owned-btn.on)::after { content: ''; position: absolute; inset: 0; border: 5px solid var(--mia-lista);
   border-radius: inherit; pointer-events: none; z-index: 6; }
-.fig-card:has(.fig-act-mylist .owned-btn.on):hover { border-color: var(--accent); }
-.fig-card:has(.fig-act-mylist .owned-btn.on):hover::after { border-color: var(--accent); }
+.fig-card:has(.fig-act-mylist .owned-btn.on):hover { border-color: var(--mia-lista-hover); }
+.fig-card:has(.fig-act-mylist .owned-btn.on):hover::after { border-color: var(--mia-lista-hover); }
 .fig-img {
   width: 100%; aspect-ratio: 1; background: var(--bg3);
   display: flex; align-items: center; justify-content: center; font-size: 3rem;
@@ -1193,8 +1203,12 @@ body {
    cliccarla, e non c'e' niente da cliccare. Ogni tipo ha ora un colore suo, che
    lo rende riconoscibile a colpo d'occhio senza nemmeno leggerlo.
    Il testo resta scuro su tutti e tre: sono fondi chiari. */
+/* 🔄 v7.370 (Franco: «i badge mi piacciono tutti messi dove oggi hai messo "non standard"»; «non standard potrebbe
+   sovrapporsi ad un altro ma ad oggi questo caso non c'è») - TUTTI IN BASSO A DESTRA, appoggiati al fondo della foto,
+   dove stava solo «Non standard». Era `top: 8px`. Nella scheda il badge sta in una riga sua (`position: static`) e
+   sul telefono le figurine lo hanno nella fascia sopra la foto: lì non cambia niente. */
 .fig-owned-badge {
-  position: absolute; top: 8px; right: 8px;
+  position: absolute; top: auto; bottom: 2px; right: 8px;
   color: #0e0a1a;
   font-size: 0.7rem; font-family: var(--font-ui); font-weight: 700;
   padding: 3px 8px;
@@ -1217,11 +1231,70 @@ body {
 .fig-badge-unofficial { background: var(--type-unofficial); }
 .fig-badge-change     { background: var(--type-change); }
 .fig-badge-printerror { background: var(--type-printerror); }
+/* ⚠️ v7.370 - L'ERRORE DI STAMPA RESTA IN ALTO A DESTRA, unica eccezione al «tutti in basso a destra»: in basso a sinistra
+   della sua foto c'è la fascetta «Errore di stampa …» (`_stileFascettaErrore`, v6.557), larga fino a quasi tutta la
+   foto: in basso i due si coprirebbero. */
+.fig-owned-badge.fig-badge-printerror { top: 8px; bottom: auto; }
 /* 🆕 v7.369 (Franco: «gli apponiamo un badge "Non standard" sopra; per il colore, accetto tue proposte») - IL BADGE DELLA
    SOTTOSERIE (i retro «Non standard», `_badgeSottoserieHTML`): lilla, un colore che nessuna versione usa, e a SINISTRA,
    così non si sovrappone a quello della versione, che sta a destra; in BASSO, perché in alto a sinistra ci sono i tasti
    dell'admin (Modifica, Clona). Sul telefono in basso a sinistra anche lui (più sotto). */
-.fig-badge-sottoserie { background: var(--sottoserie-badge); top: auto; bottom: 8px; right: auto; left: 8px; }
+/* 🔄 v7.370 (Franco: «il tag "non standard" mettilo più in basso e tutto a dx; non deve andare sopra al nome della card
+   ma può uscire dalla foto della card, come già fa ora») - in basso a destra, appoggiato al fondo della foto. */
+.fig-badge-sottoserie { background: var(--sottoserie-badge); color: var(--sottoserie-badge-testo); top: auto; bottom: 2px; right: 8px; left: auto; }
+/* 🔄 v7.370 (Franco: «il dorato non è ancora come vorrei; fallo dorato e brillantinato») - ORO METALLICO: un gradiente a
+   bande chiare e scure come una lamina, il bordo d'oro scuro, e sopra due veli: un lampo di luce che attraversa il
+   badge ogni tre secondi (`::after`) e una polvere di brillantini che scintilla (`::before`). Il colore pieno resta
+   sotto come ripiego. Chi chiede «meno movimento» vede l'oro fermo. */
+.fig-badge-sottoserie {
+  background: linear-gradient(135deg, #8a6a12 0%, #f6e27a 22%, #c9a227 40%, #fff4b0 52%, #b8901c 66%, #f3d65f 82%, #7d5e0e 100%), var(--sottoserie-badge);
+  border: 1px solid #6e520b; text-shadow: 0 1px 0 rgba(255,246,190,0.6);
+  box-shadow: 0 0 6px rgba(255,215,64,0.55), inset 0 1px 0 rgba(255,255,255,0.6);
+  overflow: hidden; isolation: isolate;
+}
+/* 🆕 v7.370 (Franco: «mi piace un sacco l'effetto lucido che hai dato alle non standard; lo userei anche nelle omaggio e
+   nei change, mantenendo il loro colore attuale») - LO STESSO LUCIDO su Change e Omaggio: il loro colore resta sotto
+   (`background-color`), sopra un riflesso a bande chiare e scure come una lamina, e gli stessi due veli (brillantini e
+   lampo). I tre badge condividono le regole qui sotto. */
+/* 🔄 v7.370 (Franco: «prova a fare luccicanti anche "variazione ufficiale" e "variazione non ufficiale"») - + le due variazioni */
+.fig-owned-badge.fig-badge-change, .fig-owned-badge.fig-badge-free, .fig-owned-badge.fig-badge-official, .fig-owned-badge.fig-badge-unofficial {
+  background-image: linear-gradient(135deg, rgba(0,0,0,0.18) 0%, rgba(255,255,255,0.45) 22%, rgba(255,255,255,0) 40%,
+    rgba(255,255,255,0.55) 52%, rgba(0,0,0,0.12) 68%, rgba(255,255,255,0.3) 84%, rgba(0,0,0,0.2) 100%);
+  border: 1px solid rgba(0,0,0,0.35); text-shadow: 0 1px 0 rgba(255,255,255,0.45);
+  box-shadow: 0 0 6px rgba(255,255,255,0.25), inset 0 1px 0 rgba(255,255,255,0.6);
+  overflow: hidden; isolation: isolate;
+}
+.fig-badge-sottoserie::before, .fig-owned-badge.fig-badge-change::before, .fig-owned-badge.fig-badge-free::before,
+.fig-owned-badge.fig-badge-official::before, .fig-owned-badge.fig-badge-unofficial::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+  background:
+    radial-gradient(circle at 12% 30%, #fff 0 1px, transparent 1.6px),
+    radial-gradient(circle at 34% 75%, #fff 0 1px, transparent 1.6px),
+    radial-gradient(circle at 58% 22%, #fff 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 76% 68%, #fff 0 1px, transparent 1.6px),
+    radial-gradient(circle at 91% 35%, #fff 0 1px, transparent 1.6px);
+  animation: oro-brillantini 1.6s ease-in-out infinite alternate;
+}
+.fig-badge-sottoserie::after, .fig-owned-badge.fig-badge-change::after, .fig-owned-badge.fig-badge-free::after,
+.fig-owned-badge.fig-badge-official::after, .fig-owned-badge.fig-badge-unofficial::after {
+  content: ''; position: absolute; top: -50%; bottom: -50%; left: -60%; width: 40%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,0.85), transparent);
+  transform: skewX(-20deg); animation: oro-lampo 3s ease-in-out infinite;
+}
+/* 🔄 v7.370 (Franco: «fallo un minimo più basso, ma senza cambiare il font del testo») - meno interlinea e meno margine
+   sopra e sotto, il carattere resta quello. Sul telefono la regola gemella più sotto. */
+.fig-owned-badge.fig-badge-sottoserie.fig-badge-1riga { line-height: 1.3rem; padding-top: 1px; padding-bottom: 1px; }
+@keyframes oro-brillantini { 0% { opacity: 0.15; } 50% { opacity: 1; } 100% { opacity: 0.35; } }
+@keyframes oro-lampo { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) {
+  .fig-badge-sottoserie::before, .fig-badge-sottoserie::after,
+  .fig-owned-badge.fig-badge-change::before, .fig-owned-badge.fig-badge-change::after,
+  .fig-owned-badge.fig-badge-free::before, .fig-owned-badge.fig-badge-free::after,
+  .fig-owned-badge.fig-badge-official::before, .fig-owned-badge.fig-badge-official::after,
+  .fig-owned-badge.fig-badge-unofficial::before, .fig-owned-badge.fig-badge-unofficial::after { animation: none; }
+  .fig-badge-sottoserie::after, .fig-owned-badge.fig-badge-change::after, .fig-owned-badge.fig-badge-free::after,
+  .fig-owned-badge.fig-badge-official::after, .fig-owned-badge.fig-badge-unofficial::after { display: none; }
+}
 /* v5.870 — allineamento delle card nella riga della griglia. Il corpo (numero, punti, nome,
    nome retro + in fondo il trittico Mia lista/Ciò che cerco/Errore) NON viene piu' spinto tutto
    in fondo (prima: margin-top:auto). Ora sta SUBITO SOTTO le foto, e sono le AZIONI a scendere in
@@ -2115,6 +2188,22 @@ footer {
    ridotto a dimensioni allineate agli altri due controlli del trittico. */
 :is(#items-grid, .griglia-novita) .fig-act-mylist .owned-btn { width: 30px; height: 20px; font-size: 0.72rem; }
 .fig-act-report { margin-left: 0; }
+/* 🔄 v7.370 (Franco: «"ciò che cerco" e "mia lista" devono essere sulla stessa riga, non uno sopra l'altro; il triangolo
+   lo metti tutto a dx, sopra a "Mia lista"») - il ⚠️ prende una riga sua, in cima alla fila (`order: -1`) e tutto a
+   destra: così non ruba posto e i due comandi restano in fila. Le etichette non vanno a capo. */
+.fig-actions > .fig-act-report { order: -1; flex: 0 0 100%; justify-content: flex-end; margin-bottom: -0.3rem; }
+.fig-act { white-space: nowrap; }
+/* 🔄 v7.370 (Franco: «"Ciò che cerco" sta ancora sopra a "Mia lista". come mai?») - perché in una card da ~170px utili i
+   due comandi con le loro etichette (0,78rem) e lo spazio fra loro (0,9rem) sono ~215px: la fila andava a capo fra
+   loro. Ora stanno in una COPPIA che non si spezza, più compatta (etichette 0,68rem, spazi stretti), e la riga dei
+   comandi si allarga sull'imbottitura della card. */
+.fig-act-coppia { display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: nowrap; }
+.fig-act-coppia .fig-act { gap: 0.25rem; }
+.fig-act-coppia .fig-act-label { font-size: 0.68rem; }
+.fig-act-coppia .wishlist-heart-btn { padding: 2px 5px !important; }
+@media (min-width: 861px) { .fig-body > .fig-actions { margin-left: -0.55rem; margin-right: -0.55rem; } }
+/* 🆕 v7.370 (Franco) - la segnalazione è solo un ⚠️: al passaggio del mouse un bordo e il messaggio (`title`) */
+.fig-segnala-btn:hover, .fig-segnala-btn:focus-visible { border-color: rgba(255,255,255,0.3) !important; background: rgba(255,255,255,0.06) !important; }
 /* v5.871 — su DESKTOP le tre azioni (Mia lista / Ciò che cerco / Errore) giustificate a destra,
    tutte insieme, così i controlli sono allineati fra card vicine (prima "Errore" era spinto da
    solo a fine riga). Su mobile restano impilate, vedi sezione mobile. */
@@ -2753,6 +2842,11 @@ footer {
   :is(#items-grid, .griglia-novita) .fig-act { justify-content: space-between; gap: 0.4rem; }
   :is(#items-grid, .griglia-novita) .fig-act-label { font-size: 0.6rem; }
   :is(#items-grid, .griglia-novita) .fig-act-report { margin-left: 0; }
+  /* v7.370 - sul telefono la coppia resta impilata, come i comandi prima */
+  :is(#items-grid, .griglia-novita) .fig-act-coppia { display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem; }
+  :is(#items-grid, .griglia-novita) .fig-act-coppia .fig-act-label { font-size: 0.6rem; }
+  /* v7.370 - il ⚠️ senza etichetta: in cima, tutto a destra, sopra «Mia lista» */
+  :is(#items-grid, .griglia-novita) .fig-act-report { justify-content: flex-end; order: -1; }
 
   /* v5.829 — punteggio accanto al numero, stesso corpo del numero; il nome va sotto */
   :is(#items-grid, .griglia-novita) .fig-score-inline { font-size: 0.72rem; color: var(--accent); margin-left: 0.3rem; white-space: nowrap; }
@@ -3125,15 +3219,21 @@ body:not(.wz-visibile) .solo-wz { display: none !important; }
    in alto a destra sembrava in mezzo. */
 @media (max-width: 860px) {
   :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge {
-    top: auto; bottom: 3px; right: 3px;
+    top: auto; bottom: 1px; right: 3px;   /* v7.370: dove sta «Non standard» */
     font-size: 0.55rem; padding: 1px 4px; line-height: 1.1; border-radius: 6px;
   }
   /* 🆕 v7.367 - su una riga: alto come due righe da 0,55rem, carattere una volta e mezza */
   :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge.fig-badge-1riga {
     font-size: 0.82rem; line-height: calc(0.55rem * 2.2);
   }
-  /* v7.369 - il badge della sottoserie in basso a SINISTRA (quello della versione è a destra) */
-  :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge.fig-badge-sottoserie { right: auto; left: 3px; }
+  /* v7.370 (Franco) - «Non standard» un poco più basso, stesso carattere */
+  :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge.fig-badge-sottoserie.fig-badge-1riga {
+    line-height: 1rem; padding-top: 1px; padding-bottom: 1px;
+  }
+  /* v7.369 - il badge della sottoserie; 🔄 v7.370 (Franco) in basso a DESTRA, sul fondo. Qui anche quello della versione
+     sta in basso a destra: quando ci sono tutti e due, la versione sale sopra la sottoserie. */
+  :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge.fig-badge-sottoserie { bottom: 1px; right: 3px; left: auto; }
+  :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge:has(~ .fig-badge-sottoserie) { bottom: 26px; }
 }
 /* 🆕 v7.149 (Franco: «nella versione mobile quando nella navbar viene visualizzato il logo, non è al centro») - SUL
    TELEFONO IL LOGO AL CENTRO DELLA BARRA. La classe la mette `_logoAlCentroSeCiSta` (app.js) solo se il logo, al
@@ -3187,6 +3287,13 @@ body:not(.wz-visibile) .solo-wz { display: none !important; }
 #fig-detail-photo .fd-badge-row .fig-owned-badge { position: static; }
 /* 🆕 v7.330 (Franco: «nel mobile il bollino fallo un pochino più piccolo») - la stella «New» da 34 a 27px. Le misure sono
    scritte sull'elemento (`_badgeNuovo`), quindi qui servono gli !important. */
+/* 🆕 v7.370 (Franco: «il bollino NEW non è sempre nella stessa posizione; mettilo sempre tutto a dx») - sotto la foto
+   stava subito dopo il nome, quindi più a sinistra coi nomi corti: ora il nome prende lo spazio e la stella va in fondo */
+/* 🔄 v7.370 (Franco: «il NEW non deve mai mandare a capo un testo; al massimo ci va sopra») - la stella non occupa più
+   posto nella fila: il nome ha tutta la larghezza, la stella gli sta sopra, appoggiata al bordo destro */
+.fig-name-con-nuovo { position: relative; }
+.fig-name-con-nuovo > .fig-name { flex: 1 1 auto; }
+.fig-name-con-nuovo > .fig-badge-nuovo { position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 2; }
 @media (max-width: 860px) {
   .fig-badge-nuovo { width: 27px !important; height: 27px !important; font-size: 0.47rem !important; }
   #fig-detail-photo .fd-badge-row { min-height: 27px; }
