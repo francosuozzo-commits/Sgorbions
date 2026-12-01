@@ -1,6 +1,12 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.371 - (anche css/style.css) Modificati index.html (versione) e js/app.js. I QUATTRO TODO DEL 1/12 (Franco): (1) «Mostra
+//          varianti» con i retro in fila come la griglia dei retro, ogni retro seguito dalle sue versioni
+//          (`apriComposizioneVarianti`, `_comparatoreGriglia('retros')`); (2) niente più tipologia d'errore sulla foto della
+//          card (`_FASCETTA_ERRORE_SULLA_CARD = false`), e il badge dell'errore di stampa scende in basso a destra come gli
+//          altri; (3) la categoria dei retro che va a capo ha il suo nome in un «righino» fra le due file
+//          (`_titoloCatRetro`); (4) l'a capo vale anche per la sottocategoria (`_aCapoCategoriaRetro`).
 // v7.370 - (anche css/style.css: il badge «Non standard» in basso a destra, Franco; sul telefono la versione sale sopra
 //          di lui quando ci sono tutti e due) Modificati index.html (versione) e js/app.js. 🎆 L'ANIMAZIONE DI «MIA LISTA» (Franco: «un piccolo fuoco
 //          d'artificio … quando invece si spegne, qualcosa di opposto»; alla proposta: «ok»): `_mlFesta(figId, accesa)`,
@@ -32656,7 +32662,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.370';
+const JS_VERSION = 'v7.371';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -59091,26 +59097,45 @@ function _collocaFamiglia(fam, geo, x, rows, allFigs, idx) {
 //    dell'ordinamento: la Categoria del capo famiglia, o il suo Nome dove manca (`_primaChiaveRetro`), senza spazi e segni.
 //    La usano in due, come `_collocaFamiglia`: `buildItemPages` (le righe della pagina) e `_incollaGruppi` (il disegno).
 //    Torna `null` se lì non si va a capo, altrimenti `{ vuoti }` da lasciare in coda alla riga che si chiude.
+// 🔄 v7.371 (Franco: «la regola dell'a capo usala anche per le sottocategorie (se la riga corrente non basta per tutta la
+//    categoria, vai a capo)») - ANCHE LA SOTTOCATEGORIA: dentro la stessa categoria, dove comincia una sottocategoria nuova
+//    si misura la sottocategoria intera, con la stessa regola. E (Franco: «prima che inizi una categoria, se la categoria
+//    ha iniziato a capo, scrivere il nome della categoria prima che cominci quella riga; in pratica la categoria prende un
+//    righino tra due file di card») - quando a capo va una CATEGORIA vera (non il Nome di un retro senza categoria), torna
+//    anche il suo nome (`titolo`): chi disegna lo scrive in una riga sua, e il conto delle pagine gliene dà una.
 function _categoriaRetroDi(f, idx) {
   const c = _capoFamiglia(f, idx) || f;
   return String(_primaChiaveRetro(c) || '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 }
+function _sottocategoriaRetroDi(f, idx) {
+  const c = _capoFamiglia(f, idx) || f;
+  return String((c && c.subcategory) || '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+}
 function _aCapoCategoriaRetro(items, i, geo, x, allFigs, idx) {
   if (x <= 0 || !items[i] || (items[i].section || '') !== 'retros') return null;
   const k = _categoriaRetroDi(items[i], idx);
-  if (i > 0 && _categoriaRetroDi(items[i - 1], idx) === k) return null;   // non comincia qui
+  const nuovaCat = !(i > 0 && _categoriaRetroDi(items[i - 1], idx) === k);
+  const s = _sottocategoriaRetroDi(items[i], idx);
+  const nuovaSub = !nuovaCat && s !== _sottocategoriaRetroDi(items[i - 1], idx);
+  if (!nuovaCat && !nuovaSub) return null;   // né una categoria né una sottocategoria cominciano qui
   let j = i + 1;
-  while (j < items.length && _categoriaRetroDi(items[j], idx) === k) j++;
-  const cat = items.slice(i, j);
+  while (j < items.length && _categoriaRetroDi(items[j], idx) === k
+    && (nuovaCat || _sottocategoriaRetroDi(items[j], idx) === s)) j++;
+  const gruppo = items.slice(i, j);
+  const capo = _capoFamiglia(items[i], idx) || items[i];
+  const titolo = nuovaCat ? String((capo && capo.category) || '').trim() : '';
+  let vuoti;
   if (geo.kind === 'flex') {
-    const larg = cat.map(f => _itemHasWidePair(f, allFigs, idx) ? 350 : 247);
+    const larg = gruppo.map(f => _itemHasWidePair(f, allFigs, idx) ? 350 : 247);
     const tot = larg.reduce((a, b) => a + b, 0) + geo.gap * (larg.length - 1);
     if (x + geo.gap + tot <= geo.width) return null;
     const resto = geo.width - x - geo.gap;   // come `_collocaFamiglia`: si riempie solo se la prima card ci starebbe
-    return { vuoti: resto >= larg[0] ? resto - larg[0] + 1 : 0 };
+    vuoti = resto >= larg[0] ? resto - larg[0] + 1 : 0;
+  } else {
+    if (x + gruppo.length <= geo.cols) return null;
+    vuoti = geo.cols - x;
   }
-  if (x + cat.length <= geo.cols) return null;
-  return { vuoti: geo.cols - x };
+  return { vuoti, titolo };
 }
 
 // 🆕 v6.767 - LE CARD DELLA PAGINA, CON I BUCHI DENTRO. Riceve l'HTML gia' pronto di ogni
@@ -59137,6 +59162,11 @@ function _incollaGruppi(items, cardsHTML, geo, allFigs, idx) {
   const _titoloSs = nome => '<div class="griglia-sottoserie" style="grid-column:1/-1;flex:0 0 100%;'
     + 'font-family:var(--font-ui);font-weight:800;font-size:1.05rem;color:var(--accent);'
     + 'margin:0.9rem 0 0.1rem;">' + esc(nome) + '</div>';
+  // 🆕 v7.371 (Franco: «la categoria prende un righino tra due file di card») - il nome della categoria che va a capo:
+  //    una riga intera e bassa, nel colore della categoria sulla card dei retro
+  const _titoloCatRetro = nome => '<div class="griglia-categoria-retro" style="grid-column:1/-1;flex:0 0 100%;'
+    + 'font-family:var(--font-ui);font-weight:800;font-size:0.82rem;letter-spacing:0.04em;color:var(--accent);'
+    + 'line-height:1.2;margin:0.35rem 0 -0.2rem;">' + esc(nome) + '</div>';
   while (i < items.length) {
     const k = _familyKey(items[i], idx);          // v6.800 - l'indice c'e' gia': si passa
     let j = i + 1;
@@ -59153,6 +59183,8 @@ function _incollaGruppi(items, cardsHTML, geo, allFigs, idx) {
     if (_acc) {
       if (_acc.vuoti > 0) pezzi.push(geo.kind === 'flex' ? codaRiga(_acc.vuoti) : CELLA_VUOTA.repeat(_acc.vuoti));
       rows++; x = 0;
+      // v7.371 - il «righino» col nome della categoria, fra le due file di card (una riga sua, come la sottoserie)
+      if (_acc.titolo) { pezzi.push(_titoloCatRetro(_acc.titolo)); rows++; }
     }
     const p = _collocaFamiglia(items.slice(i, j), geo, x, rows, allFigs, idx);
     if (p.vuoti > 0) pezzi.push(geo.kind === 'flex' ? codaRiga(p.vuoti) : CELLA_VUOTA.repeat(p.vuoti));
@@ -59204,7 +59236,8 @@ function buildItemPages(allItems, geoData) {
       //    entra nella riga adesso passa alla riga dopo INTERA, lasciando vuota la coda.
       // v7.370 - lo stesso a capo della categoria dei retro che fa il disegno (`_aCapoCategoriaRetro`)
       let _x = x, _rows = rows;
-      if (_aCapoCategoriaRetro(allItems, end, geo, x, allFigs, idx)) { _rows++; _x = 0; }
+      const _acc = _aCapoCategoriaRetro(allItems, end, geo, x, allFigs, idx);
+      if (_acc) { _rows += _acc.titolo ? 2 : 1; _x = 0; }   // v7.371: + la riga del nome della categoria
       const p = _collocaFamiglia(allItems.slice(end, fe), geo, _x, _rows, allFigs, idx);
       if (p.rows > ROWS_PER_PAGE) break;  // la famiglia sfonderebbe le righe: slitta alla pagina dopo
       x = p.x; rows = p.rows; end = fe;
@@ -68371,7 +68404,13 @@ function _facciaRetroHTML(imgUrl, onloadAttr, vuoto, nonDisp) {   // v6.977: `no
 // di sotto.
 // 🔴 Concatenata, non template literal: questo corpo finisce dentro il template di
 // prova-v6556, e un apice inverso lo spezzerebbe.
+// 🔄 v7.371 (Franco: «nelle card, quando l'articolo è un eds (Errore di stampa) non scriviamo più la tipologia di errore
+//    sulla foto. c'è già scritta in basso nei dettagli della card») - LA FASCETTA SULLA FOTO SI SPEGNE. La funzione resta
+//    (la sua forma ha le sue prove, v6.556-v6.979) e il sito la spegne con questo interruttore; la scheda dell'articolo,
+//    che ha la sua etichetta a cavallo del bordo (`_corniceErroreStampaHTML`), non cambia.
+const _FASCETTA_ERRORE_SULLA_CARD = false;
 function _etichettaErroreCardHTML(lato, latoErr, tipo) {
+  if (typeof _FASCETTA_ERRORE_SULLA_CARD !== 'undefined' && !_FASCETTA_ERRORE_SULLA_CARD) return '';   // v7.371
   // 🆕 v6.979 - l'errore doppio: tutte e due le facce, ognuna col suo tipo ({ fronte, retro })
   if (latoErr === 'entrambi') tipo = tipo && tipo[lato];
   else if (lato !== latoErr) return '';
@@ -82030,7 +82069,18 @@ function apriComposizioneVarianti(radice) {
   //    retro: un'etichetta per uno, senza doppioni.
   const tipoDi = a => (a.isFreeVersion ? _tipoOmaggio(a, figs, idx) : a.isChange ? _tipoChange(a, figs, idx)
     : a.isPrintError ? _tipoErroreStampaTesto(a, figs, idx) : '') || '';
-  const voci = [...retri.entries()].map(([img, arts]) => {
+  // 🆕 v7.371 (Franco: «nella finestra che si apre con il bottone "mostra varianti" mostra i retro con questo ordine: per
+  //    ogni retro, prima la base e poi le versioni, col solito ordine. è il retro a fare da capogruppo. in questo modo ogni
+  //    retro è accanto alle sue versioni») - le foto in fila come la griglia dei RETRO: si ordina il retro di ogni foto
+  //    col comparatore della griglia dei retro (`_comparatoreGriglia('retros')`: per famiglia, il retro di partenza e poi
+  //    le sue versioni). Prima l'ordine era quello d'arrivo dal database.
+  const _retroDi = arts => { const id = _retroEffettivo(arts[0], figs, idx); return (id && idx.get(id)) || null; };
+  const _elencoR = [...retri.values()].map(_retroDi).filter(Boolean);
+  let _cmpR = null;
+  try { _cmpR = _comparatoreGriglia('retros', _elencoR, idx, figs); } catch (e) { console.error('apriComposizioneVarianti (ordine)', e); }
+  const _entrate = [...retri.entries()];
+  if (_cmpR) _entrate.sort((a, b) => { const ra = _retroDi(a[1]), rb = _retroDi(b[1]); return (ra && rb) ? _cmpR(ra, rb) : (ra ? -1 : rb ? 1 : 0); });
+  const voci = _entrate.map(([img, arts]) => {
     const versioni = [...new Set(arts.map(a => {
       const v = esc(_nomeVersione(_chiaveTipo(a), it ? 'it' : 'en')), tp = String(tipoDi(a)).trim();
       return tp ? v + '<br><b>' + esc(tp.toUpperCase()) + '</b>' : v;
