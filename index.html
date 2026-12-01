@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.367">
+<link rel="stylesheet" href="css/style.css?v=7.368">
 
 
 <style>
@@ -779,7 +779,11 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 #br-linguetta { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.8rem 0.6rem 0.9rem; border: none; cursor: pointer;
   border-radius: 0 12px 12px 0; background: var(--action); color: #fff; font-family: var(--font-ui); font-weight: 700;
   font-size: 0.9rem; white-space: nowrap; box-shadow: 3px 3px 12px rgba(0,0,0,0.45); }
-#br-linguetta:hover { filter: brightness(1.12); }
+/* 🔄 v7.368 (Franco) - a scomparsa come «Ciò che cerco»: chiusa «📖 Brochure», al passaggio «Crea la Brochure Sgorbions» */
+#br-linguetta .wz-ling-lunga { display: inline-block; max-width: 0; overflow: hidden; opacity: 0; transition: opacity 0.2s ease; }
+#br-linguetta:not(:hover):not(:focus-visible) .wz-ling-lunga { position: absolute; }
+#br-linguetta:hover .wz-ling-corta, #br-linguetta:focus-visible .wz-ling-corta { display: none; }
+#br-linguetta:hover .wz-ling-lunga, #br-linguetta:focus-visible .wz-ling-lunga { max-width: 26rem; opacity: 1; }
 @media (max-width: 860px) { #br-linguetta { display: none !important; } }
 /* 🆕 v7.347 - LA PAGINA «BROCHURE SGORBIONS» (`renderBrochure`): la domanda a due schede, i passi in riquadri, le serie
    come schede che si aprono, le tipologie e le opzioni come pillole che si accendono */
@@ -2656,7 +2660,12 @@ button.back-btn { color:#ffffff; }
 </button>
 <!-- 🆕 v7.347 (Franco: «nel menù laterale con la linguetta solita, che si chiama brochure sgorbions») - in tutte le pagine,
      solo sul desktop, a chi ha fatto l'accesso (admin compreso): la accende `updateNavUser`. Sul telefono c'è la voce del panino. -->
-<button type="button" id="br-linguetta" onclick="apriBrochureNav()" aria-label="Brochure Sgorbions" style="display:none;">📖 Brochure Sgorbions</button>
+<!-- 🔄 v7.368 (Franco: «la linguetta Brochure Sgorbions non è a scomparsa, come mai?»; «chiusa, ok; aperta, "Crea la Brochure
+     Sgorbions"») - come le sorelle: chiusa «📖 Brochure», al passaggio la frase intera -->
+<button type="button" id="br-linguetta" onclick="apriBrochureNav()" aria-label="Crea la Brochure Sgorbions" style="display:none;">
+  <span class="wz-ling-corta">📖 <span data-i18n="br.lingCorta">Brochure</span></span>
+  <span class="wz-ling-lunga" data-i18n="br.linguetta">Crea la Brochure Sgorbions</span>
+</button>
 </div>
 <!-- 🆕 v7.325 (Franco: «una linguetta, da mostrare sulla sinistra dello schermo, come quelle admin arancio che abbiamo sulla
      destra, chiamata "Inviaci la tua mancolista"») - blu perché è dell'utente; la accende `_aggiornaLinguettaImpersona` -->
@@ -3815,6 +3824,9 @@ di tutte le serie</button>
         <div id="items-search-title" style="font-size:0.95rem;font-weight:600;color:var(--text);">Imposta i criteri per la tua ricerca</div>
         <button id="items-reset-filters" type="button" class="btn-primary" onclick="azzeraTuttiIFiltri()"
                 data-i18n-html="items.resetFiltersHtml" style="font-size:0.82rem;padding:0.3rem 1rem;line-height:1.15;">Azzera <br class="wz-solo-tel">filtri</button><!-- v7.191: su due righe sul telefono -->
+        <!-- 🆕 v7.368 (Franco) - «Chiudi filtri»: chiude i riquadri aperti senza niente di acceso (`chiudiFiltriAperti`) -->
+        <button id="items-chiudi-filtri" type="button" class="btn-primary" onclick="chiudiFiltriAperti()"
+                data-i18n-html="items.closeFiltersHtml" style="font-size:0.82rem;padding:0.3rem 1rem;line-height:1.15;">Chiudi <br class="wz-solo-tel">filtri</button>
       </div>
       <!-- 🆕 v6.365 (Franco) — L'ETICHETTA A CAVALLO DEL BORDO DELLA BARRA DI RICERCA: *"la nuova
            frase va nella barra di ricerca, come overlay del suo tetto; un po' come facciamo per i
@@ -7300,7 +7312,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.367"></script>
+<script src="js/app.js?v=7.368"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7324,7 +7336,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.367'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.368'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
