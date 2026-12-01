@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.369">
+<link rel="stylesheet" href="css/style.css?v=7.370">
 
 
 <style>
@@ -785,6 +785,10 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 #br-linguetta:hover .wz-ling-corta, #br-linguetta:focus-visible .wz-ling-corta { display: none; }
 #br-linguetta:hover .wz-ling-lunga, #br-linguetta:focus-visible .wz-ling-lunga { max-width: 26rem; opacity: 1; }
 @media (max-width: 860px) { #br-linguetta { display: none !important; } }
+/* 🆕 v7.370 (Franco: «le linguette "brochure" e "ciò che cerco" falle lunghe uguali, da chiuse») - 🔄 poi («sono lunghe
+   uguali ma più del necessario; lo spazio azzurro dopo "ciò che cerco" riducilo al minimo») - niente misura scritta a
+   mano: le misura `_pareggiaLinguette` da chiuse e dà a tutte e due la larghezza della più lunga, al pixel */
+#cc-linguetta, #br-linguetta { box-sizing: border-box; }
 /* 🆕 v7.347 - LA PAGINA «BROCHURE SGORBIONS» (`renderBrochure`): la domanda a due schede, i passi in riquadri, le serie
    come schede che si aprono, le tipologie e le opzioni come pillole che si accendono */
 #brochure-pagina { max-width: 900px; margin: 0 auto; }
@@ -871,6 +875,11 @@ details.br-passo[open] > summary.br-passo-tit { margin-bottom: 0.7rem; }
   background: var(--action); color: #fff; font-family: var(--font-ui); font-weight: 700; font-size: 0.9rem;
   white-space: nowrap; box-shadow: 3px 3px 12px rgba(0,0,0,0.45); }
 #mcl-linguetta:hover { filter: brightness(1.12); }
+/* 🔄 v7.370 (Franco) - chiusa «📮 Mancolista», al passaggio «📮 Inviaci la tua mancolista» (regole delle linguette blu) */
+#mcl-linguetta .wz-ling-lunga { display: inline-block; max-width: 0; overflow: hidden; opacity: 0; transition: opacity 0.2s ease; }
+#mcl-linguetta:not(:hover):not(:focus-visible) .wz-ling-lunga { position: absolute; }
+#mcl-linguetta:hover .wz-ling-corta, #mcl-linguetta:focus-visible .wz-ling-corta { display: none; }
+#mcl-linguetta:hover .wz-ling-lunga, #mcl-linguetta:focus-visible .wz-ling-lunga { max-width: 26rem; opacity: 1; }
 @media (max-width: 860px) { #mcl-linguetta { display: none !important; } }
 /* 🆕 v7.326 (Franco: «allarga la finestra in modo che il titolo stia tutto su una riga (non da mobile)») */
 @media (min-width: 861px) { #mancolista-modal .modal-title { white-space: nowrap; } }
@@ -4015,6 +4024,17 @@ di tutte le serie</button>
       <div id="sottoserie-tab" style="display:none;flex-wrap:wrap;align-items:flex-end;gap:0.25rem;margin:0 0 1rem;flex:0 0 auto;border-bottom:2px solid var(--accent);"></div>
       <div id="items-pagination-top" style="flex:1 1 auto;min-width:0;"></div>
     </div>
+    <!-- 🆕 v7.370 (Franco: «un piccolo box chiamato LEGENDA al cui interno metti una piccola barra del verde della card con
+         mia lista selezionato, e scritto affianco "Nella Mia lista"»; poi «la legenda non va lì [nella ricerca] ma prima
+         della griglia»; «mettila giusto sopra la griglia, tutto a sx») - prende il posto della riga «Le card contornate
+         di verde…». A chi ha fatto l'accesso (la cornice c'è solo per lui); lo accende `_rigaLegendaMiaLista` -->
+    <div id="legenda-box-mia-lista" style="display:none;width:fit-content;position:relative;border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.8rem 0.4rem;margin:0.5rem 0 0.9rem 0;"><!-- v7.370: il margine sinistro lo scrive `_allineaLegenda` -->
+      <span style="position:absolute;top:0;left:0.6rem;transform:translateY(-50%);background:var(--bg);padding:0 0.3rem;font-size:0.68rem;font-weight:700;letter-spacing:0.06em;color:var(--muted);" data-i18n="items.legenda">LEGENDA</span>
+      <span style="display:flex;align-items:center;gap:0.45rem;font-size:0.82rem;color:var(--text);white-space:nowrap;">
+        <span style="display:inline-block;width:1.8rem;height:5px;border-radius:3px;background:var(--mia-lista);"></span>
+        <span data-i18n-html="items.legendaMiaLista">Nella <em>Mia lista</em></span>
+      </span>
+    </div>
     <div class="grid-6" id="items-grid">
       <div class="empty-state"><div class="empty-icon">&#128230;</div><p class="empty-title">Nessun oggetto ancora !</p></div>
     </div>
@@ -4405,6 +4425,16 @@ di tutte le serie</button>
                 <span data-i18n="profile.newsletter">Voglio ricevere la newsletter di figurinesgorbions.it</span>
               </label>
               <p style="font-size:0.85rem;color:var(--muted);margin:0.4rem 0 0 2.2rem;line-height:1.5;" data-i18n-html="profile.newsletter.hint">Ricevi le ultime novità sull'Inventario degli Sgorbions.<br>Puoi attivarla o disattivarla quando vuoi.</p>
+            </div>
+          </div>
+          <!-- v7.370 - VISUALIZZAZIONE ESPERTA: le ricerche partono da tutte le versioni invece che dalle sole base -->
+          <div id="profile-esperta-wrap" style="display:none;margin-top:0.75rem;">
+            <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:0.6rem 0.9rem;">
+              <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;font-size:0.88rem;color:var(--text);">
+                <input type="checkbox" id="profile-esperta-toggle" onchange="salvaVistaEsperta()" style="width:16px;height:16px;flex-shrink:0;cursor:pointer;">
+                <span data-i18n="profile.esperta">Visualizzazione esperta</span>
+              </label>
+              <p style="font-size:0.85rem;color:var(--muted);margin:0.4rem 0 0 2.2rem;line-height:1.5;" data-i18n="profile.esperta.hint">Mostra sempre tutte le versioni degli articoli, come default, nelle ricerche.</p>
             </div>
           </div>
           <div id="profile-anon-wrap" style="display:none;margin-top:0.75rem;">
@@ -7177,6 +7207,13 @@ di tutte le serie</button>
         <input type="checkbox" id="edit-user-dummy"> Dummy
       </label>
     </div>
+    <!-- 🆕 v7.370 (Franco: «admin deve poter valorizzare "visualizzazione esperta" agli utenti») - il campo `vistaEsperta`
+         del profilo: le ricerche partono da tutte le versioni invece che dalle sole base -->
+    <div class="form-group">
+      <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.9rem;color:var(--text);">
+        <input type="checkbox" id="edit-user-esperta"> <span data-i18n="profile.esperta">Visualizzazione esperta</span>
+      </label>
+    </div>
 
     <button class="btn-primary btn-admin" style="width:100%;" onclick="saveEditUser()" data-i18n="admin.user.save">Salva modifiche</button>
     <button class="btn-secondary" style="width:100%;margin-top:0.5rem;" onclick="adminResetPassword()" data-i18n="admin.user.reset">🔑 Reset password</button>
@@ -7312,7 +7349,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.369"></script>
+<script src="js/app.js?v=7.370"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7336,7 +7373,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.369'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.370'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
