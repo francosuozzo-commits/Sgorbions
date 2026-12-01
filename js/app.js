@@ -1,6 +1,16 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.368 - Modificati index.html (versione, tasto «Chiudi filtri») e js/app.js. 🎭 «Parodia di» nella ricerca a testo
+//          (`_campiRicercaFigurina`, la fpa con quella della sua fcr, indice `_ixParodiaRicerca`) e nella vista
+//          tabellare (colonna `parodia` in fondo, prima di Mia lista; scrivibile dall'admin dove la scheda la fa
+//          scrivere; fra le colonne configurabili di «Colonne della vista tabellare»). 🔽 «Chiudi filtri» accanto ad
+//          «Azzera filtri» (Franco: «il tasto deve chiudere i collassatori aperti, che, dato che non ci sono pillole
+//          accese, possono essere chiusi»): nella sezione `chiudiFiltriAperti` / `_aggiornaBottoneChiudi` (spento
+//          se non c'è niente da chiudere, come Azzera), nella pagina della tipologia `_rtChiudiFiltri` (c'è solo se
+//          serve, come il suo Azzera). Il conto delle accese di un riquadro sta in `_bmAccese`. 📋 Console, tabella
+//          delle tipologie: Nome e Singolare (IT/EN) col valore su due righe e «(IT)» / «(EN)» a capo nell'intestazione
+//          (`_VALORE_A_DUE_RIGHE`).
 // v7.367 - Modificati index.html (versione) e js/app.js. Errori di stampa senza foto: invisibili al salvataggio (Franco:
 //          «facciamo una via di mezzo; se si tratta di errori di stampa, nascondiamoli al salvataggio»). In
 //          `saveFigFromDetail`, dopo il Nome completo: `isPrintError`, niente «Foto non disponibile» e
@@ -30583,13 +30593,18 @@ function renderGriglieVisualizzazione() {
   box.innerHTML =
     '<table style="width:100%;border-collapse:collapse;font-size:0.88rem;">' +
     '<tr><th style="text-align:left;padding:4px 8px;"></th>' +
-      '<th style="padding:4px 8px;">' + (it ? 'desktop' : 'desktop') + '</th>' +
-      '<th style="padding:4px 8px;">' + (it ? 'telefono' : 'mobile') + '</th></tr>' +
+      // 🔄 v7.368 - «Colonne desktop» / «Colonne mobile»: qui arriva la colonna «Colonne d/m» delle tipologie
+      '<th style="padding:4px 8px;">' + (it ? 'Colonne desktop' : 'Desktop columns') + '</th>' +
+      '<th style="padding:4px 8px;">' + (it ? 'Colonne mobile' : 'Mobile columns') + '</th>' +
+      // 🆕 v7.368 - «Sottoserie nella griglia», traslocata dalla tabella delle tipologie (`_sottoserieInGriglia`)
+      '<th style="padding:4px 8px;">' + (it ? 'Sottoserie nella griglia' : 'Subseries in the grid') + '</th></tr>' +
     Object.keys(COLONNE_DEFAULT).map(sez => {
       const v = _colonneDefault(sez);
       return '<tr><td style="padding:4px 8px;">' + esc(getSectionLabel(sez)) + '</td>' +
         _cellaGriglia('griglia-' + sez, 'd', v.d, "salvaUnaGriglia('" + sez + "','d')") +
-        _cellaGriglia('griglia-' + sez, 'm', v.m, "salvaUnaGriglia('" + sez + "','m')") + '</tr>';
+        _cellaGriglia('griglia-' + sez, 'm', v.m, "salvaUnaGriglia('" + sez + "','m')") +
+        '<td style="padding:4px 8px;text-align:center;white-space:nowrap;"><input type="checkbox" id="griglia-ssg-' + sez + '"' + (_sottoserieInGriglia(sez) ? ' checked' : '') + '>'
+        + '<button type="button" class="btn-barra-admin mini" style="margin-left:0.35rem;" title="' + (it ? 'Salva solo questo valore' : 'Save only this value') + '" onclick="salvaSottoserieGriglia(\'' + sez + '\')">💾</button></td></tr>';
     }).join('') +
     // 🆕 v6.436 (Franco) - LE RIGHE DEGLI ARTICOLI SENZA SERIE.
     // Franco: *"che dalla admin console non si abbia quella colonna per gli articoli senza serie
@@ -30610,7 +30625,7 @@ function _righeGriglieTipi() {
   const tipi = _tipiProdotto();
   if (!tipi.length) return '';
   const it = currentLang === 'it';
-  return '<tr><td colspan="3" style="padding:0.9rem 8px 0.3rem;font-size:0.82rem;color:var(--text);">'
+  return '<tr><td colspan="4" style="padding:0.9rem 8px 0.3rem;font-size:0.82rem;color:var(--text);">'   // v7.368: 4 colonne
     // 🔧 v6.436 (Franco) - MAIUSCOLO E SENZA CODA. La spiegazione «il numero sta dentro ciascun
     // tipo, non nelle serie» era una nota tecnica dentro un'intestazione: il sottotitolo deve
     // dire COSA sono le righe che seguono, non come funziona il salvataggio.
@@ -30896,6 +30911,24 @@ function _etichettaDove(chiave) {
   // lingue. E' la parola che Franco usa parlando, ed e' quella che sta nell'intestazione della
   // colonna del pannello — dove infatti c'era gia' scritto «desktop».
   return chiave === 'd' ? 'desktop' : (it ? 'telefono' : 'mobile');
+}
+
+// 🆕 v7.368 - «Sottoserie nella griglia» di una tipologia: scrive solo quella voce in `settings/sottoserieGriglia`
+async function salvaSottoserieGriglia(sez) {
+  if (!currentUser?.isAdmin) return;
+  const it = currentLang === 'it';
+  const el = document.getElementById('griglia-ssg-' + sez);
+  if (!el) return;
+  const voci = Object.assign({}, _SOTTOSERIE_GRIGLIA_CFG || {});
+  voci[sez] = !!el.checked;
+  try {
+    await fsSave('settings', { id: 'sottoserieGriglia', voci });
+    _impostaSottoserieGriglia({ voci });
+    toast(it ? '✅ Sottoserie nella griglia salvata (' + getSectionLabel(sez) + ')' : '✅ Subseries in the grid saved (' + getSectionLabel(sez) + ')', 'success');
+  } catch (e) {
+    console.error('salvaSottoserieGriglia', e);
+    toast(it ? '❌ Salvataggio fallito, riprova' : '❌ Save failed, please retry', 'error');
+  }
 }
 
 // 🔴 UNA CASELLA SOLA, PER LE SEZIONI. Scrive il generale e tocca solo chi ha un valore proprio.
@@ -32607,7 +32640,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.367';
+const JS_VERSION = 'v7.368';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // ============================================================
@@ -34640,7 +34673,7 @@ const i18n = {
   en: {
 
 'cld.down':'⚠️ Photos are temporarily unavailable due to technical maintenance. The catalogue is still available.','cld.fotoNo':'Photo unavailable',
-    'nav.home':'Home','nav.catalog':'Inventory','nav.blog':'Blog','nav.wantlist':'Export lists','nav.questionarioBreve':'Questionnaire','nav.miaListaDsk':'My <em>list</em>','wz.linguetta':'Resume the Sgorbions Questionnaire','wz.lingCorta':'Questionnaire','cc.linguetta':'The stickers you are looking for','inv.linguetta':'Explore the Sgorbions Inventory !','nav.classifica':'🏆 Ranking','nav.contact':'Contacts','nav.search':'Search the site','nav.searchLink':'🔍 Search','sfoglia.vaiAlbum':'Go to the album','sfoglia.indietro':'Back','sfoglia.prima':'First page','sfoglia.ultima':'Last page','sfoglia.precedente':'Previous','sfoglia.successiva':'Next','foto.cambia':'Change photo','pagina.primo':'Go to the first page','pagina.ultimo':'Go to the last page','pagina.elimina':'Delete photo','pagina.spostaSx':'Move one position left','pagina.spostaDx':'Move one position right','sfoglia.tuttiAlbum':'Go to the series albums','modal.rg.title':'Search','modal.rg.go':'Search','nav.privacy':'Privacy Policy','privacy.title':'Privacy Policy','nav.wishlist':'What I\'m looking for','wishlist.desc':'<strong>What I\'m looking for</strong> is your personal space to collect the stickers (or other items) you would like to find.<br><br><strong>How does it work?</strong><br>While browsing the Inventory, press the <strong>❤️</strong> button on any item you are interested in: it will be added to your wanted list.<br><br>When your &quot;What I\'m looking for&quot; list is complete, press the 📨 <strong>Send &quot;What I\'m looking for&quot;</strong> button below: the figurinesgorbions.it team will receive it and do their best to help you find what you are after, using the network of the other collectors registered on the site.','wishlist.submit':'📨 Send \"What I\'m looking for\"','wishlist.reset':'🗑️ Reset my \"What I\'m looking for\" list',
+    'nav.home':'Home','nav.catalog':'Inventory','nav.blog':'Blog','nav.wantlist':'Export lists','nav.questionarioBreve':'Questionnaire','nav.miaListaDsk':'My <em>list</em>','wz.linguetta':'Resume the Sgorbions Questionnaire','wz.lingCorta':'Questionnaire','cc.linguetta':'The stickers you are looking for','br.lingCorta':'Brochure','br.linguetta':'Create the Sgorbions Brochure','inv.linguetta':'Explore the Sgorbions Inventory !','nav.classifica':'🏆 Ranking','nav.contact':'Contacts','nav.search':'Search the site','nav.searchLink':'🔍 Search','sfoglia.vaiAlbum':'Go to the album','sfoglia.indietro':'Back','sfoglia.prima':'First page','sfoglia.ultima':'Last page','sfoglia.precedente':'Previous','sfoglia.successiva':'Next','foto.cambia':'Change photo','pagina.primo':'Go to the first page','pagina.ultimo':'Go to the last page','pagina.elimina':'Delete photo','pagina.spostaSx':'Move one position left','pagina.spostaDx':'Move one position right','sfoglia.tuttiAlbum':'Go to the series albums','modal.rg.title':'Search','modal.rg.go':'Search','nav.privacy':'Privacy Policy','privacy.title':'Privacy Policy','nav.wishlist':'What I\'m looking for','wishlist.desc':'<strong>What I\'m looking for</strong> is your personal space to collect the stickers (or other items) you would like to find.<br><br><strong>How does it work?</strong><br>While browsing the Inventory, press the <strong>❤️</strong> button on any item you are interested in: it will be added to your wanted list.<br><br>When your &quot;What I\'m looking for&quot; list is complete, press the 📨 <strong>Send &quot;What I\'m looking for&quot;</strong> button below: the figurinesgorbions.it team will receive it and do their best to help you find what you are after, using the network of the other collectors registered on the site.','wishlist.submit':'📨 Send \"What I\'m looking for\"','wishlist.reset':'🗑️ Reset my \"What I\'m looking for\" list',
 'profile.anon':'Show me as anonymous in the ranking',
 'classifica.anonInfo':'🕵️ Want to stay anonymous? You can hide your name from other collectors. Only you will see it. <a href="#" onclick="showPage(\'profile\');return false;" style="color:var(--accent);">Set anonymity here</a>.','nav.onlineSince':'Online since 21.06.2026','profile.changeNat':'✏️ Change nationality','profile.setNat':'✏️ Set nationality','profile.changePwd':'🔑 Change password','profile.changePwd.title':'🔑 Change password','profile.changeNat.title':'Change nationality','profile.changeUsername':'✏️ Change username','profile.changeUsername.title':'✏️ Change username','profile.changeUsername.hint':'Your username is the public name visible to other users (e.g. in the Leaderboard).<br><br>Use only letters, numbers and underscores, max 20 characters.','profile.changeUsername.save':'Save','profile.changeUsername.welcomeIntro':'We\u2019ve assigned you this username automatically. Want to personalize it? You can always change it later from your profile.','profile.deleteAccount':'🗑️ Delete my account','profile.statsTitle':'Your Sgorbions numbers','profile.myMessages.title':'My messages with the staff',
 'modal.deleteAccount.title':'🗑️ Delete my account','modal.deleteAccount.intro':'If you continue, we will permanently delete:','modal.deleteAccount.item1':'Your profile: nickname, e-mail, avatar, nationality','modal.deleteAccount.item2':'Your <em>My list</em> and your Ranking position','modal.deleteAccount.item3':'Your \'What I\'m looking for\' list','modal.deleteAccount.item4':'Your current access with this e-mail — you can still register a new account with the same e-mail in the future, but it will be empty: no data from the old one will be recovered','modal.deleteAccount.blogNote':'Any posts or comments you wrote on the blog <strong>remain visible</strong> to other users, but your name will be replaced with "Deleted user" — no one will be able to trace them back to you.','modal.deleteAccount.irreversible':'This action cannot be undone.','modal.deleteAccount.confirmPwd':'Confirm your password to proceed','modal.deleteAccount.confirmBtn':'Permanently delete my account','modal.deleteAccount.confirmGoogleBtn':'Verify with Google and delete my account',
@@ -34730,7 +34763,7 @@ const i18n = {
   ,'form.fig.noNumber':'No number/letter','auth.googleBtn':'Sign in with Google','auth.or':'or'},
   it: {
 'cld.down':'⚠️ Le foto sono temporaneamente non disponibili per un intervento tecnico. Il catalogo resta consultabile.','cld.fotoNo':'Foto non disponibile',
-'nav.home':'Home','nav.catalog':'Inventario','nav.blog':'Blog','nav.wantlist':'Export liste','nav.questionarioBreve':'Questionario','nav.miaListaDsk':'La <em>mia lista</em>','wz.linguetta':'Riprendi il Questionario Sgorbions','wz.lingCorta':'Questionario','cc.linguetta':'Le figurine che stai cercando','inv.linguetta':'Esplora l\'Inventario Sgorbions !','nav.classifica':'🏆 Classifica','nav.contact':'Contatti','nav.search':'Ricerca nel sito','nav.searchLink':'🔍 Ricerca','sfoglia.vaiAlbum':'Vai all\u0027album','sfoglia.indietro':'Indietro','sfoglia.prima':'Prima pagina','sfoglia.ultima':'Ultima pagina','sfoglia.precedente':'Precedente','sfoglia.successiva':'Successiva','foto.cambia':'Cambia foto','pagina.primo':'Vai a prima pagina','pagina.ultimo':'Vai a ultima pagina','pagina.elimina':'Elimina foto','pagina.spostaSx':'Sposta a sinistra di una posizione','pagina.spostaDx':'Sposta a destra di una posizione','sfoglia.tuttiAlbum':'Vai agli album della serie','modal.rg.title':'Ricerca','modal.rg.go':'Cerca','nav.privacy':'Informativa sulla Privacy','privacy.title':'Informativa sulla Privacy','nav.wishlist':'Ciò che cerco',
+'nav.home':'Home','nav.catalog':'Inventario','nav.blog':'Blog','nav.wantlist':'Export liste','nav.questionarioBreve':'Questionario','nav.miaListaDsk':'La <em>mia lista</em>','wz.linguetta':'Riprendi il Questionario Sgorbions','wz.lingCorta':'Questionario','cc.linguetta':'Le figurine che stai cercando','br.lingCorta':'Brochure','br.linguetta':'Crea la Brochure Sgorbions','inv.linguetta':'Esplora l\'Inventario Sgorbions !','nav.classifica':'🏆 Classifica','nav.contact':'Contatti','nav.search':'Ricerca nel sito','nav.searchLink':'🔍 Ricerca','sfoglia.vaiAlbum':'Vai all\u0027album','sfoglia.indietro':'Indietro','sfoglia.prima':'Prima pagina','sfoglia.ultima':'Ultima pagina','sfoglia.precedente':'Precedente','sfoglia.successiva':'Successiva','foto.cambia':'Cambia foto','pagina.primo':'Vai a prima pagina','pagina.ultimo':'Vai a ultima pagina','pagina.elimina':'Elimina foto','pagina.spostaSx':'Sposta a sinistra di una posizione','pagina.spostaDx':'Sposta a destra di una posizione','sfoglia.tuttiAlbum':'Vai agli album della serie','modal.rg.title':'Ricerca','modal.rg.go':'Cerca','nav.privacy':'Informativa sulla Privacy','privacy.title':'Informativa sulla Privacy','nav.wishlist':'Ciò che cerco',
 'wishlist.desc':'<strong>Ciò che cerco</strong> è il tuo spazio personale per raccogliere le figurine (o altro materiale) Sgorbions che vorresti trovare.<br><br><strong>Come si usa ?</strong><br>Navigando nell\'Inventario, premi il tasto <strong>❤️</strong> su ogni articolo che ti interessa: verrà aggiunto alla lista di ciò che cerchi.<br><br>Quando la tua lista &quot;Ciò che cerco&quot; è completa, premi il pulsante 📨 <strong>Invia &quot;Ciò che cerco&quot;</strong> presente qui sotto: il team di figurinesgorbions.it la riceverà e farà del suo meglio per aiutarti a trovare ciò che cerchi, sfruttando la rete degli altri collezionisti iscritti al sito.',
 'wishlist.submit':'📨 Invia "Ciò che cerco"','wishlist.reset':'🗑️ Resetta lista "Ciò che cerco"',
 'profile.anon':'Mostrami come utente anonimo nella classifica',
@@ -35966,7 +35999,7 @@ function _caroselloRighe(f, nomeSerie, mostraSerie, conSottoserie, conNumero, re
     //    hanno sempre la loro sottoserie, quindi non cambiano.
     //    E le carte (Franco: «anche per le carte non scrivere la tda al posto della sottoserie»). Quali restano vuote
     //    lo dice il descrittore (`caroselloSenzaTipologia`), non una lista scritta qui.
-    const _vuota = !!_art(f.section || 'figurines').caroselloSenzaTipologia;
+    const _vuota = _caroselloSenzaTipologia(f.section || 'figurines');   // v7.368: dalla console (🎠 Caroselli)
     // 🆕 v7.149 (Franco: «carosello home, al posto della sottoserie, per le figurine, scrivi la famiglia, se è
     //    popolata») - senza sottoserie una figurina (con retro o per album: `TDA_CON_FAMIGLIA`) scrive la sua FAMIGLIA,
     //    nel fucsia delle card (`COL_FAMIGLIA`, v7.139).
@@ -36195,6 +36228,15 @@ function _vaInCarosello(sez) {
   if (typeof _CAROSELLI_CFG[k] === 'boolean') return _CAROSELLI_CFG[k];   // v6.982
   return !!ARTICOLI[k].carosello;
 }
+// 🆕 v7.368 (Franco: «la colonna "Carosello senza tipologia" non possiamo spostarla nella tabella di cfg del tab
+//    "Caroselli"?») - accesa, nei caroselli la riga sotto il nome di un articolo senza sottoserie resta vuota invece di
+//    dire la tipologia (v7.149). La decide console → 🎠 Caroselli, chiave `senzaTip:<sezione>` in `settings/caroselli`;
+//    dove la console non ha detto niente, il descrittore.
+function _caroselloSenzaTipologia(sez) {
+  const k = sez || 'figurines';
+  const v = _CAROSELLI_CFG['senzaTip:' + k];
+  return typeof v === 'boolean' ? v : !!(_art(k) || {}).caroselloSenzaTipologia;
+}
 // 🆕 v7.118 (Franco: «per l'incastro caroselli e tda, aggiungiamo una dimensione: la versione [...] per ogni tda, le
 //    versioni possono essere dentro o fuori al carosello») - LA BASE C'È SEMPRE (la decide la colonna «Carosello»),
 //    una versione solo se la console l'ha accesa per quella tipologia: chiave `ver:<sezione>:<versione>` nello stesso
@@ -36361,7 +36403,7 @@ function _caroselloMostraSerie(elenco) {
 //    contava solo chi ha una sottoserie e, in una fila pescata senza spille, la riga spariva e «Retro» con lei.
 function _caroselloConSottoserie(elenco, serie) {
   if (serie) return !!serie.hasSubseries;
-  return (elenco || []).some(f => String(f.subseries || '').trim() || !_art(f.section || 'figurines').caroselloSenzaTipologia
+  return (elenco || []).some(f => String(f.subseries || '').trim() || !_caroselloSenzaTipologia(f.section || 'figurines')   // v7.368
     || (TDA_CON_FAMIGLIA.includes(f.section || 'figurines') && String(f.famiglia || '').trim()));   // v7.149: la famiglia
 }
 // 🆕 v7.125 (Franco, nella sezione retro della Mega 1: «dopo la categoria e prima del nome c'è una riga vuota, come
@@ -36919,6 +36961,10 @@ function _rtAzzera() { _rt = _rtNuovo(); renderRicercaTipologia(); }
 //    partono chiusi. Lo stato vale per la sessione: tornando sulla pagina si ritrovano come lasciati.
 const _rtAperti = { serie: false, versioni: false, lista: false, admin: false };   // v6.999: + admin; v7.009: + lista
 function _rtApri(k) { _rtAperti[k] = !_rtAperti[k]; renderRicercaTipologia(); }
+// 🆕 v7.368 (Franco: «il tasto deve chiudere i collassatori aperti, che, dato che non ci sono pillole accese, possono
+//    essere chiusi») - i riquadri aperti senza niente di acceso, contati all'ultimo disegno (`chiudibile`)
+let _rtDaChiudere = [];
+function _rtChiudiFiltri() { _rtDaChiudere.forEach(k => { _rtAperti[k] = false; }); renderRicercaTipologia(); }
 function _rtScrivi(campo, valore) { _rt[campo] = valore; renderRicercaTipologia(); }
 // 🆕 v7.001 - mentre si scrive: lo stato e i soli risultati, il riquadro resta (e con lui le proposte)
 function _rtDigita(campo, valore) { _rt[campo] = valore; _rtRisultati(); }
@@ -36946,9 +36992,11 @@ function renderRicercaTipologia() {
   //    e da chiuso dice quante voci sono accese, perché un filtro acceso che non si vede svuota la
   //    griglia senza dire perché (v6.095). Sul computer è il riquadro di sempre.
   const mob = _isMobileViewport();
+  _rtDaChiudere = [];   // v7.368 - i riquadri aperti senza niente di acceso, per «Chiudi filtri»
   const chiudibile = (k, tit, accese, dentro) => {
     // 🔄 v7.000 (Franco: «potresti farli così anche per la versione desktop?») - anche sul computer
     const aperto = !!_rtAperti[k];
+    if (aperto && !accese) _rtDaChiudere.push(k);   // v7.368
     // 🔄 v6.999 (Franco: «una persona che non lo sa… non è molto intuitivo perché è bassissimo») - UNA
     //    BARRA DA TOCCARE: alta almeno 44px (la misura di un dito), il titolo dentro e non sul bordo, e
     //    a destra la parola che dice cosa succede - «Apri ▼» / «Chiudi ▲». Un triangolino da solo lo
@@ -37042,6 +37090,8 @@ function renderRicercaTipologia() {
     + '<div style="display:flex;align-items:center;gap:0.9rem;flex-wrap:wrap;margin-bottom:0.9rem;">'
     + '<div style="font-size:0.95rem;font-weight:600;color:var(--text);">' + titolo + '</div>'
     + (_rtAcceso() ? '<button type="button" class="btn-primary" onclick="_rtAzzera()" style="font-size:0.82rem;padding:0.3rem 1rem;">' + (it ? 'Azzera filtri' : 'Reset filters') + '</button>' : '')
+    // 🆕 v7.368 - il posto di «Chiudi filtri»: i riquadri si disegnano dopo questa riga, il tasto si mette alla fine
+    + '<span id="rt-chiudi-posto"></span>'
     + '</div>'
     // 🔄 v7.001 (Franco: «togli il suggerimento nella buca di ricerca numero 1») - sul bordo c'è già
     //    «Ricerca per parola chiave»: dentro niente
@@ -37067,6 +37117,11 @@ function renderRicercaTipologia() {
         + '</div>') : '')
     + adminHTML
     + '</div>';
+  // 🆕 v7.368 (Franco) - «Chiudi filtri», come «Azzera filtri» di questa pagina: c'è solo se ha qualcosa da fare
+  const _postoChiudi = document.getElementById('rt-chiudi-posto');
+  if (_postoChiudi) _postoChiudi.outerHTML = _rtDaChiudere.length
+    ? '<button type="button" class="btn-primary" onclick="_rtChiudiFiltri()" style="font-size:0.82rem;padding:0.3rem 1rem;">' + (it ? 'Chiudi filtri' : 'Close filters') + '</button>'
+    : '';
   if (idAtt) { const el = document.getElementById(idAtt); if (el) { el.focus(); try { el.setSelectionRange(cur, cur); } catch (e) {} } }
   // 🆕 v7.000 - sul telefono anche le versioni su due colonne, se i nomi ci stanno (Franco)
   if (_rtAperti.versioni) _dueColonneSeCiStanno(document.getElementById('rt-versioni'));
@@ -40072,8 +40127,16 @@ function _sottoserieUsate(s, articoli) {
 //    TIPOLOGIE LE SOTTOSERIE STANNO NELLA GRIGLIA, NON IN CARD. Lo dice il descrittore
 //    (`sottoserieInGriglia`), come `sottonome` e `carosello`: oggi solo «Figurine per album», che
 //    la sottoserie la eredita dalla figurina con retro — le card le ha già quella.
+// 🔄 v7.368 (Franco: «il campo "Sottoserie nella griglia" lo traslocherei nella tabella di cfg che abbiamo nella sezione
+//    "Griglie"») - la decide console → 📐 Griglie (`settings/sottoserieGriglia` { voci: { <tipologia>: true|false } });
+//    mai salvata, vale il descrittore come prima.
+let _SOTTOSERIE_GRIGLIA_CFG = null;
+function _impostaSottoserieGriglia(d) {
+  _SOTTOSERIE_GRIGLIA_CFG = (d && d.voci && typeof d.voci === 'object') ? d.voci : null;
+}
 function _sottoserieInGriglia(sez) {
-  return !!_art(sez).sottoserieInGriglia;
+  const v = _SOTTOSERIE_GRIGLIA_CFG && _SOTTOSERIE_GRIGLIA_CFG[sez];
+  return typeof v === 'boolean' ? v : !!_art(sez).sottoserieInGriglia;
 }
 // I gruppi da disegnare nella griglia aperta, in ordine; vuoto dove la regola non vale.
 function _gruppiSottoserieInGriglia() {
@@ -41935,21 +41998,21 @@ function _nomeSezioneCard(sez, n) {
 // dire", e qui vorrebbe dire "nessuno sa piu' quale funzione lo ordina".
 const _ETICHETTE_DESCRITTORE = {
   it: 'Nome (IT)', en: 'Nome (EN)', itSing: 'Singolare (IT)', enSing: 'Singolare (EN)',
-  icona: 'Icona', colonne: 'Colonne d/m', riquadro: 'Riquadro foto (l/h)',
+  icona: 'Icona', colonne: 'Colonne desktop/mobile', riquadro: 'Riquadro foto (l/h)',
   sottonome: 'Sottonome',   // v6.667
   pagine: 'Pagine',         // v6.805 - un campo nuovo del descrittore entra ANCHE qui, o la
                             //   tabella della console ne stampa la chiave in minuscolo (v6.714)
   // 🆕 v6.714 - `genere` e `carosello` non erano qui, quindi la tabella ne stampava la
   //    CHIAVE: due intestazioni minuscole in mezzo alle altre. Si vedeva a occhio, e nessun
   //    controllo poteva dirlo - il ripiego `|| k` non e' un errore, e' un ripiego.
-  genere: 'Genere', carosello: 'Carosello',
+  genere: 'Gen', carosello: 'Carosello',   // 🔄 v7.368 (Franco: «"Genere" diventa "Gen"»)
   sottoserieInGriglia: 'Sottoserie nella griglia',   // v6.964
   sottoserieInTab: 'Sottoserie nei tab',             // v7.195
   fotoRuotata: 'Fronte ruotato',                     // v7.132
   caroselloSenzaTipologia: 'Carosello senza tipologia',   // v7.149
   questionarioQuattro: 'Questionario a quattro carte',   // v7.156
   lettera: 'Lettera al posto del numero',                // v7.211
-  orientamentoFoto: 'Orientamento foto',                 // v7.333
+  orientamentoFoto: 'Orient. foto',                      // v7.333; v7.368 (Franco: «"Orientamento foto" diventa "Orient. foto"»)
   parodia: 'Parodia di',                                 // v7.359
   numero: 'Numero', ordina: 'Ordinamento',
   ordinaDove: 'Ordina dove', nomeCompleto: 'Nome completo', nomeCompletoDove: 'Nome completo dove'
@@ -41973,8 +42036,13 @@ function _cellaDescrittore(chiave, voce, dato) {
   if (typeof v === 'object') return esc(JSON.stringify(v));
   if (chiave === 'ordinaDove' || chiave === 'nomeCompletoDove')
     return '<code style="font-size:0.78rem;color:var(--accent);">' + esc(String(v)) + '</code>';
+  // 🆕 v7.368 (Franco: «nelle colonne Nome it-en e Singolare it-en usare 2 righe per il valore; ad esempio: "figurine" e
+  //    "per album"») - a capo al primo spazio: la prima parola sopra, il resto sotto
+  if (_VALORE_A_DUE_RIGHE.includes(chiave)) return esc(String(v)).replace(' ', '<br>');
   return esc(String(v));
 }
+// v7.368 - le colonne della tabella delle tipologie col valore su due righe (e l'intestazione con «(IT)» / «(EN)» sotto)
+const _VALORE_A_DUE_RIGHE = ['it', 'en', 'itSing', 'enSing'];
 
 // 🆕 v6.228 (Franco) — ANCHE QUESTA TABELLA SI ORDINA A CLIC. Stesso meccanismo della tabella
 // delle serie (v6.226) e delle altre tre del sito.
@@ -42043,7 +42111,12 @@ const _TESTA_A_PAROLE = ['orientamentoFoto', 'questionarioQuattro', 'riquadro', 
 const _COLONNE_IN_FONDO = ['orientamentoFoto', 'questionarioQuattro', 'riquadro', 'caroselloSenzaTipologia', 'sottoserieInGriglia', 'parodia'];   // v7.359: + Parodia di, l'ultima
 // 🆕 v7.334 (Franco) - i campi del descrittore che non hanno più una colonna: li dice «N. foto»
 // 🔄 v7.335 (Franco: «togli la colonna Carosello») - la decide console → 🎠 Caroselli (`_vaInCarosello`, v6.982)
-const _COLONNE_ASSORBITE = ['fotoRuotata', 'pagine', 'carosello'];
+// 🔄 v7.368 (Franco: «"Colonne d/m" diventa "Colonne desktop/mobile" e trasloca nella tabella di cfg della griglia») - le
+//    colonne per riga le regola già console → 📐 Griglie (che dice il valore in uso; qui si vedeva solo quello di partenza)
+// 🔄 v7.368 (Franco) - + «Questionario a quattro carte» (si regola in 📝 Questionario, `_wzQuattroTDA`) e «Sottoserie
+//    nella griglia» (in 📐 Griglie, `_sottoserieInGriglia`)
+const _COLONNE_ASSORBITE = ['fotoRuotata', 'pagine', 'carosello', 'colonne', 'questionarioQuattro', 'sottoserieInGriglia',
+  'caroselloSenzaTipologia'];   // v7.368 (Franco) - in 🎠 Caroselli, `_caroselloSenzaTipologia`
 // 🆕 v7.333 (Franco: «Trasferelli, Tatuaggi, Carte di identità … non hanno foto del retro»; «per il todo 3, farei una
 //    impostazione in cfg; aggiungi una colonna alla tabella») - QUALI TIPOLOGIE HANNO LA FOTO DEL RETRO, in
 //    `settings/fotoRetroTDA` { voci: { <tipologia>: false } }. Mai scritta = tutte sì (com'era). La legge `_schedaDueFoto`,
@@ -42147,7 +42220,9 @@ function renderAdminTipoArticolo() {
   }
   // 🔄 v7.208 (Franco) - le intestazioni azzurre, come in tutte le tabelle delle tipologie (la colonna ordinata resta `--accent`)
   // v7.333: `vertical-align:bottom`, così le intestazioni su più righe (`_TESTA_A_PAROLE`) stanno in fila con le altre
-  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--info);text-align:left;white-space:nowrap;vertical-align:bottom;border-bottom:1px solid var(--border);';
+  // 🔄 v7.368 (Franco: «la tabella … è diventata lunga; possiamo lasciare sempre visibile la testata?») - le intestazioni
+  //    ferme (sticky, fondo pieno), la tabella scorre dentro un riquadro alto quanto lo schermo (come i Set delle fpa)
+  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--info);text-align:left;white-space:nowrap;vertical-align:bottom;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:2;background:var(--bg);';
   const td = 'padding:5px 8px;font-size:0.82rem;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--border);';
   box.innerHTML =
     '<p style="font-size:0.85rem;color:var(--text);margin-bottom:0.9rem;line-height:1.5;">' +
@@ -42159,7 +42234,7 @@ function renderAdminTipoArticolo() {
       'i campi dei primi: dove un campo <strong>non esiste per quella riga</strong> la cella dice ' +
       '<strong>N/A</strong>, che è un\'altra cosa da <strong>—</strong> («potrebbe averlo e non ce l\'ha»).' +
     '</p>' +
-    '<div style="overflow-x:auto;">' +
+    '<div style="overflow:auto;max-height:78vh;">' +   // v7.368: anche in verticale, per la testata ferma
     '<table style="border-collapse:collapse;min-width:100%;">' +
     // v6.222 (Franco: "la colonna chiave, ti ringrazio ma non mi è utile") - VIA LA PRIMA
     // COLONNA, che portava il nome interno della sezione (`figurines`, `albums`...). Non e' un
@@ -42200,7 +42275,11 @@ function renderAdminTipoArticolo() {
           ' title="' + (currentLang === 'it' ? 'Ordina per questa colonna' : 'Sort by this column') + '">' +
           // 🔄 v7.333 (Franco: «i nomi colonna fai in modo che abbiano solo una parola per riga, così da diminuire la
           //    larghezza della tabella; questo vale solo per queste colonne») - le colonne di `_TESTA_A_PAROLE`
-          (_TESTA_A_PAROLE.includes(k) ? esc(_ETICHETTE_DESCRITTORE[k] || k).split(' ').join('<br>') : esc(_ETICHETTE_DESCRITTORE[k] || k)) + freccia + '</th>';
+          // 🔄 v7.368 (Franco: «nel nome delle colonne, (IT) e (EN) vanno a capo») - Nome e Singolare su due righe
+          (_TESTA_A_PAROLE.includes(k) ? esc(_ETICHETTE_DESCRITTORE[k] || k).split(' ').join('<br>')
+            : _VALORE_A_DUE_RIGHE.includes(k) ? esc(_ETICHETTE_DESCRITTORE[k] || k).replace(' (', '<br>(')
+            : k === 'sottonome' ? 'Sotto-<br>nome'   // v7.368 (Franco: «"Sotto-" e, a capo, "nome"»)
+            : esc(_ETICHETTE_DESCRITTORE[k] || k)) + freccia + '</th>';
       }).join('') +
       // 🆕 v7.333 (Franco: «per il todo 3, farei una impostazione in cfg; aggiungi una colonna alla tabella»; «ogni nuova
       //    colonna che aggiungiamo a questa tabella deve andare in fondo, non all'inizio»; «lo chiamerei N. foto») - la
@@ -42325,6 +42404,7 @@ async function _caricaLegendeDefinizioni() {
     _impostaNFoto(docs.find(x => x.id === 'nFotoTDA'), docs.find(x => x.id === 'fotoRetroTDA'));   // v7.333 - idem
     _impostaOrdinePersonaggio(docs.find(x => x.id === 'ordinePersonaggio'));   // v7.334 - idem
     _impostaBrochure(docs.find(x => x.id === 'brochure'));   // v7.352 - idem
+    _impostaSottoserieGriglia(docs.find(x => x.id === 'sottoserieGriglia'));   // v7.368 - idem
   } catch (e) { /* silenzio voluto: senza, la legenda usa i testi del dizionario */ }
 }
 
@@ -42588,6 +42668,8 @@ function renderAdminCaroselliTDA() {
     '<tr><th style="' + th + '">' + (it ? 'Tipologia di articolo' : 'Item type') + '</th>' +
       '<th style="' + th + 'text-align:center;">' + (it ? 'Carosello' : 'Carousel') + '</th>' +
       _versioniCaroselli().map(v => '<th style="' + th + 'text-align:center;">' + esc(_RAGGR_VERSIONE.etichettaDi(v.chiave)) + '</th>').join('') +
+      // 🆕 v7.368 (Franco) - in fondo, traslocata dalla tabella delle tipologie (`_caroselloSenzaTipologia`)
+      '<th style="' + th + 'text-align:center;">' + (it ? 'Carosello senza<br>tipologia' : 'Carousel without<br>item type') + '</th>' +
     '</tr>' +
     // 🔄 v7.120 (Franco) - senza «Altri articoli», coperto dai tipi senza serie, che hanno una riga ciascuno
     PRODOTTI_INVENTARIO.filter(sez => ARTICOLI[sez] && sez !== 'extras').map(sez =>
@@ -42597,6 +42679,7 @@ function renderAdminCaroselliTDA() {
       _versioniCaroselli().map(v => '<td style="' + td + 'text-align:center;">' + (_versioneEsistePerTDA(v.chiave, sez)
         ? '<input type="checkbox" id="car-' + sez + '-' + v.chiave + '"' + (_CAROSELLI_CFG['ver:' + sez + ':' + v.chiave] === true ? ' checked' : '') + '>'
         : '—') + '</td>').join('') +
+      '<td style="' + td + 'text-align:center;"><input type="checkbox" id="car-senzatip-' + sez + '"' + (_caroselloSenzaTipologia(sez) ? ' checked' : '') + '></td>' +   // v7.368
       '</tr>').join('') +
     _tipiProdotto().map(tp =>
       '<tr><td style="' + td + '">' + esc(tp.nome || tp.id) +
@@ -42604,6 +42687,7 @@ function renderAdminCaroselliTDA() {
       '<td style="' + td + 'text-align:center;"><input type="checkbox" data-car-tipo="' + esc(tp.id) + '"' +
         (_CAROSELLI_CFG['tipo:' + tp.id] === true ? ' checked' : '') + '></td>' +
       _versioniCaroselli().map(() => '<td style="' + td + 'text-align:center;">—</td>').join('') +
+      '<td style="' + td + 'text-align:center;">—</td>' +   // v7.368: «Carosello senza tipologia», non per i tipi senza serie
       '</tr>').join('') +
     '</table></div>' +
     // 🆕 v7.120 (Franco: «scrivi questa cosa come nota, nella tabella della cfg dei caroselli») - la regola di `_fpaDoppione`
@@ -42612,7 +42696,9 @@ function renderAdminCaroselliTDA() {
         ? 'le <strong>Figurine per album</strong> compaiono nei caroselli della home e della pagina della serie solo se la serie ' +
           'ha la spunta «Figurine per album diverse da figurine con retro», oppure se la serie non ha figurine con retro: ' +
           'altrimenti sarebbero doppioni delle figurine con retro, che di fronte sono identiche.<br>' +
-          'Nelle loro pagine dedicate (la tipologia dall’Inventario e la sezione dentro la serie) compaiono sempre.'
+          'Nelle loro pagine dedicate (la tipologia dall’Inventario e la sezione dentro la serie) compaiono sempre.<br>' +
+          // 🆕 v7.368
+          '<strong>Carosello senza tipologia</strong>: accesa, per un articolo senza sottoserie la riga sotto il nome resta vuota; spenta, dice la tipologia (per esempio «Retro»).'
         : '<strong>Album stickers</strong> appear in the home and series page carousels only if the series has «Album stickers differ ' +
           'from the ones with backs», or has no stickers with backs. On their own pages they always appear.') +
     '</p>' +
@@ -49619,6 +49705,8 @@ async function salvaCaroselliTDA() {
   PRODOTTI_INVENTARIO.filter(sez => ARTICOLI[sez]).forEach(sez => {
     const el = document.getElementById('car-' + sez);
     if (el) voci[sez] = !!el.checked;
+    const st = document.getElementById('car-senzatip-' + sez);   // v7.368 - «Carosello senza tipologia»
+    if (st) voci['senzaTip:' + sez] = !!st.checked;
     _versioniCaroselli().forEach(v => {   // v7.118: le versioni
       const c = document.getElementById('car-' + sez + '-' + v.chiave);
       if (c) voci['ver:' + sez + ':' + v.chiave] = !!c.checked;
@@ -50178,6 +50266,7 @@ const VT_COLONNE_CONFIGURABILI = [
   { k: 'size',            it: 'Taglia',                en: 'Size',              dove: () => true,                                  oggi: () => 96 },
   { k: '_dataCreazione',  it: 'Data creazione (con «Ordina per creazione»)', en: 'Created on (with «Sort by creation»)', dove: () => true, oggi: () => '' },
   { k: '_personaggio',    it: 'Personaggio',           en: 'Character',         dove: sez => !['figurines', 'attaccare'].includes(sez), oggi: () => 160 },
+  { k: 'parodia',         it: 'Parodia di',            en: 'Parody of',         dove: sez => _sezParodia(sez),                     oggi: () => 200 },   // v7.368
 ];
 const _vtSezioneDiChiave = chiave => String(chiave || '').startsWith('tipo:') ? 'extras' : chiave;
 // La posizione di oggi di ogni colonna spostabile in quella tipologia: 1 = la prima dopo la Foto. Una colonna che lì non
@@ -50592,6 +50681,8 @@ i18n.en['catalog.byads'] = 'Advertising';
 //    - un a capo che c'è solo sul telefono (`.wz-solo-tel`); sul desktop lo spazio prima tiene le parole staccate
 i18n.it['items.resetFiltersHtml'] = 'Azzera <br class="wz-solo-tel">filtri';
 i18n.en['items.resetFiltersHtml'] = 'Reset <br class="wz-solo-tel">filters';
+i18n.it['items.closeFiltersHtml'] = 'Chiudi <br class="wz-solo-tel">filtri';   // v7.368 - «Chiudi filtri», accanto
+i18n.en['items.closeFiltersHtml'] = 'Close <br class="wz-solo-tel">filters';
 
 // 🆕 v6.815 (Franco) — I NUMERONI DELLA HOME, UNO PER TIPOLOGIA. Parole sue: *«è ovviamente
 // sbagliato, questo secchio»*, e poi l'elenco, dettato in undici righe.
@@ -56554,7 +56645,16 @@ function _campiRicercaFigurina(f) {
   //    personaggio del fronte). Solo quando i personaggi sono già arrivati: la ricerca globale li chiede da sé
   //    (`_rgPersonaggiHTML`) e poi si rifà.
   campi.push(..._nomiPersonaggiDi(f));
+  // 🆕 v7.368 (Franco: «"Parodia di" non è ancora nella ricerca a testo») - per tutti; la fpa con quella della sua fcr.
+  //    L'indice degli articoli si fa una volta per elenco (`_memoIxParodia`), non una per articolo.
+  campi.push(_parodiaDi(f, _ixParodiaRicerca()));
   return campi;
+}
+let _memoIxParodia = { figs: null, ix: null };
+function _ixParodiaRicerca() {
+  const figs = getData('figurines', []);
+  if (_memoIxParodia.figs !== figs) _memoIxParodia = { figs, ix: new Map(figs.map(x => [x && x.id, x])) };
+  return _memoIxParodia.ix;
 }
 // l'indice dei personaggi si fa una volta per elenco di articoli, non una per articolo: la ricerca gira su migliaia
 let _memoIxRicerca = { figs: null, d: null, ix: null };
@@ -67332,13 +67432,48 @@ function _bmApplica(box, chiave) {
   const tit = String(et ? et.textContent : '').replace(/[▶▼▲▸▾►]/g, '').replace(/\(\s*\d+\s*(totali|total)\s*\)/i, '').replace(/\s+/g, ' ').trim();
   const vecchia = box.querySelector(':scope > .bm-barra');
   if (vecchia) vecchia.remove();
-  const accese = box.querySelectorAll('.toggle-btn-blue.on:not([data-bm-neutro])').length + box.querySelectorAll('span[style*="background:var(--accent)"]').length;
+  const accese = _bmAccese(box);   // v7.368: il conto sta in `_bmAccese`, lo chiede anche «Chiudi filtri»
   box.classList.add('bm-box');
   box.dataset.bmChiave = chiave;
   box.classList.toggle('bm-aperto', !!_bmAperti[chiave]);
   box.insertAdjacentHTML('afterbegin', _bmBarraHTML(chiave, tit, accese, !!_bmAperti[chiave]));
   if (_bmAperti[chiave] && chiave !== 'admin') _dueColonneSeCiStanno(box);   // v7.000, sul telefono
   if (_bmAperti[chiave] && chiave === 'pers-serie') _pilloleLargheUguali(box);   // v7.013
+  _aggiornaBottoneChiudi();   // v7.368
+}
+// 🆕 v7.368 - i filtri accesi dentro un riquadro: interruttori e pillole accese (la barra stessa non conta)
+function _bmAccese(box) {
+  return box.querySelectorAll('.toggle-btn-blue.on:not([data-bm-neutro])').length + box.querySelectorAll('span[style*="background:var(--accent)"]').length;
+}
+// 🆕 v7.368 (Franco: «"Chiudi filtri" accanto ad "Azzera filtri"»; «il tasto deve chiudere i collassatori aperti, che,
+//    dato che non ci sono pillole accese, possono essere chiusi») - nella ricerca della sezione: i riquadri aperti
+//    (`_bmAperti`) senza niente di acceso dentro. Quelli con un filtro acceso restano aperti: il filtro si vede.
+function _bmDaChiudere() {
+  const k = new Set();
+  document.querySelectorAll('#items-search-box [data-bm-chiave]').forEach(b => {
+    const c = b.dataset.bmChiave;
+    if (_bmAperti[c] && b.getClientRects().length && !_bmAccese(b)) k.add(c);
+  });
+  return [...k];
+}
+function chiudiFiltriAperti() {
+  const chiavi = _bmDaChiudere();
+  if (!chiavi.length) return;
+  const radice = document.documentElement;
+  radice.style.overflowAnchor = 'none';
+  chiavi.forEach(c => { _bmAperti[c] = false; document.querySelectorAll('[data-bm-chiave="' + c + '"]').forEach(b => _bmApplica(b, c)); });
+  if (typeof _copertinaSezioneASinistra === 'function') { try { _copertinaSezioneASinistra(); } catch (e) {} }
+  requestAnimationFrame(() => { radice.style.overflowAnchor = ''; });
+  _aggiornaBottoneChiudi();
+}
+// Come «Azzera filtri» (`_aggiornaBottoneAzzera`): spento e sbiadito quando non c'è niente da chiudere
+function _aggiornaBottoneChiudi() {
+  const b = document.getElementById('items-chiudi-filtri');
+  if (!b) return;
+  const si = _bmDaChiudere().length > 0;
+  b.disabled = !si;
+  b.style.opacity = si ? '' : '0.45';
+  b.style.cursor  = si ? '' : 'default';
 }
 // 🆕 v7.000 (Franco: «da telefonino non sono solo le serie che passano a due colonne ma anche gli altri,
 //    perché l'obiettivo è sempre quello di non avere un lenzuolo»; «ma chiaramente se il nome delle
@@ -68997,6 +69132,7 @@ function renderItems() {
   // perche' ogni comando che tocca un filtro finisce per chiamare `renderItems()`: agganciarlo al
   // ridisegno e' l'unico modo di non dover ricordare il bottone in venti punti diversi.
   try { _aggiornaBottoneAzzera(); } catch(e) { console.error('_aggiornaBottoneAzzera', e); }
+  try { _aggiornaBottoneChiudi(); } catch(e) { console.error('_aggiornaBottoneChiudi', e); }   // v7.368
 
   // Selettore "Vista retro" — visibile solo nella sezione Figurine, per tutti.
   // v6.020 (Franco) — e SOLO se i retro si vedono davvero. Quando su telefono "Figurine set base"
@@ -91937,6 +92073,9 @@ function renderBulkEditView() {
   //    e apre la colonna anche quando nessuno l'ha ancora compilata.
   // ⚠️ La posizione non si tocca: la colonna nasce gia' dopo il Nome (v6.844 la mise dopo l'Anno,
   //    e l'Anno c'e' solo sugli articoli senza serie), che e' dove Franco la chiede.
+  // 🆕 v7.368 - «Parodia di»: l'indice per la fcr di una fpa, e la colonna (vedi la sua voce in `_vtColonne`)
+  const _ixParodiaVT = new Map(getData('figurines', []).map(x => [x && x.id, x]));
+  const _cParodia = _sezParodia(currentSection) && (isAdmin || allItems.some(f => _parodiaDi(f, _ixParodiaVT)));
   const _cFamiglia = TDA_CON_FAMIGLIA.includes(currentSection)
     && (_famiglieSerie(currentSeriesId).length > 0 || allItems.some(f => (f.famiglia || '').trim()));
   // 🆕 v6.657 (Franco: «la colonna N. non va mostrata se nella serie il flag "Senza
@@ -92253,6 +92392,14 @@ function renderBulkEditView() {
     { k: '_personaggio', c: _cPersonaggio,
       th: `<th style="padding:8px;text-align:left;border-bottom:1px solid var(--border);color:var(--text);">${currentLang === 'it' ? 'Personaggio' : 'Character'}</th>`,
       td: f => _cellaPersonaggio(f) },
+    // 🆕 v7.368 (Franco) - «Parodia di», dove il campo esiste (fcr, fpa, retro), in fondo. L'admin la vede sempre e la
+    //    scrive dove la scheda la fa scrivere (non sulla fpa che la eredita dalla fcr, non sulla slim); gli altri la vedono
+    //    solo se qualche riga ce l'ha. La fpa mostra quella della sua fcr (`_parodiaDi`).
+    { k: 'parodia', c: _cParodia,
+      th: `<th style="padding:8px;text-align:left;border-bottom:1px solid var(--border);color:var(--text);">${currentLang === 'it' ? 'Parodia di' : 'Parody of'}</th>`,
+      td: f => (isAdmin && !f.isSlim && !_campoComandatoDalGenitore(f, 'parodia'))
+        ? `<td style="padding:4px;"><input data-field="parodia" data-id="${f.id}" value="${esc(f.parodia || '')}" style="width:200px;background:var(--card);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:4px;font-size:0.8rem;" onchange="saveBulkCell(this)"></td>`
+        : readCell(esc(_parodiaDi(f, _ixParodiaVT)), 200) },
     // Mia lista e Ciò che cerco: comandi, non dati, e solo per chi non è admin. Restano in fondo (Franco: «le due colonne
     // da te menzionate lasciale dove sono ora»)
     { k: '_miaLista', c: !isAdmin,
