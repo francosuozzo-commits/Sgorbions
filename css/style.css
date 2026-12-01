@@ -1234,7 +1234,9 @@ body {
 /* ⚠️ v7.370 - L'ERRORE DI STAMPA RESTA IN ALTO A DESTRA, unica eccezione al «tutti in basso a destra»: in basso a sinistra
    della sua foto c'è la fascetta «Errore di stampa …» (`_stileFascettaErrore`, v6.557), larga fino a quasi tutta la
    foto: in basso i due si coprirebbero. */
-.fig-owned-badge.fig-badge-printerror { top: 8px; bottom: auto; }
+/* 🔄 v7.371 (Franco: niente più tipologia d'errore scritta sulla foto della card) - senza la fascetta l'eccezione non ha più
+   ragione: anche l'errore di stampa scende in basso a destra come gli altri. La regola resta spenta qui sotto come storia. */
+/* .fig-owned-badge.fig-badge-printerror { top: 8px; bottom: auto; } */
 /* 🆕 v7.369 (Franco: «gli apponiamo un badge "Non standard" sopra; per il colore, accetto tue proposte») - IL BADGE DELLA
    SOTTOSERIE (i retro «Non standard», `_badgeSottoserieHTML`): lilla, un colore che nessuna versione usa, e a SINISTRA,
    così non si sovrappone a quello della versione, che sta a destra; in BASSO, perché in alto a sinistra ci sono i tasti
