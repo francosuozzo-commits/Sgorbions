@@ -1,6 +1,9 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.372 - Modificati index.html (versione) e js/app.js. Griglia dei retro (Franco: «nuova regola: con una nuova categoria,
+//          vai sempre a capo»): una Categoria vera comincia sempre da capo col suo nome sopra, anche la prima della pagina
+//          (`_aCapoCategoriaRetro` → `chiude`); fra retro senza categoria resta la regola della misura.
 // v7.371 - (anche css/style.css) Modificati index.html (versione) e js/app.js. I QUATTRO TODO DEL 1/12 (Franco): (1) «Mostra
 //          varianti» con i retro in fila come la griglia dei retro, ogni retro seguito dalle sue versioni
 //          (`apriComposizioneVarianti`, `_comparatoreGriglia('retros')`); (2) niente più tipologia d'errore sulla foto della
@@ -32662,7 +32665,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.371';
+const JS_VERSION = 'v7.372';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -59111,8 +59114,13 @@ function _sottocategoriaRetroDi(f, idx) {
   const c = _capoFamiglia(f, idx) || f;
   return String((c && c.subcategory) || '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 }
+// 🔄 v7.372 (Franco: «nuova regola: con una nuova categoria, vai sempre a capo»; e «credo che la legenda si sovrapponga al
+//    nome della prima categoria») - UNA CATEGORIA VERA COMINCIA SEMPRE DA CAPO, col suo nome sopra: anche la prima della
+//    pagina (lì la riga è già nuova, si scrive solo il nome). Vale anche dove finisce una categoria e cominciano i retro
+//    senza categoria. Fra due retro senza categoria (ognuno «categoria» col suo Nome) resta la regola della misura:
+//    andare sempre a capo lì vorrebbe dire una card per riga. `chiude` dice se la riga corrente va chiusa.
 function _aCapoCategoriaRetro(items, i, geo, x, allFigs, idx) {
-  if (x <= 0 || !items[i] || (items[i].section || '') !== 'retros') return null;
+  if (!items[i] || (items[i].section || '') !== 'retros') return null;
   const k = _categoriaRetroDi(items[i], idx);
   const nuovaCat = !(i > 0 && _categoriaRetroDi(items[i - 1], idx) === k);
   const s = _sottocategoriaRetroDi(items[i], idx);
@@ -59122,20 +59130,34 @@ function _aCapoCategoriaRetro(items, i, geo, x, allFigs, idx) {
   while (j < items.length && _categoriaRetroDi(items[j], idx) === k
     && (nuovaCat || _sottocategoriaRetroDi(items[j], idx) === s)) j++;
   const gruppo = items.slice(i, j);
-  const capo = _capoFamiglia(items[i], idx) || items[i];
-  const titolo = nuovaCat ? String((capo && capo.category) || '').trim() : '';
-  let vuoti;
+  const capoDi = f => _capoFamiglia(f, idx) || f;
+  const catVera = f => !!String((capoDi(f) && capoDi(f).category) || '').trim();
+  // 🔄 v7.372 (Franco: «anche per la sottocategoria, quando inizia con una nuova riga, scrivine il nome in una riga prima di
+  //    iniziare ad esporre le card; in questa riga scrivi così: [categoria] - [sottocategoria]») - il nome della riga è
+  //    «Categoria - Sottocategoria» dove la sottocategoria c'è, la sola Categoria dove manca; e una sottocategoria che
+  //    comincia a inizio riga (da sé o perché va a capo) ha la sua riga col nome anche lei.
+  const _cat = String((capoDi(items[i]) && capoDi(items[i]).category) || '').trim();
+  const _sub = String((capoDi(items[i]) && capoDi(items[i]).subcategory) || '').trim();
+  const _nomeRiga = [_cat, _sub].filter(Boolean).join(' - ');
+  const titolo = (nuovaCat && catVera(items[i])) ? _nomeRiga : (nuovaSub && _sub ? _nomeRiga : '');
+  const sempre = nuovaCat && (catVera(items[i]) || (i > 0 && catVera(items[i - 1])));
+  if (nuovaSub && x <= 0) return titolo ? { vuoti: 0, titolo, chiude: false } : null;   // comincia già a inizio riga
+  const larg = geo.kind === 'flex' ? gruppo.map(f => _itemHasWidePair(f, allFigs, idx) ? 350 : 247) : null;
+  const coda = () => {   // quanto lasciare vuoto in fondo alla riga che si chiude
+    if (geo.kind !== 'flex') return geo.cols - x;
+    const resto = geo.width - x - geo.gap;   // come `_collocaFamiglia`: si riempie solo se la prima card ci starebbe
+    return resto >= larg[0] ? resto - larg[0] + 1 : 0;
+  };
+  if (sempre) {
+    if (x <= 0) return titolo ? { vuoti: 0, titolo, chiude: false } : null;
+    return { vuoti: coda(), titolo, chiude: true };
+  }
+  if (x <= 0) return null;
   if (geo.kind === 'flex') {
-    const larg = gruppo.map(f => _itemHasWidePair(f, allFigs, idx) ? 350 : 247);
     const tot = larg.reduce((a, b) => a + b, 0) + geo.gap * (larg.length - 1);
     if (x + geo.gap + tot <= geo.width) return null;
-    const resto = geo.width - x - geo.gap;   // come `_collocaFamiglia`: si riempie solo se la prima card ci starebbe
-    vuoti = resto >= larg[0] ? resto - larg[0] + 1 : 0;
-  } else {
-    if (x + gruppo.length <= geo.cols) return null;
-    vuoti = geo.cols - x;
-  }
-  return { vuoti, titolo };
+  } else if (x + gruppo.length <= geo.cols) return null;
+  return { vuoti: coda(), titolo, chiude: true };
 }
 
 // 🆕 v6.767 - LE CARD DELLA PAGINA, CON I BUCHI DENTRO. Riceve l'HTML gia' pronto di ogni
@@ -59165,8 +59187,10 @@ function _incollaGruppi(items, cardsHTML, geo, allFigs, idx) {
   // 🆕 v7.371 (Franco: «la categoria prende un righino tra due file di card») - il nome della categoria che va a capo:
   //    una riga intera e bassa, nel colore della categoria sulla card dei retro
   const _titoloCatRetro = nome => '<div class="griglia-categoria-retro" style="grid-column:1/-1;flex:0 0 100%;'
-    + 'font-family:var(--font-ui);font-weight:800;font-size:0.82rem;letter-spacing:0.04em;color:var(--accent);'
-    + 'line-height:1.2;margin:0.35rem 0 -0.2rem;">' + esc(nome) + '</div>';
+    // 🔄 v7.372 (Franco: «aumenta il font del nome della categoria, in questa sua riga dedicata») - da 0,82 a 1,05rem,
+    //    come il titolo della sottoserie in griglia
+    + 'font-family:var(--font-ui);font-weight:800;font-size:1.05rem;letter-spacing:0.04em;color:var(--accent);'
+    + 'line-height:1.25;margin:0.5rem 0 -0.1rem;">' + esc(nome) + '</div>';
   while (i < items.length) {
     const k = _familyKey(items[i], idx);          // v6.800 - l'indice c'e' gia': si passa
     let j = i + 1;
@@ -59181,8 +59205,10 @@ function _incollaGruppi(items, cardsHTML, geo, allFigs, idx) {
     // v7.370 - una categoria di retro che non sta nel resto della riga parte da capo
     const _acc = _aCapoCategoriaRetro(items, i, geo, x, allFigs, idx);
     if (_acc) {
-      if (_acc.vuoti > 0) pezzi.push(geo.kind === 'flex' ? codaRiga(_acc.vuoti) : CELLA_VUOTA.repeat(_acc.vuoti));
-      rows++; x = 0;
+      if (_acc.chiude) {   // v7.372: a inizio riga (prima della pagina) non c'è niente da chiudere, c'è solo il nome
+        if (_acc.vuoti > 0) pezzi.push(geo.kind === 'flex' ? codaRiga(_acc.vuoti) : CELLA_VUOTA.repeat(_acc.vuoti));
+        rows++; x = 0;
+      }
       // v7.371 - il «righino» col nome della categoria, fra le due file di card (una riga sua, come la sottoserie)
       if (_acc.titolo) { pezzi.push(_titoloCatRetro(_acc.titolo)); rows++; }
     }
@@ -59237,7 +59263,7 @@ function buildItemPages(allItems, geoData) {
       // v7.370 - lo stesso a capo della categoria dei retro che fa il disegno (`_aCapoCategoriaRetro`)
       let _x = x, _rows = rows;
       const _acc = _aCapoCategoriaRetro(allItems, end, geo, x, allFigs, idx);
-      if (_acc) { _rows += _acc.titolo ? 2 : 1; _x = 0; }   // v7.371: + la riga del nome della categoria
+      if (_acc) { if (_acc.chiude) { _rows++; _x = 0; } if (_acc.titolo) _rows++; }   // v7.371: + la riga del nome; v7.372: `chiude`
       const p = _collocaFamiglia(allItems.slice(end, fe), geo, _x, _rows, allFigs, idx);
       if (p.rows > ROWS_PER_PAGE) break;  // la famiglia sfonderebbe le righe: slitta alla pagina dopo
       x = p.x; rows = p.rows; end = fe;
