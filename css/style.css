@@ -86,6 +86,7 @@
   --type-unofficial: #7fd4ff;  /* variazione non ufficiale */
   --type-change:     #ff9ecb;  /* Change */
   --type-printerror: #ff7a6b;  /* Errore di stampa (v5.711) */
+  --sottoserie-badge: #c9a7ff; /* v7.369 - il badge «Non standard» dei retro (e la sua pillola) */
 
   /* IL ROSSO, UNO SOLO (v5.719). Ce n'erano TRE che si somigliavano — #ff6464 (usato
      ~80 volte), #ff6b6b (nelle classi dei pulsanti) e #ff4444 (sparso) — piu' una
@@ -1103,8 +1104,15 @@ body {
    🔄 v7.367 (Franco: «troppo fine; farlo spesso il triplo») - da 2px a 6px. Non più un'ombra interna, che si dipinge
    SOTTO il contenuto (la foto la copre): un contorno di 5px rientrato dentro il bordo (`outline-offset` negativo), che si
    dipinge sopra e segue gli angoli arrotondati. */
-.fig-card:has(.fig-act-mylist .owned-btn.on) { border-color: var(--action); outline: 5px solid var(--action); outline-offset: -6px; }
-.fig-card:has(.fig-act-mylist .owned-btn.on):hover { border-color: var(--accent); outline-color: var(--accent); }
+/* 🔄 v7.369 (Franco: «le card che hanno MIA LISTA a true hanno il bordo spesso solo nella parte bassa; tutta la card deve
+   essere con lo stesso bordo; anche la parte alta») - IL CONTORNO STAVA SOTTO LA FOTO. Un `outline` si dipinge prima dei
+   figli posizionati, e `.fig-img` è `position: relative`: copriva i suoi 5px in alto e ai lati della foto. Ora è un
+   velo (`::after`) assoluto sopra tutto, largo quanto la card, che non prende i clic. */
+.fig-card:has(.fig-act-mylist .owned-btn.on) { border-color: var(--action); }
+.fig-card:has(.fig-act-mylist .owned-btn.on)::after { content: ''; position: absolute; inset: 0; border: 5px solid var(--action);
+  border-radius: inherit; pointer-events: none; z-index: 6; }
+.fig-card:has(.fig-act-mylist .owned-btn.on):hover { border-color: var(--accent); }
+.fig-card:has(.fig-act-mylist .owned-btn.on):hover::after { border-color: var(--accent); }
 .fig-img {
   width: 100%; aspect-ratio: 1; background: var(--bg3);
   display: flex; align-items: center; justify-content: center; font-size: 3rem;
@@ -1209,6 +1217,11 @@ body {
 .fig-badge-unofficial { background: var(--type-unofficial); }
 .fig-badge-change     { background: var(--type-change); }
 .fig-badge-printerror { background: var(--type-printerror); }
+/* 🆕 v7.369 (Franco: «gli apponiamo un badge "Non standard" sopra; per il colore, accetto tue proposte») - IL BADGE DELLA
+   SOTTOSERIE (i retro «Non standard», `_badgeSottoserieHTML`): lilla, un colore che nessuna versione usa, e a SINISTRA,
+   così non si sovrappone a quello della versione, che sta a destra; in BASSO, perché in alto a sinistra ci sono i tasti
+   dell'admin (Modifica, Clona). Sul telefono in basso a sinistra anche lui (più sotto). */
+.fig-badge-sottoserie { background: var(--sottoserie-badge); top: auto; bottom: 8px; right: auto; left: 8px; }
 /* v5.870 — allineamento delle card nella riga della griglia. Il corpo (numero, punti, nome,
    nome retro + in fondo il trittico Mia lista/Ciò che cerco/Errore) NON viene piu' spinto tutto
    in fondo (prima: margin-top:auto). Ora sta SUBITO SOTTO le foto, e sono le AZIONI a scendere in
@@ -3119,6 +3132,8 @@ body:not(.wz-visibile) .solo-wz { display: none !important; }
   :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge.fig-badge-1riga {
     font-size: 0.82rem; line-height: calc(0.55rem * 2.2);
   }
+  /* v7.369 - il badge della sottoserie in basso a SINISTRA (quello della versione è a destra) */
+  :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge.fig-badge-sottoserie { right: auto; left: 3px; }
 }
 /* 🆕 v7.149 (Franco: «nella versione mobile quando nella navbar viene visualizzato il logo, non è al centro») - SUL
    TELEFONO IL LOGO AL CENTRO DELLA BARRA. La classe la mette `_logoAlCentroSeCiSta` (app.js) solo se il logo, al
