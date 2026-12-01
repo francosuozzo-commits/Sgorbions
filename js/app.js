@@ -1,6 +1,12 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.370 - (anche css/style.css: il badge «Non standard» in basso a destra, Franco; sul telefono la versione sale sopra
+//          di lui quando ci sono tutti e due) Modificati index.html (versione) e js/app.js. 🎆 L'ANIMAZIONE DI «MIA LISTA» (Franco: «un piccolo fuoco
+//          d'artificio … quando invece si spegne, qualcosa di opposto»; alla proposta: «ok»): `_mlFesta(figId, accesa)`,
+//          chiamata da `toggleOwned` prima dell'attesa sul server. Accesa: dieci scintille blu/lime e un ✓ che salta;
+//          spenta: uno sbuffo grigio che si sgonfia e un ✓ grigio che si rimpicciolisce. Livello fisso sopra la pagina,
+//          centrato sul tasto premuto (card, scheda, vista tabellare), senza clic; niente con `prefers-reduced-motion`.
 // v7.369 - 🏷️ RETRO «NON STANDARD» NELLA STESSA GRIGLIA (Franco: «mostriamo anche i retro Non standard nella stessa
 //          tab degli altri ma gli apponiamo un badge "Non standard" sopra; per il colore, accetto tue proposte»;
 //          «aggiungi quindi il filtro "non standard" alla sezione "Filtra per versione"»): dove le sottoserie stavano nei
@@ -32650,8 +32656,25 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.369';
+const JS_VERSION = 'v7.370';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
+
+// 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
+//    SOLO, PER TUTTO IL SITO. Gli ordinamenti passano da `localeCompare` in circa centocinquanta punti: invece di
+//    ritoccarli uno a uno (e dimenticarne qualcuno, o il prossimo che si scrive), il confronto del sito parte con
+//    `ignorePunctuation`, che fa saltare spazi e segni (apostrofi, punti, trattini, «!», «?»). Così «In palestra» va
+//    dopo «Incredibile», e «Incredibile! - Il suo braccio» prima di «Incredibile - perso d'animo». Le opzioni scritte
+//    da chi chiama (`numeric`, `sensitivity`) restano; chi volesse il confronto vecchio passa `ignorePunctuation: false`.
+//    Lettere, cifre, accenti e maiuscole pesano come prima. Le date ISO e gli id restano in ordine (larghezza fissa).
+(function () {
+  const originale = String.prototype.localeCompare;
+  if (originale._senzaSegni) return;
+  const nuovo = function (altro, lingue, opz) {
+    return originale.call(this, altro, lingue, Object.assign({ ignorePunctuation: true }, opz || {}));
+  };
+  nuovo._senzaSegni = true;
+  try { Object.defineProperty(String.prototype, 'localeCompare', { value: nuovo, writable: true, configurable: true }); } catch (e) {}
+})();
 
 // ============================================================
 //  NATIONALITY
@@ -33640,6 +33663,11 @@ async function fsSave(collName, item) {
   // fsSave('figurines', ...) — continuano a funzionare senza saperlo.
   if (collName === 'figurines') {
     const _salvato = await _saveFigurineItem(item);
+    // 🐛 v7.370 - LE SLIM SI RICOLLEGANO DOPO OGNI SALVATAGGIO. Un articolo salvato prende il posto del vecchio nella
+    //    stessa casella dell'elenco: l'elenco resta lo stesso e lungo uguale, quindi `_collegaSlimSeServe` non se ne
+    //    accorgeva e la slim continuava a leggere la parent VECCHIA (categoria, nome… di prima del salvataggio) — e con
+    //    lei i conteggi delle pillole. Così al prossimo `getData` si ricollegano.
+    _memoSlim.n = -1;
     // 🆕 v6.443 - DOPO la scrittura, mai prima: se fallisce, sul server non e' cambiato niente e
     // mandare le altre finestre a rileggere dati identici le bloccherebbe per nulla.
     // ⚠️ Per un articolo GIA' ESISTENTE il segnale parte due volte: `_saveFigurineItem` riscrive
@@ -34685,6 +34713,8 @@ const i18n = {
 'cld.down':'⚠️ Photos are temporarily unavailable due to technical maintenance. The catalogue is still available.','cld.fotoNo':'Photo unavailable',
     'nav.home':'Home','nav.catalog':'Inventory','nav.blog':'Blog','nav.wantlist':'Export lists','nav.questionarioBreve':'Questionnaire','nav.miaListaDsk':'My <em>list</em>','wz.linguetta':'Resume the Sgorbions Questionnaire','wz.lingCorta':'Questionnaire','cc.linguetta':'The stickers you are looking for','br.lingCorta':'Brochure','br.linguetta':'Create the Sgorbions Brochure','inv.linguetta':'Explore the Sgorbions Inventory !','nav.classifica':'🏆 Ranking','nav.contact':'Contacts','nav.search':'Search the site','nav.searchLink':'🔍 Search','sfoglia.vaiAlbum':'Go to the album','sfoglia.indietro':'Back','sfoglia.prima':'First page','sfoglia.ultima':'Last page','sfoglia.precedente':'Previous','sfoglia.successiva':'Next','foto.cambia':'Change photo','pagina.primo':'Go to the first page','pagina.ultimo':'Go to the last page','pagina.elimina':'Delete photo','pagina.spostaSx':'Move one position left','pagina.spostaDx':'Move one position right','sfoglia.tuttiAlbum':'Go to the series albums','modal.rg.title':'Search','modal.rg.go':'Search','nav.privacy':'Privacy Policy','privacy.title':'Privacy Policy','nav.wishlist':'What I\'m looking for','wishlist.desc':'<strong>What I\'m looking for</strong> is your personal space to collect the stickers (or other items) you would like to find.<br><br><strong>How does it work?</strong><br>While browsing the Inventory, press the <strong>❤️</strong> button on any item you are interested in: it will be added to your wanted list.<br><br>When your &quot;What I\'m looking for&quot; list is complete, press the 📨 <strong>Send &quot;What I\'m looking for&quot;</strong> button below: the figurinesgorbions.it team will receive it and do their best to help you find what you are after, using the network of the other collectors registered on the site.','wishlist.submit':'📨 Send \"What I\'m looking for\"','wishlist.reset':'🗑️ Reset my \"What I\'m looking for\" list',
 'profile.anon':'Show me as anonymous in the ranking',
+'items.legenda':'LEGEND','items.legendaMiaLista':'In <em>My list</em>',
+'profile.esperta':'Expert view','profile.esperta.hint':'Always show every version of the items, by default, in searches.',
 'classifica.anonInfo':'🕵️ Want to stay anonymous? You can hide your name from other collectors. Only you will see it. <a href="#" onclick="showPage(\'profile\');return false;" style="color:var(--accent);">Set anonymity here</a>.','nav.onlineSince':'Online since 21.06.2026','profile.changeNat':'✏️ Change nationality','profile.setNat':'✏️ Set nationality','profile.changePwd':'🔑 Change password','profile.changePwd.title':'🔑 Change password','profile.changeNat.title':'Change nationality','profile.changeUsername':'✏️ Change username','profile.changeUsername.title':'✏️ Change username','profile.changeUsername.hint':'Your username is the public name visible to other users (e.g. in the Leaderboard).<br><br>Use only letters, numbers and underscores, max 20 characters.','profile.changeUsername.save':'Save','profile.changeUsername.welcomeIntro':'We\u2019ve assigned you this username automatically. Want to personalize it? You can always change it later from your profile.','profile.deleteAccount':'🗑️ Delete my account','profile.statsTitle':'Your Sgorbions numbers','profile.myMessages.title':'My messages with the staff',
 'modal.deleteAccount.title':'🗑️ Delete my account','modal.deleteAccount.intro':'If you continue, we will permanently delete:','modal.deleteAccount.item1':'Your profile: nickname, e-mail, avatar, nationality','modal.deleteAccount.item2':'Your <em>My list</em> and your Ranking position','modal.deleteAccount.item3':'Your \'What I\'m looking for\' list','modal.deleteAccount.item4':'Your current access with this e-mail — you can still register a new account with the same e-mail in the future, but it will be empty: no data from the old one will be recovered','modal.deleteAccount.blogNote':'Any posts or comments you wrote on the blog <strong>remain visible</strong> to other users, but your name will be replaced with "Deleted user" — no one will be able to trace them back to you.','modal.deleteAccount.irreversible':'This action cannot be undone.','modal.deleteAccount.confirmPwd':'Confirm your password to proceed','modal.deleteAccount.confirmBtn':'Permanently delete my account','modal.deleteAccount.confirmGoogleBtn':'Verify with Google and delete my account',
 'modal.scoreBoost.title':'Congratulations !','modal.scoreBoost.ok':'Great !','modal.accountDeleted.title':'Account deleted','modal.accountDeleted.desc':'Your account and all your data have been permanently deleted. Sorry to see you go !','modal.accountDeleted.close':'Close','admin.title':'Admin Panel','admin.series':'Series','admin.figurines':'Stickers','admin.contacts':'Messages','admin.users':'Users','admin.segnalazioni':'🔔 Comments','admin.eventi':'🔔 Events','admin.punteggi':'🏆 Rarity scores','admin.risorse':'🗄️ Resources',
@@ -34777,6 +34807,8 @@ const i18n = {
 'wishlist.desc':'<strong>Ciò che cerco</strong> è il tuo spazio personale per raccogliere le figurine (o altro materiale) Sgorbions che vorresti trovare.<br><br><strong>Come si usa ?</strong><br>Navigando nell\'Inventario, premi il tasto <strong>❤️</strong> su ogni articolo che ti interessa: verrà aggiunto alla lista di ciò che cerchi.<br><br>Quando la tua lista &quot;Ciò che cerco&quot; è completa, premi il pulsante 📨 <strong>Invia &quot;Ciò che cerco&quot;</strong> presente qui sotto: il team di figurinesgorbions.it la riceverà e farà del suo meglio per aiutarti a trovare ciò che cerchi, sfruttando la rete degli altri collezionisti iscritti al sito.',
 'wishlist.submit':'📨 Invia "Ciò che cerco"','wishlist.reset':'🗑️ Resetta lista "Ciò che cerco"',
 'profile.anon':'Mostrami come utente anonimo nella classifica',
+'items.legenda':'LEGENDA','items.legendaMiaLista':'Nella <em>Mia lista</em>',
+'profile.esperta':'Visualizzazione esperta','profile.esperta.hint':'Mostra sempre tutte le versioni degli articoli, come default, nelle ricerche.',
 'classifica.anonInfo':'🕵️ Vuoi rimanere anonimo ? Puoi nascondere il tuo nome agli altri collezionisti. Solo tu lo vedrai. <a href="#" onclick="showPage(\'profile\');return false;" style="color:var(--accent);">Imposta l\'anonimato qui</a>.',
 'nav.onlineSince':'Online dal 21.06.2026',
 'profile.changeNat':'✏️ Cambia nazionalità','profile.setNat':'✏️ Imposta nazionalità','profile.changePwd':'🔑 Cambia password','profile.changePwd.title':'🔑 Cambia password','profile.changeNat.title':'Cambia nazionalità','profile.changeUsername':'✏️ Cambia nome utente','profile.changeUsername.title':'✏️ Cambia nome utente','profile.changeUsername.hint':'Il nome utente è il nome pubblico visibile ad altri utenti (es. nella Classifica).<br><br>Usare solo lettere, numeri e underscore, massimo 20 caratteri.','profile.changeUsername.save':'Salva','profile.changeUsername.welcomeIntro':'Ti abbiamo assegnato questo nome utente in automatico. Vuoi personalizzarlo ? Puoi sempre cambiarlo in seguito dal tuo profilo.','profile.deleteAccount':'🗑️ Elimina il mio account','profile.statsTitle':'I tuoi numeri Sgorbions','profile.myMessages.title':'I miei messaggi con lo staff',
@@ -36974,7 +37006,7 @@ function _rtApri(k) { _rtAperti[k] = !_rtAperti[k]; renderRicercaTipologia(); }
 // 🆕 v7.368 (Franco: «il tasto deve chiudere i collassatori aperti, che, dato che non ci sono pillole accese, possono
 //    essere chiusi») - i riquadri aperti senza niente di acceso, contati all'ultimo disegno (`chiudibile`)
 let _rtDaChiudere = [];
-function _rtChiudiFiltri() { _rtDaChiudere.forEach(k => { _rtAperti[k] = false; }); renderRicercaTipologia(); }
+function _rtChiudiFiltri() { if (_rtAcceso()) return; _rtDaChiudere.forEach(k => { _rtAperti[k] = false; }); renderRicercaTipologia(); }
 function _rtScrivi(campo, valore) { _rt[campo] = valore; renderRicercaTipologia(); }
 // 🆕 v7.001 - mentre si scrive: lo stato e i soli risultati, il riquadro resta (e con lui le proposte)
 function _rtDigita(campo, valore) { _rt[campo] = valore; _rtRisultati(); }
@@ -37006,7 +37038,8 @@ function renderRicercaTipologia() {
   const chiudibile = (k, tit, accese, dentro) => {
     // 🔄 v7.000 (Franco: «potresti farli così anche per la versione desktop?») - anche sul computer
     const aperto = !!_rtAperti[k];
-    if (aperto && !accese) _rtDaChiudere.push(k);   // v7.368
+    // 🔄 v7.370 (Franco) - tutti i riquadri aperti; se un filtro è acceso il tasto resta spento (sotto)
+    if (aperto) _rtDaChiudere.push(k);
     // 🔄 v6.999 (Franco: «una persona che non lo sa… non è molto intuitivo perché è bassissimo») - UNA
     //    BARRA DA TOCCARE: alta almeno 44px (la misura di un dito), il titolo dentro e non sul bordo, e
     //    a destra la parola che dice cosa succede - «Apri ▼» / «Chiudi ▲». Un triangolino da solo lo
@@ -37129,9 +37162,15 @@ function renderRicercaTipologia() {
     + '</div>';
   // 🆕 v7.368 (Franco) - «Chiudi filtri», come «Azzera filtri» di questa pagina: c'è solo se ha qualcosa da fare
   const _postoChiudi = document.getElementById('rt-chiudi-posto');
-  if (_postoChiudi) _postoChiudi.outerHTML = _rtDaChiudere.length
-    ? '<button type="button" class="btn-primary" onclick="_rtChiudiFiltri()" style="font-size:0.82rem;padding:0.3rem 1rem;">' + (it ? 'Chiudi filtri' : 'Close filters') + '</button>'
-    : '';
+  // 🔄 v7.370 (Franco: «premibile solo quando non c'è alcun filtro acceso … chiudere tutti i collassatori») - c'è
+  //    quando qualche riquadro è aperto; con un filtro acceso si vede spento, come il gemello della sezione
+  if (_postoChiudi) {
+    const _puo = !_rtAcceso();
+    _postoChiudi.outerHTML = _rtDaChiudere.length
+      ?'<button type="button" class="btn-primary" onclick="_rtChiudiFiltri()"' + (_puo ? '' : ' disabled') + ' style="font-size:0.82rem;padding:0.3rem 1rem;'
+        + (_puo ? '' : 'opacity:0.45;cursor:default;') + '">' + (it ? 'Chiudi filtri' : 'Close filters') + '</button>'
+      : '';
+  }
   if (idAtt) { const el = document.getElementById(idAtt); if (el) { el.focus(); try { el.setSelectionRange(cur, cur); } catch (e) {} } }
   // 🆕 v7.000 - sul telefono anche le versioni su due colonne, se i nomi ci stanno (Franco)
   if (_rtAperti.versioni) _dueColonneSeCiStanno(document.getElementById('rt-versioni'));
@@ -38602,6 +38641,7 @@ function updateNavUser() {
     const ccl = document.getElementById('cc-linguetta'); if (ccl) ccl.style.display = currentUser.isAdmin ? 'none' : '';
     // 🆕 v7.347 - la linguetta «📖 Brochure Sgorbions», a tutti (admin compreso), sotto le altre di sinistra
     const brl = document.getElementById('br-linguetta'); if (brl) brl.style.display = '';
+    if (typeof _pareggiaLinguette === 'function') _pareggiaLinguette();   // v7.370
     const nlBtn = document.getElementById('nav-newsletter-btn');
     if (nlBtn) nlBtn.style.display = currentUser.isAdmin ? '' : 'none';
     // v7.186 (Franco) - la voce «Annunci», solo all'admin
@@ -40204,7 +40244,7 @@ function _pilloleSottoserieBadgeHTML() {
   return valori.map(v => {
     const js = esc(JSON.stringify(v)).replace(/'/g, '&#39;');
     return _chipTipoHTML({ it, n: passano.filter(f => _sottoserieBadge(f) === v).length, attiva: _ssBadgeFiltro.has(v),
-      etichetta: _testoSottoserieBadge(v, currentSection), colore: 'var(--sottoserie-badge)',
+      etichetta: _testoSottoserieBadge(v, currentSection), colore: 'var(--sottoserie-badge)', maiuscole: true,   // v7.370: come le sorelle
       onSet: '_ssBadgeSet(' + js + ')', onAdd: '_ssBadgeAdd(' + js + ')',
       titolo: it ? 'Solo questi' : 'Only these' });
   }).join('');
@@ -49834,7 +49874,8 @@ function renderAdminOrdinamentiTDA() {
     // 🆕 v7.367 (Franco: «ovviamente documenta questa regola di ordinamento nel pannello di configurazione degli
     //    ordinamenti») - le due regole dei retro della 7.367 (`_primaChiaveRetro`, `_cmpSenzaSegni`), che valgono con la
     //    casella vuota: con le chiavi scritte, «categoria» è la Categoria e basta.
-    if (sez === 'retros') pezzi.push('Con la casella vuota: la Categoria, e dove la Categoria manca il Nome (un retro senza categoria va al posto del suo nome, non in testa); poi Sottocategoria e Nome. Nella Categoria e nella Sottocategoria i segni non contano: «C’era una volta» si ordina come «Cera una volta».');
+    // 🔄 v7.370 (Franco) - la Categoria col ripiego sul Nome vale anche con le chiavi scritte; spazi e segni non contano mai
+    if (sez === 'retros') pezzi.push('Per gruppo (il retro di partenza, poi le sue versioni nel solito ordine): Categoria, Sottocategoria, Nome. Dove la Categoria manca vale il Nome come Categoria (un retro senza categoria va al posto del suo nome, non in testa né in fondo), anche con le chiavi scritte qui. In tutti gli ordinamenti del sito spazi e segni non contano: «C’era una volta» si ordina come «Cera una volta», «Incredibile!» come «Incredibile».');
     // 🔄 v7.082 (Franco: «la nota mettila dopo l'ordinamento in cfg; non prima / precedi la nota con
     //    "NOTA: " / fai partire la nota dall'inizio del campo») - sotto la riga, nella colonna della casella.
     return '<tr><td style="border-bottom:1px solid var(--border);"></td>'
@@ -51227,6 +51268,9 @@ const VERSIONI_ARTICOLO = [
     idForm: 'fe-is-slim', sempre: true,
     esportaIt: 'Slim', esportaEn: 'slim versions',
     esportaParolaIt: 'Slim', esportaParolaEn: 'slim versions',
+    // 🆕 v7.370 (Franco: «il tab "Slim" chiamalo "Versione slim"; attenzione: singolare, dato che la slim è sempre solo
+    //    una») - il titolo del tab nella scheda (`_etichettaVersione`), al singolare
+    tabIt: 'Versione slim', tabEn: 'Slim version',
     colore: 'var(--type-slim)',        badge: 'fig-badge-slim',        marcatoreEbay: 'SLIM',
     iconaTab: '📏' }
 ];
@@ -56369,9 +56413,12 @@ function _subNome(c) { return _nomeGruppoDi('subcategory', c); }
 //    cifre e spazi (apostrofi, punti, «?», «!» via; accenti e maiuscole li pesa `localeCompare`). A pari chiave decide il
 //    testo intero, così due grafie diverse non si mescolano a caso. Lo usano la griglia e la vista tabellare dei retro
 //    (Categoria e Sottocategoria) e lo specchietto delle categorie. Il dato non cambia.
+// 🔄 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - via anche gli
+//    spazi, e via lo spareggio sul testo intero: rimetteva in gioco il «!» («INCREDIBILE» e «INCREDIBILE!» erano due
+//    gruppi in fila invece di uno). A pari chiave decidono le chiavi dopo (Sottocategoria, Nome).
 function _cmpSenzaSegni(a, b, opz) {
-  const k = s => String(s == null ? '' : s).replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
-  return k(a).localeCompare(k(b), 'it', opz) || String(a || '').localeCompare(String(b || ''), 'it', opz);
+  const k = s => String(s == null ? '' : s).replace(/[^\p{L}\p{N}]/gu, '');
+  return k(a).localeCompare(k(b), 'it', opz);
 }
 // 🆕 v7.367 (Franco: «oggi l'ordinamento è per categoria; lasciando i retro senza categoria all'inizio; vorrei fare un
 //    ordinamento misto: per categoria, ma ove la categoria non c'è, usa il campo Nome per ordinare») - LA PRIMA CHIAVE
@@ -56542,7 +56589,11 @@ function _rigaCampoMobileEdit(f, campo, idInput, it, en, valRif) {
   const tit = currentLang === 'it'
     ? 'Dove lo accende la console (Caroselli → Campi ridotti), se scritto, prende il posto del campo sopra. Una barra | dove una parola troppo lunga può andare a capo. Vuoto = il campo sopra.'
     : 'Where the console turns it on (Carousels → Short fields), when filled, replaces the field above. A bar | where a long word may break. Empty = the field above.';
-  return '<div class="detail-row" id="riga-' + idInput + '"' + (_nascosta ? ' style="display:none;"' : '') + '><span class="detail-label">' + (currentLang === 'it' ? it : en) + '</span><span class="detail-value"><input class="form-input" type="text" id="' + idInput + '" value="' + esc(f[campo] || '') + '" placeholder="' + esc(ph) + '" title="' + esc(tit) + '"></span></div>';
+  // 🐛 v7.370 (Franco: «negli articoli SLIM, i campi il cui nome finisce per " Carosello" devono essere in sola lettura,
+  //    in quanto ereditati dal parent») - sulla slim sfumati e `readonly`, come gli altri campi ereditati (`_eredRO`):
+  //    non sono fra i suoi campi propri (`SLIM_CAMPI_PROPRI`), quindi il salvataggio li scarterebbe comunque
+  const _ro = !!(f && f.isSlim);
+  return '<div class="detail-row" id="riga-' + idInput + '"' + (_nascosta ? ' style="display:none;"' : (_ro ? ' style="opacity:0.55;"' : '')) + '><span class="detail-label">' + (currentLang === 'it' ? it : en) + '</span><span class="detail-value"><input class="form-input" type="text" id="' + idInput + '" value="' + esc(f[campo] || '') + '" placeholder="' + esc(ph) + '" title="' + esc(tit) + '"' + (_ro ? ' readonly' : '') + '></span></div>';
 }
 // v7.191 - la tendina dei valori già usati scrive la scelta nella casella accanto, come se la si fosse digitata (l'evento
 //    `input` fa partire chi la segue, per esempio la riga del campo mobile); poi torna su «Scegli…».
@@ -59032,6 +59083,36 @@ function _collocaFamiglia(fam, geo, x, rows, allFigs, idx) {
   return { x: x, rows: rows, vuoti: vuoti };
 }
 
+// 🆕 v7.370 (Franco: «nella griglia dei retro vorrei iniziare una nuova riga anche in questa circostanza: quando inizia una
+//    nuova categoria così lunga che non le bastano le celle a disposizione per iniziare e finire nella riga nella quale
+//    inizierebbe») - LA CATEGORIA DEI RETRO COME LA FAMIGLIA: dove comincia una categoria nuova si misura la categoria
+//    INTERA (tutte le sue famiglie); se nel resto della riga non ci sta, la riga si chiude e la categoria parte da capo.
+//    Una categoria più lunga di una riga parte comunque da capo (non ci starebbe in nessun resto). La categoria è quella
+//    dell'ordinamento: la Categoria del capo famiglia, o il suo Nome dove manca (`_primaChiaveRetro`), senza spazi e segni.
+//    La usano in due, come `_collocaFamiglia`: `buildItemPages` (le righe della pagina) e `_incollaGruppi` (il disegno).
+//    Torna `null` se lì non si va a capo, altrimenti `{ vuoti }` da lasciare in coda alla riga che si chiude.
+function _categoriaRetroDi(f, idx) {
+  const c = _capoFamiglia(f, idx) || f;
+  return String(_primaChiaveRetro(c) || '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+}
+function _aCapoCategoriaRetro(items, i, geo, x, allFigs, idx) {
+  if (x <= 0 || !items[i] || (items[i].section || '') !== 'retros') return null;
+  const k = _categoriaRetroDi(items[i], idx);
+  if (i > 0 && _categoriaRetroDi(items[i - 1], idx) === k) return null;   // non comincia qui
+  let j = i + 1;
+  while (j < items.length && _categoriaRetroDi(items[j], idx) === k) j++;
+  const cat = items.slice(i, j);
+  if (geo.kind === 'flex') {
+    const larg = cat.map(f => _itemHasWidePair(f, allFigs, idx) ? 350 : 247);
+    const tot = larg.reduce((a, b) => a + b, 0) + geo.gap * (larg.length - 1);
+    if (x + geo.gap + tot <= geo.width) return null;
+    const resto = geo.width - x - geo.gap;   // come `_collocaFamiglia`: si riempie solo se la prima card ci starebbe
+    return { vuoti: resto >= larg[0] ? resto - larg[0] + 1 : 0 };
+  }
+  if (x + cat.length <= geo.cols) return null;
+  return { vuoti: geo.cols - x };
+}
+
 // 🆕 v6.767 - LE CARD DELLA PAGINA, CON I BUCHI DENTRO. Riceve l'HTML gia' pronto di ogni
 // card (uno per articolo, nello stesso ordine) e lo incolla inserendo i riempimenti dove
 // `_collocaFamiglia` dice che la riga va chiusa in anticipo.
@@ -59066,6 +59147,12 @@ function _incollaGruppi(items, cardsHTML, geo, allFigs, idx) {
         if (ss) { pezzi.push(_titoloSs(ss)); rows += (x > 0 ? 2 : 1); x = 0; }
         _ssPrec = ss;
       }
+    }
+    // v7.370 - una categoria di retro che non sta nel resto della riga parte da capo
+    const _acc = _aCapoCategoriaRetro(items, i, geo, x, allFigs, idx);
+    if (_acc) {
+      if (_acc.vuoti > 0) pezzi.push(geo.kind === 'flex' ? codaRiga(_acc.vuoti) : CELLA_VUOTA.repeat(_acc.vuoti));
+      rows++; x = 0;
     }
     const p = _collocaFamiglia(items.slice(i, j), geo, x, rows, allFigs, idx);
     if (p.vuoti > 0) pezzi.push(geo.kind === 'flex' ? codaRiga(p.vuoti) : CELLA_VUOTA.repeat(p.vuoti));
@@ -59115,7 +59202,10 @@ function buildItemPages(allItems, geoData) {
       //    sarebbero divergiti al primo ritocco e la pagina avrebbe contenuto un numero di righe
       //    diverso da quello disegnato. La differenza di comportamento e' che una famiglia che non
       //    entra nella riga adesso passa alla riga dopo INTERA, lasciando vuota la coda.
-      const p = _collocaFamiglia(allItems.slice(end, fe), geo, x, rows, allFigs, idx);
+      // v7.370 - lo stesso a capo della categoria dei retro che fa il disegno (`_aCapoCategoriaRetro`)
+      let _x = x, _rows = rows;
+      if (_aCapoCategoriaRetro(allItems, end, geo, x, allFigs, idx)) { _rows++; _x = 0; }
+      const p = _collocaFamiglia(allItems.slice(end, fe), geo, _x, _rows, allFigs, idx);
       if (p.rows > ROWS_PER_PAGE) break;  // la famiglia sfonderebbe le righe: slitta alla pagina dopo
       x = p.x; rows = p.rows; end = fe;
     }
@@ -62191,6 +62281,18 @@ function _allineaTabSottoserie() {
   const dx = Math.round(prima.getBoundingClientRect().left - riga.getBoundingClientRect().left);
   if (dx) el.style.marginLeft = dx + 'px';
 }
+// 🆕 v7.370 (Franco: «la legenda deve stare tutto a sx, sopra alla griglia; deve iniziare con la prima card») - come i tab
+//    delle sottoserie qui sopra: il box LEGENDA si sposta di quanto la prima card sta più a sinistra (o a destra) della
+//    colonna della pagina. Misurato a griglia disegnata (`renderItems`).
+function _allineaLegenda() {
+  const box = document.getElementById('legenda-box-mia-lista');
+  const prima = document.querySelector('#items-grid > .fig-card, #items-grid .fig-card');
+  if (!box) return;
+  box.style.marginLeft = '0px';
+  if (box.style.display === 'none' || !prima) return;
+  const dx = Math.round(prima.getBoundingClientRect().left - box.getBoundingClientRect().left);
+  if (dx) box.style.marginLeft = dx + 'px';
+}
 function scegliTabSottoserie(btn) {
   if (!btn) return;
   // 🆕 v7.260 - dove sta la riga dei tab PRIMA del cambio (margine compreso): vedi `_tieniFermaLaGriglia`
@@ -64720,6 +64822,7 @@ async function toggleOwned(figId) {
   //    premuta si segna PRIMA dell'attesa sul server (dopo, l'evento non c'è più), e dopo i ridisegni torna allo stesso
   //    punto dello schermo (`_mlTieniPosto`).
   const _posto = _mlPrendiPosto(figId);
+  _mlFesta(figId, owned.includes(figId));   // v7.370 - l'animazione, subito (prima dell'attesa sul server)
   if (await saveOwnedToFirebase(currentUser.id, owned)) _registraSpunta('lista', figId, owned.includes(figId));
   renderItems(); renderProfile();
   refreshSeriesMeta();   // i contatori in alto seguono la lista (v5.709)
@@ -64738,6 +64841,82 @@ function _mlPrendiPosto(figId) {
   const scelta = card ? (card.closest('.griglia-novita') ? '.griglia-novita ' : '#items-grid ') : '';
   if (!card) card = document.querySelector('.fig-card[onclick*="' + figId + '"]');
   return { figId, scelta, y: window.scrollY, top: card ? card.getBoundingClientRect().top : null };
+}
+// 🆕 v7.370 (Franco: «prima della griglia metterei una riga che dice che le card contornate di blu rappresentano le [nome
+//    articolo] presenti nella MIA lista») - 🔄 poi il box LEGENDA (barretta verde + «Nella *Mia lista*»), che ha preso il
+//    posto della riga: «la legenda non va lì [nella ricerca] ma prima della griglia»; «mettila giusto sopra la griglia,
+//    tutto a sx». Sta in `#legenda-box-mia-lista`, fra la paginazione e la griglia; lo vede chi ha fatto l'accesso (la
+//    cornice c'è solo per lui) dentro una sezione.
+function _rigaLegendaMiaLista() {
+  const box = document.getElementById('legenda-box-mia-lista');
+  if (box) box.style.display = (currentUser && currentSeriesId && currentSection) ? 'block' : 'none';
+}
+// 🆕 v7.370 (Franco: «quando uno user preme "Mia lista" su una card, possiamo mettere una piccola animazione che fa
+//    apparire un piccolo fuoco d'artificio? o qualcos'altro che abbia il significato di un evento positivo; quando invece
+//    si spegne, qualcosa di opposto»; alla proposta: «ok») - ACCESA: dal tasto escono dieci scintille blu e lime che si
+//    allargano e svaniscono, e un ✓ che fa un salto. SPENTA: uno sbuffo grigio che si sgonfia e scende, e un ✓ grigio
+//    che si rimpicciolisce. Mezzo secondo circa.
+// 📌 Sta in un livello `position:fixed` sopra la pagina, centrato sul tasto premuto: la griglia si ridisegna subito dopo
+//    (`renderItems`) e un'animazione dentro la card sparirebbe con lei. Non prende i clic. Chi ha chiesto al sistema
+//    «meno movimento» (`prefers-reduced-motion`) non la vede.
+function _mlFesta(figId, accesa) {
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let btn = null;
+    try { btn = (window.event && window.event.target && window.event.target.closest) ? window.event.target.closest('.owned-btn') : null; } catch (e) {}
+    if (!btn) { const card = document.querySelector('.fig-card[onclick*="' + figId + '"]'); btn = card && card.querySelector('.owned-btn'); }
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    if (!r.width) return;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const strato = document.createElement('div');
+    strato.style.cssText = 'position:fixed;left:' + cx + 'px;top:' + cy + 'px;width:0;height:0;z-index:10050;pointer-events:none;';
+    document.body.appendChild(strato);
+    const pezzo = (css) => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;' + css; strato.appendChild(d); return d; };
+    // 🔄 v7.370 (Franco: «alla pressione del tasto mia lista, fai apparire una animazione di un applauso, che dura 1
+    //    secondo; e quando viene invece despuntata fai una animazione di una faccia triste») - ACCESA: due mani grandi
+    //    che battono quattro volte salendo, e due mani piccole ai lati che volano via. SPENTA: una faccia triste che
+    //    appare, si affloscia, scende e svanisce. Un secondo tutte e due.
+    const DURATA = 1000;
+    const faccina = (car, px, x, y) => {
+      const d = pezzo('left:' + (x - px / 2) + 'px;top:' + (y - px / 2) + 'px;width:' + px + 'px;height:' + px + 'px;line-height:' + px
+        + 'px;text-align:center;font-size:' + Math.round(px * 0.85) + 'px;opacity:0;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));');
+      d.textContent = car;
+      return d;
+    };
+    if (accesa) {
+      const mani = faccina('👏', 44, 0, -40);
+      const battiti = [];
+      for (let k = 0; k < 4; k++) {
+        const o = 0.1 + k * 0.2;
+        battiti.push({ transform: 'translateY(' + (-6 * k) + 'px) scale(1.25) rotate(-8deg)', opacity: 1, offset: o });
+        battiti.push({ transform: 'translateY(' + (-6 * k - 3) + 'px) scale(0.9) rotate(6deg)', opacity: 1, offset: o + 0.1 });
+      }
+      mani.animate([{ transform: 'translateY(10px) scale(0.3)', opacity: 0 }].concat(battiti)
+        .concat([{ transform: 'translateY(-30px) scale(1)', opacity: 0 }]), { duration: DURATA, easing: 'ease-out', fill: 'forwards' });
+      [[-30, -1], [30, 1]].forEach(([x, verso], k) => {
+        const m = faccina('👏', 24, x, -24);
+        m.animate([{ transform: 'translate(0,0) scale(0.4) rotate(0deg)', opacity: 0 },
+          { transform: 'translate(' + (verso * 6) + 'px,-10px) scale(1) rotate(' + (verso * 15) + 'deg)', opacity: 1, offset: 0.3 },
+          { transform: 'translate(' + (verso * 22) + 'px,-46px) scale(0.8) rotate(' + (verso * 30) + 'deg)', opacity: 0 }],
+          { duration: DURATA - 150, delay: 150 + k * 80, easing: 'ease-out', fill: 'both' });
+      });
+    } else {
+      const triste = faccina('😞', 40, 0, -36);
+      triste.animate([
+        { transform: 'translateY(-6px) scale(0.3)', opacity: 0 },
+        { transform: 'translateY(0) scale(1.15)', opacity: 1, offset: 0.2 },
+        { transform: 'translateY(2px) scale(1) rotate(-6deg)', opacity: 1, offset: 0.45 },
+        { transform: 'translateY(6px) scale(0.95) rotate(6deg)', opacity: 1, offset: 0.65 },
+        { transform: 'translateY(26px) scale(0.6) rotate(0deg)', opacity: 0 }],
+        { duration: DURATA, easing: 'ease-in-out', fill: 'forwards' });
+      // una lacrima che cade
+      const lacrima = pezzo('left:6px;top:-30px;width:5px;height:7px;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;background:#4dc3ff;opacity:0;');
+      lacrima.animate([{ transform: 'translateY(0)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1, offset: 0.1 },
+        { transform: 'translateY(26px)', opacity: 0 }], { duration: 550, delay: 350, easing: 'ease-in', fill: 'both' });
+    }
+    setTimeout(() => strato.remove(), DURATA + 200);
+  } catch (e) { /* è solo un abbellimento: se non riesce, la spunta è già fatta */ }
 }
 function _mlTieniPosto(p) {
   if (!p) return;
@@ -65865,6 +66044,8 @@ function _aggiornaBottoneAzzera() {
   b.disabled = !acceso;
   b.style.opacity = acceso ? '' : '0.45';
   b.style.cursor  = acceso ? '' : 'default';
+  // v7.370 - «Chiudi filtri» è il suo rovescio: premibile solo a filtri spenti, quindi cambia con lui
+  if (typeof _aggiornaBottoneChiudi === 'function') _aggiornaBottoneChiudi();
 }
 
 // 🆕 v6.994 - I FILTRI ADMIN DI UN ARTICOLO, in un posto solo. Erano righe dentro il setaccio della
@@ -67517,11 +67698,15 @@ function _bmAccese(box) {
 // 🆕 v7.368 (Franco: «"Chiudi filtri" accanto ad "Azzera filtri"»; «il tasto deve chiudere i collassatori aperti, che,
 //    dato che non ci sono pillole accese, possono essere chiusi») - nella ricerca della sezione: i riquadri aperti
 //    (`_bmAperti`) senza niente di acceso dentro. Quelli con un filtro acceso restano aperti: il filtro si vede.
+// 🔄 v7.370 (Franco: «deve essere premibile solo quando non c'è alcun filtro acceso e deve, quando premuto, chiudere
+//    tutti i collassatori della maschera di ricerca») - con un filtro acceso (lo stesso giudizio di «Azzera filtri»,
+//    `_qualcheFiltroAcceso`: il default «solo base» non conta) non chiude niente; senza, chiude TUTTI i riquadri aperti.
 function _bmDaChiudere() {
+  if (typeof _qualcheFiltroAcceso === 'function' && _qualcheFiltroAcceso()) return [];
   const k = new Set();
   document.querySelectorAll('#items-search-box [data-bm-chiave]').forEach(b => {
     const c = b.dataset.bmChiave;
-    if (_bmAperti[c] && b.getClientRects().length && !_bmAccese(b)) k.add(c);
+    if (_bmAperti[c] && b.getClientRects().length) k.add(c);
   });
   return [...k];
 }
@@ -67689,7 +67874,10 @@ function renderRaggrSummaries() {
     const _ssPill = _pilloleSottoserieBadgeHTML();
     const _boxVer = _ssPill && el.querySelector(':scope > div[data-bm="versione"]');
     const _unaPill = _boxVer && _boxVer.querySelector('span[style*="border-radius:999px"]');
-    if (_unaPill && _unaPill.parentElement) _unaPill.parentElement.insertAdjacentHTML('beforeend', _ssPill);
+    // 🔄 v7.370 (Franco: «non vedo il filtro "non standard" nella form di ricerca dei retro») - in fondo alla fila finiva
+    //    DOPO «Legenda versioni», all'altro capo del riquadro: subito dopo l'ultima pillola delle versioni
+    const _pillVer = _unaPill ? [..._unaPill.parentElement.children].filter(c => /border-radius:\s*999px/.test(c.getAttribute('style') || '')) : [];
+    if (_pillVer.length) _pillVer[_pillVer.length - 1].insertAdjacentHTML('afterend', _ssPill);
   } catch (e) { console.error('_pilloleSottoserieBadgeHTML', e); }
   // 🆕 v7.000 - ogni riquadro diventa una barra da toccare
   el.querySelectorAll(':scope > div[data-bm]').forEach(w => _bmApplica(w.firstElementChild, 'raggr-' + w.dataset.bm));
@@ -68071,6 +68259,9 @@ function _addRaggrFiltro(chiave, i) {
 // l'utente non ha toccato - la stessa famiglia di bugie della v6.315.
 function _semeVersione(section) {
   if (currentUser?.isAdmin) return new Set();   // v6.048 - l'admin parte da tutto
+  // 🆕 v7.370 (Franco: impostazione del profilo «Visualizzazione esperta», «mostra sempre tutte le versioni degli
+  //    articoli, come default, nelle ricerche») - chi la accende parte da tutto, come l'admin
+  if (currentUser?.vistaEsperta) return new Set();
   const g = tipiPresenti(currentSeriesId, section || currentSection || 'figurines');
   // ⚠️ SOLO SE LE BASI CI SONO. Seminare un valore che in questa sezione non esiste vorrebbe dire
   // aprire su una griglia vuota, e la pillola per rimediare non ci sarebbe nemmeno - il riquadro
@@ -68650,7 +68841,8 @@ function _cardArticoloHTML(f, C) {
     // sopra la foto non si vede, ma intercetta i clic sull'angolo della card.
     const adminBtns = (_btnModifica || _btnClona)
       ? `<div style="position:absolute;top:8px;left:8px;display:flex;gap:4px;">${_btnModifica}${_btnClona}</div>` : '';
-    const reportBtn = currentUser && !currentUser.isAdmin ? `<button onclick="event.stopPropagation();openSegnalazioneModal('${f.id}')" title="${currentLang === 'it' ? 'Segnala qualcosa all\'amministratore per questa figurina' : 'Report something to the administrator about this sticker'}" style="font-size:0.65rem;padding:1px 6px;border-radius:6px;border:1px solid rgba(255,255,255,0.15);background:transparent;color:var(--muted);cursor:pointer;">🚩</button>` : '';
+    // 🔄 v7.370 (Franco) - un triangolo ⚠️ senza etichetta; il messaggio al passaggio del mouse (`title` + `aria-label`)
+    const reportBtn = currentUser && !currentUser.isAdmin ? `<button class="fig-segnala-btn" onclick="event.stopPropagation();openSegnalazioneModal('${f.id}')" title="${currentLang === 'it' ? 'Segnala un errore all\'admin' : 'Report an error to the admin'}" aria-label="${currentLang === 'it' ? 'Segnala un errore all\'admin' : 'Report an error to the admin'}" style="font-size:0.85rem;line-height:1;padding:1px 4px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;">⚠️</button>` : '';
     const descHTML = _rigaCard(
     f.desc ? esc(f.desc.substring(0,60)) + (f.desc.length > 60 ? '...' : '') : '',
     'font-size:0.78rem;color:var(--text);margin-top:4px;', 'descrizione');   // v6.523 - era --muted
@@ -69168,9 +69360,16 @@ function _cardArticoloHTML(f, C) {
              il 01.01.2026») - nella riga dei comandi in fondo, a sinistra; solo nelle Novità (`C.conData`); la data è quella delle Novità */''}
         ${C.conData ? _dataAggiuntoHTML(f) : ''}
         ${slotSinistraHTML}
-        <div class="fig-act fig-act-mylist"><span class="fig-act-label">${t('owned.toggle')}</span><button class="owned-btn ${isOwned?'on':''}" title="${isOwned ? (currentLang==='it'?'\u00c8 nella tua lista \u2014 clicca per toglierla':'In your list \u2014 click to remove') : (currentLang==='it'?'Aggiungi alla tua lista':'Add to your list')}" onclick="event.stopPropagation();toggleOwned('${f.id}')">\u2713</button></div>
+        ${/* 🔄 v7.370 (Franco: «in tutte le card del sito, metti "Mia lista" al posto di "Errore?"; per errore, pensiamo a
+             qualcosa che rubi meno spazio; tipo che metti una icona che rappresenta un problema, tipo il triangolo del
+             pericolo, e solo quando passi sopra il mouse esce il messaggio "Segnala un errore all'admin"») - la
+             segnalazione è un ⚠️ senza etichetta, primo della fila; «Mia lista» è l'ultima, dove stava «Errore ?» */''}
+        ${reportBtn ? `<div class="fig-act fig-act-report">${reportBtn}</div>` : ''}
+        ${/* 🔄 v7.370 (Franco: «"Ciò che cerco" sta ancora sopra a "Mia lista"») - i due comandi in una coppia che non si spezza (`.fig-act-coppia`, nowrap): la riga può andare a capo prima di loro, non fra loro */''}
+        <div class="fig-act-coppia">
         ${(currentUser && !currentUser.isAdmin) ? `<div class="fig-act fig-act-wishlist"><span class="fig-act-label">${currentLang==='it'?'Ciò che cerco':'Looking for'}</span><button class="wishlist-heart-btn" data-wishlist-id="${f.id}" title="${currentLang==='it'?(_wishlist.includes(f.id)?'Togli da &quot;Ciò che cerco&quot;':'Aggiungi a &quot;Ciò che cerco&quot;'):(_wishlist.includes(f.id)?'Remove from &quot;What I\'m looking for&quot;':'Add to &quot;What I\'m looking for&quot;')}" style="background:${_wishlist.includes(f.id)?'rgba(var(--danger-rgb),0.15)':'transparent'};border:1px solid ${_wishlist.includes(f.id)?'var(--danger)':'rgba(255,255,255,0.15)'};color:${_wishlist.includes(f.id)?'var(--danger)':'var(--muted)'};border-radius:8px;padding:3px 8px;cursor:pointer;font-size:1rem;line-height:1;position:relative;z-index:2;">${_wishlist.includes(f.id)?'❤️':'♡'}</button></div>` : ''}
-        ${reportBtn ? `<div class="fig-act fig-act-report"><span class="fig-act-label">${currentLang==='it'?'Errore ?':'Error?'}</span>${reportBtn}</div>` : ''}
+        <div class="fig-act fig-act-mylist"><span class="fig-act-label">${t('owned.toggle')}</span><button class="owned-btn ${isOwned?'on':''}" title="${isOwned ? (currentLang==='it'?'\u00c8 nella tua lista \u2014 clicca per toglierla':'In your list \u2014 click to remove') : (currentLang==='it'?'Aggiungi alla tua lista':'Add to your list')}" onclick="event.stopPropagation();toggleOwned('${f.id}')">\u2713</button></div>
+        </div>
         </div>
       </div>
     </div>`;
@@ -69212,6 +69411,7 @@ function renderItems() {
   // ridisegno e' l'unico modo di non dover ricordare il bottone in venti punti diversi.
   try { _aggiornaBottoneAzzera(); } catch(e) { console.error('_aggiornaBottoneAzzera', e); }
   try { _aggiornaBottoneChiudi(); } catch(e) { console.error('_aggiornaBottoneChiudi', e); }   // v7.368
+  try { _rigaLegendaMiaLista(); } catch(e) { console.error('_rigaLegendaMiaLista', e); }   // v7.370
 
   // Selettore "Vista retro" — visibile solo nella sezione Figurine, per tutti.
   // v6.020 (Franco) — e SOLO se i retro si vedono davvero. Quando su telefono "Figurine set base"
@@ -69522,6 +69722,7 @@ function renderItems() {
   _allineaRigheRetro();
   _osservaRigheRetro();
   try { _allineaTabSottoserie(); } catch (e) { console.error('_allineaTabSottoserie', e); }   // v7.260
+  try { _allineaLegenda(); } catch (e) { console.error('_allineaLegenda', e); }   // v7.370
 
   // v6.106 (Franco, anomalia) - QUAL E' LA VISTA ATTIVA LO SI DECIDE QUI, IN FONDO E UNA VOLTA SOLA.
   // Vedi `_applicaVistaCorrente`. `renderItems` piu' sopra rimette la griglia visibile in tre punti,
@@ -69871,10 +70072,36 @@ function ebayCampiCambiati(prima, dopo) {
 
 let _savingFigurine = false;
 
+// 🆕 v7.370 (Franco: «baco: cancellando un retro non ha cancellato la sua versione slim; deve cancellarla (o deve chiedere
+//    se cancellarla)») - LA SLIM SEGUE IL SUO ARTICOLO. La slim è una versione legata al suo articolo di partenza
+//    (`isSlim` + `baseFigurineId`): eliminato quello restava orfana. Dopo il «sì» all'eliminazione si chiede, una volta
+//    sola, se eliminare anche le sue slim: con «Annulla» restano. Vale per ogni tipologia, non solo per i retro.
+function _slimDaCancellareCon(id) {
+  const slim = (getData('figurines', []) || []).filter(x => x && x.isSlim && x.baseFigurineId === id && x.id !== id);
+  if (!slim.length) return [];
+  const it = currentLang === 'it';
+  const nomi = slim.map(x => '· ' + (x.fullName || x.name || x.id)).join('\n');
+  return confirm(it
+    ? 'Ha anche ' + (slim.length === 1 ? 'la sua versione SLIM' : 'le sue ' + slim.length + ' versioni SLIM') + ':\n' + nomi + '\n\nEliminare anche ' + (slim.length === 1 ? 'quella' : 'quelle') + ' ?'
+    : 'It also has ' + (slim.length === 1 ? 'its SLIM version' : 'its ' + slim.length + ' SLIM versions') + ':\n' + nomi + '\n\nDelete ' + (slim.length === 1 ? 'it' : 'them') + ' too?') ? slim : [];
+}
+async function _cancellaLeSlim(slim) {
+  for (const s of (slim || [])) {
+    try {
+      await fsDelete('figurines', s.id);
+      _cache.figurines = (_cache.figurines || []).filter(x => x.id !== s.id);
+    } catch (e) {
+      console.error('_cancellaLeSlim', e);
+      toast((currentLang === 'it' ? '❌ Non riesco a eliminare la slim ' : '❌ Could not delete the slim ') + (s.fullName || s.name || s.id), 'error');
+    }
+  }
+}
 async function deleteFigurine(id) {
   if (!confirm('Eliminare questo articolo ?')) return;
+  const _slim = _slimDaCancellareCon(id);   // v7.370
   await fsDelete('figurines', id);
   _cache.figurines = _cache.figurines.filter(x => x.id !== id);
+  await _cancellaLeSlim(_slim);
   renderItems(); renderHomeStats(); updateSectionCounts();
   toast(currentLang === 'it' ? 'Eliminato' : 'Deleted', 'success');
 }
@@ -70248,6 +70475,35 @@ async function saveAnonSetting() {
     : (enabling ? '🕵️ Anonymous profile enabled' : 'Public profile restored'), 'success');
 }
 
+// 🆕 v7.370 (Franco: «"ciò che cerco" e "brochure" lunghe uguali, da chiuse»; «lo spazio azzurro dopo "ciò che cerco"
+//    riducilo al minimo») - si misurano da chiuse, senza larghezza imposta, e si dà a tutte e due quella della più
+//    lunga: niente spazio in più, in nessuna lingua. Si rifà quando cambiano le scritte (lingua) e a caratteri caricati.
+function _pareggiaLinguette() {
+  try {
+    const ll = ['cc-linguetta', 'br-linguetta'].map(id => document.getElementById(id)).filter(Boolean);
+    ll.forEach(l => { l.style.minWidth = ''; });
+    const viste = ll.filter(l => l.offsetWidth > 0 && !l.matches(':hover'));
+    if (viste.length < 2) return;
+    const w = Math.max(...viste.map(l => l.offsetWidth));
+    ll.forEach(l => { l.style.minWidth = w + 'px'; });
+  } catch (e) {}
+}
+try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => _pareggiaLinguette()); } catch (e) {}
+
+// 🆕 v7.370 - «Visualizzazione esperta»: salvata sull'utente (`vistaEsperta`), la legge `_semeVersione`. Vale dalla
+//    prossima sezione aperta (o da «Azzera filtri»): la griglia già aperta resta com'è, coi filtri che l'utente ha scelto.
+async function salvaVistaEsperta() {
+  if (!currentUser) return;
+  const cb = document.getElementById('profile-esperta-toggle');
+  currentUser.vistaEsperta = !!(cb && cb.checked);
+  LOCAL.set('currentUser', currentUser);
+  await fsSave('users', currentUser);
+  const L = currentLang === 'it';
+  toast(currentUser.vistaEsperta
+    ? (L ? 'Visualizzazione esperta accesa: le ricerche partono da tutte le versioni' : 'Expert view on: searches start from every version')
+    : (L ? 'Visualizzazione esperta spenta: le ricerche partono dagli articoli base' : 'Expert view off: searches start from base items'), 'success');
+}
+
 // Carica, con una query mirata (non tutta la collezione), solo i messaggi
 // di contatto con la stessa e-mail dell'utente corrente — richiede la
 // regola dedicata in firestore.rules, altrimenti Firestore rifiuta la
@@ -70420,9 +70676,14 @@ function _aggiornaLinguettaImpersona() {
   //    ora la scrive il codice nella lingua corrente, e `setLang` richiama questa funzione.
   if (mcl) {
     const scrittaMcl = currentLang === 'it' ? 'Inviaci la tua mancolista' : 'Send us your want list';
-    mcl.textContent = '📮 ' + scrittaMcl;
+    // 🔄 v7.370 (Franco: «la etichetta da chiusa deve essere solo "Mancolista"») - a scomparsa come le sorelle: chiusa
+    //    «📮 Mancolista», al passaggio del mouse la scritta intera
+    mcl.innerHTML = '<span class="wz-ling-corta">📮 ' + (currentLang === 'it' ? 'Mancolista' : 'Want list') + '</span>'
+      + '<span class="wz-ling-lunga">📮 ' + esc(scrittaMcl) + '</span>';
     mcl.setAttribute('aria-label', scrittaMcl);
   }
+  // v7.370 - cambiando lingua cambiano le scritte di «Ciò che cerco» e «Brochure»: si rimisurano
+  if (typeof _pareggiaLinguette === 'function') requestAnimationFrame(_pareggiaLinguette);
 }
 // 🆕 v7.325 (Franco: «una linguetta, da mostrare sulla sinistra dello schermo, come quelle admin arancio che abbiamo sulla
 //    destra, chiamata "Inviaci la tua mancolista"; se premuto appare una finestra in centro allo schermo …; un bel box
@@ -70576,6 +70837,9 @@ function renderProfile() {
   // Show anon toggle (only for non-admin users)
   const anonWrap = document.getElementById('profile-anon-wrap');
   if (anonWrap) anonWrap.style.display = currentUser.isAdmin ? 'none' : '';
+  // v7.370 - «Visualizzazione esperta»: l'admin parte già da tutte le versioni, non gli serve
+  const espWrap = document.getElementById('profile-esperta-wrap');
+  if (espWrap) espWrap.style.display = currentUser.isAdmin ? 'none' : '';
   if (currentUser.isAdmin) {
     const myMsgsWrap = document.getElementById('profile-my-messages');
     if (myMsgsWrap) myMsgsWrap.style.display = 'none';
@@ -70611,6 +70875,8 @@ function renderProfile() {
 
   const anonCb = document.getElementById('profile-anon-toggle');
   if (anonCb) anonCb.checked = currentUser.isAnonymous || false;
+  const espCb = document.getElementById('profile-esperta-toggle');
+  if (espCb) espCb.checked = !!currentUser.vistaEsperta;
   // Preferenze e-mail: il box non ha senso per l'admin (è lui che la manda)
   const nlWrap = document.getElementById('profile-email-prefs-wrap');
   if (nlWrap) nlWrap.style.display = currentUser.isAdmin ? 'none' : '';
@@ -76301,7 +76567,11 @@ function _selectTagliaHTML(valore, id, onchange, stile, idTipo) {
 const CAMPI_ORDINAMENTO_TIPO = {
   ordinamento: { etichetta: 'Ordinamento', num: true,  val: f => (f.number ?? null) },
   nome:        { etichetta: 'Nome',        num: false, val: f => (f.name || '') },
-  categoria:   { etichetta: 'Categoria',   num: false, val: f => (f.category || '') },
+  // 🔄 v7.370 (Franco: «per i retro, la regola deve essere questa: Categoria - Sottocategoria - Nome; quando categoria non
+  //    è presente, usa il nome come categoria») - VALE ANCHE CON LE CHIAVI SCRITTE IN CONSOLE. Fin qui la regola della
+  //    7.367 (`_primaChiaveRetro`) valeva solo a casella vuota: con «categoria» scritta un retro senza categoria finiva
+  //    in fondo (un valore vuoto va sempre in coda) invece che al posto del suo nome.
+  categoria:   { etichetta: 'Categoria',   num: false, val: f => ((f && f.section) === 'retros' ? _primaChiaveRetro(f) : (f.category || '')) },
   sottocategoria: { etichetta: 'Sottocategoria', num: false, val: f => (f.subcategory || '') },   // v6.160
   taglia:      { etichetta: 'Taglia',      num: false, val: f => (f.size || '') },
   punteggio:   { etichetta: 'Rarità',   /* v6.482 - solo l'ETICHETTA: la chiave `punteggio` e' un valore SALVATO (ordinamento della serie) */   num: true,  val: f => (f.score ?? 0) },
@@ -77483,7 +77753,16 @@ function buildLinkedFiguresTabsHTML(baseId) {
       //    diverse da figurine con retro" a TRUE») - le fpa solo dove la serie ha `hasSizes`: altrove hanno lo stesso
       //    fronte della loro fcr, che nel tab c'è già
       const _serieFpaDiverse = new Set(getData('series', []).filter(s => s.hasSizes).map(s => s.id));
-      const _entra = a => a.id !== baseId && _eBase(a) && (a.section !== 'attaccare' || _serieFpaDiverse.has(a.seriesId));
+      // 🐛 v7.370 (Franco: «nel tab "altri articoli con lo stesso personaggio" non si deve mai vedere l'articolo base di un
+      //    articolo non base»; nel retro «ULTIMISSIME DAL MONDO - CHOU L'AGU PUN - MALTAGLIATO SOTTO» si vedeva il suo retro
+      //    di partenza) - fuori la catena dei genitori della scheda aperta (`baseFigurineId`, risalendo: il change di una
+      //    variazione non vede né la variazione né la base)
+      const _antenati = new Set();
+      for (let p = _self.baseFigurineId, giri = 0; p && !_antenati.has(p) && giri < 10; giri++) {
+        _antenati.add(p);
+        p = (allFigs.find(x => x.id === p) || {}).baseFigurineId;
+      }
+      const _entra = a => a.id !== baseId && !_antenati.has(a.id) && _eBase(a) && (a.section !== 'attaccare' || _serieFpaDiverse.has(a.seriesId));
       const _pids = personaggiDiArticolo(_self, ix);
       _pids.forEach(pid => articoliDelPersonaggio(pid, ix).forEach(a => { if (_entra(a)) visti.set(a.id, a); }));
       // `_serieOrdinate` e non l'ordine di `getData`, che per chi non è admin non è quello dell'Inventario (v6.947)
@@ -77540,8 +77819,9 @@ function buildLinkedFiguresTabsHTML(baseId) {
     // «pluraleIt» e' il plurale degli OGGETTI: «Omaggi» sono le figurine, «Versioni
     // omaggio» e' la versione — distinzione gia' scritta nel commento della v6.514.
     // 📌 Cambia solo questo tab: sulle altre quattro versioni le due chiavi coincidono.
-    const it = v.filtroIt || v.pluraleIt || v.esportaIt || v.it;
-    const en = v.filtroEn || v.pluraleEn || v.esportaEn || v.en;
+    // 🆕 v7.370 - `tabIt`/`tabEn` quando la versione ha un titolo di tab suo («Versione slim», al singolare)
+    const it = v.tabIt || v.filtroIt || v.pluraleIt || v.esportaIt || v.it;
+    const en = v.tabEn || v.filtroEn || v.pluraleEn || v.esportaEn || v.en;
     return currentLang === 'it' ? it : en;
   };
 
@@ -80393,7 +80673,9 @@ function switchToEditMode(figId) {
     // 🔄 v7.144 (Franco: «chiamarlo "nome mobile" perché non era solo per il carosello ma anche per la griglia») - il
     //    campo resta `nomeCaroselloMobile` nei dati; cambiano nome e spiegazione a schermo
     // v7.148: la riga va al suo posto, sotto il Nome
-    html = html.replace('<!--fe-nome-mobile-->', '<div class="detail-row"><span class="detail-label">' + (currentLang==='it'?'Nome mobile e Carosello':'Mobile and carousel name') + '</span><span class="detail-value"><input class="form-input" type="text" id="fe-nome-carosello-mobile" value="' + esc(f.nomeCaroselloMobile || '') + '" placeholder="' + esc(_phNcm) + '" title="' + esc(currentLang==='it' ? 'Il nome sulle card del telefono, nella griglia e nei caroselli: anche più corto del Nome. Una barra | dove una parola troppo lunga può andare a capo (col trattino, solo se serve). Vuoto = il Nome.' : 'The name on phone cards, in grids and carousels: may be shorter than the Name. A bar | where a long word may break. Empty = the Name.') + '"></span></div>');
+    // 🐛 v7.370 (Franco) - sulla slim in sola lettura: è della parent (vedi `_rigaCampoMobileEdit`)
+    const _roNcm = !!f.isSlim;
+    html = html.replace('<!--fe-nome-mobile-->', '<div class="detail-row"' + (_roNcm ? ' style="opacity:0.55;"' : '') + '><span class="detail-label">' + (currentLang==='it'?'Nome mobile e Carosello':'Mobile and carousel name') + '</span><span class="detail-value"><input class="form-input" type="text" id="fe-nome-carosello-mobile" value="' + esc(f.nomeCaroselloMobile || '') + '" placeholder="' + esc(_phNcm) + '" title="' + esc(currentLang==='it' ? 'Il nome sulle card del telefono, nella griglia e nei caroselli: anche più corto del Nome. Una barra | dove una parola troppo lunga può andare a capo (col trattino, solo se serve). Vuoto = il Nome.' : 'The name on phone cards, in grids and carousels: may be shorter than the Name. A bar | where a long word may break. Empty = the Name.') + '"' + (_roNcm ? ' readonly' : '') + '></span></div>');
   }
   // 🔄 v7.093 (Franco: «il campo personaggio nella maschera di modifica è tutto in basso: mettilo in alto, subito
   //    dopo la fine dei nomi dell'articolo») - dopo Nome, Nomi alternativi, Nome carosello mobile e Sottonome
@@ -84802,8 +85084,15 @@ async function saveFigFromDetail(figId, opzioni) {
     //    «Senza foto» è `_mancaLaFotoChePorta`, la stessa domanda della pagina Errori: per l'errore col difetto davanti
     //    il fronte della base non basta. Vale solo salvando, e solo per accendere: con la foto caricata la spunta
     //    «Invisibile» si toglie a mano. Gli altri articoli tengono il timbro «IN ARRIVO !».
+    // 🐛 v7.370 (Franco: «avevo detto che gli errori di stampa senza foto devono diventare, al salvataggio, direttamente
+    //    invisibili») - IL RETRO SFUGGIVA: per un retro `_mancaLaFotoChePorta` ripiega sulla foto del retro base e
+    //    risponde «la foto c'è». Ma il difetto di un retro errore di stampa sta proprio nella SUA foto: senza la sua,
+    //    è senza foto.
+    // 🔄 v7.370 (Franco: «la regola degli errori di stampa senza foto invisibili vale per tutte le tda») - per tutte le
+    //    tipologie conta la foto SUA; solo le figurine tengono `_mancaLaFotoChePorta`, perché lì l'errore col difetto
+    //    dietro prende giustamente il fronte della base (il difetto sta nel suo retro, che ha la sua foto).
     if (merged.isPrintError && !merged.fotoNonDisponibile && !merged.invisibile
-        && _mancaLaFotoChePorta(merged, getData('figurines', []))) {
+        && ((merged.section || 'figurines') === 'figurines' ? _mancaLaFotoChePorta(merged, getData('figurines', [])) : !merged.img)) {
       merged.invisibile = true;
       toast(currentLang === 'it'
         ? '🙈 Errore di stampa senza foto: salvato invisibile'
@@ -84914,6 +85203,14 @@ async function saveFigFromDetail(figId, opzioni) {
       adminTab('errori');
     }
     renderItems();
+    // 🐛 v7.370 (Franco: «quando da un salvataggio torno alla form di ricerca, i contatori usati per le pillole non hanno
+    //    subito una modifica in funzione del salvataggio che ho appena fatto») - `renderItems` ridisegna la ricerca della
+    //    SERIE; quella della pagina della TIPOLOGIA (`renderRicercaTipologia`, coi suoi conteggi) restava com'era. Si
+    //    ridisegna anche lei, se è aperta.
+    try {
+      const _rtBox = document.getElementById('prodotto-ricerca');
+      if (_rtBox && _rtBox.offsetParent !== null && typeof renderRicercaTipologia === 'function') renderRicercaTipologia();
+    } catch (e) { console.error('renderRicercaTipologia (dopo il salvataggio)', e); }
 
   } finally {
     _stopAvviso();   // v6.190 - nel `finally` insieme ai pulsanti: stessa ragione della v6.052
@@ -84928,6 +85225,7 @@ async function deleteItemFromDetail(itemId) {
   const _sogg = _soggettoArticolo(_daTogliere);
   const _cosa = _sogg.charAt(0).toLowerCase() + _sogg.slice(1);
   if (!confirm(currentLang === 'it' ? 'Eliminare ' + _cosa + ' ?' : 'Delete ' + _cosa + '?')) return;
+  const _slim = _slimDaCancellareCon(itemId);   // v7.370 - le sue versioni SLIM, se l'admin dice sì
   try {
     await fsDelete('figurines', itemId);
   } catch(e) {
@@ -84936,6 +85234,7 @@ async function deleteItemFromDetail(itemId) {
     return;
   }
   _cache.figurines = (_cache.figurines || []).filter(x => x.id !== itemId);
+  await _cancellaLeSlim(_slim);
   closeModal('fig-detail-modal');
   // v6.105 - anche l'eliminazione riporta alla pagina Errori se e' da li' che si e' arrivati: lo
   // faceva `deleteFigurineFromModal` della finestra, e cancellare un oggetto e' un modo legittimo
@@ -85091,6 +85390,9 @@ function openEditUserModal(userId) {
   // v7.221 - il campo «dummy»: chi non ce l'ha scritto è false
   const dummyEl = document.getElementById('edit-user-dummy');
   if (dummyEl) dummyEl.checked = user.dummy === true;
+  // v7.370 - «Visualizzazione esperta», come nel profilo dell'utente
+  const espEl = document.getElementById('edit-user-esperta');
+  if (espEl) espEl.checked = user.vistaEsperta === true;
   document.getElementById('edit-user-email').value = user.email;
   document.getElementById('edit-user-role').value = user.isAdmin ? 'admin' : user.venditore === true ? 'venditore' : 'collector';   // v7.247
   // Update modal title
@@ -85169,6 +85471,9 @@ async function saveEditUser() {
   // v7.221 - «dummy», true o false
   const dummyEl = document.getElementById('edit-user-dummy');
   if (dummyEl) users[idx].dummy = dummyEl.checked;
+  // 🆕 v7.370 (Franco: «admin deve poter valorizzare "visualizzazione esperta" agli utenti») - true o false
+  const espEl = document.getElementById('edit-user-esperta');
+  if (espEl) users[idx].vistaEsperta = espEl.checked;
   // 🆕 v7.247 - «Venditore», true o false. «Admin» qui resta com'era: admin lo decide la lista sul server (`admin_uids`)
   users[idx].venditore = document.getElementById('edit-user-role').value === 'venditore';
   await fsSave('users', users[idx]);
