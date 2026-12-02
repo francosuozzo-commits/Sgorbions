@@ -1,15 +1,27 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.376 - Modificati index.html (versione) e js/app.js. (1) Numeriche della serie, due tagli completi (Franco: «voglio
+//          che si ripetono, perché deve essere chiaro sia il taglio per sottoserie che il taglio per tipologia di
+//          articolo»): in `_blocchiHub` ogni tipologia ha sempre la sua riga fra le tipologie, e le sue sottoserie, anche
+//          una sola, fra le sottoserie (fpa escluse, v7.374). (2) Il tab «Figurine per album associate» della fcr anche
+//          fuori dalle serie `hasSizes`, dove la fcr ne ha più di una (le White di Holidays: 2 o 3, arbitrario). (3) Il
+//          legame White ↔ Carta d'identità: campo `cartaIdentitaId` sulla fpa (tendina «Carta d'identità» nella scheda,
+//          sulle serie con carte), tab «Carta d'identità» sulla White e «Figurine White» sulla carta, con l'avviso
+//          all'admin se non sono due (`_carteIdentitaDellaSerie`, `_opzioniCartaIdentita`, `_whiteDellaCarta`). (4) Le White
+//          non ereditano dalla fcr (`_eFiglioCollegato`): la fpa con una Carta d'identità, o la cui fcr ha più di una fpa,
+//          tiene nome e numero suoi. (5) Funzione 10 della console «Crea le White dalle Carte d'identità»: due fpa White per
+//          carta (l'etichetta col nome della carta, il personaggio «Personaggio di …»), senza numero, collegate alla carta,
+//          con la foto ritagliata nel browser dalla foto della carta (`_ZONE_WHITE`, `_ritaglioWhite`) e caricata nuova.
 // v7.375 - Modificati index.html (versione) e js/app.js. 🐛 Visto sul vivo dopo la v7.374: sotto «Figurine per album 61»
 //          ricompariva «Numeri per sottoserie: Metal 30 …», il blocco interno di `sezRows`. Il suo secondo argomento
 //          (`senzaSottoserie`) ora è vero sempre per le fpa, nell'hub e anche dentro la loro sezione.
-// v7.374 -Modificati index.html (versione) e js/app.js. Numeriche della serie (Franco, su Holidays: Metal / Clear / White
+// v7.374 - Modificati index.html (versione) e js/app.js. Numeriche della serie (Franco, su Holidays: Metal / Clear / White
 //          due volte, una per le Figurine con retro e una per le Figurine per album; «nuova regola: per le figurine per
 //          album non hanno senso le numeriche per sottoserie»): in `_blocchiHub` le fpa non si dividono mai per
 //          sottoserie, il loro totale sta fra le «Numeriche per tipologia di articolo»; fra le sottoserie nessuna
 //          intestazione in più.
-// v7.373 -Modificati index.html (versione) e js/app.js. Categorie e sottocategorie scritte in più modi che differiscono
+// v7.373 - Modificati index.html (versione) e js/app.js. Categorie e sottocategorie scritte in più modi che differiscono
 //          solo per «?» e «!» (Franco: «devi prendere la versione che è più comune, cioè quella usata di più»): il nome
 //          del gruppo (`_nomeGruppoDi`, cioè `_catNome` / `_subNome`) è la grafia più usata nel catalogo, non più quella
 //          senza segni (v7.259); contata una volta e tenuta in memoria, ricontata quando si salva un articolo
@@ -32679,7 +32691,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.375';
+const JS_VERSION = 'v7.376';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -60253,23 +60265,24 @@ function _blocchiHub(cats, sezRows, _pfx, BULLET, colonna) {
     //    è una (senza versioni: con le versioni la riga dice «set base», non il nome). La riga si rifà con `colonna` e
     //    l'etichetta vuota (v6.778), come fa `sezRows`: `sezRows` non si tocca, la ritagliano sei banchi.
     // 📌 I `typeof`: i banchi di prova-v6778 e v7149 fanno girare questa funzione senza il resto del sito.
-    if (gruppi.length <= 1) {
-      const _nomeTda = typeof getSectionLabel === 'function' ? String(getSectionLabel(c)) : '';
-      const _stesso = gruppi.length === 1 && righe.length === 1 && !!_nomeTda
-        && String(_etichettaSottoserie(gruppi[0])).trim().toLowerCase() === _nomeTda.trim().toLowerCase();
-      tipologie.push(cella(_pfx(c), _stesso
-        ? [colonna(BULLET, items, '', false, typeof _art === 'function' ? _art(c).genere === 'f' : true, 'var(--type-base)')]
-        : righe));
-      return;
-    }
+    // 🔄 v7.376 (Franco: «nello spaccato per sottoserie vorrei anche le numeriche relative a trasferelli, carte d'identità
+    //    e tatuaggi»; e «voglio che si ripetono, perché deve essere chiaro sia il taglio per sottoserie che il taglio per
+    //    tipologia di articolo») - DUE TAGLI COMPLETI. Ogni tipologia ha SEMPRE la sua riga fra le tipologie (anche quella
+    //    che è la sola somma delle sue sottoserie, che la v6.778 toglieva), e le sue sottoserie, anche una sola (la
+    //    v7.149 la teneva fuori), vanno fra le sottoserie. Le fpa restano fuori dal taglio per sottoserie (v7.374).
+    //    `_sottoserieUsate` non torna mai il solo gruppo vuoto: una tipologia senza sottoserie resta com'era.
+    const _nomeTda = typeof getSectionLabel === 'function' ? String(getSectionLabel(c)) : '';
+    const _stesso = gruppi.length === 1 && righe.length === 1 && !!_nomeTda
+      && String(_etichettaSottoserie(gruppi[0])).trim().toLowerCase() === _nomeTda.trim().toLowerCase();
+    tipologie.push(cella(_pfx(c), _stesso
+      ? [colonna(BULLET, items, '', false, typeof _art === 'function' ? _art(c).genere === 'f' : true, 'var(--type-base)')]
+      : righe));
     gruppi.forEach(v => {
       const qui = items.filter(f => String(f.subseries || '').trim() === v);
       if (!qui.length) return;
       sotto.push(cella(nome(typeof _etichettaSottoserieDi === 'function' ? _etichettaSottoserieDi(v, c) : _etichettaSottoserie(v)),
         [colonna(BULLET, qui, '', false, true, COL_CATEGORIA)]));
     });
-    // la riga della tipologia resta solo se dice qualcosa in piu' della somma delle sue sottoserie
-    if (righe.length > 1) tipologie.push(cella(_pfx(c), righe));
   });
   if (!sotto.length) return tipologie.join('');
   return titolo(it ? 'Numeriche per sottoserie' : 'Counts by subseries', false) + sotto.join('')
@@ -77838,6 +77851,30 @@ function _opzioniCartoncino(scelto) {
 //    non è obbligatorio
 const _vuoleCartoncino = (sezione, isSealed) => sezione === 'albums' && !!isSealed;
 
+// 🆕 v7.376 (Franco: «vorrei vedere la relazione tra carte di identità e White; ogni White può fare riferimento a una sola
+//    carta d'identità oppure a nessuna; ogni carta d'identità fa riferimento sempre a due White») - IL LEGAME WHITE ↔ CARTA.
+//    Sta sulla White (la Figurina per album) in un campo suo, `cartaIdentitaId`, come `baseFigurineId` sta sulla fpa: dalla
+//    parte di chi ne ha al massimo uno. Le carte sono gli articoli `cartoncini` base della stessa serie (su Holidays le
+//    «Carte d'identità»): la tendina c'è sulle fpa delle serie che ne hanno. Il «sempre due» non si impone: mentre i dati
+//    si inseriscono una carta può averne meno, e all'admin il tab della carta lo dice in arancio (`_whiteDellaCarta`).
+function _carteIdentitaDellaSerie(seriesId) {
+  return getData('figurines', []).filter(x => x.seriesId === seriesId && x.section === 'cartoncini' && _eBase(x))
+    .sort((a, b) => ((+a.number || 1e9) - (+b.number || 1e9)) || String(a.name || '').localeCompare(String(b.name || ''), 'it'));
+}
+function _cartaIdentitaPossibile(f) {
+  return !!f && f.section === 'attaccare' && _carteIdentitaDellaSerie(f.seriesId).length > 0;
+}
+function _opzioniCartaIdentita(seriesId, scelto) {
+  const opz = c => '<option value="' + esc(c.id) + '"' + (c.id === scelto ? ' selected' : '') + '>'
+    + esc([c.number, (c.fullName && c.fullName.trim()) || c.name].filter(x => x != null && x !== '').join(' · ')) + '</option>';
+  return '<option value="">' + (currentLang === 'it' ? '— nessuna —' : '— none —') + '</option>'
+    + _carteIdentitaDellaSerie(seriesId).map(opz).join('');
+}
+function _whiteDellaCarta(cartaId) {
+  return getData('figurines', []).filter(x => x.section === 'attaccare' && x.cartaIdentitaId === cartaId)
+    .sort((a, b) => ((+a.number || 1e9) - (+b.number || 1e9)) || String(a.name || '').localeCompare(String(b.name || ''), 'it'));
+}
+
 function buildLinkedFiguresTabsHTML(baseId) {
   const allFigs = getData('figurines', []);
   const linked = allFigs.filter(x => x.baseFigurineId === baseId);
@@ -77903,10 +77940,19 @@ function buildLinkedFiguresTabsHTML(baseId) {
     ? allFigs.filter(x => x.id === _self.baseFigurineId) : [];
   // 🆕 v7.198 (Franco: «nella scheda della fcr si devono vedere 1, 2 o 4 fpa») - l'altro verso del legame; solo dove le
   //    fpa sono diverse (`hasSizes`), come la regola della v7.100: altrove la fpa ha la stessa faccia della fcr
-  const _fpaDellaFcrTab = (_self && (_self.section || 'figurines') === 'figurines' && _eBase(_self) && _fpaDiverseNellaSerie(_self.seriesId))
+  // 🔄 v7.376 (Franco, sulle White di Holidays: una fcr può avere 2 o 3 fpa, «completamente arbitrario») - il tab c'è anche
+  //    dove la serie non ha `hasSizes`, se la fcr ha più di una fpa: quante sono lo dicono i dati
+  const _fpaDellaFcrTab = (_self && (_self.section || 'figurines') === 'figurines' && _eBase(_self)
+      && (_fpaDiverseNellaSerie(_self.seriesId) || _fpaDellaFcr(baseId).length > 1))
     ? _fpaDellaFcr(baseId) : [];
+  // 🆕 v7.376 - il legame White ↔ Carta d'identità (`cartaIdentitaId`): sulla White la sua carta, sulla carta le sue White
+  const _cartaDellaWhite = (_self && _self.section === 'attaccare' && _self.cartaIdentitaId)
+    ? allFigs.filter(x => x.id === _self.cartaIdentitaId) : [];
+  const _whiteDellaCartaTab = (_self && _self.section === 'cartoncini') ? _whiteDellaCarta(baseId) : [];
   const _vuoto = '<div id="linked-fig-tabs" data-base="' + esc(baseId) + '"></div>';
-  if (!linked.length && !_usano.items.length && !_albumDelCartoncino.length && !_stessoPers.length && !_fcrDellaFpa.length) return _vuoto;
+  // v7.376: anche i tre tab che mancavano dalla domanda (`_fpaDellaFcrTab` della v7.198 e i due del legame con la carta)
+  if (!linked.length && !_usano.items.length && !_albumDelCartoncino.length && !_stessoPers.length && !_fcrDellaFpa.length
+      && !_fpaDellaFcrTab.length && !_cartaDellaWhite.length && !_whiteDellaCartaTab.length) return _vuoto;
 
   // 🔴 v6.376 (Franco, baco) — L'OMAGGIO NON AVEVA IL SUO TAB, E LA CAUSA E' L'ELENCO SCRITTO A MANO.
   // *"Nella form di dettaglio del retro manca il tab relativo ai retro omaggio che usano quel retro
@@ -77948,6 +77994,13 @@ function buildLinkedFiguresTabsHTML(baseId) {
     // v7.113 - il primo: è la domanda che si fa aprendo una figurina per album
     { key: 'fcrDellaFpa', label: currentLang === 'it' ? 'Figurina con retro associata' : 'Linked sticker with back', icon: '🎴', items: _fcrDellaFpa },
     { key: 'fpaDellaFcr', label: currentLang === 'it' ? 'Figurine per album associate' : 'Linked album stickers', icon: '📌', items: _fpaDellaFcrTab },   // v7.198
+    // 🆕 v7.376 (Franco: i nomi «Carta d'identità» e «Figurine White») - all'admin, sulla carta, l'avviso se le White non sono due
+    { key: 'cartaDellaWhite', label: currentLang === 'it' ? "Carta d'identità" : 'Identity card', icon: '🪪', items: _cartaDellaWhite },
+    { key: 'whiteDellaCarta', icon: '📌', items: _whiteDellaCartaTab,
+      label: (currentLang === 'it' ? 'Figurine White' : 'White stickers')
+        + ((currentUser && currentUser.isAdmin && _whiteDellaCartaTab.length !== 2)
+          ? ' <span style="color:var(--warn);font-weight:600;">· ' + _whiteDellaCartaTab.length + (currentLang === 'it' ? ' su 2' : ' of 2') + '</span>'
+          : '') },
     { key: 'usaRetro', label: currentLang === 'it' ? 'Figurine con questo retro' : 'Figurines with this back', icon: '🎴', items: _usano.items, ereditati: _usano.ereditati },
     // 🆕 v7.053 (Franco: «N -> tab») - il conto sta nel titolo del tab, come per gli altri
     { key: 'usaCartoncino', label: currentLang === 'it' ? 'Album con questo cartoncino' : 'Albums with this card', icon: '📒', items: _albumDelCartoncino },
@@ -81139,6 +81192,15 @@ function switchToEditMode(figId) {
     }).catch(() => {});
   }
 
+  // 🆕 v7.376 - LA CARTA D'IDENTITÀ DELLA WHITE (`cartaIdentitaId`): sulle Figurine per album delle serie che hanno carte
+  //    d'identità; «— nessuna —» è una risposta valida (Franco: «una sola carta d'identità oppure nessuna»)
+  if (_cartaIdentitaPossibile(f)) {
+    html += '<div class="detail-row" id="fe-carta-identita-group">'
+      + '<span class="detail-label">' + (currentLang === 'it' ? "Carta d'identità" : 'Identity card') + '</span>'
+      + '<span class="detail-value"><select class="form-input" id="fe-carta-identita" style="padding:0.3rem 0.5rem;font-size:0.9rem;max-width:100%;">'
+      + _opzioniCartaIdentita(f.seriesId, f.cartaIdentitaId) + '</select></span></div>';
+  }
+
   // v6.079 (Franco) - "LA FOTO NON CE L'HO". Non e' un difetto da correggere: e' un fatto
   // dichiarato, e serve a distinguere "manca la foto" da "la foto non esiste per noi". Senza
   // questa distinzione l'elenco degli oggetti senza foto contiene per sempre righe su cui non
@@ -84290,6 +84352,12 @@ function _eFiglioCollegato(f) {
   //    una fcr «2 - 16» diventerebbe la 2, e al salvataggio della fcr la propagazione glielo riscriverebbe.
   if (!!f && f.section === 'attaccare' && f.baseFigurineId
       && (getData('series', []).find(x => x.id === f.seriesId) || {}).hasSizes) return false;
+  // 🆕 v7.376 (Franco, sulle White di Holidays: «non ci sono informazioni che la figurina per album White eredita dalle
+  //    figurine con retro, e nemmeno dalla carta d'identità»; e le Figurine con retro White «non hanno nome») - LA STESSA
+  //    REGOLA FUORI DA `hasSizes`, decisa dai dati: non eredita la fpa che ha una Carta d'identità, né quella la cui fcr ha
+  //    più di una fpa. Senza, collegando una White alla sua fcr senza nome, il primo salvataggio le cancellerebbe il nome.
+  if (!!f && f.section === 'attaccare' && f.baseFigurineId
+      && (f.cartaIdentitaId || (typeof _fpaDellaFcr === 'function' && _fpaDellaFcr(f.baseFigurineId).length > 1))) return false;
   if (!!f && f.section === 'attaccare' && f.baseFigurineId) return true;
   // 🔴 v6.314 - ERA UNA QUATERNA SCRITTA A MANO, E L'OMAGGIO NON C'ERA. Conseguenze, tutte
   // silenziose: il Nome di un omaggio restava scrivibile nella scheda e il primo salvataggio lo
@@ -85115,6 +85183,9 @@ async function saveFigFromDetail(figId, opzioni) {
     // solo sugli album: sulle altre tipologie il campo non nasce nemmeno vuoto
     if (existingForCheck?.section === 'albums') updates.cartoncinoId = _vuoleCartoncino('albums', updates.isSealed)
       ? (document.getElementById('fe-cartoncino')?.value || null) : null;
+    // 🆕 v7.376 - la carta d'identità della White: si scrive solo dove la tendina c'era (fpa di una serie con carte)
+    if (existingForCheck?.section === 'attaccare' && document.getElementById('fe-carta-identita'))
+      updates.cartaIdentitaId = document.getElementById('fe-carta-identita').value || null;
     if (document.getElementById('fe-retro') && (updates.isVariation || updates.isUnofficialVariation) && !document.getElementById('fe-retro')?.value) {
       toast((currentLang === 'it' ? 'Il campo "Retro associato" è obbligatorio quando è selezionata una Variazione ufficiale o non ufficiale' : 'The "Associated retro" field is required when an official or unofficial Variation is selected'), 'error');
       return;
@@ -90462,6 +90533,33 @@ function renderAdminFunzioni() {
         '</div>' +
         '<div id="copiass-esito" style="margin-top:1rem;"></div>' +
       '</div>' +
+      // 🆕 v7.376 (Franco: «posso farti costruire a te la lista delle White figurine per album a partire dalle carte di
+      //    identità») - LA FUNZIONE 10. Vedi `_pianoWhiteDi`.
+      '<div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem;margin-top:1.25rem;">' +
+        '<h4 style="font-family:var(--font-ui);margin:0 0 0.4rem;color:var(--info);">' + (it ? '10. Crea le White dalle Carte d’identità' : '10. Create the White stickers from the identity cards') + '</h4>' +
+        '<p style="color:var(--text);font-size:0.85rem;margin-bottom:0.9rem;">' +
+          (it ? 'Per ogni <b>Carta d’identità</b> base della serie crea <b>due Figurine per album</b> nella sottoserie <b>White</b>, senza numero e collegate alla carta:<br>' +
+                '· <b>l’etichetta</b>, col nome della carta;<br>' +
+                '· <b>il personaggio</b>, col nome provvisorio «Personaggio di …» e la carta.<br><br>' +
+                '<b>Le foto:</b> si ritagliano dalla foto della carta, nel browser (per Cloudinary non è una trasformazione), e si caricano come file nuovi.<br>' +
+                '<b>Cosa no:</b> il collegamento alla Figurina con retro, che si fa dalla scheda.<br><br>' +
+                '<b>NOTE:</b><br>' +
+                'Si può <b>rilanciare</b>: una carta che ha già le sue White viene saltata.<br>' +
+                'Mostra l’anteprima, foto comprese, e chiede conferma.'
+              : 'For every base <b>identity card</b> of the series creates <b>two album stickers</b> in the <b>White</b> subseries, without a number and linked to the card: the <b>label</b> (named after the card) and the <b>character</b> (provisional name). ' +
+                'Photos are cropped from the card photo in the browser and uploaded as new files.<br><br>' +
+                '<b>NOTES:</b><br>It can be <b>re-run</b>: cards that already have their White are skipped.<br>It previews and asks for confirmation.') + '</p>' +
+        '<label class="form-label">' + (it ? 'Serie' : 'Series') + '</label>' +
+        '<select id="white-serie" class="form-select" style="margin-bottom:0.75rem;"><option value="">—</option>' +
+          serie.filter(x => _carteIdentitaDellaSerie(x.id).length && _serieAmmetteTipologia(x, 'attaccare'))
+            .map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') +
+        '</select>' +
+        '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
+          '<button class="btn-primary btn-admin" onclick="anteprimaWhite()">&#128269; ' + (it ? 'Anteprima' : 'Preview') + '</button>' +
+          '<button class="btn-primary btn-admin" id="white-applica-btn" onclick="applicaWhite()" style="display:none;">&#9989; ' + (it ? 'Crea' : 'Create') + '</button>' +
+        '</div>' +
+        '<div id="white-esito" style="margin-top:1rem;"></div>' +
+      '</div>' +
       // 🗄️ v7.276 - ARCHIVIATA LA FUNZIONE 9 «Collega gli annunci alle copie» (Franco: «la funzione 9 possiamo
       //    archiviarla»). Nata nella v7.263, lanciata da Franco: gli annunci hanno il loro `copiaId`. Il codice
       //    (`_pianoAnnCopieDi`, `_annCopieGruppi`, `anteprimaAnnCopie`, `applicaAnnCopie`) sta nelle cartelle archiviate
@@ -90478,6 +90576,7 @@ function renderAdminFunzioni() {
   _pianoVarRetro = null; // v7.192
   _pianoSlim = null;     // v7.263
   _pianoCopiaSs = null;  // v7.364
+  _pianoWhite = null;    // v7.376
 }
 
 // 🆕 v7.263 - LA FUNZIONE 8: una slim per ogni fcr base e ogni retro base standard (Sottoserie vuota, «Retro standard»).
@@ -90822,6 +90921,132 @@ async function applicaCopiaSs() {
                     : '✅ Created <b>' + recs.length + '</b> items, uploaded <b>' + caricate + '</b> photos.'))
     + '<br>' + (it ? 'Ricontati dopo la scrittura: ' : 'Recounted after writing: ') + '<b>' + restanti + '</b> ' + (it ? 'ancora da creare.' : 'still to create.') + '</div>';
   if (!errore) toast(it ? `✅ ${recs.length} articoli creati in «${a}»` : `✅ ${recs.length} items created`, 'success');
+  try { updateSectionCounts(); } catch (e) {}
+}
+
+// 🆕 v7.376 - LA FUNZIONE 10: le White Figurine per album, due per Carta d'identità (Franco, 2/12: «ogni carta di identità
+//    ha due figurine White per album: una è un'etichetta con sovraimpresso un nome, e quel nome sarà il nome della figurina…
+//    la seconda è un adesivo raffigurante un personaggio… per il momento le puoi creare con un nome anonimo»; «le White non
+//    hanno numero»; 36 carte → 72 White, più la «Sgorbions» che Franco crea a mano).
+// 📌 IL RITAGLIO SI FA NEL BROWSER (Franco: «ti confermo che stanno nella stessa posizione in tutte le carte d'identità»): le
+//    zone sono in PROPORZIONE della foto, perché le foto delle carte hanno misure diverse (misurate su quattro carte il 2/12).
+//    Si legge l'originale e si taglia su un canvas: nessun `c_crop`, quindi nessuna trasformazione Cloudinary. I ritagli si
+//    caricano con l'etichetta «copia», come la funzione 9: se la scrittura fallisce, la pulizia serale li butta.
+// 📌 «Ce l'ha già» = la carta ha almeno una White collegata (`cartaIdentitaId`): si salta tutta, non si indovina quale manca.
+let _pianoWhite = null;
+const _ZONE_WHITE = {
+  nome:        [0.143, 0.508, 0.877, 0.625],
+  personaggio: [0.258, 0.134, 0.752, 0.474],
+};
+function _pianoWhiteDi(sid) {
+  const nuovi = [];
+  _carteIdentitaDellaSerie(sid).forEach(c => {
+    if (_whiteDellaCarta(c.id).length) return;
+    const nome = String(c.name || '').trim();
+    ['nome', 'personaggio'].forEach(tipo => {
+      const rec = {
+        id: _generateFigurineId(), seriesId: sid, section: 'attaccare',
+        name: tipo === 'nome' ? nome : 'Personaggio di ' + nome, number: null, noNumber: true,
+        subseries: 'White', size: '', category: '', subcategory: '', subname: '', desc: '', score: 0, famiglia: '',
+        baseFigurineId: null, retroId: null, img: null, cartaIdentitaId: c.id
+      };
+      _VERSIONI_VIVE.forEach(v => { rec[v.campo] = false; });
+      _VERSIONI_CON_TIPO.forEach(v => { rec[v.campoTipo] = null; });
+      nuovi.push({ carta: c, tipo, rec, blob: null });
+    });
+  });
+  return nuovi;
+}
+// il ritaglio di una zona della foto della carta, come file PNG
+async function _ritaglioWhite(url, zona) {
+  const im = new Image();
+  im.crossOrigin = 'anonymous';
+  im.src = url;
+  await im.decode();
+  const w = im.naturalWidth, h = im.naturalHeight, [l, t, r, b] = zona;
+  const cv = document.createElement('canvas');
+  cv.width = Math.round((r - l) * w); cv.height = Math.round((b - t) * h);
+  cv.getContext('2d').drawImage(im, Math.round(l * w), Math.round(t * h), cv.width, cv.height, 0, 0, cv.width, cv.height);
+  return await new Promise((ok, ko) => cv.toBlob(bl => bl ? ok(bl) : ko(new Error('ritaglio vuoto')), 'image/png'));
+}
+async function anteprimaWhite() {
+  const it = currentLang === 'it';
+  const esito = document.getElementById('white-esito'), btn = document.getElementById('white-applica-btn');
+  const sid = document.getElementById('white-serie')?.value || '';
+  _pianoWhite = null; if (btn) btn.style.display = 'none';
+  if (!esito) return;
+  if (!sid) { esito.innerHTML = '<div style="color:var(--warn);font-size:0.9rem;">' + (it ? 'Scegli la serie.' : 'Choose the series.') + '</div>'; return; }
+  const nuovi = _pianoWhiteDi(sid);
+  const saltate = _carteIdentitaDellaSerie(sid).length - nuovi.length / 2;
+  // le foto si ritagliano qui, una volta: l'anteprima mostra proprio quello che si caricherà
+  let fatti = 0, senzaFoto = 0;
+  for (const n of nuovi) {
+    if (n.carta.img) {
+      try { n.blob = await _ritaglioWhite(n.carta.img, _ZONE_WHITE[n.tipo]); } catch (e) { console.error('ritaglio White', e); }
+    }
+    if (!n.blob) senzaFoto++;
+    fatti++;
+    esito.innerHTML = '<div style="font-size:0.9rem;">' + (it ? 'Ritaglio le foto… ' : 'Cropping photos… ') + fatti + ' / ' + nuovi.length + '</div>';
+  }
+  const s = getData('series', []).find(x => x.id === sid);
+  const riga = n => '<div style="display:flex;align-items:center;gap:0.6rem;">'
+    + (n.blob ? '<img src="' + URL.createObjectURL(n.blob) + '" alt="" style="height:' + (n.tipo === 'nome' ? '28' : '64') + 'px;border-radius:3px;">'
+              : '<span style="color:var(--warn);">' + (it ? 'senza foto' : 'no photo') + '</span>')
+    + '<span>' + esc(n.rec.name) + '</span></div>';
+  esito.innerHTML = '<div style="font-size:0.9rem;margin-bottom:0.6rem;">'
+    + (it ? '<b>' + nuovi.length + '</b> White da creare in <b>' + esc(s?.name || '') + '</b>, da <b>' + (nuovi.length / 2) + '</b> carte'
+          + (saltate ? ' (<b>' + saltate + '</b> carte saltate: hanno già le loro White)' : '') + '.'
+          + (senzaFoto ? '<br><span style="color:var(--warn);">⚠️ <b>' + senzaFoto + '</b> senza foto: la carta non ha foto o il ritaglio non è riuscito.</span>' : '')
+          : '<b>' + nuovi.length + '</b> White stickers to create, from <b>' + (nuovi.length / 2) + '</b> cards.'
+          + (senzaFoto ? '<br><span style="color:var(--warn);">⚠️ <b>' + senzaFoto + '</b> without a photo.</span>' : ''))
+    + '</div>'
+    + (nuovi.length ? '<div style="max-height:420px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:0.5rem;font-size:0.8rem;display:flex;flex-direction:column;gap:0.35rem;">'
+      + nuovi.map(riga).join('') + '</div>' : '');
+  if (nuovi.length) { _pianoWhite = { sid, nuovi }; if (btn) btn.style.display = ''; }
+}
+async function applicaWhite() {
+  const it = currentLang === 'it';
+  const esito = document.getElementById('white-esito'), btn = document.getElementById('white-applica-btn');
+  if (!_pianoWhite || !_pianoWhite.nuovi.length) { toast(it ? 'Fai prima l’anteprima' : 'Run the preview first', 'error'); return; }
+  const { sid, nuovi } = _pianoWhite;
+  const s = getData('series', []).find(x => x.id === sid);
+  if (!s) return;
+  const nFoto = nuovi.filter(n => n.blob).length;
+  // §14: la conferma nomina il numero
+  if (!confirm(it ? `Creare ${nuovi.length} White in ${s.name} e caricare ${nFoto} foto ?` : `Create ${nuovi.length} White stickers in ${s.name} and upload ${nFoto} photos?`)) return;
+  if (btn) btn.disabled = true;
+  // 1. le foto, una alla volta
+  let caricate = 0, errore = '';
+  try {
+    for (const n of nuovi) {
+      if (!n.blob) continue;
+      n.rec.img = await uploadToCloudinary(n.blob, 'copia');
+      caricate++;
+      if (esito) esito.innerHTML = '<div style="font-size:0.9rem;">' + (it ? 'Carico le foto… ' : 'Uploading photos… ') + caricate + ' / ' + nFoto + '</div>';
+    }
+  } catch (e) { errore = (it ? 'caricamento di una foto fallito: ' : 'photo upload failed: ') + (e?.message || e); }
+  // 2. UNA scrittura per la serie, come le funzioni 6, 7 e 9
+  const recs = nuovi.map(n => n.rec);
+  if (!errore) {
+    const conNuovi = getData('figurines', []).concat(recs);
+    recs.forEach(r => { try { r.fullName = computeFullName(r, conNuovi); } catch (e) { console.error('computeFullName (White)', e); } });
+    const prima = (s.items || []).slice();
+    s.items = prima.concat(recs);
+    try {
+      await fsSave('series', s);
+      const figs = getData('figurines', []); recs.forEach(r => figs.push(r)); _cache.figurines = figs;
+    } catch (e) { s.items = prima; errore = e.message; }
+  }
+  if (btn) { btn.disabled = false; btn.style.display = 'none'; }
+  // §14, regola 3: si riconta da capo
+  const restanti = errore ? nuovi.length : _pianoWhiteDi(sid).length;
+  _pianoWhite = null;
+  if (esito) esito.innerHTML = '<div style="font-size:0.9rem;color:' + (errore || restanti ? 'var(--warn)' : 'var(--success)') + ';">'
+    + (errore ? '❌ ' + esc(errore) + '<br>' + (it ? 'Non è stato scritto niente.' : 'Nothing was written.')
+              : (it ? '✅ Create <b>' + recs.length + '</b> White in ' + esc(s.name) + ', caricate <b>' + caricate + '</b> foto.'
+                    : '✅ Created <b>' + recs.length + '</b> White stickers, uploaded <b>' + caricate + '</b> photos.'))
+    + '<br>' + (it ? 'Ricontate dopo la scrittura: ' : 'Recounted after writing: ') + '<b>' + restanti + '</b> ' + (it ? 'ancora da creare.' : 'still to create.') + '</div>';
+  if (!errore) toast(it ? `✅ ${recs.length} White create in ${s.name}` : `✅ ${recs.length} White stickers created`, 'success');
   try { updateSectionCounts(); } catch (e) {}
 }
 
