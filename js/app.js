@@ -1,7 +1,10 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
-// v7.374 - Modificati index.html (versione) e js/app.js. Numeriche della serie (Franco, su Holidays: Metal / Clear / White
+// v7.375 - Modificati index.html (versione) e js/app.js. 🐛 Visto sul vivo dopo la v7.374: sotto «Figurine per album 61»
+//          ricompariva «Numeri per sottoserie: Metal 30 …», il blocco interno di `sezRows`. Il suo secondo argomento
+//          (`senzaSottoserie`) ora è vero sempre per le fpa, nell'hub e anche dentro la loro sezione.
+// v7.374 -Modificati index.html (versione) e js/app.js. Numeriche della serie (Franco, su Holidays: Metal / Clear / White
 //          due volte, una per le Figurine con retro e una per le Figurine per album; «nuova regola: per le figurine per
 //          album non hanno senso le numeriche per sottoserie»): in `_blocchiHub` le fpa non si dividono mai per
 //          sottoserie, il loro totale sta fra le «Numeriche per tipologia di articolo»; fra le sottoserie nessuna
@@ -32676,7 +32679,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.374';
+const JS_VERSION = 'v7.375';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -60235,7 +60238,10 @@ function _blocchiHub(cats, sezRows, _pfx, BULLET, colonna) {
     //    numeriche per tipologia di articolo», e fra le sottoserie nessuna intestazione in più) - LE FPA NON SI
     //    SPACCHETTANO MAI: niente gruppi, quindi la loro riga va fra le tipologie come quella di una serie senza sottoserie.
     const gruppi = c === 'attaccare' ? [] : _sottoserieUsate(s, items);
-    const righe = sezRows(c, gruppi.length > 0);
+    // 🐛 v7.375 (visto sul vivo dopo la v7.374: sotto «Figurine per album 61» ricompariva «Numeri per sottoserie: Metal
+    //    30 …») - il secondo argomento di `sezRows` è `senzaSottoserie`, cioè SPEGNE il blocco delle sottoserie dentro
+    //    la riga: per le fpa va spento sempre, non solo quando la tipologia si spacchetta
+    const righe = sezRows(c, c === 'attaccare' || gruppi.length > 0);
     if (!righe.length) return;
     // 🔄 v7.149 (Franco, su Sgorbions Holidays: «per tatuaggi, trasferelli e carte d'identità questo è completamente
     //    inutile perché la sottoserie è solo una; lascerei solo la numerica in verde») - UNA SOTTOSERIE SOLA NON SI
@@ -60793,7 +60799,8 @@ function renderSeriesMeta(s) {
   }
 
   metaEl.classList.remove('meta-hub');
-  metaEl.innerHTML = sezRows(sez).join('') + _bottoneMiaLista();   // v7.013: sotto l'ultima numerica
+  // v7.375: anche dentro la sezione le Figurine per album non hanno numeriche per sottoserie (la regola della v7.374)
+  metaEl.innerHTML = sezRows(sez, sez === 'attaccare').join('') + _bottoneMiaLista();   // v7.013: sotto l'ultima numerica
   posizionaTestataSerie();     // v5.936 — dopo il render, perché entra DENTRO #detail-meta
   try { _applicaChiusuraTestata(); } catch(e) {}   // v6.001
 }
