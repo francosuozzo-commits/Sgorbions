@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.377">
+<link rel="stylesheet" href="css/style.css?v=7.378">
 
 
 <style>
@@ -3421,7 +3421,8 @@ di tutte le serie</button>
              griglia, allineata al BASSO. Alla v6.719 stava nella riga del titolo perche' come
              colonna spariva sotto i 560px; adesso su telefono e' spenta di proposito, quindi
              quel motivo non c'e' piu' e puo' tornare dove si vede meglio. -->
-        <div class="series-cover-mini" id="detail-cover-serie"></div>
+        <!-- 🔄 v7.378 (Franco: «proviamo a mettere la locandina della serie sotto al titolo; al centro») - la miniatura
+             è scesa nel blocco del titolo, qui sotto, dopo il nome della sottoserie -->
         <div class="series-info">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
             <div style="display:flex;align-items:baseline;gap:0.7rem;flex-wrap:wrap;">
@@ -3433,6 +3434,7 @@ di tutte le serie</button>
                    e resta allineato al titolo su tutte e due le impaginazioni, desktop e
                    telefono, senza una seconda regola da tenere d'accordo. -->
               <div class="series-subname" id="detail-subname" style="display:none;"></div>
+              <div class="series-cover-mini" id="detail-cover-serie"></div>
             </div>
             <!-- 🆕 v6.644 (Franco: «invece di n bottoni non possiamo fare un unico
                  pulsante con un menu a tendina? … la tendina la chiami "Opzioni admin"»)
@@ -7349,7 +7351,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.377"></script>
+<script src="js/app.js?v=7.378"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7373,7 +7375,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.377'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.378'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
