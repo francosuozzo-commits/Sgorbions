@@ -1,7 +1,12 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
-// v7.373 - Modificati index.html (versione) e js/app.js. Categorie e sottocategorie scritte in più modi che differiscono
+// v7.374 - Modificati index.html (versione) e js/app.js. Numeriche della serie (Franco, su Holidays: Metal / Clear / White
+//          due volte, una per le Figurine con retro e una per le Figurine per album; «nuova regola: per le figurine per
+//          album non hanno senso le numeriche per sottoserie»): in `_blocchiHub` le fpa non si dividono mai per
+//          sottoserie, il loro totale sta fra le «Numeriche per tipologia di articolo»; fra le sottoserie nessuna
+//          intestazione in più.
+// v7.373 -Modificati index.html (versione) e js/app.js. Categorie e sottocategorie scritte in più modi che differiscono
 //          solo per «?» e «!» (Franco: «devi prendere la versione che è più comune, cioè quella usata di più»): il nome
 //          del gruppo (`_nomeGruppoDi`, cioè `_catNome` / `_subNome`) è la grafia più usata nel catalogo, non più quella
 //          senza segni (v7.259); contata una volta e tenuta in memoria, ricontata quando si salva un articolo
@@ -32671,7 +32676,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.373';
+const JS_VERSION = 'v7.374';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -60225,7 +60230,11 @@ function _blocchiHub(cats, sezRows, _pfx, BULLET, colonna) {
   const sotto = [], tipologie = [];
   cats.forEach(c => {
     const items = tutti.filter(f => (f.section || 'figurines') === c);
-    const gruppi = _sottoserieUsate(s, items);
+    // 🆕 v7.374 (Franco, su Sgorbions Holidays, dove Metal / Clear / White comparivano due volte: «nuova regola: per le
+    //    figurine per album non hanno senso le numeriche per sottoserie»; il loro numero complessivo «scende nelle
+    //    numeriche per tipologia di articolo», e fra le sottoserie nessuna intestazione in più) - LE FPA NON SI
+    //    SPACCHETTANO MAI: niente gruppi, quindi la loro riga va fra le tipologie come quella di una serie senza sottoserie.
+    const gruppi = c === 'attaccare' ? [] : _sottoserieUsate(s, items);
     const righe = sezRows(c, gruppi.length > 0);
     if (!righe.length) return;
     // 🔄 v7.149 (Franco, su Sgorbions Holidays: «per tatuaggi, trasferelli e carte d'identità questo è completamente
