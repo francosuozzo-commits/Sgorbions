@@ -1,6 +1,20 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.381 - Modificati index.html (versione) e js/app.js. Ricerca globale, la barra delle tipologie (Franco: «testo tutto in
+//          maiuscolo; sotto la frase "trovati n articoli"; sfondo a tinta unita, il verde lime delle pillole
+//          selezionate; deselezionati semplicemente vuoti di colore»): maiuscolo, sotto il riassunto, inclusa lime
+//          piena, esclusa vuota col bordo lime (niente più barrato). Numeriche dei retro (Franco: «toglierei la sezione
+//          "numeriche per sottoserie"; nella sezione dei retro scriverei: retro base, retro base slim, retro non
+//          standard, errori di stampa», anche nella pagina dei retro): `_righeRetroHub`, una voce per riga, e i retro
+//          non vanno più fra le sottoserie. Il nome della tipologia accanto al numero non si scrive più (Franco:
+//          «togliamo la ripetizione del nome della tda, sempre»): `_nomeNum = ''`. Pagine delle griglie (Franco: «la
+//          legenda va nascosta quando c'è la visualizzazione tabellare; il tasto VISTA TABELLARE / VISTA GRIGLIA sopra
+//          la legenda, tutto a sx; il resto della form si alzi»): il tasto scende sopra la legenda, allineato alla
+//          prima card (`_allineaLegenda`); in vista tabellare la legenda si spegne (`_rigaLegendaMiaLista`). Legenda
+//          delle versioni (Franco: «mancano le definizioni di SLIM e Versione non standard; non devono mostrarsi le
+//          etichette che non servono»): voci `retroSlim` e `retroNonStandard`, e `_voceLegendaServe` mostra solo le
+//          versioni che la serie aperta ha in quella tipologia.
 // v7.380 - Modificati index.html (versione) e js/app.js. Griglia dei retro (Franco: «se una sottocategoria inizia a riga
 //          iniziata, mettiamo il titoletto "categoria - sottocategoria" anche sopra la sua prima card»; «andava sopra la
 //          card, come tutti gli altri»): `_incollaGruppi` segna la card (`.titoletto-retro`, nascosto, dove il modello ha
@@ -32735,7 +32749,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.380';
+const JS_VERSION = 'v7.381';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -34914,7 +34928,7 @@ const i18n = {
 'form.fig.size':'Size','form.fig.variations':'Number of existing variations',
 'form.fig.variationsHint':'Number printed on the back of the sticker (default: 1)',
 'form.fig.score':'Rarity','form.fig.scoreHint':'How rare it is. It adds to the Rarity score of whoever has it in their list',
-'form.fig.descPlaceholder':'Describe this sticker...','form.fig.forSale':'🏷️ For sale on Ebay','form.fig.price':'Price (€)','form.fig.priceUsd':'Price ($)','form.fig.daPubblicare':'📤 Queued for eBay','form.fig.daPubblicareHint':'Rises on its own when you change price, quantity, condition, title, description or photo. The listing is created or updated the next time the program runs.','form.fig.quantity':'Quantity','form.fig.condition':'Condition','form.fig.conditionNew':'New','form.fig.conditionUsed':'Used','admin.refresh':'Refresh data','items.adminFilters':'More filters','items.searchBox':'Your search','items.filterIntro':'Add preset search filters','items.resetFilters':'Clear all filters','items.searchHint':'Search by keyword','items.searchPlaceholder':'Search...','admin.classifica':'Ranking','items.retroViewMode.label':'Display mode:','items.retroViewMode.destraPiena':'Front and back always full size','items.retroViewMode.sotto':'Back always below','items.retroViewMode.destra':'Back always on the right','items.retroViewMode.dinamico':'Back always full size','items.retroViewMode.fronteGrande':'Front always full size','items.filterLegend.title':'📖 Sticker versions glossary','items.filterLegend.colorCode':'🎨 <strong style="color:var(--text);">Every version has its own colour</strong>, and it is the same everywhere on the site: on the cards, in the search filters and in the titles of the search boxes.','items.filterLegend.base':'<strong>Base version</strong>: sticker belonging to the series\u2019 base set','items.filterLegend.variation':'<strong>Official variation</strong>: documented retro variant, with a high print run (not rare)','items.filterLegend.unofficialVariation':'<strong>Unofficial variation</strong>: undocumented retro variant, with a low print run (rare)','items.filterLegend.change':'<strong>Change</strong>: variant intentionally made by the manufacturer.<br>Two cases can be told apart:<ul style="margin:0.3rem 0 0 0;padding-left:0;list-style:none;"><li>1) same front but with a different graphic element in the printing (the back is the same as the base sticker’s)</li><li>2) same front; it is the back that gives rise to the variant</li></ul>','items.filterLegend.free':'<strong>Free</strong>: sticker given away as a promo (typically outside schools). It bears an OMAGGIO stamp (red or black) on the back','items.filterLegend.printError':'<strong>Print error</strong>: variant (front or back) purely resulting from the printing process','items.filterLegend.titleRetros':'📖 Retro versions glossary','items.filterLegend.retroBase':'<strong>Base version</strong>: retro belonging to the series’ base set','items.filterLegend.retroChange':'<strong>Change</strong>: variant intentionally made by the manufacturer; it differs from the base version by a different graphic element in the printing','items.filterLegend.retroFree':'<strong>Free</strong>: retro given away as a promo (typically outside schools). It bears an OMAGGIO stamp (red or black)','items.filterLegend.retroPrintError':'<strong>Print error</strong>: variant purely resulting from the printing process','detail.myListTitle':'My list','catalog.haveall.hint':'Adds to your list every result of the current search, on all pages','catalog.havenone.hint':'Removes from your list every result of the current search, on all pages',
+'form.fig.descPlaceholder':'Describe this sticker...','form.fig.forSale':'🏷️ For sale on Ebay','form.fig.price':'Price (€)','form.fig.priceUsd':'Price ($)','form.fig.daPubblicare':'📤 Queued for eBay','form.fig.daPubblicareHint':'Rises on its own when you change price, quantity, condition, title, description or photo. The listing is created or updated the next time the program runs.','form.fig.quantity':'Quantity','form.fig.condition':'Condition','form.fig.conditionNew':'New','form.fig.conditionUsed':'Used','admin.refresh':'Refresh data','items.adminFilters':'More filters','items.searchBox':'Your search','items.filterIntro':'Add preset search filters','items.resetFilters':'Clear all filters','items.searchHint':'Search by keyword','items.searchPlaceholder':'Search...','admin.classifica':'Ranking','items.retroViewMode.label':'Display mode:','items.retroViewMode.destraPiena':'Front and back always full size','items.retroViewMode.sotto':'Back always below','items.retroViewMode.destra':'Back always on the right','items.retroViewMode.dinamico':'Back always full size','items.retroViewMode.fronteGrande':'Front always full size','items.filterLegend.title':'📖 Sticker versions glossary','items.filterLegend.colorCode':'🎨 <strong style="color:var(--text);">Every version has its own colour</strong>, and it is the same everywhere on the site: on the cards, in the search filters and in the titles of the search boxes.','items.filterLegend.base':'<strong>Base version</strong>: sticker belonging to the series\u2019 base set','items.filterLegend.variation':'<strong>Official variation</strong>: documented retro variant, with a high print run (not rare)','items.filterLegend.unofficialVariation':'<strong>Unofficial variation</strong>: undocumented retro variant, with a low print run (rare)','items.filterLegend.change':'<strong>Change</strong>: variant intentionally made by the manufacturer.<br>Two cases can be told apart:<ul style="margin:0.3rem 0 0 0;padding-left:0;list-style:none;"><li>1) same front but with a different graphic element in the printing (the back is the same as the base sticker’s)</li><li>2) same front; it is the back that gives rise to the variant</li></ul>','items.filterLegend.free':'<strong>Free</strong>: sticker given away as a promo (typically outside schools). It bears an OMAGGIO stamp (red or black) on the back','items.filterLegend.printError':'<strong>Print error</strong>: variant (front or back) purely resulting from the printing process','items.filterLegend.titleRetros':'📖 Retro versions glossary','items.filterLegend.retroBase':'<strong>Base version</strong>: retro belonging to the series’ base set','items.filterLegend.retroChange':'<strong>Change</strong>: variant intentionally made by the manufacturer; it differs from the base version by a different graphic element in the printing','items.filterLegend.retroFree':'<strong>Free</strong>: retro given away as a promo (typically outside schools). It bears an OMAGGIO stamp (red or black)','items.filterLegend.retroPrintError':'<strong>Print error</strong>: variant purely resulting from the printing process','items.filterLegend.retroSlim':'<strong>Slim</strong>: thinner version of the retro, printed on thinner card','items.filterLegend.retroNonStandard':'<strong>Non standard version</strong>: retro that does not belong to the standard set of the series','detail.myListTitle':'My list','catalog.haveall.hint':'Adds to your list every result of the current search, on all pages','catalog.havenone.hint':'Removes from your list every result of the current search, on all pages',
 'profile.title':'My Profile','profile.owned':'In My List','profile.total':'Total','profile.series':'Series Tracked','profile.myListHint':'Your personal list: what it means to you is entirely up to you — it\u2019s not visible or interpreted by other users.',
 'profile.collection':'My Collection',
 'profile.sliderHint':'Try tapping the toggle! 👆',
@@ -35006,7 +35020,7 @@ const i18n = {
     'form.reply.placeholder':'Scrivi una risposta...','comment.admin':'Amministratore','comment.login':'Accedi per rispondere',
     'auth.title':'Bentornato','auth.login':'Accedi','auth.register':'Registrati','auth.login.btn':'Entra','auth.reg.btn':'Conferma registrazione','auth.reg.wait':'La registrazione può richiedere fino a un minuto: non chiudere questa finestra.',
     'modal.bulkscore.title':'⭐ Assegna rarità ai risultati','modal.bulkscore.desc':'Assegna la stessa rarità a tutti gli articoli restituiti dalla ricerca.','modal.bulkscore.label':'Rarità da assegnare','modal.bulkscore.apply':'Applica rarità ai risultati','contact.q1':'Vuoi avere altre informazioni sugli Sgorbions ?','contact.q2':'Vuoi segnalare un errore ?','contact.q3':'O vuoi semplicemente fare i complimenti all\'amministratore ?','contact.cta':'Per una qualsiasi di queste cose, inviaci un messaggio !','contact.context':'Contesto della domanda','contact.message':'Domanda (o messaggio)','contact.send':'Invia messaggio 🚀','wantlist.desc':'Qui trovi l\'elenco delle serie per le quali la tua lista è completa o incompleta, rispetto all\'Inventario.<br><br>Puoi esportare in Excel i seguenti elenchi:<br>1) Articoli non presenti nella tua lista (figurine, card, retro, album, bustine, altro...)<br>2) Articoli presenti nella tua lista (serie non complete)<br>3) figurine (con retro) e card presenti nella tua lista (serie complete)','wantlist.pageTitle':'Export liste','wantlist.hook':'Vuoi costruire in pochi click liste di articoli Sgorbions, sulla base di una TUA lista costruita sfogliando l\'Inventario ?<br>Se la risposta è sì, sei nel posto giusto!!<br><br>','wantlist.missingTitle':'EXPORT 1: OGGETTI NON PRESENTI NELLA TUA LISTA','wantlist.hintMissing':'Clicca su "Escludi da mancolista" sulle serie per cui non ti interessa la mancolista.','wantlist.hintExportMissing':'<span style="color:var(--text);">ISTRUZIONI:</span> Seleziona le serie per cui esportare l\'elenco degli articoli non presenti nella tua lista.<br>Poi premi il tasto <i style="color:var(--text);">Esporta lista articoli non nella tua lista</i>.','wantlist.hintExportIncomplete':'<span style="color:var(--text);">ISTRUZIONI:</span> Seleziona le serie per cui esportare l\'elenco delle figurine nella tua lista.<br>Poi premi il tasto <i style="color:var(--text);">Esporta lista figurine presenti nella tua lista (solo serie incomplete)</i>.','wantlist.exportIncomplete':'Esporta lista figurine presenti nella tua lista (solo serie incomplete)','wantlist.hint':'Clicca su "Escludi da mancolista" sulle serie per cui non ti interessa la mancolista.','wantlist.exportMissing':'Esporta lista articoli non nella tua lista','wantlist.export':'Esporta lista figurine mie serie complete','modal.figdetail.title':'Dettaglio figurina','modal.segnala.send':'Invia segnalazione','modal.segnala.title':'🚩 Segnala errore','modal.segnala.desc':'Descrivi l\'errore che hai trovato su questa figurina. La segnalazione sarà visibile solo all\'amministratore.','modal.segnala.comment':'Commento','modal.segnala.placeholder':'Descrivi l\'errore...','pwd.current':'Password attuale','pwd.resetDesc':'Inserisci il tuo indirizzo e-mail.<br>Se è registrato, riceverai un link per reimpostare la password.',
-'modal.resetPwd.title':'🔑 Resetta la password','modal.resetPwd.emailLabel':'Indirizzo E-mail','modal.resetPwd.emailPh':'la-tua@e-mail.com','modal.resetPwd.send':'Inviami e-mail con link per reset password','modal.resetPwd.forgotEmail':'Hai dimenticato anche l\'e-mail con cui ti sei registrato ? <a href="#" onclick="closeModal(\'reset-pwd-modal\');showPage(\'contact\');return false;" style="color:var(--accent);">Contatta l\'amministratore</a>.','modal.series.title':'Aggiungi nuova serie','modal.series.edit':'Modifica serie','modal.series.save':'Salva serie','modal.series.delete':'Elimina serie','form.series.hasSizes':'Figurine per album diverse da figurine con retro','form.series.abilitaModifica':'Abilita modifica figurine per album','form.series.haRistampe':'Ha ristampe','form.series.hasSubseries':'Ha sottoserie','form.series.hasVariations':'Variazioni ufficiali','form.series.hasUnofficialVariations':'Variazioni non ufficiali','form.series.hasChange':'Change','form.series.hasRetroChange':'Change','form.series.noNumbers':'Senza numeri/lettere','form.series.noRetro':'Figurine senza retro','form.series.retroNameHasCategory':'Il nome dei retro ne contiene la categoria','form.fig.isVariation':'Variazione ufficiale','form.fig.isUnofficialVariation':'Variazione non ufficiale','form.fig.isPrintError':'Errore di stampa','form.fig.isChange':'Change','form.fig.baseFigurine':'Figurina base (di cui questa è una variante)','form.fig.baseFigurineHint':'Indica la figurina originale di cui questa è una variazione o un change','form.fig.retroChangeType':'Tipo di change','form.fig.retroChangeTypeHint':'L\'elenco si configura nella scheda della serie','form.fig.printErrorType':'Tipo di errore di stampa','form.fig.retro':'Retro associato','form.fig.retroHint':'Indica il Retro che rappresenta il retro di questa variazione','form.fig.retroBianco':'Retro bianco (la figurina non ha un vero retro)','form.fig.retroBiancoHint':'Diverso dal non aver ancora collegato un retro: qui il retro non esiste, il dietro della figurina è bianco.','form.fig.category':'Categoria','form.fig.series':'Serie','form.fig.subcategory':'Sottocategoria','form.series.countVariations':'N. variazioni ufficiali','form.series.countUnofficialVariations':'N. variazioni non ufficiali','form.series.countChange':'N. change','form.series.countRetroChange':'N. change','form.series.descPlaceholder':'Descrivi questa serie...','form.series.sottoserie':'Sottoserie','form.series.sottoserieHint':'Una riga per sottoserie, con la sua foto. L\'ORDINE conta: è l\'ordine con cui le sottoserie si vedranno. Una sottoserie scritta su un articolo ma non elencata qui non sparisce: si vede in fondo.','form.fig.subseries':'Sottoserie','form.fig.size':'Taglia','form.fig.variations':'Numero di variazioni esistenti','form.fig.variationsHint':'Numero stampato sul retro della figurina (default: 1)','form.fig.score':'Rarità','form.fig.scoreHint':'Quanto è raro. Fa Punteggio rarità a chi ce l\'ha in lista','form.fig.descPlaceholder':'Descrivi questa figurina...','form.fig.forSale':'🏷️ Ebay','form.fig.price':'Prezzo (€)','form.fig.priceUsd':'Prezzo ($)','form.fig.daPubblicare':'📤 In coda per eBay','form.fig.daPubblicareHint':'Si alza da sé quando cambi prezzo, quantità, condizione, titolo, descrizione o foto. Al prossimo lancio del programma l\'annuncio viene creato o aggiornato.','form.fig.quantity':'Quantità','form.fig.condition':'Condizione','form.fig.conditionNew':'Nuovo','form.fig.conditionUsed':'Usato','admin.refresh':'Aggiorna dati','items.adminFilters':'Filtri aggiuntivi','items.searchBox':'La tua ricerca','items.filterIntro':'Aggiungi dei filtri di ricerca preimpostati','items.resetFilters':'Azzera filtri','items.searchHint':'Ricerca per parola chiave','items.searchPlaceholder':'Cerca...','admin.classifica':'Classifica','items.retroViewMode.label':'Modalità visualizzazione:','items.retroViewMode.destraPiena':'Fronte e retro sempre grandi','items.retroViewMode.sotto':'Retro sempre sotto','items.retroViewMode.destra':'Retro sempre a destra','items.retroViewMode.dinamico':'Retro sempre grande','items.retroViewMode.fronteGrande':'Fronte sempre grande','items.filterLegend.title':'📖 Legenda delle versioni delle figurine','items.filterLegend.colorCode':'🎨 <strong style="color:var(--text);">Ogni versione ha il suo colore</strong>, ed è sempre lo stesso in tutto il sito: sulle card, nei filtri di ricerca e nei titoli dei riquadri della ricerca.','items.filterLegend.base':'<strong>Versione base</strong>: figurina appartenente al set base della serie','items.filterLegend.variation':'<strong>Variazione ufficiale</strong>: variante di retro documentata e ad alta tiratura (non rara)','items.filterLegend.unofficialVariation':'<strong>Variazione non ufficiale</strong>: variante di retro non documentata e a bassa tiratura (rara)','items.filterLegend.change':'<strong>Change</strong>: variante voluta dal produttore.<br>Si distinguono due casi:<ul style="margin:0.3rem 0 0 0;padding-left:0;list-style:none;"><li>1) stesso fronte ma con elemento grafico differente nella stampa (il retro coincide con quello della figurina base)</li><li>2) stesso fronte; è il retro a dare vita alla variante</li></ul>','items.filterLegend.free':'<strong>Omaggio</strong>: figurina offerta in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero) sul retro','items.filterLegend.printError':'<strong>Errore di stampa</strong>: variante (frontale o posteriore) mero frutto del processo di stampa','items.filterLegend.titleRetros':'📖 Legenda delle versioni dei retro','items.filterLegend.retroBase':'<strong>Versione base</strong>: retro appartenente al set base della serie','items.filterLegend.retroChange':'<strong>Change</strong>: variante voluta dal produttore; differisce dalla versione base per un elemento grafico differente nella stampa','items.filterLegend.retroFree':'<strong>Omaggio</strong>: retro offerto in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero)','items.filterLegend.retroPrintError':'<strong>Errore di stampa</strong>: variante mero frutto del processo di stampa','detail.myListTitle':'La tua lista','catalog.haveall.hint':'Inserisce nella tua lista ogni risultato della ricerca in corso, su tutte le pagine','catalog.havenone.hint':'Rimuove dalla tua lista ogni risultato della ricerca in corso, su tutte le pagine',
+'modal.resetPwd.title':'🔑 Resetta la password','modal.resetPwd.emailLabel':'Indirizzo E-mail','modal.resetPwd.emailPh':'la-tua@e-mail.com','modal.resetPwd.send':'Inviami e-mail con link per reset password','modal.resetPwd.forgotEmail':'Hai dimenticato anche l\'e-mail con cui ti sei registrato ? <a href="#" onclick="closeModal(\'reset-pwd-modal\');showPage(\'contact\');return false;" style="color:var(--accent);">Contatta l\'amministratore</a>.','modal.series.title':'Aggiungi nuova serie','modal.series.edit':'Modifica serie','modal.series.save':'Salva serie','modal.series.delete':'Elimina serie','form.series.hasSizes':'Figurine per album diverse da figurine con retro','form.series.abilitaModifica':'Abilita modifica figurine per album','form.series.haRistampe':'Ha ristampe','form.series.hasSubseries':'Ha sottoserie','form.series.hasVariations':'Variazioni ufficiali','form.series.hasUnofficialVariations':'Variazioni non ufficiali','form.series.hasChange':'Change','form.series.hasRetroChange':'Change','form.series.noNumbers':'Senza numeri/lettere','form.series.noRetro':'Figurine senza retro','form.series.retroNameHasCategory':'Il nome dei retro ne contiene la categoria','form.fig.isVariation':'Variazione ufficiale','form.fig.isUnofficialVariation':'Variazione non ufficiale','form.fig.isPrintError':'Errore di stampa','form.fig.isChange':'Change','form.fig.baseFigurine':'Figurina base (di cui questa è una variante)','form.fig.baseFigurineHint':'Indica la figurina originale di cui questa è una variazione o un change','form.fig.retroChangeType':'Tipo di change','form.fig.retroChangeTypeHint':'L\'elenco si configura nella scheda della serie','form.fig.printErrorType':'Tipo di errore di stampa','form.fig.retro':'Retro associato','form.fig.retroHint':'Indica il Retro che rappresenta il retro di questa variazione','form.fig.retroBianco':'Retro bianco (la figurina non ha un vero retro)','form.fig.retroBiancoHint':'Diverso dal non aver ancora collegato un retro: qui il retro non esiste, il dietro della figurina è bianco.','form.fig.category':'Categoria','form.fig.series':'Serie','form.fig.subcategory':'Sottocategoria','form.series.countVariations':'N. variazioni ufficiali','form.series.countUnofficialVariations':'N. variazioni non ufficiali','form.series.countChange':'N. change','form.series.countRetroChange':'N. change','form.series.descPlaceholder':'Descrivi questa serie...','form.series.sottoserie':'Sottoserie','form.series.sottoserieHint':'Una riga per sottoserie, con la sua foto. L\'ORDINE conta: è l\'ordine con cui le sottoserie si vedranno. Una sottoserie scritta su un articolo ma non elencata qui non sparisce: si vede in fondo.','form.fig.subseries':'Sottoserie','form.fig.size':'Taglia','form.fig.variations':'Numero di variazioni esistenti','form.fig.variationsHint':'Numero stampato sul retro della figurina (default: 1)','form.fig.score':'Rarità','form.fig.scoreHint':'Quanto è raro. Fa Punteggio rarità a chi ce l\'ha in lista','form.fig.descPlaceholder':'Descrivi questa figurina...','form.fig.forSale':'🏷️ Ebay','form.fig.price':'Prezzo (€)','form.fig.priceUsd':'Prezzo ($)','form.fig.daPubblicare':'📤 In coda per eBay','form.fig.daPubblicareHint':'Si alza da sé quando cambi prezzo, quantità, condizione, titolo, descrizione o foto. Al prossimo lancio del programma l\'annuncio viene creato o aggiornato.','form.fig.quantity':'Quantità','form.fig.condition':'Condizione','form.fig.conditionNew':'Nuovo','form.fig.conditionUsed':'Usato','admin.refresh':'Aggiorna dati','items.adminFilters':'Filtri aggiuntivi','items.searchBox':'La tua ricerca','items.filterIntro':'Aggiungi dei filtri di ricerca preimpostati','items.resetFilters':'Azzera filtri','items.searchHint':'Ricerca per parola chiave','items.searchPlaceholder':'Cerca...','admin.classifica':'Classifica','items.retroViewMode.label':'Modalità visualizzazione:','items.retroViewMode.destraPiena':'Fronte e retro sempre grandi','items.retroViewMode.sotto':'Retro sempre sotto','items.retroViewMode.destra':'Retro sempre a destra','items.retroViewMode.dinamico':'Retro sempre grande','items.retroViewMode.fronteGrande':'Fronte sempre grande','items.filterLegend.title':'📖 Legenda delle versioni delle figurine','items.filterLegend.colorCode':'🎨 <strong style="color:var(--text);">Ogni versione ha il suo colore</strong>, ed è sempre lo stesso in tutto il sito: sulle card, nei filtri di ricerca e nei titoli dei riquadri della ricerca.','items.filterLegend.base':'<strong>Versione base</strong>: figurina appartenente al set base della serie','items.filterLegend.variation':'<strong>Variazione ufficiale</strong>: variante di retro documentata e ad alta tiratura (non rara)','items.filterLegend.unofficialVariation':'<strong>Variazione non ufficiale</strong>: variante di retro non documentata e a bassa tiratura (rara)','items.filterLegend.change':'<strong>Change</strong>: variante voluta dal produttore.<br>Si distinguono due casi:<ul style="margin:0.3rem 0 0 0;padding-left:0;list-style:none;"><li>1) stesso fronte ma con elemento grafico differente nella stampa (il retro coincide con quello della figurina base)</li><li>2) stesso fronte; è il retro a dare vita alla variante</li></ul>','items.filterLegend.free':'<strong>Omaggio</strong>: figurina offerta in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero) sul retro','items.filterLegend.printError':'<strong>Errore di stampa</strong>: variante (frontale o posteriore) mero frutto del processo di stampa','items.filterLegend.titleRetros':'📖 Legenda delle versioni dei retro','items.filterLegend.retroBase':'<strong>Versione base</strong>: retro appartenente al set base della serie','items.filterLegend.retroChange':'<strong>Change</strong>: variante voluta dal produttore; differisce dalla versione base per un elemento grafico differente nella stampa','items.filterLegend.retroFree':'<strong>Omaggio</strong>: retro offerto in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero)','items.filterLegend.retroPrintError':'<strong>Errore di stampa</strong>: variante mero frutto del processo di stampa','items.filterLegend.retroSlim':'<strong>Slim</strong>: versione più sottile del retro, stampata su cartoncino più sottile','items.filterLegend.retroNonStandard':'<strong>Versione non standard</strong>: retro che non appartiene al set standard della serie','detail.myListTitle':'La tua lista','catalog.haveall.hint':'Inserisce nella tua lista ogni risultato della ricerca in corso, su tutte le pagine','catalog.havenone.hint':'Rimuove dalla tua lista ogni risultato della ricerca in corso, su tutte le pagine',
     'modal.fig.title':'Aggiungi Figurina','modal.fig.save':'Salva figurina',
     'modal.post.title':'Nuovo Post','modal.post.save':'Pubblica Post','modal.post.titlePh':'Qual è la tua domanda o novità ?',
     'profile.title':'Il Mio Profilo','profile.owned':'Nella Mia Lista','profile.total':'Totale','profile.series':'Serie Tracciate','profile.collection':'La Mia Collezione','profile.myListHint':'La tua lista personale: cosa significhi per te lo decidi solo tu — non è visibile né interpretabile da altri utenti.',
@@ -57330,14 +57344,17 @@ function renderCatalogSearch(q) {
       const it = currentLang === 'it';
       const _nEscl = _tda.filter(sec => _escl.has(sec)).length;
       const _tasto = (testo, onclick, attivo, titolo) => `<button type="button" class="btn-secondary"${attivo ? ` onclick="${onclick}"` : ' disabled'} title="${titolo}"`
-        + ` style="font-size:0.78rem;padding:0.25rem 0.7rem;${attivo ? '' : 'opacity:0.4;cursor:default;'}">${testo}</button>`;
+        + ` style="font-size:0.78rem;padding:0.25rem 0.7rem;text-transform:uppercase;letter-spacing:0.04em;${attivo ? '' : 'opacity:0.4;cursor:default;'}">${testo}</button>`;
+      // 🔄 v7.381 (Franco: «testo tutto in maiuscolo; li metterei sotto la frase "trovati n articoli"; più visibili: uno
+      //    sfondo a tinta unita, il verde lime delle pillole selezionate; quando sono deselezionati, invece del font barrato,
+      //    semplicemente vuoti di colore») - inclusa: lime pieno e scritta scura; esclusa: vuota, col bordo lime
       _barraTdaRG = '<div id="rg-barra-tda" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;margin-bottom:1rem;">'
         + _tda.map(sec => {
           const fuori = _escl.has(sec);
           return `<button type="button" onclick="_rgEscludi('${sec}')" title="${fuori ? (it ? 'Includi questa tipologia' : 'Include this type') : (it ? 'Escludi questa tipologia' : 'Exclude this type')}"`
-            + ` style="cursor:pointer;border-radius:999px;font-size:0.8rem;padding:0.2rem 0.7rem;border:1px solid ${fuori ? 'var(--border2)' : 'var(--accent)'};`
-            + `background:${fuori ? 'transparent' : 'rgba(181,255,46,0.12)'};color:${fuori ? 'var(--muted)' : 'var(--text)'};${fuori ? 'text-decoration:line-through;' : ''}">`
-            + esc(getSectionLabel(sec)) + ` <b style="color:${fuori ? 'var(--muted)' : 'var(--accent)'};">${_conti.get(sec)}</b></button>`;
+            + ` style="cursor:pointer;border-radius:999px;font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;padding:0.2rem 0.7rem;border:1px solid var(--accent);`
+            + `background:${fuori ? 'transparent' : 'var(--accent)'};color:${fuori ? 'var(--text)' : 'var(--bg)'};">`
+            + esc(getSectionLabel(sec)) + ` <b style="color:${fuori ? 'var(--accent)' : 'var(--bg)'};">${_conti.get(sec)}</b></button>`;
         }).join('')
         + '<span style="flex:1 1 0.5rem;"></span>'
         + _tasto(it ? 'Includi tutte' : 'Include all', '_rgEscludiTutte(false)', _nEscl > 0, it ? 'Rimetti tutte le tipologie' : 'Bring back all types')
@@ -57412,7 +57429,7 @@ function renderCatalogSearch(q) {
     ? `<p style="color:var(--text);font-size:1.1rem;margin-bottom:1rem;">Trovat${totalFigs === 1 ? 'o' : 'i'} ${_frasePerQuesta(totalFigs)} in ${results.length} serie</p>`
     : `<p style="color:var(--text);font-size:1.1rem;margin-bottom:1rem;">Found ${_frasePerQuesta(totalFigs)} in ${results.length} series</p>`;
 
-  resultsEl.innerHTML = _barraTdaRG + summary + results.map(r => {
+  resultsEl.innerHTML = summary + _barraTdaRG + results.map(r => {   // v7.381: la barra sotto la frase dei risultati
     const s = r.series;
     const desc = _descSerie(s);
     // Nome serie sempre in cima, cliccabile per aprire la serie
@@ -60480,6 +60497,35 @@ function salvaNodiDaMeta() {
 //    serie senza sottoserie» che Franco ha chiesto di non toccare (v6.676).
 // 📌 «Set principale» sta nel primo blocco e non prende nessun prefisso: non e' una sottoserie,
 //    e' il resto (v6.651). Su «Sgorbions 2018» sono 96 carte su 106.
+// 🆕 v7.381 - le righe dei retro nella pagina della serie: «Retro base: N», «Retro base slim: N», una riga per ogni
+//    sottoserie (oggi «Retro non standard: N»), «Errori di stampa: N», le altre versioni se ci sono, e «N totali».
+//    Le slim e gli errori sono quelli del gruppo senza sottoserie e di tutte; una riga a zero non si scrive.
+function _righeRetroHub(gruppi, items, BULLET, colonna) {
+  const it = currentLang === 'it';
+  const COLS = typeof COL_CATEGORIA !== 'undefined' ? COL_CATEGORIA : 'var(--text)';
+  const etiS = v => typeof _etichettaSottoserieDi === 'function' ? _etichettaSottoserieDi(v, 'retros') : _etichettaSottoserie(v);
+  const err = items.filter(f => f.isPrintError);
+  const resto = items.filter(f => !f.isPrintError);
+  const std = resto.filter(f => !String(f.subseries || '').trim());
+  const altre = f => f.isVariation || f.isUnofficialVariation || f.isChange || f.isFreeVersion;
+  const base = std.filter(f => !f.isSlim && !altre(f));
+  const slim = std.filter(f => f.isSlim);
+  const r = [];
+  const riga = (el, eti, col) => { if (el.length) r.push(colonna(BULLET, el, eti, false, false, col, true, true)); };
+  riga(base, it ? 'Retro base' : 'Base backs', 'var(--type-base)');
+  riga(slim, it ? 'Retro base slim' : 'Slim base backs', 'var(--type-slim)');
+  gruppi.filter(v => v).forEach(v =>
+    riga(resto.filter(f => String(f.subseries || '').trim() === v), etiS(v), COLS));
+  [['variation', f => f.isVariation, 'var(--type-official)'], ['unofficialVariation', f => f.isUnofficialVariation, 'var(--type-unofficial)'],
+   ['change', f => f.isChange, 'var(--type-change)'], ['free', f => f.isFreeVersion, 'var(--type-free)']].forEach(([k, t, col]) => {
+    const el = std.filter(t);
+    if (el.length) riga(el, _maiuscola(_etichettaConteggio(k, el.length, it)), col);
+  });
+  riga(err, it ? 'Errori di stampa' : 'Print errors', 'var(--type-printerror)');
+  if (r.length > 1) r.push(colonna(BULLET, items, it ? 'totali' : 'total', true, false, 'var(--accent)', false, true));
+  return r;
+}
+
 function _blocchiHub(cats, sezRows, _pfx, BULLET, colonna) {
   const it = currentLang === 'it';
   const s = getData('series', []).find(x => x.id === currentSeriesId);
@@ -60510,7 +60556,10 @@ function _blocchiHub(cats, sezRows, _pfx, BULLET, colonna) {
     //    figurine per album non hanno senso le numeriche per sottoserie»; il loro numero complessivo «scende nelle
     //    numeriche per tipologia di articolo», e fra le sottoserie nessuna intestazione in più) - LE FPA NON SI
     //    SPACCHETTANO MAI: niente gruppi, quindi la loro riga va fra le tipologie come quella di una serie senza sottoserie.
-    const gruppi = c === 'attaccare' ? [] : _sottoserieUsate(s, items);
+    // 🔄 v7.381 (Franco, sulla serie 4: «toglierei la sezione "numeriche per sottoserie"; semplicemente, nella sezione
+    //    sotto, dove ci sono i retro, scriverei: retro base, retro base slim, retro non standard, errori di stampa») - I
+    //    RETRO NON SI SPACCHETTANO FRA LE SOTTOSERIE: la loro riga la scrive `sezRows` (`_righeRetroHub`)
+    const gruppi = (c === 'attaccare' || c === 'retros') ? [] : _sottoserieUsate(s, items);
     // 🐛 v7.375 (visto sul vivo dopo la v7.374: sotto «Figurine per album 61» ricompariva «Numeri per sottoserie: Metal
     //    30 …») - il secondo argomento di `sezRows` è `senzaSottoserie`, cioè SPEGNE il blocco delle sottoserie dentro
     //    la riga: per le fpa va spento sempre, non solo quando la tipologia si spacchetta
@@ -60763,8 +60812,10 @@ function renderSeriesMeta(s) {
     //    parola figurina; questo vale anche per il desktop») - per le Figurine per album l'etichetta è
     //    vuota, e `colonna` scrive il solo numero (v6.778). Il nome della tipologia c'è già: nella prima
     //    colonna dell'hub, e nella testata dentro la sezione.
-    const _nomeNum = (sez2 === 'attaccare') ? ''
-      : (_numNomeCorto(sez2, g.base.length === 1, it) || ((g.base.length === 1) ? nm.s : nm.p));
+    // 🔄 v7.381 (Franco, su «Figurine con retro | 256 Figurine con retro»: «smonta quella regola: togliamo la ripetizione
+    //    del nome della tda, sempre») - il nome sta già a sinistra nell'hub e nella testata dentro la sezione: accanto al
+    //    numero non si scrive più, per nessuna tipologia (era la v7.013 per le sole Figurine per album)
+    const _nomeNum = '';
     if (g.base.length) m.push(colonna(BULLET, g.base,
       (_altreVersioni
         // 🔄 v6.907 (Franco: «nelle numeriche della pagina della serie, il primo numero e' sempre
@@ -60876,7 +60927,8 @@ function renderSeriesMeta(s) {
     // 🆕 v7.196 - nei retro il gruppo senza sottoserie si chiama «Retro», come il suo tab (non «Set principale»)
     const _sezG = (g.items[0] && g.items[0].section) || 'figurines';
     const _etiG = v => typeof _etichettaSottoserieDi === 'function' ? _etichettaSottoserieDi(v, _sezG) : _etichettaSottoserie(v);
-    const _righeSotto = _sottoserieUsate(s, g.items).map(v => {
+    const _gruppiS = _sottoserieUsate(s, g.items);
+    const _righeSotto = _gruppiS.map(v => {
       const _qui = g.items.filter(f => String(f.subseries || '').trim() === v);
       // 🔄 v6.675 (Franco) - «sottoserie <nome>: <n>», e ognuna su una riga sua.
       // 📌 La parola davanti dice CHE COSA raggruppa quel numero: senza, «Spille grandi senza
@@ -60981,6 +61033,9 @@ function renderSeriesMeta(s) {
     //    griglia e' gia' alta quanto il suo contenuto.
     // 📌 E su schermo stretto scende sotto da se', perche' il contenitore e' `flex-wrap`
     //    da sempre: la colonna intera va a capo invece di spezzarsi a meta'. Niente media query.
+    // 🆕 v7.381 (Franco: «togliamo la sezione "numeriche per sottoserie" anche nella sezione delle numeriche della pagina
+    //    dei retro») - nei retro, nell'hub come nella loro pagina, una voce per riga e niente blocco delle sottoserie
+    if (sez2 === 'retros' && typeof _righeRetroHub === 'function') return _righeRetroHub(_gruppiS, g.items, BULLET, colonna);
     if (_righeSotto.length && !senzaSottoserie) {
       m.push('<div style="display:flex;flex-direction:column;align-items:flex-start;'
         + 'gap:0.35rem;">'
@@ -62754,6 +62809,14 @@ function _allineaLegenda() {
   const box = document.getElementById('legenda-box-mia-lista');
   const prima = document.querySelector('#items-grid > .fig-card, #items-grid .fig-card');
   if (!box) return;
+  // 🆕 v7.381 - anche il tasto della vista, sopra la legenda, parte dalla prima card. In vista tabellare la griglia è
+  //    spenta e non si misura: il tasto tiene il margine che aveva, così non salta
+  const vt = document.getElementById('user-table-view-btn');
+  if (vt && prima && prima.getClientRects().length && vt.style.display !== 'none') {
+    vt.style.marginLeft = '0px';
+    const dv = Math.round(prima.getBoundingClientRect().left - vt.getBoundingClientRect().left);
+    if (dv) vt.style.marginLeft = dv + 'px';
+  }
   box.style.marginLeft = '0px';
   if (box.style.display === 'none' || !prima) return;
   const dx = Math.round(prima.getBoundingClientRect().left - box.getBoundingClientRect().left);
@@ -65315,7 +65378,9 @@ function _mlPrendiPosto(figId) {
 //    cornice c'è solo per lui) dentro una sezione.
 function _rigaLegendaMiaLista() {
   const box = document.getElementById('legenda-box-mia-lista');
-  if (box) box.style.display = (currentUser && currentSeriesId && currentSection) ? 'block' : 'none';
+  // 🔄 v7.381 (Franco: «la legenda va nascosta, quando c'è la visualizzazione tabellare»)
+  const _vt = typeof bulkEditActive !== 'undefined' && bulkEditActive;
+  if (box) box.style.display = (currentUser && currentSeriesId && currentSection && !_vt) ? 'block' : 'none';
 }
 // 🆕 v7.370 (Franco: «quando uno user preme "Mia lista" su una card, possiamo mettere una piccola animazione che fa
 //    apparire un piccolo fuoco d'artificio? o qualcos'altro che abbia il significato di un evento positivo; quando invece
@@ -66129,7 +66194,8 @@ const _VOCI_LEGENDA = {
   // oggetto che in questa pagina non puo' esistere.
   // 🆕 v6.344 - l'Omaggio entra anche qui, fra Change ed Errore di stampa: lo stesso posto che ha
   // nelle Figurine e in tutto il resto del sito (`VERSIONI_ARTICOLO`).
-  retros:    ['retroBase', 'retroChange', 'retroFree', 'retroPrintError']
+  // 🔄 v7.381 (Franco: «nella legenda delle versioni dei retro mancano le definizioni di SLIM e Versione non standard»)
+  retros:    ['retroBase', 'retroSlim', 'retroNonStandard', 'retroChange', 'retroFree', 'retroPrintError']
 };
 // 🆕 v6.420 (Franco) - IL COLORE DI OGNI VOCE DI LEGENDA, dichiarato voce per voce.
 // 🔴 SI POTEVA DERIVARE, E NON SI E' FATTO. Le chiavi dei retro sono quelle delle figurine col
@@ -66145,15 +66211,28 @@ const _VERSIONE_DI_VOCE_LEGENDA = {
   change: 'change', free: 'free', printError: 'printError',
   // I retro non hanno le due variazioni (vedi `_VOCI_LEGENDA`): le quattro voci che esistono
   // parlano delle stesse quattro versioni delle figurine, quindi ne portano gli stessi colori.
-  retroBase: 'base', retroChange: 'change', retroFree: 'free', retroPrintError: 'printError'
+  retroBase: 'base', retroChange: 'change', retroFree: 'free', retroPrintError: 'printError',
+  retroSlim: 'slim', retroNonStandard: 'nonStandard'   // v7.381 (la «non standard» non è una versione: è la sottoserie, vedi `_voceLegendaServe`)
 };
+// 🆕 v7.381 (Franco: «non devono mostrarsi le etichette che non servono; eg per la serie 4 change non serve; mentre slim
+//    serve solo per serie 4») - una voce si mostra solo se nella serie aperta, in questa tipologia, c'è almeno un articolo
+//    di quella versione. Fuori da una serie (nessuna serie aperta) si mostrano tutte, come prima.
+function _voceLegendaServe(k, sez) {
+  if (!currentSeriesId) return true;
+  const items = getData('figurines', []).filter(f => f.seriesId === currentSeriesId && (f.section || 'figurines') === sez);
+  if (k === 'retroNonStandard') return items.some(f => String(f.subseries || '').trim());
+  const ch = _VERSIONE_DI_VOCE_LEGENDA[k] || k;
+  if (ch === 'base') return items.some(f => _eBase(f) && !f.isSlim);
+  const v = VERSIONI_ARTICOLO.find(x => x.chiave === ch);
+  return v ? items.some(f => !!f[v.campo]) : true;
+}
 function openFilterLegendModal() {
   const sez = _VOCI_LEGENDA[currentSection] ? currentSection : 'figurines';
   const chiaveTitolo = (sez === 'retros') ? 'items.filterLegend.titleRetros' : 'items.filterLegend.title';
   const h = document.querySelector('#filter-legend-modal .modal-title');
   if (h) { h.dataset.i18n = chiaveTitolo; h.textContent = t(chiaveTitolo); }
   const ul = document.getElementById('filter-legend-list');
-  if (ul) ul.innerHTML = _VOCI_LEGENDA[sez].map(k => {
+  if (ul) ul.innerHTML = _VOCI_LEGENDA[sez].filter(k => typeof _voceLegendaServe !== 'function' || _voceLegendaServe(k, currentSection || 'figurines')).map(k => {
     const chiave = 'items.filterLegend.' + k;
     // 🆕 v6.918 — SE FRANCO HA SCRITTO UNA DEFINIZIONE PER QUESTA TIPOLOGIA, VINCE LA SUA.
     // 📌 La chiave della definizione e' quella della VERSIONE, non quella della voce di legenda:
@@ -66175,7 +66254,8 @@ function openFilterLegendModal() {
     // E' la trappola di §5 vista dall'altro lato: li' si perde il TESTO, qui si perderebbe il COLORE.
     // 📌 Lo `style` dell'elemento invece `applyI18n()` non lo tocca: riscrive cio' che c'e'
     // DENTRO, non l'attributo. Il colore sopravvive perche' non abita nel contenuto.
-    const col = _COLORE_TIPO[_VERSIONE_DI_VOCE_LEGENDA[k]] || 'var(--text)';
+    const col = _COLORE_TIPO[_VERSIONE_DI_VOCE_LEGENDA[k]]
+      || (k === 'retroNonStandard' && typeof COL_CATEGORIA !== 'undefined' ? COL_CATEGORIA : 'var(--text)');   // v7.381
     // ⚠️ v6.918 — CON UNA DEFINIZIONE SCRITTA DA FRANCO, LA VOCE PERDE IL `data-i18n-html`, e non
     //    e' una svista: quell'attributo dice ad `applyI18n()` di riscrivere il contenuto pescando
     //    dal DIZIONARIO al prossimo cambio lingua - cioe' di cancellare la frase di Franco. Le due
@@ -70271,6 +70351,7 @@ function _applicaVistaCorrente() {
       ? (currentLang === 'it' ? '🔲 Vista griglia' : '🔲 Grid view')
       : (currentLang === 'it' ? '📱 Vista campi mobile' : '📱 Mobile fields view');
   }
+  try { _rigaLegendaMiaLista(); } catch (e) { console.error('_rigaLegendaMiaLista', e); }   // v7.381: in vista tabellare niente legenda
   if (bulkEditActive) {
     if (grid) grid.style.display = 'none';
     if (pagination) pagination.style.display = 'none';
