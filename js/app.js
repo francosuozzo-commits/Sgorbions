@@ -1,6 +1,14 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.377 - Modificati index.html (versione) e js/app.js. «Azzera filtri» e «Chiudi filtri» nelle ricerche Personaggi e
+//          Pubblicità come nelle ricerche per serie e per tipologia (Franco: «non funzionano correttamente… devono
+//          funzionare analogamente»): «Azzera» premibile solo con un filtro acceso, «Chiudi» (prima non c'era) solo a
+//          filtri spenti con un riquadro aperto, e chiude tutti i riquadri; spenti, sbiaditi (`_entBottoniHTML`,
+//          `_entAcceso`, `_entDaChiudere`, `_entAggiornaBottoni`). I riquadri delle Pubblicità e «Filtri admin» dei
+//          Personaggi diventano barre da aprire, come gli altri. Funzione 10 (Franco, dopo l'anteprima): le due White
+//          col nome della carta (via «Personaggio di …») e collegate al personaggio con quel nome (`_personaggioWhite`, una
+//          scrittura del pacchetto); senza un personaggio con quel nome nascono senza, e l'anteprima le elenca.
 // v7.376 - Modificati index.html (versione) e js/app.js. (1) Numeriche della serie, due tagli completi (Franco: «voglio
 //          che si ripetono, perché deve essere chiaro sia il taglio per sottoserie che il taglio per tipologia di
 //          articolo»): in `_blocchiHub` ogni tipologia ha sempre la sua riga fra le tipologie, e le sue sottoserie, anche
@@ -32691,7 +32699,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.376';
+const JS_VERSION = 'v7.377';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -53616,7 +53624,8 @@ function renderCatalogPersonaggi(grid) {
     // 🔄 v7.309 (Franco: «nella ricerca personaggi, usa questa frase "Imposta i criteri per la tua ricerca personaggi (in
     //    tutte le serie)"») - sul computer; il telefono tiene la sua della v7.191
     + '<div style="font-size:0.95rem;font-weight:600;color:var(--text);">' + (it ? (_isMobileViewport() ? 'Imposta dei criteri di ricerca' : 'Imposta i criteri per la tua ricerca personaggi (in tutte le serie)') : 'Set your character search criteria (in all series)') + '</div>'
-    + '<button type="button" class="btn-primary" onclick="_personaggiFiltro=\'\';_personaggiSenzaFigurine=false;_personaggiSenzaFoto=false;_personaggiConFoto=false;_personaggiSerie=new Set();_personaggiTipi=new Set();_personaggiPagina=1;renderCatalog();" style="font-size:0.82rem;padding:0.3rem 1rem;line-height:1.15;">' + t('items.resetFiltersHtml') + '</button>'
+    // 🔄 v7.377 - «Azzera filtri» e «Chiudi filtri» come nella sezione della serie (`_entBottoniHTML`)
+    + _entBottoniHTML('personaggi')
     + '</div>'
     + '<div class="search-bar" style="margin-bottom:0.75rem;position:relative;">'
     + '<span style="' + _etichettaBordo + 'max-width:calc(100% - 1.8rem);overflow:hidden;z-index:1;">' + t('items.searchHint')   /* v6.972 (Franco): la stessa etichetta delle form di serie e TDA */ + '</span>'
@@ -53692,6 +53701,9 @@ function renderCatalogPersonaggi(grid) {
   _bmApplica(document.getElementById('personaggi-filtro-serie'), 'pers-serie');
   _bmApplica(document.getElementById('personaggi-filtro-tipi'), 'pers-tipi');   // v7.189
   _bmApplica(document.getElementById('personaggi-filtri-agg'), 'pers-agg');
+  // 🆕 v7.377 - anche «Filtri admin», come «Filtri aggiuntivi admin» della sezione: «Chiudi filtri» li chiude tutti
+  _bmApplica(document.getElementById('personaggi-filtri-admin'), 'pers-admin');
+  _entAggiornaBottoni();
 }
 // LA CARD DI UN PERSONAGGIO (hub; v7.314: anche «Personaggi collegati»; v7.315: `da` = il personaggio di partenza, che la
 // pagina aperta dal clic ricorda per segnare i retro in comune)
@@ -54680,6 +54692,46 @@ function _pubPillola(gruppo, k, solo) {
   _pubPagina = 1; renderCatalog();
 }
 function _pubAzzera() { _pubFiltro = ''; _pubSerie = new Set(); _pubCategorie = new Set(); _pubPagina = 1; renderCatalog(); }
+// 🆕 v7.377 (Franco: «i pulsanti Chiudi filtri ed Azzera filtri non funzionano correttamente nelle pagine di ricerca
+//    personaggi e pubblicità; devono funzionare analogamente a come funzionano nelle pagine di ricerca per serie o per
+//    tipologia di articolo») - LE REGOLE DELLA SEZIONE (`_aggiornaBottoneAzzera`, `_aggiornaBottoneChiudi`): «Azzera filtri»
+//    premibile solo con un filtro acceso, la parola cercata compresa; «Chiudi filtri», il suo rovescio, premibile solo a
+//    filtri spenti e con un riquadro aperto, e chiude tutti i riquadri. Spenti, tutti e due sbiaditi. Prima «Azzera» era
+//    sempre acceso e «Chiudi» non c'era.
+const _ENT_RIQUADRI = { personaggi: ['pers-serie', 'pers-tipi', 'pers-agg', 'pers-admin'], pubblicita: ['pub-serie', 'pub-cat'] };
+function _entAcceso(tipo) {
+  if (tipo === 'pubblicita') return !!(String(_pubFiltro || '').trim() || _pubSerie.size || _pubCategorie.size);
+  return !!(String(_personaggiFiltro || '').trim() || _personaggiSenzaFigurine || _personaggiSenzaFoto || _personaggiConFoto
+    || _personaggiSerie.size || _personaggiTipi.size);
+}
+function _entDaChiudere(tipo) {
+  if (!_ENT_RIQUADRI[tipo] || _entAcceso(tipo)) return [];
+  return _ENT_RIQUADRI[tipo].filter(c => _bmAperti[c] && document.querySelector('[data-bm-chiave="' + c + '"]'));
+}
+function _entBottoniHTML(tipo) {
+  const st = 'font-size:0.82rem;padding:0.3rem 1rem;line-height:1.15;';
+  return '<button type="button" id="ent-azzera" class="btn-primary" data-tipo="' + tipo + '" onclick="_entAzzera(\'' + tipo + '\')" style="' + st + '">' + t('items.resetFiltersHtml') + '</button>'
+    + '<button type="button" id="ent-chiudi" class="btn-primary" data-tipo="' + tipo + '" onclick="_entChiudiFiltri(\'' + tipo + '\')" style="' + st + '">' + t('items.closeFiltersHtml') + '</button>';
+}
+function _entAzzera(tipo) {
+  if (!_entAcceso(tipo)) return;
+  if (tipo === 'pubblicita') { _pubAzzera(); return; }
+  _personaggiFiltro = ''; _personaggiSenzaFigurine = false; _personaggiSenzaFoto = false; _personaggiConFoto = false;
+  _personaggiSerie = new Set(); _personaggiTipi = new Set(); _personaggiPagina = 1;
+  renderCatalog();
+}
+function _entChiudiFiltri(tipo) {
+  const chiavi = _entDaChiudere(tipo);
+  if (!chiavi.length) return;
+  chiavi.forEach(c => { _bmAperti[c] = false; document.querySelectorAll('[data-bm-chiave="' + c + '"]').forEach(b => _bmApplica(b, c)); });
+  _entAggiornaBottoni();
+}
+function _entAggiornaBottoni() {
+  const metti = (b, si) => { if (!b) return; b.disabled = !si; b.style.opacity = si ? '' : '0.45'; b.style.cursor = si ? '' : 'default'; };
+  const a = document.getElementById('ent-azzera'), c = document.getElementById('ent-chiudi');
+  if (a) metti(a, _entAcceso(a.dataset.tipo));
+  if (c) metti(c, _entDaChiudere(c.dataset.tipo).length > 0);
+}
 function _impostaPubblicita(d) {
   const elenco = ((d && d.pubblicita) || []).filter(x => x && x.i).map(x => ({ id: x.i, nome: x.n || x.i }));
   const perId = new Map(elenco.map(p => [p.id, p]));
@@ -54801,7 +54853,7 @@ function renderCatalogPubblicita(grid) {
     + '<div id="pubblicita-search-box" style="background:var(--card);border:1px solid var(--action);border-radius:var(--radius-lg);padding:1rem 1.4rem;margin-bottom:0.9rem;">'
     + '<div style="display:flex;align-items:center;gap:0.9rem;flex-wrap:wrap;margin-bottom:0.75rem;">'
     + '<div style="font-size:0.95rem;font-weight:600;color:var(--text);">' + (it ? 'Imposta i criteri per la tua ricerca pubblicità (in tutte le serie)' : 'Set your advertisement search criteria (in all series)') + '</div>'
-    + '<button type="button" class="btn-primary" onclick="_pubAzzera()" style="font-size:0.82rem;padding:0.3rem 1rem;line-height:1.15;">' + t('items.resetFiltersHtml') + '</button>'
+    + _entBottoniHTML('pubblicita')   // v7.377
     + '</div>'
     + '<div class="search-bar" style="position:relative;">'
     + '<span style="' + _etichettaBordo + 'max-width:calc(100% - 1.8rem);overflow:hidden;z-index:1;">' + t('items.searchHint') + '</span>'
@@ -54832,6 +54884,10 @@ function renderCatalogPubblicita(grid) {
   grid.innerHTML = _rigaTitoloHub(it ? 'LE PUBBLICITÀ SGORBIONS' : 'THE SGORBIONS ADVERTISEMENTS') + _caroselloEntitaHTML('pubblicita') + cerca + _paginazionePubblicita(pagine)
     + (pagina.length ? pagina.map(p => _cardPubblicitaHTML(p, ix)).join('') : vuoto) + _paginazionePubblicita(pagine);
   _caroselloEntitaDopo('pubblicita', _carScorri);
+  // 🆕 v7.377 - i riquadri diventano barre da aprire, come nella ricerca dei personaggi (v7.000)
+  _bmApplica(document.getElementById('pubblicita-filtro-serie'), 'pub-serie');
+  _bmApplica(document.getElementById('pubblicita-filtro-cat'), 'pub-cat');
+  _entAggiornaBottoni();
 }
 // la card della PUB: la forma della card del personaggio
 function _cardPubblicitaHTML(p, ix) {
@@ -67846,6 +67902,8 @@ function chiudiFiltriAperti() {
 }
 // Come «Azzera filtri» (`_aggiornaBottoneAzzera`): spento e sbiadito quando non c'è niente da chiudere
 function _aggiornaBottoneChiudi() {
+  // v7.377 - una barra aperta o chiusa nella ricerca dei personaggi o delle pubblicità: i loro due tasti
+  if (typeof _entAggiornaBottoni === 'function') _entAggiornaBottoni();
   const b = document.getElementById('items-chiudi-filtri');
   if (!b) return;
   const si = _bmDaChiudere().length > 0;
@@ -90540,13 +90598,14 @@ function renderAdminFunzioni() {
         '<p style="color:var(--text);font-size:0.85rem;margin-bottom:0.9rem;">' +
           (it ? 'Per ogni <b>Carta d’identità</b> base della serie crea <b>due Figurine per album</b> nella sottoserie <b>White</b>, senza numero e collegate alla carta:<br>' +
                 '· <b>l’etichetta</b>, col nome della carta;<br>' +
-                '· <b>il personaggio</b>, col nome provvisorio «Personaggio di …» e la carta.<br><br>' +
+                '· <b>il personaggio</b>, anche lui col nome della carta.<br>' +
+                'Tutte e due si collegano al <b>personaggio</b> con quel nome, se c’è; se no nascono senza, e l’anteprima lo dice.<br><br>' +
                 '<b>Le foto:</b> si ritagliano dalla foto della carta, nel browser (per Cloudinary non è una trasformazione), e si caricano come file nuovi.<br>' +
                 '<b>Cosa no:</b> il collegamento alla Figurina con retro, che si fa dalla scheda.<br><br>' +
                 '<b>NOTE:</b><br>' +
                 'Si può <b>rilanciare</b>: una carta che ha già le sue White viene saltata.<br>' +
                 'Mostra l’anteprima, foto comprese, e chiede conferma.'
-              : 'For every base <b>identity card</b> of the series creates <b>two album stickers</b> in the <b>White</b> subseries, without a number and linked to the card: the <b>label</b> (named after the card) and the <b>character</b> (provisional name). ' +
+              : 'For every base <b>identity card</b> of the series creates <b>two album stickers</b> in the <b>White</b> subseries, without a number and linked to the card: the <b>label</b> and the <b>character</b>, both named after the card and linked to the character with that name, if any. ' +
                 'Photos are cropped from the card photo in the browser and uploaded as new files.<br><br>' +
                 '<b>NOTES:</b><br>It can be <b>re-run</b>: cards that already have their White are skipped.<br>It previews and asks for confirmation.') + '</p>' +
         '<label class="form-label">' + (it ? 'Serie' : 'Series') + '</label>' +
@@ -90933,6 +90992,17 @@ async function applicaCopiaSs() {
 //    Si legge l'originale e si taglia su un canvas: nessun `c_crop`, quindi nessuna trasformazione Cloudinary. I ritagli si
 //    caricano con l'etichetta «copia», come la funzione 9: se la scrittura fallisce, la pulizia serale li butta.
 // 📌 «Ce l'ha già» = la carta ha almeno una White collegata (`cartaIdentitaId`): si salta tutta, non si indovina quale manca.
+// 🔄 v7.377 (Franco, dopo l'anteprima: «puoi estrarre anche il nome per le figurine White per album che raffigurano un
+//    personaggio, perché il nome del personaggio è lo stesso»; «entrambe le figurine White per album possono essere
+//    automaticamente associate ad un personaggio») - tutte e due col nome della carta (via «Personaggio di …»), e tutte e
+//    due collegate al personaggio con quel nome (`_personaggioWhite`). Senza un personaggio con quel nome esatto (12 carte
+//    su 36 il 2/12: Franco, «i personaggi esistono ma con un altro nome, ci penso io a fare la relazione manuale») la White
+//    nasce senza, e l'anteprima lo dice. Mai creare personaggi qui.
+function _personaggioWhite(nome) {
+  const N = String(nome || '').trim().replace(/\s+/g, ' ').toUpperCase();
+  const trovati = N ? ((_personaggiDati && _personaggiDati.elenco) || []).filter(p => String(p.nome || '').trim().replace(/\s+/g, ' ').toUpperCase() === N) : [];
+  return trovati.length === 1 ? trovati[0].id : null;   // due con lo stesso nome: non si indovina
+}
 let _pianoWhite = null;
 const _ZONE_WHITE = {
   nome:        [0.143, 0.508, 0.877, 0.625],
@@ -90943,16 +91013,17 @@ function _pianoWhiteDi(sid) {
   _carteIdentitaDellaSerie(sid).forEach(c => {
     if (_whiteDellaCarta(c.id).length) return;
     const nome = String(c.name || '').trim();
+    const pid = _personaggioWhite(nome);   // v7.377
     ['nome', 'personaggio'].forEach(tipo => {
       const rec = {
         id: _generateFigurineId(), seriesId: sid, section: 'attaccare',
-        name: tipo === 'nome' ? nome : 'Personaggio di ' + nome, number: null, noNumber: true,
+        name: nome, number: null, noNumber: true,   // v7.377: anche il personaggio col nome della carta
         subseries: 'White', size: '', category: '', subcategory: '', subname: '', desc: '', score: 0, famiglia: '',
         baseFigurineId: null, retroId: null, img: null, cartaIdentitaId: c.id
       };
       _VERSIONI_VIVE.forEach(v => { rec[v.campo] = false; });
       _VERSIONI_CON_TIPO.forEach(v => { rec[v.campoTipo] = null; });
-      nuovi.push({ carta: c, tipo, rec, blob: null });
+      nuovi.push({ carta: c, tipo, rec, blob: null, pid });
     });
   });
   return nuovi;
@@ -90976,7 +91047,10 @@ async function anteprimaWhite() {
   _pianoWhite = null; if (btn) btn.style.display = 'none';
   if (!esito) return;
   if (!sid) { esito.innerHTML = '<div style="color:var(--warn);font-size:0.9rem;">' + (it ? 'Scegli la serie.' : 'Choose the series.') + '</div>'; return; }
+  // v7.377 - i personaggi servono al piano: si leggono prima
+  try { await caricaPersonaggi(); } catch (e) { esito.innerHTML = '<div style="color:var(--danger);font-size:0.9rem;">❌ ' + (it ? 'Personaggi non letti: ' : 'Characters not read: ') + esc(e?.message || e) + '</div>'; return; }
   const nuovi = _pianoWhiteDi(sid);
+  const senzaPers = [...new Set(nuovi.filter(n => !n.pid).map(n => n.rec.name))];
   const saltate = _carteIdentitaDellaSerie(sid).length - nuovi.length / 2;
   // le foto si ritagliano qui, una volta: l'anteprima mostra proprio quello che si caricherà
   let fatti = 0, senzaFoto = 0;
@@ -90992,11 +91066,18 @@ async function anteprimaWhite() {
   const riga = n => '<div style="display:flex;align-items:center;gap:0.6rem;">'
     + (n.blob ? '<img src="' + URL.createObjectURL(n.blob) + '" alt="" style="height:' + (n.tipo === 'nome' ? '28' : '64') + 'px;border-radius:3px;">'
               : '<span style="color:var(--warn);">' + (it ? 'senza foto' : 'no photo') + '</span>')
-    + '<span>' + esc(n.rec.name) + '</span></div>';
+    + '<span>' + esc(n.rec.name) + (n.tipo === 'personaggio' ? (it ? ' (personaggio)' : ' (character)') : (it ? ' (etichetta)' : ' (label)')) + '</span>'
+    // v7.377 - il personaggio a cui si collega, o l'avviso
+    + (n.pid ? '<span style="color:var(--success);">🎭 ' + esc((_personaggiDati.perId?.get?.(n.pid) || {}).nome || n.pid) + '</span>'
+             : '<span style="color:var(--warn);">' + (it ? 'nessun personaggio' : 'no character') + '</span>')
+    + '</div>';
   esito.innerHTML = '<div style="font-size:0.9rem;margin-bottom:0.6rem;">'
     + (it ? '<b>' + nuovi.length + '</b> White da creare in <b>' + esc(s?.name || '') + '</b>, da <b>' + (nuovi.length / 2) + '</b> carte'
           + (saltate ? ' (<b>' + saltate + '</b> carte saltate: hanno già le loro White)' : '') + '.'
           + (senzaFoto ? '<br><span style="color:var(--warn);">⚠️ <b>' + senzaFoto + '</b> senza foto: la carta non ha foto o il ritaglio non è riuscito.</span>' : '')
+          + '<br>Collegate a un personaggio: <b>' + nuovi.filter(n => n.pid).length + '</b>.'
+          + (senzaPers.length ? '<br><span style="color:var(--warn);">⚠️ <b>' + senzaPers.length + '</b> carte senza un personaggio con lo stesso nome: le loro White nascono senza, da collegare a mano dalla scheda: '
+            + senzaPers.map(esc).join(', ') + '.</span>' : '')
           : '<b>' + nuovi.length + '</b> White stickers to create, from <b>' + (nuovi.length / 2) + '</b> cards.'
           + (senzaFoto ? '<br><span style="color:var(--warn);">⚠️ <b>' + senzaFoto + '</b> without a photo.</span>' : ''))
     + '</div>'
@@ -91037,6 +91118,18 @@ async function applicaWhite() {
       const figs = getData('figurines', []); recs.forEach(r => figs.push(r)); _cache.figurines = figs;
     } catch (e) { s.items = prima; errore = e.message; }
   }
+  // 3. 🆕 v7.377 - i collegamenti ai personaggi, in UNA scrittura del pacchetto. Le White a quel punto esistono: se questa
+  //    fallisce lo si dice, e i collegamenti si fanno dalla scheda (rilanciare salterebbe le carte, che hanno già le White).
+  let collegate = 0, erroreColl = '';
+  const daCollegare = errore ? [] : nuovi.filter(n => n.pid);
+  if (daCollegare.length) {
+    try {
+      await _scriviPacchetto(d => daCollegare.forEach(n => {
+        if (!d.associazioni.some(x => x.a === n.rec.id && x.p === n.pid)) d.associazioni.push({ a: n.rec.id, p: n.pid });
+      }));
+      collegate = daCollegare.length;
+    } catch (e) { erroreColl = e?.message || String(e); }
+  }
   if (btn) { btn.disabled = false; btn.style.display = 'none'; }
   // §14, regola 3: si riconta da capo
   const restanti = errore ? nuovi.length : _pianoWhiteDi(sid).length;
@@ -91044,7 +91137,11 @@ async function applicaWhite() {
   if (esito) esito.innerHTML = '<div style="font-size:0.9rem;color:' + (errore || restanti ? 'var(--warn)' : 'var(--success)') + ';">'
     + (errore ? '❌ ' + esc(errore) + '<br>' + (it ? 'Non è stato scritto niente.' : 'Nothing was written.')
               : (it ? '✅ Create <b>' + recs.length + '</b> White in ' + esc(s.name) + ', caricate <b>' + caricate + '</b> foto.'
-                    : '✅ Created <b>' + recs.length + '</b> White stickers, uploaded <b>' + caricate + '</b> photos.'))
+                    : '✅ Created <b>' + recs.length + '</b> White stickers, uploaded <b>' + caricate + '</b> photos.')
+              // v7.377 - i personaggi
+              + '<br>' + (erroreColl ? '❌ ' + (it ? 'Collegamenti ai personaggi NON scritti: ' : 'Character links NOT written: ') + esc(erroreColl)
+                : (it ? 'Collegate a un personaggio: <b>' + collegate + '</b>; senza: <b>' + (recs.length - collegate) + '</b>, da collegare dalla scheda.'
+                      : 'Linked to a character: <b>' + collegate + '</b>; without: <b>' + (recs.length - collegate) + '</b>.')))
     + '<br>' + (it ? 'Ricontate dopo la scrittura: ' : 'Recounted after writing: ') + '<b>' + restanti + '</b> ' + (it ? 'ancora da creare.' : 'still to create.') + '</div>';
   if (!errore) toast(it ? `✅ ${recs.length} White create in ${s.name}` : `✅ ${recs.length} White stickers created`, 'success');
   try { updateSectionCounts(); } catch (e) {}
