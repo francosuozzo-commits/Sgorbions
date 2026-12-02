@@ -1,6 +1,17 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.380 - Modificati index.html (versione) e js/app.js. Griglia dei retro (Franco: «se una sottocategoria inizia a riga
+//          iniziata, mettiamo il titoletto "categoria - sottocategoria" anche sopra la sua prima card»; «andava sopra la
+//          card, come tutti gli altri»): `_incollaGruppi` segna la card (`.titoletto-retro`, nascosto, dove il modello ha
+//          `<!--titoletto-retro-->`; il testo da `_titolettoRetro`), e `_titolettiRetroSopra` (in testa a
+//          `_allineaRigheRetro`) scrive il titoletto nella riga dei titoli sopra quella riga di card, all'altezza della
+//          card, largo quanto lei; se quella riga non c'è la crea. E (Franco: «proviamo a togliere categoria e sottocategoria sulla card dei retro») nella griglia
+//          dei retro la card non ha più le righe CATEGORIA e SOTTOCATEGORIA (`C.grigliaRetro`); Novità e caroselli no.
+//          «Mostra/Nascondi sottocategorie» con forma e colori di «Tutte» dei riquadri di ricerca. Il titoletto si allarga
+//          fino al titoletto dopo (va a capo solo se lì non ci sta). Pagine di sezione (Franco: «la miniatura dell'album
+//          mettila sopra al nome della tipologia, e falla più piccola; il nome fallo più grande»): miniatura 64px sopra il
+//          nome della sezione, nome a 1,9rem, tutti e due in asse col nome della serie (`_copertinaSezioneASinistra`).
 // v7.379 - Modificati index.html (versione) e js/app.js. Ricerca globale (Franco: «prima di esporre i risultati, metti una
 //          barra che fa filtro, con un tasto per ogni tda presente tra i risultati … per escludere dei risultati, per
 //          tipologia»; «includi tutte» ed «escludi tutte» premibili solo quando serve): `_rgEsclusi`, `_rgEscludi`,
@@ -32724,7 +32735,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.379';
+const JS_VERSION = 'v7.380';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -59451,6 +59462,18 @@ function _aCapoCategoriaRetro(items, i, geo, x, allFigs, idx) {
 //    facesse passare per card entrerebbe in tutti e due i conti.
 // 📌 Una famiglia non e' mai spezzata fra due pagine (`buildItemPages`), quindi qui dentro le
 //    famiglie sono sempre intere: non serve nessun caso particolare per la prima e l'ultima.
+// 🆕 v7.380 - «Categoria - Sottocategoria» se qui comincia una sottocategoria (stessa categoria del retro prima, altra
+//    sottocategoria, non vuota), altrimenti ''. Le grafie sono le più usate (`_catNome`, `_subNome`), come nel righino.
+function _titolettoRetro(items, i, idx) {
+  if (!items[i] || i <= 0 || (items[i].section || '') !== 'retros') return '';
+  if (typeof _categoriaRetroDi !== 'function') return '';
+  if (_categoriaRetroDi(items[i], idx) !== _categoriaRetroDi(items[i - 1], idx)) return '';
+  const s = _sottocategoriaRetroDi(items[i], idx);
+  if (!s || s === _sottocategoriaRetroDi(items[i - 1], idx)) return '';
+  const c = _capoFamiglia(items[i], idx) || items[i];
+  const cat = _catNome(String(c.category || '').trim()), sub = _subNome(String(c.subcategory || '').trim());
+  return cat ? [cat, sub].filter(Boolean).join(' - ') : '';
+}
 function _incollaGruppi(items, cardsHTML, geo, allFigs, idx) {
   const CELLA_VUOTA = '<div class="fig-cella-vuota" aria-hidden="true"></div>';
   const codaRiga = px => '<div class="fig-fine-riga" aria-hidden="true" style="flex:0 0 ' + px + 'px"></div>';
@@ -59473,7 +59496,8 @@ function _incollaGruppi(items, cardsHTML, geo, allFigs, idx) {
     // 🔄 v7.372 (Franco: «aumenta il font del nome della categoria, in questa sua riga dedicata») - da 0,82 a 1,05rem,
     //    come il titolo della sottoserie in griglia
     + 'font-family:var(--font-ui);font-weight:800;font-size:1.05rem;letter-spacing:0.04em;color:var(--accent);'
-    + 'line-height:1.25;margin:0.5rem 0 -0.1rem;">' + esc(nome) + '</div>';
+    // v7.380 - il testo in uno <span>: `_titolettiRetroSopra` lo ferma prima dei titoletti accanto
+    + 'line-height:1.25;margin:0.5rem 0 -0.1rem;"><span class="tit-testo">' + esc(nome) + '</span></div>';
   while (i < items.length) {
     const k = _familyKey(items[i], idx);          // v6.800 - l'indice c'e' gia': si passa
     let j = i + 1;
@@ -59497,7 +59521,17 @@ function _incollaGruppi(items, cardsHTML, geo, allFigs, idx) {
     }
     const p = _collocaFamiglia(items.slice(i, j), geo, x, rows, allFigs, idx);
     if (p.vuoti > 0) pezzi.push(geo.kind === 'flex' ? codaRiga(p.vuoti) : CELLA_VUOTA.repeat(p.vuoti));
-    for (let q = i; q < j; q++) pezzi.push(cardsHTML[q]);
+    // 🆕 v7.380 (Franco: «se una sottocategoria inizia a riga iniziata, mettiamo il titoletto "categoria - sottocategoria"
+    //    anche sopra la sua prima card»; poi: «andava sopra la card, come tutti gli altri; semplicemente non sta a inizio
+    //    riga, dove potrebbe infatti essercene un altro») - qui la card riceve solo il SEGNO (`.titoletto-retro`, nascosto,
+    //    col testo); il titoletto lo scrive `_titolettiRetroSopra`, dopo il disegno, nella riga dei titoli sopra la riga di
+    //    card, all'altezza della sua card
+    const _tit = (p.vuoti > 0 || x <= 0 || typeof _titolettoRetro !== 'function') ? '' : _titolettoRetro(items, i, idx);
+    for (let q = i; q < j; q++) {
+      const h = cardsHTML[q];
+      const segno = (q === i && _tit) ? '<span class="titoletto-retro" data-t="' + esc(_tit) + '" style="display:none;"></span>' : '';
+      pezzi.push(typeof h === 'string' && h.includes('<!--titoletto-retro-->') ? h.replace('<!--titoletto-retro-->', segno) : h);
+    }
     x = p.x; rows = p.rows; i = j;
   }
   return pezzi.join('');
@@ -61342,6 +61376,8 @@ function _copertinaSezioneASinistra() {
   if (st0) st0.style.justifyContent = '';
   const subT = document.getElementById('detail-subname');
   if (subT) ['position', 'left', 'top', 'width', 'textAlign', 'margin'].forEach(p => { subT.style[p] = ''; });
+  const miniT = document.getElementById('detail-cover-serie');   // v7.380 - la miniatura sopra il nome della sezione
+  if (miniT) ['position', 'left', 'top', 'margin'].forEach(p => { miniT.style[p] = ''; });
   // v7.126 (prova di Franco) - la colonna delle numeriche sotto la foto: si rifà ogni volta da capo
   const colNum0 = document.getElementById('num-sotto-foto');
   if (colNum0) colNum0.remove();
@@ -61381,6 +61417,21 @@ function _copertinaSezioneASinistra() {
       const cs = getComputedStyle(subT), r = subT.getBoundingClientRect();
       subT.style.left = Math.round((parseFloat(cs.left) || 0) + (pR.right + 16) - r.left) + 'px';
       subT.style.top = Math.round((parseFloat(cs.top) || 0) + (riga2.top + (riga2.height - r.height) / 2) - r.top) + 'px';
+      // 🆕 v7.380 (Franco: «nella pagina della tipologia di retro, la miniatura dell'album mettila sopra al nome della
+      //    tipologia, e falla più piccola») - la miniatura esce dal flusso anche lei: sotto il nome della serie, in asse
+      //    con lui; e il nome della sezione scende sotto di lei, se serve
+      if (miniT && miniT.firstChild && miniT.getClientRects().length) {
+        const nR = document.getElementById('detail-name').getBoundingClientRect();
+        miniT.style.transform = ''; miniT.style.position = 'absolute'; miniT.style.margin = '0';
+        const csM = getComputedStyle(miniT), rM = miniT.getBoundingClientRect();
+        miniT.style.left = Math.round((parseFloat(csM.left) || 0) + (nR.left + nR.width / 2 - rM.width / 2) - rM.left) + 'px';
+        miniT.style.top = Math.round((parseFloat(csM.top) || 0) + nR.bottom + 8 - rM.top) + 'px';
+        const giu = miniT.getBoundingClientRect().bottom + 6 - subT.getBoundingClientRect().top;
+        if (giu > 0) subT.style.top = Math.round((parseFloat(subT.style.top) || 0) + giu) + 'px';
+        // e in asse col nome della serie e con la miniatura (era centrato fra le frecce, che stanno attorno a nome e anno)
+        const sR = subT.getBoundingClientRect(), dx = (nR.left + nR.width / 2) - (sR.left + sR.width / 2);
+        if (Math.abs(dx) >= 1) subT.style.left = Math.round((parseFloat(subT.style.left) || 0) + dx) + 'px';
+      }
     }
   }
   // 🧪 v7.126 (Franco: «facciamo una prova, stai pronto a tornare indietro: le numeriche della parte alta mettile sotto
@@ -61429,7 +61480,9 @@ function _copertinaSezioneASinistra() {
     // (Franco: «non mi metterei così attaccato ai 4 pulsanti che cambiano pagina; lasciamo un po' di spazio») - le
     //    numeriche cominciano almeno 28px sotto le frecce
     if (colP && colS) {
-      const sotto = Math.max(colP.getBoundingClientRect().bottom, colS.getBoundingClientRect().bottom) + 28 - meta.getBoundingClientRect().top;
+      // v7.380 - e sotto il nome della sezione, che ora può scendere sotto la miniatura
+      const _subB = (subT && subT.style.position === 'absolute') ? subT.getBoundingClientRect().bottom + 16 : 0;
+      const sotto = Math.max(colP.getBoundingClientRect().bottom + 28, colS.getBoundingClientRect().bottom + 28, _subB) - meta.getBoundingClientRect().top;
       if (sotto > 0) meta.style.marginTop = Math.round(sotto) + 'px';
     }
   }
@@ -66985,7 +67038,9 @@ header += `</div>`;
     // 🆕 v7.378 (Franco: «un tasto in basso a sx nella sezione del filtro, chiamato "Mostra sottocategorie"; quando
     //    premuto, appare al suo posto un tasto che si chiama "Nascondi sottocategorie"») - solo dove ci sono sottocategorie
     if (clickable && pairs.some(p => p[2] && p[2].length)) {
-      body += `<div style="margin-top:0.6rem;"><button type="button" class="btn-secondary" onclick="_retroSubTutte=!_retroSubTutte;renderItems();" style="font-size:0.75rem;padding:0.2rem 0.65rem;">`
+      body += `<div style="margin-top:0.6rem;"><button type="button" onclick="_retroSubTutte=!_retroSubTutte;renderItems();" style="cursor:pointer;background:var(--card2);border:1px solid var(--accent);border-radius:6px;font-size:0.78rem;line-height:1.4;padding:0.2rem 0.7rem;color:var(--text);font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">`
+        // 🔄 v7.380 (Franco: «falli dello stesso colore del tasto TUTTE dei vari box delle maschere di ricerca») - la forma
+        //    e i colori di «Tutte» spento (`_chipTutte`): fondo scuro, bordo lime, scritta bianca in maiuscolo
         + ((typeof _retroSubTutte !== 'undefined' && _retroSubTutte) ? (it ? 'Nascondi sottocategorie' : 'Hide subcategories') : (it ? 'Mostra sottocategorie' : 'Show subcategories'))
         + `</button></div>`;
     }
@@ -69496,7 +69551,11 @@ function _cardArticoloHTML(f, C) {
   //    categoria è il solo valore in giallo, qui e sulle card degli album e degli extra serie (come FAMIGLIA e
   //    TIPOLOGIA dalla v7.134; sulla card della figurina la categoria del retro un'etichetta non l'ha mai avuta).
   //    «SOTTOCATEGORIA:» e «ANNO:» restano: Franco ha nominato la sola categoria.
-  const _retroRigheHTML = !isRetroCard ? '' : (
+  // 🔄 v7.380 (Franco: «possiamo provare a togliere categoria e sottocategoria sulla card dei retro, dato che ora si legge
+  //    sopra alla prima riga della categoria/sottocategoria e comunque anche a ogni inizio di nuova pagina») - nella
+  //    griglia dei retro (`C.grigliaRetro`, la passa `renderItems`) le due righe non ci sono più: le dicono i titoli.
+  //    Altrove (Novità, caroselli) la card resta com'era: lì i titoli non ci sono.
+  const _retroRigheHTML = (!isRetroCard || C.grigliaRetro) ? '' : (
         // v7.146: sul telefono la Categoria mobile, se scritta
         _rigaCard(_campoCard((_isMobileViewport() ? '' : 'CATEGORIA: '), _mobileOppure(f, 'categoriaMobile', _catNuda), COL_CATEGORIA), 'font-size:0.82rem;margin-top:1px;', 'categoria') +
         // 🆕 v7.141 (Franco: «da mobile, sulla card dei retro, togli anche "SOTTOCATEGORIA:"») - solo il retro: album ed
@@ -69766,6 +69825,7 @@ function _cardArticoloHTML(f, C) {
       : 'cursor:pointer;';
     const finalAspectRatio = hasWidePair ? '2' : imgAspectRatio;
     return `<div class="fig-card${_cardNoPhoto ? ' fig-card--noimg' : ''}" data-sez="${esc(f.section || 'figurines')}"${(_haFotoRuotata(f) && f.imgRuotato && f.img) ? ` data-ruotato="${esc(cloudinaryUrl(f.imgRuotato))}"` : ''} onclick="if(!event.target.closest('button'))openFigDetail('${f.id}')" style="${cardSpanStyle}">
+      ${/* 🆕 v7.380 - il posto del titoletto «Categoria - Sottocategoria» sopra la card: lo riempie `_incollaGruppi` */''}${isRetroCard ? '<!--titoletto-retro-->' : ''}
       ${_mobileFigCard ? `<div class="fig-badge-row">${typeBadgeHTML}</div>` : ''}
       <!-- v6.555 - IL LATO SI DICHIARA QUI, UNA VOLTA. La coppia si disegna in cinque
            modi diversi (_retroViewMode): scrivere la cornice dentro ognuno voleva dire
@@ -70135,7 +70195,7 @@ function renderItems() {
   //    si costruisce in un elenco e lo incolla `_incollaGruppi`, che ci infila le celle vuote dove
   //    un gruppo non entrerebbe nella riga. Il disegno della singola card non cambia di una riga.
   // 🔄 v7.324 - la card la disegna `_cardArticoloHTML`, la stessa che usa la linguetta «Novità»
-  const _ctxCard = { owned, _allFigs, _idx, _commentoAlbumCard, _retriFam, _serieById };
+  const _ctxCard = { owned, _allFigs, _idx, _commentoAlbumCard, _retriFam, _serieById, grigliaRetro: currentSection === 'retros' };   // v7.380
   const _cardsHTML = items.map(f => _cardArticoloHTML(f, _ctxCard));
   grid.innerHTML = _incollaGruppi(items, _cardsHTML, _geoRender, _allFigs, _idx);
   _ordinaRigheCard(grid);   // v7.151: sul telefono, l'ordine delle righe dalla console
@@ -70248,9 +70308,63 @@ function _applicaVistaCorrente() {
 //    verticalmente? … nella sezione Novità») - il contenitore si può passare: le Novità (`renderCatalogNovita`) non
 //    stanno in `#items-grid` e non si allineavano. Senza argomento, la griglia di sempre.
 // ⚠️ La firma resta quella di sempre (prova-v7082 e prova-v7133 la cercano così): il contenitore arriva da `arguments`.
+// 🆕 v7.380 (Franco: «andava sopra la card, come tutti gli altri; semplicemente non sta a inizio riga, dove potrebbe
+//    infatti essercene un altro») - I TITOLETTI DELLE SOTTOCATEGORIE CHE COMINCIANO A RIGA INIZIATA, nella riga dei titoli
+//    sopra la loro riga di card. Se quella riga c'è già (il titolo di chi comincia la riga) ci si aggiungono; se no se ne
+//    crea una uguale, vuota a sinistra. Ogni titoletto parte dal bordo sinistro della sua card ed è largo quanto la card
+//    (va a capo); il titolo a sinistra si ferma prima del primo titoletto. Si rifà da capo a ogni disegno e cambio di
+//    larghezza, perché quali card stanno in una riga lo sa solo il CSS.
+// ⚠️ La riga creata qui non entra nel conto delle righe della pagina (`buildItemPages`): al più una riga in più.
+function _titolettiRetroSopra(grid) {
+  grid.querySelectorAll('.titoletti-riga-nuova, .titoletto-sopra').forEach(e => e.remove());
+  grid.querySelectorAll('.griglia-categoria-retro').forEach(t => { t.style.minHeight = ''; t.style.position = '';
+    const s = t.querySelector(':scope > .tit-testo'); if (s) { s.style.maxWidth = ''; s.style.display = ''; } });
+  const cards = [...grid.querySelectorAll('.fig-card')];
+  if (!cards.some(c => c.querySelector('.titoletto-retro'))) return;
+  // le righe di card, lette tutte prima di toccare il DOM (una riga creata sposta in giù quelle dopo)
+  const righe = new Map();
+  cards.forEach(c => { const y = c.offsetTop; if (!righe.has(y)) righe.set(y, []); righe.get(y).push(c); });
+  const lavoro = [...righe.values()].map(r => ({ prima: r[0], marcate: r.filter(c => c.querySelector('.titoletto-retro')) })).filter(r => r.marcate.length);
+  lavoro.forEach(({ prima, marcate }) => {
+    let prec = prima.previousElementSibling;
+    // una cella vuota prima della card è la coda della riga di sopra: lì un titolo non c'è
+    if (prec && (prec.classList.contains('fig-cella-vuota') || prec.classList.contains('fig-fine-riga'))) prec = null;
+    let riga = prec && prec.classList.contains('griglia-categoria-retro') ? prec : null;
+    if (!riga) {
+      riga = document.createElement('div');
+      riga.className = 'griglia-categoria-retro titoletti-riga-nuova';
+      riga.style.cssText = 'grid-column:1/-1;flex:0 0 100%;font-family:var(--font-ui);font-weight:800;font-size:1.05rem;letter-spacing:0.04em;'
+        + 'color:var(--accent);line-height:1.25;margin:0.5rem 0 -0.1rem;';
+      riga.innerHTML = '&nbsp;';
+      grid.insertBefore(riga, prima);
+    }
+    riga.style.position = 'relative';
+    const rL = riga.getBoundingClientRect().left;
+    let alto = riga.getBoundingClientRect().height, primoL = Infinity;
+    // (Franco: «la sottocategoria l'hai mandata a capo; come mai?») - il titoletto si allarga fino al titoletto dopo
+    //    (16px prima) o fino al bordo destro della riga: va a capo solo se lì non ci sta
+    const rR = riga.getBoundingClientRect().right;
+    marcate.forEach((c, k) => {
+      const r = c.getBoundingClientRect();
+      const fine = k + 1 < marcate.length ? marcate[k + 1].getBoundingClientRect().left - 16 : rR;
+      const sp = document.createElement('div');
+      sp.className = 'titoletto-sopra';
+      sp.textContent = c.querySelector('.titoletto-retro').dataset.t;
+      sp.style.cssText = 'position:absolute;top:0;left:' + Math.round(r.left - rL) + 'px;max-width:' + Math.round(Math.max(r.width, fine - r.left)) + 'px;width:max-content;overflow-wrap:anywhere;';
+      riga.appendChild(sp);
+      alto = Math.max(alto, sp.getBoundingClientRect().height);
+      primoL = Math.min(primoL, r.left - rL);
+    });
+    riga.style.minHeight = Math.ceil(alto) + 'px';
+    // il titolo di chi comincia la riga non passa sotto al primo titoletto
+    const testo = riga.querySelector(':scope > .tit-testo');
+    if (testo && isFinite(primoL)) { testo.style.display = 'inline-block'; testo.style.maxWidth = Math.max(40, Math.round(primoL - 16)) + 'px'; }
+  });
+}
 function _allineaRigheRetro() {
   const grid = arguments[0] || document.getElementById('items-grid');
   if (!grid) return;
+  if (grid.id === 'items-grid' && typeof _titolettiRetroSopra === 'function') { try { _titolettiRetroSopra(grid); } catch (e) { console.error('_titolettiRetroSopra', e); } }   // v7.380
   const righe = grid.querySelectorAll('.retro-riga');
   righe.forEach(r => { r.style.display = ''; r.style.minHeight = ''; });   // si riparte sempre da tutte riservate
   // 🆕 v7.082 (Franco: «allinea verso l'alto il nome») - IL NOME PARTE ALLA STESSA ALTEZZA IN TUTTA
