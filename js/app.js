@@ -1,6 +1,25 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.378 - Modificati index.html (versione), css/style.css e js/app.js. (1) Linguette delle sottoserie nella pagina
+//          Figurine per album (Franco: «organizza le figurine in tre tab, Clear, Metal e White; utilizza il campo
+//          sottoserie»): una per sottoserie usata, nell'ordine della serie, si entra nella prima; testata e card dell'hub
+//          restano della sezione (`_sottoserieInLinguette`, descrittore `sottoserieInLinguette`). (2) «Elimina» in fondo
+//          alla scheda anche dal telefono (Franco: «Elimina dal telefono sì»): `.admin-anche-telefono`, e la regola del
+//          foglio che nascondeva ogni `.tbl-btn-del` la rispetta. (3) Figurine con retro White (Franco: «usa una
+//          concatenazione dei nomi delle fpa associate, e rendi il campo read only»; senza numero): Nome di sola lettura,
+//          fatto dai nomi delle fpa collegate separati da « - », rifatto quando una fpa si collega, si scollega, cambia nome
+//          o si cancella; niente numero (`_eFcrWhite`, `_nomeFcrWhite`, `_aggiornaNomeFcrWhite`, `_feSottoserieWhite`).
+//          (4) Badge SLIM: al passaggio del mouse «Versione più sottile della figurina» (`hintBadgeIt` del descrittore).
+//          (5) Card: il ⚠️ della segnalazione entra nella coppia «Ciò che cerco» / «Mia lista», a sinistra, e non resta
+//          più da solo sulla riga di sopra. (6) Pagine delle serie: il nome della serie al centro della pagina in tutte
+//          le pagine (`_centraTitoloSerie`), e la miniatura della serie sotto al titolo, al centro (index.html); nelle
+//          pagine di sezione «Opzioni» esce dalla riga. (7) Il lampo dei badge lucidi resta dentro il badge anche
+//          nella scheda (`.fd-badge-row .fig-owned-badge` relative). (8) Griglia dei retro: una sottocategoria che ci
+//          starebbe nella riga va lo stesso a capo se lì, e non qui, ci sta insieme alla sottocategoria dopo
+//          (`_aCapoCategoriaRetro`; Franco: «"marsupio sgorbions" e "megastickers" li vorrei vedere sulla stessa riga»).
+//          (9) Ricerca, «Filtra per categoria»: le sottocategorie si vedono solo sotto la categoria accesa (o con una
+//          loro sottocategoria accesa); in basso a sinistra «Mostra sottocategorie» / «Nascondi sottocategorie».
 // v7.377 - Modificati index.html (versione) e js/app.js. «Azzera filtri» e «Chiudi filtri» nelle ricerche Personaggi e
 //          Pubblicità come nelle ricerche per serie e per tipologia (Franco: «non funzionano correttamente… devono
 //          funzionare analogamente»): «Azzera» premibile solo con un filtro acceso, «Chiudi» (prima non c'era) solo a
@@ -32699,7 +32718,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.377';
+const JS_VERSION = 'v7.378';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -34146,6 +34165,12 @@ async function _saveFigurineItem(item) {
   // 🆕 v7.123 - la foto di un retro va anche sul retro in comune dell'altra serie (`_propagaFotoRetroCondiviso`). Un
   //    errore lì non deve far credere fallito il salvataggio di questo articolo, che è riuscito.
   try { await _propagaFotoRetroCondiviso(item, _primaItem); } catch (e) { console.error('_propagaFotoRetroCondiviso', e); }
+  // 🆕 v7.378 - una fpa collegata, scollegata o rinominata: il nome della fcr White di prima e di adesso (`_aggiornaNomeFcrWhite`)
+  if (item.section === 'attaccare') {
+    for (const fid of new Set([_primaItem && _primaItem.baseFigurineId, item.baseFigurineId].filter(Boolean))) {
+      try { await _aggiornaNomeFcrWhite(fid); } catch (e) { console.error('_aggiornaNomeFcrWhite', e); }
+    }
+  }
 
   return item;
 }
@@ -34183,7 +34208,51 @@ async function _deleteFigurineItem(id) {
       break;
     }
   }
+  const _tolta = (_cache.figurines || []).find(x => x.id === id);   // v7.378
   _cache.figurines = (_cache.figurines || []).filter(x => x.id !== id);
+  // 🆕 v7.378 - cancellata una fpa: il nome della sua fcr White perde il suo pezzo (`_aggiornaNomeFcrWhite`)
+  if (_tolta && _tolta.section === 'attaccare' && _tolta.baseFigurineId) {
+    try { await _aggiornaNomeFcrWhite(_tolta.baseFigurineId); } catch (e) { console.error('_aggiornaNomeFcrWhite', e); }
+  }
+}
+// 🆕 v7.378 (Franco, sulle Figurine con retro White di Holidays: «il campo nome non ha per niente senso visto che contiene
+//    almeno due adesivi»; «usa una concatenazione dei nomi delle fpa associate, e rendi il campo read only»; senza numero)
+//    - LE FCR WHITE: Figurine con retro di sottoserie «White». Il Nome è fatto dai nomi delle fpa collegate (`baseFigurineId`),
+//    in ordine come `_fpaDellaFcr`, separati da « - » come le fcr della serie 4; si scrive nel dato, così griglia, ricerca e
+//    Nome completo lo leggono come gli altri. Si rifà quando una fpa si collega, si scollega, cambia nome o si cancella
+//    (`_saveFigurineItem`, `_deleteFigurineItem`) e al salvataggio della fcr. Il numero non c'è (`noNumber`).
+// 📌 Le fpa si cercano nell'elenco, non nell'indice `_indiceFpaPerFcr`: quello non si rifà per un legame cambiato sul posto.
+function _eSottoserieWhite(v) { return String(v || '').trim().toLowerCase() === 'white'; }
+function _eFcrWhite(f) { return !!f && (f.section || 'figurines') === 'figurines' && _eBase(f) && _eSottoserieWhite(f.subseries); }
+function _nomeFcrWhite(fcrId) {
+  if (!fcrId) return '';
+  return (getData('figurines', []) || []).filter(x => x.section === 'attaccare' && x.baseFigurineId === fcrId)
+    .sort((x, y) => ((+x.number || 1e9) - (+y.number || 1e9)) || String(x.name || '').localeCompare(String(y.name || ''), 'it'))
+    .map(x => String(x.name || '').trim()).filter(Boolean).join(' - ');
+}
+async function _aggiornaNomeFcrWhite(fcrId) {
+  const fcr = (getData('figurines', []) || []).find(x => x.id === fcrId);
+  if (!_eFcrWhite(fcr)) return;
+  if (typeof _fpaPerFcrMap !== 'undefined') _fpaPerFcrMap = null;   // il tab delle fpa della fcr si rifà
+  const nome = _nomeFcrWhite(fcrId);
+  if (String(fcr.name || '') === nome) return;
+  const nuovo = Object.assign({}, fcr, { name: nome });
+  try { nuovo.fullName = computeFullName(nuovo, getData('figurines', [])); } catch (e) { console.error('computeFullName (fcr White)', e); }
+  await _saveFigurineItem(nuovo);
+}
+// nella scheda in modifica: scegliendo la sottoserie White il Nome diventa di sola lettura e il numero sparisce
+function _feSottoserieWhite() {
+  const ss = document.getElementById('fe-subseries'), nm = document.getElementById('fe-name');
+  if (!ss || !nm || (_feSezione || 'figurines') !== 'figurines') return;
+  const si = _eSottoserieWhite(ss.value), it = currentLang === 'it';
+  nm.readOnly = si;
+  nm.style.opacity = si ? '0.6' : '';
+  nm.title = si ? (it ? 'Nelle Figurine con retro White il nome è fatto dai nomi delle sue Figurine per album' : 'Made from the names of its album stickers') : '';
+  if (si) { nm.value = _nomeFcrWhite(nm.dataset.fcrId || ''); nm.placeholder = it ? 'dai nomi delle Figurine per album collegate' : 'from the linked album stickers'; }
+  const gr = document.getElementById('fe-number-group'), num = document.getElementById('fe-number'), no = document.getElementById('fe-no-number');
+  if (si) { if (num) num.value = ''; if (no) no.checked = true; }
+  if (gr && si && gr.style.display !== 'none') { gr.style.display = 'none'; gr.dataset.nascostoWhite = '1'; }
+  if (gr && !si && gr.dataset.nascostoWhite) { gr.style.display = ''; delete gr.dataset.nascostoWhite; }
 }
 // 🆕 v7.330 - il pacchetto dei personaggi si riscrive solo se l'articolo cancellato vi compare. Le cancellazioni in blocco
 //    (`deleteBulkSelected`) vanno una alla volta, quindi le riscritture non si pestano.
@@ -35565,6 +35634,7 @@ const COL_IDENTITA  = 'var(--info)'; // azzurro
 const _SEP_SOTTOCAT = '\u0000';
 const _chiaveSottocat = (cat, sub) => cat + _SEP_SOTTOCAT + sub;
 let _retroSubcategoryFilter = new Set();
+var _retroSubTutte = false;          // 🆕 v7.378 - «Mostra sottocategorie» nel riquadro «Filtra per categoria» (var: le prove lo leggono)
 let _retroResultSubVals = [];       // coppie {cat, sub} dei sotto-box cliccabili, per l'onclick via indice
 // v5.809 — Specchietti "Change per Tipo di change" (sezione Figurine), gemelli di quelli dei Retro.
 // 🆕 v6.266 - LO STATO E' UNO SOLO, INDICIZZATO PER CHIAVE DI VERSIONE. Erano sei globali: tre
@@ -40011,6 +40081,16 @@ function _sottoserieSerie(s) {
 function _sottoserieInTab(sez) {
   return !!_art(sez).sottoserieInTab;
 }
+// 🆕 v7.378 (Franco: «all'interno della pagina figurine per album, organizza le figurine in tre tab, Clear, Metal e White;
+//    utilizza il campo sottoserie per metterle nella tab corrente») - LE LINGUETTE DEI RETRO (v7.195/v7.260), tornate per le
+//    Figurine per album: una per sottoserie USATA (l'elenco della serie, nel suo ordine), la griglia mostra quella aperta, si
+//    entra nella prima. Non è una pagina: la testata e il tasto indietro restano della sezione (`_sottoserieDiPagina`), e
+//    nell'hub la card resta una sola (Franco ha approvato: «nella pagina della serie non nascono card nuove»). Una serie
+//    senza sottoserie nelle Figurine per album non ha linguette. Le linguette dei retro sono diventate badge (v7.369): questa
+//    è una regola a parte, non `sottoserieInTab`, che oggi vuol dire badge.
+function _sottoserieInLinguette(sez) {
+  return !!sez && !!_art(sez).sottoserieInLinguette;
+}
 function _sottoserieRetroSerie(s) {
   if (!s || !s.hasRetroSubseries || !Array.isArray(s.sottoserieRetro)) return [];
   return s.sottoserieRetro.map(v => String(v || '').trim()).filter(Boolean);
@@ -40023,6 +40103,7 @@ function _sottoserieDichiarate(s, sez) {
 // «in tab» non lo e': si resta nella sezione, e la testata dice la sezione.
 function _sottoserieDiPagina() {
   if (typeof _sottoserieAttiva !== 'string' || !_sottoserieAttiva) return '';
+  if (typeof _sottoserieInLinguette === 'function' && _sottoserieInLinguette(currentSection)) return '';   // v7.378
   return _sottoserieInTab(currentSection) ? '' : _sottoserieAttiva;
 }
 
@@ -40238,6 +40319,8 @@ function _sottoserieInGriglia(sez) {
 // I gruppi da disegnare nella griglia aperta, in ordine; vuoto dove la regola non vale.
 function _gruppiSottoserieInGriglia() {
   if (!currentSeriesId || !currentSection || !_sottoserieInGriglia(currentSection)) return [];
+  // v7.378 - con le linguette la griglia mostra una sottoserie sola: niente righe di gruppo
+  if (typeof _sottoserieInLinguette === 'function' && _sottoserieInLinguette(currentSection)) return [];
   const s = getData('series', []).find(x => x.id === currentSeriesId);
   const g = _sottoserieUsate(s, getData('figurines', [])
     .filter(f => f.seriesId === currentSeriesId && f.section === currentSection));
@@ -40300,7 +40383,9 @@ function _pilloleSottoserieBadgeHTML() {
 function _sottoserieDellaSezione() {
   if (!currentSeriesId || !currentSection) return [];
   // 🔄 v6.964 - dove le sottoserie stanno nella griglia non si entra in UNA di loro: si vedono tutte.
-  if (_sottoserieInGriglia(currentSection)) return [];
+  // 🆕 v7.378 - tranne dove ci sono le linguette (le Figurine per album): lì le sottoserie usate, come sotto
+  const _linguette = typeof _sottoserieInLinguette === 'function' && _sottoserieInLinguette(currentSection);
+  if (_sottoserieInGriglia(currentSection) && !_linguette) return [];
   // 🔄 v7.369 - e dove sono un badge (i retro) nemmeno: niente tab. Il `typeof` come in `_sottoserieUsate`: i banchi di prova
   if (typeof _sottoserieComeBadge === 'function' && _sottoserieComeBadge(currentSection)) return [];
   const s = getData('series', []).find(x => x.id === currentSeriesId);
@@ -41805,6 +41890,9 @@ const ARTICOLI = {
     //    separate nell'hub: le card per sottoserie le ha già la figurina con retro. Vedi
     //    `_sottoserieInGriglia`.
     sottoserieInGriglia: true,   // v6.964
+    // 🆕 v7.378 (Franco: «all'interno della pagina figurine per album, organizza le figurine in tre tab, Clear, Metal e
+    //    White; utilizza il campo sottoserie») - dentro la pagina, una LINGUETTA per sottoserie. Vedi `_sottoserieInLinguette`.
+    sottoserieInLinguette: true,
     // 🔄 v6.649 (Franco: «Figurine da attaccare -> Stickers») — L'INGLESE E' DECISO, e
     //    non e' piu' provvisorio: dalla v6.195 tre punti del file portavano scritto che
     //    «Stickers to stick» era da confermare. Adesso e' confermato, ed e' un'altra
@@ -42160,6 +42248,7 @@ const _ETICHETTE_DESCRITTORE = {
   genere: 'Gen', carosello: 'Carosello',   // 🔄 v7.368 (Franco: «"Genere" diventa "Gen"»)
   sottoserieInGriglia: 'Sottoserie nella griglia',   // v6.964
   sottoserieInTab: 'Sottoserie nei tab',             // v7.195
+  sottoserieInLinguette: 'Sottoserie nelle linguette',   // v7.378
   fotoRuotata: 'Fronte ruotato',                     // v7.132
   caroselloSenzaTipologia: 'Carosello senza tipologia',   // v7.149
   questionarioQuattro: 'Questionario a quattro carte',   // v7.156
@@ -51311,6 +51400,8 @@ const VERSIONI_ARTICOLO = [
     filtroIt: 'Slim', filtroEn: 'Slim',
     pluraleIt: 'Slim', pluraleEn: 'Slim',
     badgeIt: 'SLIM', badgeEn: 'SLIM',
+    // 🆕 v7.378 (Franco: «aggiungimi una hint al mouse hovering sul badge SLIM») - il `title` del badge (`_badgeVersioneHTML`)
+    hintBadgeIt: 'Versione più sottile della figurina', hintBadgeEn: 'Thinner version of the sticker',
     itBreve: 'Slim', enBreve: 'Slim', livello: 'capo', partenza: ['base'],
     idForm: 'fe-is-slim', sempre: true,
     esportaIt: 'Slim', esportaEn: 'slim versions',
@@ -55703,6 +55794,7 @@ function _sezioneCoperta(sez) {
   //    sottoserie per lei non esistono, quindi la sua card è l'unica porta. Senza questa riga,
   //    misurato nella preview, la card «Figurine per album» di Holidays spariva dall'hub.
   if (_sottoserieInGriglia(sez)) return false;
+  if (typeof _sottoserieInLinguette === 'function' && _sottoserieInLinguette(sez)) return false;   // v7.378, come i tab
   // 🆕 v7.195 - nemmeno dove stanno nei tab (i retro): la card della sezione e' l'unica porta, anche se tutti hanno un gruppo
   if (typeof _sottoserieInTab === 'function' && _sottoserieInTab(sez)) return false;
   const s = getData('series', []).find(x => x.id === currentSeriesId);
@@ -58288,7 +58380,9 @@ function _badgeVersioneHTML(f, sez) {
   //    quella») - tutti alti quanto «Errore di stampa» (due righe). Chi sta su UNA riga (nessun a capo nel testo: Change,
   //    Omaggio, SLIM) porta `fig-badge-1riga`: carattere più grande, interlinea alta due righe (style.css).
   const _unaRiga = !/<br\s*\/?>/i.test(_testoBadge);
-  return _testoBadge ? `<div class="fig-owned-badge ${_vBadge.badge}${_unaRiga ? ' fig-badge-1riga' : ''}">${_testoBadge}</div>` : '';
+  // 🆕 v7.378 - il suggerimento al passaggio del mouse, dove la versione lo dichiara (`hintBadgeIt`, oggi la Slim)
+  const _hint = currentLang === 'it' ? _vBadge.hintBadgeIt : _vBadge.hintBadgeEn;
+  return _testoBadge ? `<div class="fig-owned-badge ${_vBadge.badge}${_unaRiga ? ' fig-badge-1riga' : ''}"${_hint ? ` title="${esc(_hint)}" style="cursor:help;"` : ''}>${_testoBadge}</div>` : '';
 }
 function _segnoAnnuncio(f) {
   if (!currentUser?.isAdmin || !_albumHaTestiAnnuncio(f)) return '';
@@ -59265,10 +59359,25 @@ function _aCapoCategoriaRetro(items, i, geo, x, allFigs, idx) {
     return { vuoti: coda(), titolo, chiude: true };
   }
   if (x <= 0) return null;
-  if (geo.kind === 'flex') {
-    const tot = larg.reduce((a, b) => a + b, 0) + geo.gap * (larg.length - 1);
-    if (x + geo.gap + tot <= geo.width) return null;
-  } else if (x + gruppo.length <= geo.cols) return null;
+  // 🔄 v7.378 (Franco: «se la sottocategoria ci sta ma, pur andando sulla riga dopo, riesce a starci assieme alla
+  //    sottocategoria successiva, allora vai a capo»; «i 2 retro "marsupio sgorbions" e "megastickers" li vorrei vedere
+  //    sulla stessa riga») - quanto occupa un pezzo di card, da inizio riga (`da` = 0) o dopo `da`
+  const misura = arr => geo.kind === 'flex'
+    ? arr.map(f => _itemHasWidePair(f, allFigs, idx) ? 350 : 247).reduce((a, b) => a + b, 0) + geo.gap * (arr.length - 1)
+    : arr.length;
+  const ciSta = (da, arr) => geo.kind === 'flex' ? (da > 0 ? da + geo.gap : 0) + misura(arr) <= geo.width : da + arr.length <= geo.cols;
+  if (ciSta(x, gruppo)) {
+    // la sottocategoria dopo, nella stessa categoria
+    let j2 = j;
+    const s2 = j < items.length && _categoriaRetroDi(items[j], idx) === k ? _sottocategoriaRetroDi(items[j], idx) : null;
+    if (nuovaSub && s2 !== null && s2 !== s) {
+      while (j2 < items.length && _categoriaRetroDi(items[j2], idx) === k && _sottocategoriaRetroDi(items[j2], idx) === s2) j2++;
+      const insieme = items.slice(i, j2);
+      // insieme qui non ci stanno, su una riga nuova sì: si va a capo
+      if (!ciSta(x, insieme) && ciSta(0, insieme)) return { vuoti: coda(), titolo, chiude: true };
+    }
+    return null;
+  }
   return { vuoti: coda(), titolo, chiude: true };
 }
 
@@ -61119,6 +61228,48 @@ function _vaiAllaTDA(chiave, eTipo) {
 // 🆕 v7.126 (Franco: «la foto della tda più a sx») - nelle pagine di sezione, da 1440px, la foto grande si sposta a
 //    sinistra (prima fino al bordo destro di «← Inventario», poi, coi tasti scesi sotto, a muro) e i due tasti di
 //    ritorno si mettono sotto di lei. Misurato a ogni disegno e a ogni ridimensionamento, come «Opzioni».
+// 🆕 v7.378 (Franco: «il titolo della serie non è sempre centrato, e questo crea un effetto sfarfallio; vorrei che tutte
+//    le pagine abbiano il titolo centrato») - IL NOME DELLA SERIE AL CENTRO DELLA PAGINA, in tutte le pagine. Il blocco del
+//    titolo sta in una colonna della griglia che cambia da pagina a pagina (foto della sezione a sinistra, «Opzioni» a
+//    destra, una freccia che manca alla prima e all'ultima serie): qui il blocco si sposta di lato (`transform`, che non
+//    tocca il resto della griglia) finché il centro del nome cade sul centro della pagina. Mai sopra la foto della
+//    sezione, «Opzioni» o «← Inventario»: se ci finirebbe, si ferma 16px prima. Sotto, la miniatura della serie si
+//    mette in asse col nome. Sul telefono niente: lì la testata è una griglia con il nome già in mezzo.
+function _centraTitoloSerie() {
+  const nome = document.getElementById('detail-name'), box = nome && nome.parentElement;
+  const cont = document.getElementById('series-detail'), mini = document.getElementById('detail-cover-serie');
+  if (!box || !cont) return;
+  box.style.transform = '';
+  if (mini) mini.style.transform = '';
+  if (window.innerWidth <= 860 || !nome.getClientRects().length) return;
+  const rc = cont.getBoundingClientRect(), C = rc.left + rc.width / 2;
+  // i pezzi della riga del nome (frecce, nome, anno): il loro ingombro è quello che non deve toccare niente
+  const nT = nome.getBoundingClientRect().top;
+  const pezzi = [...box.children].filter(e => e.getClientRects().length && getComputedStyle(e).position !== 'absolute'
+    && Math.abs(e.getBoundingClientRect().top - nT) < 60 && e !== mini && e.id !== 'detail-subname');
+  if (!pezzi.length) return;
+  const rr = pezzi.map(e => e.getBoundingClientRect());
+  const gL = Math.min(...rr.map(r => r.left)), gR = Math.max(...rr.map(r => r.right));
+  const gT = Math.min(...rr.map(r => r.top)), gB = Math.max(...rr.map(r => r.bottom));
+  // gli ostacoli: ciò che sta all'altezza del blocco, a sinistra o a destra di lui
+  let minD = rc.left + 16 - gL, maxD = rc.right - 16 - gR;
+  const ostacoli = [document.querySelector('#series-detail .series-title-area .cover-riga'), document.getElementById('detail-admin-menu'),
+    ...document.querySelectorAll('#series-detail .series-hero-inner > .back-btn')];
+  ostacoli.forEach(o => {
+    if (!o || !o.getClientRects().length || box.contains(o)) return;
+    const r = o.getBoundingClientRect();
+    if (!r.width || r.bottom <= gT || r.top >= gB) return;
+    if (r.right <= gL + 1) minD = Math.max(minD, r.right + 16 - gL);
+    else if (r.left >= gR - 1) maxD = Math.min(maxD, r.left - 16 - gR);
+  });
+  const n = nome.getBoundingClientRect(), voluto = C - (n.left + n.width / 2);
+  const d = minD > maxD ? 0 : Math.max(minD, Math.min(maxD, voluto));
+  if (Math.abs(d) >= 1) box.style.transform = 'translateX(' + Math.round(d) + 'px)';
+  if (mini && mini.firstChild && mini.getClientRects().length) {
+    const n2 = nome.getBoundingClientRect(), m = mini.getBoundingClientRect();
+    mini.style.transform = 'translateX(' + Math.round(n2.left + n2.width / 2 - (m.left + m.width / 2)) + 'px)';
+  }
+}
 function _copertinaSezioneASinistra() {
   const area = document.querySelector('#series-detail .series-title-area'), riga = area && area.querySelector('.cover-riga');
   if (!riga) return;
@@ -61137,6 +61288,7 @@ function _copertinaSezioneASinistra() {
   if (inv) inv.style.top = '';
   const sez0 = document.querySelector('#series-detail #items-section .back-btn');
   if (sez0) sez0.style.top = '';   // si riparte dalla regola dell'index (-48px), poi si decide
+  try { _centraTitoloSerie(); } catch (e) { console.error('_centraTitoloSerie', e); }   // 🆕 v7.378
   if (!area.classList.contains('con-sottoserie') || window.innerWidth < 1440) return;
   const cont = document.getElementById('series-detail');
   if (!inv || !cont) return;
@@ -61151,6 +61303,8 @@ function _copertinaSezioneASinistra() {
     riga.style.marginLeft = Math.round(m) + 'px';
     if (d < m) { riga.style.position = 'relative'; riga.style.left = Math.round(d - m) + 'px'; }
   }
+  // 🆕 v7.378 - spostata la foto, la colonna del titolo è cambiata: il nome si rimette al centro
+  try { _centraTitoloSerie(); } catch (e) { console.error('_centraTitoloSerie', e); }
   // 🆕 v7.126 (Franco: «ora che abbiamo i due bottoni per passare alla sezione prima e dopo, il titolo della sezione
   //    dovrebbe essere scritto in centro, su quella stessa riga») - il sottotitolo (`#detail-subname`) esce dalla riga
   //    sotto ed è messo a mano: centrato fra le due colonne delle frecce, all'altezza delle frecce delle sezioni.
@@ -61256,6 +61410,20 @@ function _opzioniSottoLaCopertina() {
   // 🔴 si riparte da `position:relative`, che il menu ha scritto nell'index: azzerarlo a '' (v7.115-116) gli toglieva
   //    lo spostamento a destra della v7.040 anche nella pagina principale della serie, e il titolo si scentrava
   menu.style.transform = ''; menu.style.position = 'relative'; menu.style.top = ''; menu.style.left = ''; menu.style.right = '';
+  // 🔄 v7.378 - la copertina piccola sta sotto al titolo, al centro: «Opzioni» resta nella riga, a destra, e il titolo
+  //    si centra da sé (`_centraTitoloSerie`). Il resto qui sotto valeva quando lei stava in alto a destra.
+  //    Nelle pagine di sezione però «Opzioni» esce dalla riga, dove la misura: nella riga stringeva il blocco del
+  //    titolo e la freccia «prossima serie» andava a capo (📏 serie 4 → Retro, a 1536).
+  if (mini && mini.closest('div:has(> #detail-name)')) {
+    if (window.innerWidth > 860 && document.querySelector('#series-detail .series-title-area.con-sottoserie') && menu.getClientRects().length) {
+      const area = menu.offsetParent || document.body;
+      const b = menu.getBoundingClientRect(), r = area.getBoundingClientRect();
+      menu.style.position = 'absolute'; menu.style.right = 'auto';
+      menu.style.left = Math.round(b.left - r.left) + 'px'; menu.style.top = Math.round(b.top - r.top) + 'px';
+    }
+    try { _copertinaSezioneASinistra(); } catch (e) { console.error('_copertinaSezioneASinistra', e); }   // il titolo, con la riga allargata
+    return;
+  }
   if (!mini || !mini.firstChild || !mini.getClientRects().length) return;
   const area = menu.offsetParent || document.body;
   const b = mini.getBoundingClientRect(), r = area.getBoundingClientRect();
@@ -61480,6 +61648,7 @@ function _rendiCardSottoserie() {
     if (!_tipologiaAmmessa(sec, currentSeriesId)) return;
     // 🔄 v6.964 - niente card di sottoserie per le tipologie che le mostrano nella griglia.
     if (_sottoserieInGriglia(sec)) return;
+    if (typeof _sottoserieInLinguette === 'function' && _sottoserieInLinguette(sec)) return;   // v7.378 - le linguette stanno dentro la pagina: niente card
     // 🔄 v7.195 (Franco: «mai detto di si ad un altro bottone a quel livello») - e nemmeno per quelle che stanno nei tab.
     if (typeof _sottoserieInTab === 'function' && _sottoserieInTab(sec)) return;
     const items = tutti.filter(f => (f.section || 'figurines') === sec);
@@ -62431,7 +62600,9 @@ function _scriviTitoloSezione(testo) {
 function _rendiTabSottoserie() {
   const el = document.getElementById('sottoserie-tab');
   if (!el) return;
-  const gruppi = (currentSection && _sottoserieInTab(currentSection)) ? _sottoserieDellaSezione() : [];
+  // v7.378 - e le linguette delle Figurine per album (`_sottoserieInLinguette`)
+  const gruppi = (currentSection && (_sottoserieInTab(currentSection)
+    || (typeof _sottoserieInLinguette === 'function' && _sottoserieInLinguette(currentSection)))) ? _sottoserieDellaSezione() : [];
   if (gruppi.length < 2) { el.style.display = 'none'; el.innerHTML = ''; return; }
   el.style.display = 'flex';
   // 🔄 v7.260 (Franco: «sembrano pulsanti e non linguette; devono sembrare linguette») - LINGUETTE DA SCHEDARIO: angoli
@@ -66715,7 +66886,13 @@ header += `</div>`;
           + `</span>`;
       }
       let chipsSotto = '';
-      if (sotto.length) {
+      // 🆕 v7.378 (Franco: «non esplodere subito le sottocategorie; esplodi le sottocategorie solo della pippola
+      //    cliccata») - nel riquadro che filtra, le sottocategorie di una categoria si vedono se la categoria è accesa,
+      //    se una sua sottocategoria è accesa (un filtro acceso non si nasconde) o con «Mostra sottocategorie»
+      const _subTutte = typeof _retroSubTutte !== 'undefined' && _retroSubTutte;   // le prove ritagliano questa funzione
+      const _vediSotto = !clickable || _subTutte || _retroCategoryFilter.has(cat)
+        || sotto.some(([s]) => _retroSubcategoryFilter.has(_chiaveSottocat(cat, s)));
+      if (sotto.length && _vediSotto) {
         chipsSotto = sotto.map(([s, sn]) => {
           if (clickable) {
             const idx = _retroResultSubVals.push({ cat: cat, sub: s }) - 1;
@@ -66743,6 +66920,13 @@ header += `</div>`;
     }).join('');
     // v6.331 - come il gemello: col titolo sul bordo non c'e' niente da cui staccare le pillole.
     body = `<div style="display:flex;flex-wrap:wrap;gap:0.5rem 0.7rem;${_etichettaSulBordo ? '' : 'margin-top:0.6rem;'}align-items:flex-start;">${gruppi}</div>`;
+    // 🆕 v7.378 (Franco: «un tasto in basso a sx nella sezione del filtro, chiamato "Mostra sottocategorie"; quando
+    //    premuto, appare al suo posto un tasto che si chiama "Nascondi sottocategorie"») - solo dove ci sono sottocategorie
+    if (clickable && pairs.some(p => p[2] && p[2].length)) {
+      body += `<div style="margin-top:0.6rem;"><button type="button" class="btn-secondary" onclick="_retroSubTutte=!_retroSubTutte;renderItems();" style="font-size:0.75rem;padding:0.2rem 0.65rem;">`
+        + ((typeof _retroSubTutte !== 'undefined' && _retroSubTutte) ? (it ? 'Nascondi sottocategorie' : 'Hide subcategories') : (it ? 'Mostra sottocategorie' : 'Show subcategories'))
+        + `</button></div>`;
+    }
   }
   // 🆕 v6.331 - `position:relative` (l'etichetta ci si appende), profilo BIANCO come gli altri
   // box, e piu' spazio in alto quando l'etichetta sta a cavallo del bordo: se no il primo contenuto
@@ -66783,7 +66967,8 @@ function _articoliDiQuestaVista() {
 //    aperto. Un riquadro che nel tab aperto non ha casi resta al suo posto con tutte le voci a zero: spento, grigio e
 //    non premibile (`.riquadro-spento-tab`). Fuori dai tab non cambia niente.
 function _tuttiITab() {
-  return !!currentSection && _sottoserieAttiva !== null && typeof _sottoserieInTab === 'function' && _sottoserieInTab(currentSection);
+  return !!currentSection && _sottoserieAttiva !== null && typeof _sottoserieInTab === 'function'
+    && (_sottoserieInTab(currentSection) || (typeof _sottoserieInLinguette === 'function' && _sottoserieInLinguette(currentSection)));   // v7.378
 }
 // gli attributi del contenitore di un riquadro: spento se in una sezione coi tab ha tutte le voci a zero.
 //    `pointer-events:none` anche sulla barra «Apri ▼»: il riquadro non si usa, ma resta dov'è (la ricerca non si sposta).
@@ -69554,9 +69739,11 @@ function _cardArticoloHTML(f, C) {
              qualcosa che rubi meno spazio; tipo che metti una icona che rappresenta un problema, tipo il triangolo del
              pericolo, e solo quando passi sopra il mouse esce il messaggio "Segnala un errore all'admin"») - la
              segnalazione è un ⚠️ senza etichetta, primo della fila; «Mia lista» è l'ultima, dove stava «Errore ?» */''}
-        ${reportBtn ? `<div class="fig-act fig-act-report">${reportBtn}</div>` : ''}
         ${/* 🔄 v7.370 (Franco: «"Ciò che cerco" sta ancora sopra a "Mia lista"») - i due comandi in una coppia che non si spezza (`.fig-act-coppia`, nowrap): la riga può andare a capo prima di loro, non fra loro */''}
+        ${/* 🔄 v7.378 (Franco: «alla sx di "Ciò che cerco" c'è dello spazio; proverei a mettere lì il triangolo») - il ⚠️ entra
+             nella coppia, primo: andando a capo restava da solo sulla riga di sopra, e lo spazio sotto vuoto */''}
         <div class="fig-act-coppia">
+        ${reportBtn ? `<div class="fig-act fig-act-report">${reportBtn}</div>` : ''}
         ${(currentUser && !currentUser.isAdmin) ? `<div class="fig-act fig-act-wishlist"><span class="fig-act-label">${currentLang==='it'?'Ciò che cerco':'Looking for'}</span><button class="wishlist-heart-btn" data-wishlist-id="${f.id}" title="${currentLang==='it'?(_wishlist.includes(f.id)?'Togli da &quot;Ciò che cerco&quot;':'Aggiungi a &quot;Ciò che cerco&quot;'):(_wishlist.includes(f.id)?'Remove from &quot;What I\'m looking for&quot;':'Add to &quot;What I\'m looking for&quot;')}" style="background:${_wishlist.includes(f.id)?'rgba(var(--danger-rgb),0.15)':'transparent'};border:1px solid ${_wishlist.includes(f.id)?'var(--danger)':'rgba(255,255,255,0.15)'};color:${_wishlist.includes(f.id)?'var(--danger)':'var(--muted)'};border-radius:8px;padding:3px 8px;cursor:pointer;font-size:1rem;line-height:1;position:relative;z-index:2;">${_wishlist.includes(f.id)?'❤️':'♡'}</button></div>` : ''}
         <div class="fig-act fig-act-mylist"><span class="fig-act-label">${t('owned.toggle')}</span><button class="owned-btn ${isOwned?'on':''}" title="${isOwned ? (currentLang==='it'?'\u00c8 nella tua lista \u2014 clicca per toglierla':'In your list \u2014 click to remove') : (currentLang==='it'?'Aggiungi alla tua lista':'Add to your list')}" onclick="event.stopPropagation();toggleOwned('${f.id}')">\u2713</button></div>
         </div>
@@ -76393,7 +76580,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     bottomButtons = (_puoModificare || _puoClonare || _puoEliminare) ? `<div style="display:flex;gap:0.5rem;justify-content:flex-end;">
       ${_puoModificare ? `<button class="tbl-btn tbl-btn-edit admin-anche-telefono" style="font-size:0.92rem;padding:6px 14px;" onclick="switchToEditMode('${f.id}')">&#9998; ${(currentLang === 'it') ? 'Modifica' : 'Edit'}</button>` : ''}
       ${_puoClonare ? `<button class="tbl-btn tbl-btn-edit" style="font-size:0.92rem;padding:6px 14px;" onclick="cloneFigurine('${f.id}')">&#10697; ${(currentLang === 'it') ? 'Clona' : 'Clone'}</button>` : ''}
-      ${_puoEliminare ? `<button class="tbl-btn tbl-btn-del" style="font-size:0.92rem;padding:6px 14px;" onclick="deleteItemFromDetail('${f.id}')">🗑️ ${(currentLang === 'it') ? 'Elimina' : 'Delete'}</button>` : ''}
+      ${_puoEliminare ? `<button class="tbl-btn tbl-btn-del admin-anche-telefono" style="font-size:0.92rem;padding:6px 14px;" onclick="deleteItemFromDetail('${f.id}')">🗑️ ${(currentLang === 'it') ? 'Elimina' : 'Delete'}</button>` : ''}
     </div>` : '';
   } else if (currentUser) {
     bottomButtons = `<div style="margin-top:1rem;text-align:right;">
@@ -80769,6 +80956,7 @@ function switchToEditMode(figId) {
       + (_ssBloc ? 'disabled title="' + (currentLang==='it'
           ? 'La copia resta nella sottoserie dell\'articolo di partenza.'
           : 'The copy stays in the source item\'s subseries.') + '" ' : '')
+      + 'onchange="_feSottoserieWhite()" '   // v7.378 - le fcr White: Nome di sola lettura, niente numero
       + 'style="padding:0.3rem 0.5rem;font-size:0.9rem;' + (_ssBloc ? 'opacity:0.55;' : '') + '">'
       + _opzioniSottoserie(f.seriesId || currentSeriesId, f.subseries, f.section || 'figurines') + '</select></span></div>';
   }
@@ -80870,7 +81058,7 @@ function switchToEditMode(figId) {
   // v5.774/779/790 — Nome nascosto per Change ED Errori di stampa, sia Retro sia figurine (eredita
   // dalla base; derivato al salvataggio).
   // (il flag e' dichiarato piu' in alto, v6.038: lo usano anche Categoria/Sottocategoria/Sottonome)
-  html += '<div class="detail-row" id="fe-name-group" style="' + _eredStile('name') + '"' + _eredAttr('name') + '><span class="detail-label">' + (currentLang==='it'?'Nome':'Name') + '</span><span class="detail-value"><input class="form-input" type="text" id="fe-name" value="' + esc((f.name||'')) + '"' + _eredRO('name') + ' style="padding:0.3rem 0.5rem;font-size:0.9rem;border:none;background:transparent;"></span></div>';
+  html += '<div class="detail-row" id="fe-name-group" style="' + _eredStile('name') + '"' + _eredAttr('name') + '><span class="detail-label">' + (currentLang==='it'?'Nome':'Name') + '</span><span class="detail-value"><input class="form-input" type="text" id="fe-name" data-fcr-id="' + esc(f.id || '') + '" value="' + esc((f.name||'')) + '"' + _eredRO('name') + ' style="padding:0.3rem 0.5rem;font-size:0.9rem;border:none;background:transparent;"></span></div>';
   // 🆕 v7.146 (Franco: «nella form del retro, il sottonome va sotto al nome») - il posto del Sottonome del retro: qui,
   //    subito sotto il Nome. La riga si costruisce più giù (dove sta per le altre tipologie) e viene messa qui.
   // 🆕 v7.148 (Franco: «nome mobile deve andare sempre sotto Nome, in tutte le form di modifica») - e prima ancora il
@@ -81568,6 +81756,7 @@ function switchToEditMode(figId) {
 
   content.innerHTML = barra + html;
   try { _aggiornaNumeroEreditato(); } catch (e) {}   // 🆕 v6.965 - il N. ereditato, già all'apertura
+  try { _feSottoserieWhite(); } catch (e) { console.error('_feSottoserieWhite', e); }   // 🆕 v7.378 - le fcr White, già all'apertura
   _collegatiInRiga(f.id ? buildLinkedFiguresTabsHTML(f.id) : '');   // v7.306 - una bozza non ha ancora collegati
   _copieInRiga(_doppiTabC(f) ? _bloccoDoppiEdit(f) : '', 'fe-tab-doppi');   // v7.312
   // 🆕 v7.091 - il personaggio riparte dai dati a ogni apertura in modifica: una scelta non salvata non sopravvive
@@ -84809,7 +84998,16 @@ async function saveFigFromDetail(figId, opzioni) {
         });
       }
     }
-    if (!name && !(_nameInherited && _campiDallaBase.includes('name'))) { toast(currentLang==='it'?'Il nome è obbligatorio':'Name is required','error'); return; }
+    // 🆕 v7.378 - la fcr White: il Nome dalle sue fpa (vuoto finché non ne ha), e niente numero (`_eFcrWhite`)
+    const _fcrWhite = (existingForCheck?.section || 'figurines') === 'figurines' && _eBase(_vScheda)
+      && _eSottoserieWhite(document.getElementById('fe-subseries')?.value);
+    if (_fcrWhite) {
+      name = _nomeFcrWhite(figId);
+      const _nn = document.getElementById('fe-no-number'), _nv = document.getElementById('fe-number');
+      if (_nn) _nn.checked = true;
+      if (_nv) _nv.value = '';
+    }
+    if (!name && !_fcrWhite && !(_nameInherited && _campiDallaBase.includes('name'))) { toast(currentLang==='it'?'Il nome è obbligatorio':'Name is required','error'); return; }
     // v6.101 (§12.1) - NUMERO OBBLIGATORIO, la validazione che finora aveva solo l'altra form
     // (li' dalla v5.880). Il numero ha senso solo per le FIGURINE, e solo per quelle che non lo
     // ereditano: variazioni, change ed errori di stampa lo prendono dalla base poco piu' sotto.
