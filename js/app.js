@@ -1,6 +1,12 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.379 - Modificati index.html (versione) e js/app.js. Ricerca globale (Franco: «prima di esporre i risultati, metti una
+//          barra che fa filtro, con un tasto per ogni tda presente tra i risultati … per escludere dei risultati, per
+//          tipologia»; «includi tutte» ed «escludi tutte» premibili solo quando serve): `_rgEsclusi`, `_rgEscludi`,
+//          `_rgEscludiTutte`, la barra in `renderCatalogSearch`. Le esclusioni ripartono con una ricerca nuova.
+//          Griglia dei retro (Franco: «ho cambiato idea: quelli senza categoria vanno per ultimi»): prima i retro con la
+//          Categoria, poi quelli senza, fra loro per Nome (`_retroSenzaCategoria`, nei due ordinamenti dei retro).
 // v7.378 - Modificati index.html (versione), css/style.css e js/app.js. (1) Linguette delle sottoserie nella pagina
 //          Figurine per album (Franco: «organizza le figurine in tre tab, Clear, Metal e White; utilizza il campo
 //          sottoserie»): una per sottoserie usata, nell'ordine della serie, si entra nella prima; testata e card dell'hub
@@ -32718,7 +32724,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.378';
+const JS_VERSION = 'v7.379';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -38529,6 +38535,7 @@ function _ricercaGlobale(testo) {
   if (!currentUser) return;
   const q = (testo || '').trim();
   if (!q) return;   // a casella vuota non si va da nessuna parte: sarebbe un salto di pagina senza motivo
+  _rgEsclusi = new Set();   // 🆕 v7.379 - una ricerca nuova riparte con tutte le tipologie incluse
   // 🆕 v6.808 - SU TELEFONO IL PANINO SI CHIUDE, e non e' un dettaglio: dalla v6.808 la casella
   //    vive DENTRO il menu aperto, che copre la pagina. Senza questa riga si cerca, si arriva
   //    all'Inventario, e i risultati restano sotto il menu - cioe' il comando sembra non aver fatto
@@ -39142,6 +39149,9 @@ function cmpVistaTabellare(sezione) {
     }
     if (sezione === 'retros') {
       // v7.367 - senza segni: «C'era una volta» come «Cera una volta» (`_cmpSenzaSegni`)
+      // 🔄 v7.379 - i retro senza categoria in fondo, come nella griglia
+      const _senzaCat = typeof _retroSenzaCategoria === 'function' ? _retroSenzaCategoria(a) - _retroSenzaCategoria(b) : 0;
+      if (_senzaCat !== 0) return _senzaCat;
       const catCmp = _cmpSenzaSegni(_primaChiaveRetro(a), _primaChiaveRetro(b));   // v7.367: senza categoria, il Nome
       if (catCmp !== 0) return catCmp;
       const subcatCmp = _cmpSenzaSegni(_subNome(a.subcategory), _subNome(b.subcategory));   // v7.366: per gruppo
@@ -56638,6 +56648,11 @@ function _cmpSenzaSegni(a, b, opz) {
 function _primaChiaveRetro(f) {
   return String((f && f.category) || '').trim() || String((f && f.name) || '').trim();
 }
+// 🆕 v7.379 (Franco: «quelli senza categoria vanno per ultimi») - 1 se il retro non ha Categoria, 0 se ce l'ha: chi ordina
+//    i retro lo confronta prima di `_primaChiaveRetro`
+function _retroSenzaCategoria(f) {
+  return String((f && f.category) || '').trim() ? 0 : 1;
+}
 
 function _perRicerca(s) {
   return String(s == null ? '' : s)
@@ -57157,6 +57172,16 @@ function _rgCollassa(btn) {
   btn.setAttribute('aria-expanded', chiudi ? 'false' : 'true');
   btn.title = chiudi ? (it ? 'Apri questi risultati' : 'Expand these results') : (it ? 'Chiudi questi risultati' : 'Collapse these results');
 }
+// 🆕 v7.379 - le tipologie escluse dalla barra della RG, e per quale ricerca (testo normalizzato)
+var _rgEsclusi = new Set(), _rgEsclusiPer = '';
+function _rgEscludi(sec) {
+  if (_rgEsclusi.has(sec)) _rgEsclusi.delete(sec); else _rgEsclusi.add(sec);
+  try { renderCatalogSearch(); } catch (e) { console.error('renderCatalogSearch (_rgEscludi)', e); }
+}
+function _rgEscludiTutte(tutte) {
+  _rgEsclusi = new Set(tutte ? [...document.querySelectorAll('#rg-barra-tda [onclick^="_rgEscludi(\'"]')].map(b => (b.getAttribute('onclick').match(/_rgEscludi\('([^']+)'\)/) || [])[1]).filter(Boolean) : []);
+  try { renderCatalogSearch(); } catch (e) { console.error('renderCatalogSearch (_rgEscludiTutte)', e); }
+}
 function renderCatalogSearch(q) {
   const opts = arguments[1];   // 🆕 v6.994 - il secondo argomento facoltativo (la firma resta quella di sempre)
   // v7.186 - il triangolo dei blocchi; il `typeof` perché i banchi di prova eseguono questa funzione da sola
@@ -57278,8 +57303,45 @@ function renderCatalogSearch(q) {
   //    dei personaggi, in fondo (`_rgPersonaggiHTML`). Solo nella ricerca di tutto il sito, non dentro una tipologia.
   //    Nel `try`: i personaggi sono un di più, e senza di loro la ricerca degli articoli deve restare quella di sempre
   //    (anche nei banchi delle prove, che eseguono questa funzione senza il resto del sito).
+  // 🆕 v7.379 (Franco: «prima di esporre i risultati, metti una barra che fa filtro, con un tasto per ogni tda presente
+  //    tra i risultati; serve per escludere dei risultati, per tipologia; in più "includi tutte" ed "escludi tutte";
+  //    attivi solo quando ha senso») - LA BARRA DELLE TIPOLOGIE, solo nella RG. Le esclusioni valgono per questa
+  //    ricerca: con un testo nuovo ripartono tutte incluse (`_rgEsclusiPer`). Il conto di ogni tasto è prima
+  //    dell'esclusione, così una tipologia esclusa dice quanti risultati rimetterebbe.
+  let _barraTdaRG = '';
+  if (!_dentro && typeof PRODOTTI_INVENTARIO !== 'undefined') {
+    if (typeof _rgEsclusiPer !== 'undefined' && _rgEsclusiPer !== qn) { _rgEsclusi = new Set(); _rgEsclusiPer = qn; }
+    const _escl = typeof _rgEsclusi !== 'undefined' ? _rgEsclusi : new Set();
+    const _conti = new Map();
+    results.forEach(r => r.figs.forEach(f => { const k = f.section || 'figurines'; _conti.set(k, (_conti.get(k) || 0) + 1); }));
+    const _tda = PRODOTTI_INVENTARIO.filter(sec => _conti.has(sec));
+    if (_tda.length) {
+      const it = currentLang === 'it';
+      const _nEscl = _tda.filter(sec => _escl.has(sec)).length;
+      const _tasto = (testo, onclick, attivo, titolo) => `<button type="button" class="btn-secondary"${attivo ? ` onclick="${onclick}"` : ' disabled'} title="${titolo}"`
+        + ` style="font-size:0.78rem;padding:0.25rem 0.7rem;${attivo ? '' : 'opacity:0.4;cursor:default;'}">${testo}</button>`;
+      _barraTdaRG = '<div id="rg-barra-tda" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;margin-bottom:1rem;">'
+        + _tda.map(sec => {
+          const fuori = _escl.has(sec);
+          return `<button type="button" onclick="_rgEscludi('${sec}')" title="${fuori ? (it ? 'Includi questa tipologia' : 'Include this type') : (it ? 'Escludi questa tipologia' : 'Exclude this type')}"`
+            + ` style="cursor:pointer;border-radius:999px;font-size:0.8rem;padding:0.2rem 0.7rem;border:1px solid ${fuori ? 'var(--border2)' : 'var(--accent)'};`
+            + `background:${fuori ? 'transparent' : 'rgba(181,255,46,0.12)'};color:${fuori ? 'var(--muted)' : 'var(--text)'};${fuori ? 'text-decoration:line-through;' : ''}">`
+            + esc(getSectionLabel(sec)) + ` <b style="color:${fuori ? 'var(--muted)' : 'var(--accent)'};">${_conti.get(sec)}</b></button>`;
+        }).join('')
+        + '<span style="flex:1 1 0.5rem;"></span>'
+        + _tasto(it ? 'Includi tutte' : 'Include all', '_rgEscludiTutte(false)', _nEscl > 0, it ? 'Rimetti tutte le tipologie' : 'Bring back all types')
+        + _tasto(it ? 'Escludi tutte' : 'Exclude all', '_rgEscludiTutte(true)', _nEscl < _tda.length, it ? 'Togli tutte le tipologie' : 'Remove all types')
+        + '</div>';
+      if (_nEscl) results.forEach(r => { r.figs = r.figs.filter(f => !_escl.has(f.section || 'figurines')); });
+      for (let i = results.length - 1; i >= 0; i--) if (!results[i].figs.length && !results[i].seriesMatch) results.splice(i, 1);
+    }
+  }
   let _rgPers = '';
   try { if (!_dentro && q) _rgPers = _rgPersonaggiHTML(q, qn); } catch (e) { _rgPers = ''; }
+  if (_barraTdaRG && !results.length) {
+    resultsEl.innerHTML = _barraTdaRG + `<div class="empty-state"><div class="empty-icon">🔍</div><p class="empty-title">${currentLang === 'it' ? 'Tutte le tipologie sono escluse' : 'All types are excluded'}</p></div>` + _rgPers;
+    return;
+  }
   if (!results.length && _rgPers) { resultsEl.innerHTML = _rgPers; return; }
   if (!results.length) {
     resultsEl.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><p class="empty-title">${(_dentro && !q) ? (currentLang === 'it' ? 'Nessun risultato' : 'No results') : currentLang === 'it' ? 'Nessun risultato per "' + esc(q) + '"' : 'No results for "' + esc(q) + '"'}</p></div>`;
@@ -57339,7 +57401,7 @@ function renderCatalogSearch(q) {
     ? `<p style="color:var(--text);font-size:1.1rem;margin-bottom:1rem;">Trovat${totalFigs === 1 ? 'o' : 'i'} ${_frasePerQuesta(totalFigs)} in ${results.length} serie</p>`
     : `<p style="color:var(--text);font-size:1.1rem;margin-bottom:1rem;">Found ${_frasePerQuesta(totalFigs)} in ${results.length} series</p>`;
 
-  resultsEl.innerHTML = summary + results.map(r => {
+  resultsEl.innerHTML = _barraTdaRG + summary + results.map(r => {
     const s = r.series;
     const desc = _descSerie(s);
     // Nome serie sempre in cima, cliccabile per aprire la serie
@@ -68927,6 +68989,10 @@ function _comparatoreGriglia(sez, elenco, _idx, _allFigs) {
       //    confrontano le chiavi del CAPO, poi dentro la famiglia prima il capo e poi i suoi nell'ordine dichiarato.
       const capoA = _capoFamiglia(a, _idx) || a, capoB = _capoFamiglia(b, _idx) || b;
       // v7.367 - senza segni: «C'era una volta» come «Cera una volta» (`_cmpSenzaSegni`)
+      // 🔄 v7.379 (Franco: «ho cambiato idea: quelli senza categoria vanno per ultimi») - prima i retro con la Categoria,
+      //    poi quelli senza; fra loro resta l'ordine per Nome (`_primaChiaveRetro`)
+      const _senzaCat = typeof _retroSenzaCategoria === 'function' ? _retroSenzaCategoria(capoA) - _retroSenzaCategoria(capoB) : 0;
+      if (_senzaCat !== 0) return _senzaCat;
       const catCmp = _cmpSenzaSegni(_primaChiaveRetro(capoA), _primaChiaveRetro(capoB));   // v7.367: senza categoria, il Nome
       if (catCmp !== 0) return catCmp;
       // v7.366 - per gruppo: «RISATE ! ROSSO» e «RISATE ROSSO» non si alternano più con le «VERDE»
