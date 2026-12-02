@@ -1,6 +1,12 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.373 - Modificati index.html (versione) e js/app.js. Categorie e sottocategorie scritte in più modi che differiscono
+//          solo per «?» e «!» (Franco: «devi prendere la versione che è più comune, cioè quella usata di più»): il nome
+//          del gruppo (`_nomeGruppoDi`, cioè `_catNome` / `_subNome`) è la grafia più usata nel catalogo, non più quella
+//          senza segni (v7.259); contata una volta e tenuta in memoria, ricontata quando si salva un articolo
+//          (`_saveFigurineItem`). Lo stesso nome ora anche nella riga del nome della griglia dei retro e sulle card
+//          (CATEGORIA: / SOTTOCATEGORIA:). Il dato non cambia.
 // v7.372 - Modificati index.html (versione) e js/app.js. Griglia dei retro (Franco: «nuova regola: con una nuova categoria,
 //          vai sempre a capo»): una Categoria vera comincia sempre da capo col suo nome sopra, anche la prima della pagina
 //          (`_aCapoCategoriaRetro` → `chiude`); fra retro senza categoria resta la regola della misura.
@@ -32665,7 +32671,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.372';
+const JS_VERSION = 'v7.373';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -34056,8 +34062,12 @@ async function _saveFigurineItem(item) {
     //    piu' niente da rimettere. ⚠️ Il disfare degli `items` resta INTATTO, ed e' la parte che
     //    conta: e' quella che impedisce a un salvataggio fallito di lasciare in memoria dei dati
     //    che sul database non ci sono.
+    Object.keys(_gruppoVariantiCache).forEach(c => { delete _gruppoVariantiCache[c]; });   // v7.373: i conti di prima
   };
   if (isNew) series.items.push(item); else series.items[iIdx] = item;
+  // 🆕 v7.373 - la grafia più usata di categorie e sottocategorie (`_nomeGruppoDi`) si riconta: l'articolo cambiato
+  //    può aver spostato i conti, anche senza cambiare quanti articoli ci sono
+  Object.keys(_gruppoVariantiCache).forEach(c => { delete _gruppoVariantiCache[c]; });
 
   if (isNew) {
     // Nuovo elemento: arrayUnion invia a Firestore solo il nuovo oggetto,
@@ -56400,20 +56410,44 @@ const _catChiave = c => String(c == null ? '' : c).replace(/[?!]/g, '').replace(
 //    varianti contate campo per campo. Al 30/11 le coppie erano 3, tutte nei retro: «RISATE ! ROSSO» / «RISATE ROSSO»,
 //    «RISATE ! VERDE» / «RISATE VERDE», «PUBBLICITÀ PROGRESSO !?!» / «PUBBLICITÀ PROGRESSO». La chiave toglie «?» e «!»
 //    e stringe gli spazi doppi che restano al loro posto («RISATE ! ROSSO» → «RISATE ROSSO»).
+// 🔄 v7.373 (Franco: «nella casistica nella quale ti trovi ad avere più nomi categoria o più nomi sotto categoria identici
+//    a meno di caratteristiche speciali, la scelta è semplice: devi prendere la versione che è più comune, cioè quella usata
+//    di più») - IL NOME DEL GRUPPO È LA GRAFIA PIÙ USATA, non più quella senza segni (la scelta della v7.259). Le grafie
+//    si contano su tutto il catalogo, una volta, e la tabellina (chiave → nome) resta in memoria finché l'elenco non
+//    cambia; `_saveFigurineItem` la butta quando un articolo cambia in memoria. Le slim non contano: ripetono la
+//    categoria della loro parent, che è già contata. A pari conti vince la grafia senza segni, se c'è, poi l'ordine
+//    alfabetico: così il nome non cambia da un caricamento all'altro.
+// 📌 Lo stesso nome si mostra ora anche sulla card (CATEGORIA: / SOTTOCATEGORIA:) e nella riga del nome della griglia dei
+//    retro. Il dato non cambia: la scheda mostra e salva la grafia scritta sull'articolo.
+// 📌 Ai primi di dicembre: OFFERTA SPECIALE !, SGORBIONATE, CINEMA !, ULTIMISSIME, INCREDIBILE; sottocategorie
+//    PUBBLICITÀ PROGRESSO, RISATE ROSSO, RISATE VERDE.
 const _gruppoVariantiCache = {};
 function _nomeGruppoDi(campo, c) {
   const t = String(c == null ? '' : c).trim();
   const k = _catChiave(t);
-  if (k === t || !k) return t;
+  if (!k) return t;
   const tutti = typeof getData === 'function' ? getData('figurines', []) : [];
   const cc = _gruppoVariantiCache[campo];
   if (!cc || cc.ref !== tutti || cc.n !== tutti.length) {
+    const conti = new Map();
+    tutti.forEach(f => {
+      if (!f || f.isSlim) return;
+      const v = String(f[campo] || '').trim();
+      if (!v) return;
+      const kk = _catChiave(v);
+      if (!conti.has(kk)) conti.set(kk, new Map());
+      conti.get(kk).set(v, (conti.get(kk).get(v) || 0) + 1);
+    });
     const m = new Map();
-    tutti.forEach(f => { const v = String((f && f[campo]) || '').trim(); if (v) { const kk = _catChiave(v); if (!m.has(kk)) m.set(kk, new Set()); m.get(kk).add(v); } });
+    conti.forEach((grafie, kk) => {
+      const scelta = [...grafie.entries()].sort((a, b) => (b[1] - a[1])
+        || ((a[0] === kk ? 0 : 1) - (b[0] === kk ? 0 : 1))
+        || a[0].localeCompare(b[0], 'it'))[0][0];
+      m.set(kk, scelta);
+    });
     _gruppoVariantiCache[campo] = { ref: tutti, n: tutti.length, m };
   }
-  const v = _gruppoVariantiCache[campo].m.get(k);
-  return v && v.size > 1 ? k : t;
+  return _gruppoVariantiCache[campo].m.get(k) || t;
 }
 function _catNome(c) { return _nomeGruppoDi('category', c); }
 function _subNome(c) { return _nomeGruppoDi('subcategory', c); }
@@ -59136,8 +59170,10 @@ function _aCapoCategoriaRetro(items, i, geo, x, allFigs, idx) {
   //    iniziare ad esporre le card; in questa riga scrivi così: [categoria] - [sottocategoria]») - il nome della riga è
   //    «Categoria - Sottocategoria» dove la sottocategoria c'è, la sola Categoria dove manca; e una sottocategoria che
   //    comincia a inizio riga (da sé o perché va a capo) ha la sua riga col nome anche lei.
-  const _cat = String((capoDi(items[i]) && capoDi(items[i]).category) || '').trim();
-  const _sub = String((capoDi(items[i]) && capoDi(items[i]).subcategory) || '').trim();
+  // 🔄 v7.373 - la grafia più usata (`_catNome`, `_subNome`), non quella del primo retro del gruppo: prima «ULTIMISSIME !»
+  //    in fondo a una pagina e «ULTIMISSIME» in cima alla dopo
+  const _cat = _catNome(String((capoDi(items[i]) && capoDi(items[i]).category) || '').trim());
+  const _sub = _subNome(String((capoDi(items[i]) && capoDi(items[i]).subcategory) || '').trim());
   const _nomeRiga = [_cat, _sub].filter(Boolean).join(' - ');
   const titolo = (nuovaCat && catVera(items[i])) ? _nomeRiga : (nuovaSub && _sub ? _nomeRiga : '');
   const sempre = nuovaCat && (catVera(items[i]) || (i > 0 && catVera(items[i - 1])));
@@ -68985,12 +69021,13 @@ function _cardArticoloHTML(f, C) {
     // 🔴 `_retroFullName`, cioe' il NOME COMPLETO - che e' un campo SALVATO su Firestore. Toccare
     // quello non sarebbe visualizzazione: e' la lezione del `#` della v6.115, dove una modifica
     // "solo estetica" smetteva di esserlo appena il valore veniva scritto.
-    const _retroSub = (f.subcategory || '').trim();
+    // 🔄 v7.373 - sulla card la grafia più usata (`_subNome`, `_catNome` qui sotto): il dato resta com'è scritto
+    const _retroSub = _subNome((f.subcategory || '').trim());
     // v5.991 - una riga per dato: categoria, sottocategoria, nome. Fino alla v5.990
     // categoria e sottocategoria stavano sulla STESSA riga unite da ' · ', eredita' di
     // quando erano un'informazione sola e tutta grigia; con due colori distinti la riga
     // unica faceva sembrare l'arancione una coda del giallo invece di un dato suo.
-    const _catNuda = (f.category || '').trim();
+    const _catNuda = _catNome((f.category || '').trim());
     // v6.037 (Franco) - LA CARD RETRO HA QUATTRO RIGHE FISSE, in quest'ordine: Nome, Sottonome,
     // Categoria, Sottocategoria. Ogni riga ESISTE SEMPRE, anche vuota.
     // Il problema non era l'ordine ma il fatto che una riga mancante faceva risalire tutte quelle
@@ -69072,8 +69109,9 @@ function _cardArticoloHTML(f, C) {
     // v6.273 - il colore ora sta nei due span di `_campoCard`, non nella riga: qui resta la sola
     // misura del testo. Lasciare anche un `color` avrebbe tinto solo lo spazio fra i due span.
     // v7.146: sul telefono Categoria mobile e Sottocategoria mobile, se scritte (`_mobileOppure`)
-    _rigaCard(_campoCard((_isMobileViewport() ? '' : 'CATEGORIA: '), _mobileOppure(f, 'categoriaMobile', f.category), COL_CATEGORIA), 'font-size:0.82rem;margin-top:1px;', 'categoria') +
-    _rigaCard(_campoCard('SOTTOCATEGORIA: ', _mobileOppure(f, 'sottocategoriaMobile', f.subcategory), COL_SOTTOCAT), 'font-size:0.78rem;margin-top:1px;', 'sottocategoria') +
+    // v7.373: la grafia più usata (`_catNome`, `_subNome`)
+    _rigaCard(_campoCard((_isMobileViewport() ? '' : 'CATEGORIA: '), _mobileOppure(f, 'categoriaMobile', _catNome(f.category)), COL_CATEGORIA), 'font-size:0.82rem;margin-top:1px;', 'categoria') +
+    _rigaCard(_campoCard('SOTTOCATEGORIA: ', _mobileOppure(f, 'sottocategoriaMobile', _subNome(f.subcategory)), COL_SOTTOCAT), 'font-size:0.78rem;margin-top:1px;', 'sottocategoria') +
     // 🆕 v6.753 (Franco) - L'ANNO, terza riga, e solo dove la serie non ce l'ha da dare.
     // 📌 Il colore e' COL_IDENTITA, l'azzurro di numero, nome e sottonome: l'anno e' un FATTO
     //    dell'oggetto, non una sua classificazione, e il giallo della categoria su questa stessa
