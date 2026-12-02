@@ -1513,6 +1513,11 @@ body {
    sulla pagina e la miniatura sotto di lui (`_centraTitoloSerie`). Sul telefono resta spenta (regola più sotto). */
 @media (min-width: 861px) {
   #series-detail div:has(> #detail-name) > .series-cover-mini { grid-row: auto; grid-column: auto; align-self: auto; flex-shrink: 0; margin: 0.6rem calc(50% - 48px) 0; }
+  /* 🔄 v7.380 (Franco: «la miniatura dell'album mettila sopra al nome della tipologia, e falla più piccola; il nome della
+     tipologia fallo più grande») - miniatura da 96 a 64px e prima del nome della sezione (`order`); il nome da 1,45 a
+     1,9rem. Da 1440px in su miniatura e nome li mette a mano `_copertinaSezioneASinistra`. */
+  #series-detail div:has(> #detail-name) > .series-cover-mini { width: 64px; min-width: 64px; margin: 0.4rem calc(50% - 32px) 0; order: 1; }
+  #series-detail div:has(> #detail-name) > #detail-subname { order: 2; font-size: 1.9rem; }
 }
 .series-cover-mini img { width: 100%; height: 100%; object-fit: cover; }
 /* 🆕 v6.719 - il nome della sottoserie sotto quello della serie. `flex-basis:100%` lo manda a
