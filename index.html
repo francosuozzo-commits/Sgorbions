@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.380">
+<link rel="stylesheet" href="css/style.css?v=7.381">
 
 
 <style>
@@ -3998,16 +3998,14 @@ di tutte le serie</button>
         </div>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+    <!-- 🔄 v7.381 - il margine sotto lo tengono i due selettori, così senza il tasto della vista (sceso sopra la legenda)
+         la riga vuota non occupa spazio -->
+    <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
       <!-- v5.874 — toggle "Mostra nomi" / "Nascondi nomi", SOLO TELEFONO. Contenuto reso da
            renderItems(): visibile sotto gli 860px, solo nella sezione Figurine e solo se la serie
            ha i numeri (flag noNumbers). Sul desktop non compare mai. -->
-      <div id="fig-label-selector" style="display:none;align-items:center;gap:0.5rem;"></div>
-      <div id="user-table-view-btn" style="display:none;gap:0.75rem;flex-wrap:wrap;">
-        <button class="btn-primary" onclick="toggleBulkEditView()" id="bulk-edit-toggle-btn" style="font-size:0.9rem;padding:0.4rem 1.1rem;">📋 Vista tabellare</button>
-        <button class="btn-primary btn-admin" onclick="toggleVistaMobile()" id="vista-mobile-toggle-btn" style="display:none;font-size:0.9rem;padding:0.4rem 1.1rem;">📱 Vista campi mobile</button>
-      </div>
-      <div id="retro-view-selector" style="display:none;align-items:center;gap:0.5rem;">
+      <div id="fig-label-selector" style="display:none;align-items:center;gap:0.5rem;margin-bottom:0.75rem;"></div>
+      <div id="retro-view-selector" style="display:none;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
         <label style="font-size:0.82rem;color:var(--text);white-space:nowrap;" data-i18n="items.retroViewMode.label">Modalità visualizzazione:</label>
         <select id="retro-view-mode-select" onchange="setRetroViewMode(this.value)" title="Retro sempre grande: impila se il retro è orizzontale, affianca se è verticale.&#10;Fronte sempre grande: impila se il fronte è orizzontale, affianca se è verticale.&#10;Fronte e retro sempre grandi: mai rimpiccioliti — le colonne della griglia diventano più larghe (e quindi meno numerose). Impila solo se sono entrambi orizzontali, altrimenti li affianca." style="font-size:0.82rem;padding:0.3rem 0.5rem;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);">
           <option value="destra-piena" data-i18n="items.retroViewMode.destraPiena">Fronte e retro sempre grandi</option>
@@ -4030,6 +4028,12 @@ di tutte le serie</button>
          mia lista selezionato, e scritto affianco "Nella Mia lista"»; poi «la legenda non va lì [nella ricerca] ma prima
          della griglia»; «mettila giusto sopra la griglia, tutto a sx») - prende il posto della riga «Le card contornate
          di verde…». A chi ha fatto l'accesso (la cornice c'è solo per lui); lo accende `_rigaLegendaMiaLista` -->
+    <!-- 🔄 v7.381 (Franco: «il tasto VISTA TABELLARE / VISTA GRIGLIA, mettiamolo sopra la legenda, tutto a sx; mi aspetto
+         che il resto della form si alzi») - era nella riga sopra i tab; il margine sinistro lo scrive `_allineaLegenda` -->
+    <div id="user-table-view-btn" style="display:none;gap:0.75rem;flex-wrap:wrap;margin:0.5rem 0 0.4rem;">
+      <button class="btn-primary" onclick="toggleBulkEditView()" id="bulk-edit-toggle-btn" style="font-size:0.9rem;padding:0.4rem 1.1rem;">📋 Vista tabellare</button>
+      <button class="btn-primary btn-admin" onclick="toggleVistaMobile()" id="vista-mobile-toggle-btn" style="display:none;font-size:0.9rem;padding:0.4rem 1.1rem;">📱 Vista campi mobile</button>
+    </div>
     <div id="legenda-box-mia-lista" style="display:none;width:fit-content;position:relative;border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.8rem 0.4rem;margin:0.5rem 0 0.9rem 0;"><!-- v7.370: il margine sinistro lo scrive `_allineaLegenda` -->
       <span style="position:absolute;top:0;left:0.6rem;transform:translateY(-50%);background:var(--bg);padding:0 0.3rem;font-size:0.68rem;font-weight:700;letter-spacing:0.06em;color:var(--muted);" data-i18n="items.legenda">LEGENDA</span>
       <span style="display:flex;align-items:center;gap:0.45rem;font-size:0.82rem;color:var(--text);white-space:nowrap;">
@@ -7351,7 +7355,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.380"></script>
+<script src="js/app.js?v=7.381"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7375,7 +7379,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.380'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.381'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
