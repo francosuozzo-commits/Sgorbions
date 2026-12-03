@@ -1,6 +1,19 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.382 - Modificati index.html (versione, commento del tasto) e js/app.js. «Nascondi dettagli serie» (Franco: «nella versione
+//          mobile nella scheda della serie sgorbions holiday non vedo il bottone»; «vorrei spostarlo sopra al carosello»; alla
+//          proposta: «ok su tutto»): nella pagina della serie il tasto c'è SEMPRE, anche senza famiglie (la v7.277 lo voleva
+//          solo con le famiglie), e sta subito SOPRA il carosello della serie; chiusa la testata il carosello resta. Dentro
+//          una sezione resta l'ultimo, come prima. Adattata prova-v7277 (4); nuova prova-v7382.
+//          Poi (Franco: «mostra la card delle White o in generale una card anche se a 0 articoli»; «accertati che il bottone
+//          di creazione nuovo articolo ci sia anche da mobile»; «poi pubblica direttamente»): ALL'ADMIN, nella pagina della
+//          serie, le card di sottoserie delle Figurine con retro comprendono anche le sottoserie delle Figurine per album
+//          (`_TIPOLOGIA_GEMELLA`), a «0 articoli» dove non ce ne sono: in Holidays la card «White». Entrando, la sottoserie
+//          resta quella (`_sottoserieDellaSezione` conosce la gemella, se no `_verificaSottoserieAttiva` tornava a Metal) e
+//          «+ Aggiungi» fa nascere l'articolo lì (v6.761). E «+ Aggiungi» delle sezioni anche dal TELEFONO: via
+//          `#admin-add-item-btn` dalla lista nascosta in style.css, tasto con .admin-anche-telefono (la 32ª eccezione,
+//          prova-v6846). Si pubblica CON css/style.css.
 // v7.381 - Modificati index.html (versione) e js/app.js. Ricerca globale, la barra delle tipologie (Franco: «testo tutto in
 //          maiuscolo; sotto la frase "trovati n articoli"; sfondo a tinta unita, il verde lime delle pillole
 //          selezionate; deselezionati semplicemente vuoti di colore»): maiuscolo, sotto il riassunto, inclusa lime
@@ -32749,7 +32762,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.381';
+const JS_VERSION = 'v7.382';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -40424,8 +40437,11 @@ function _sottoserieDellaSezione() {
   // 🔄 v7.369 - e dove sono un badge (i retro) nemmeno: niente tab. Il `typeof` come in `_sottoserieUsate`: i banchi di prova
   if (typeof _sottoserieComeBadge === 'function' && _sottoserieComeBadge(currentSection)) return [];
   const s = getData('series', []).find(x => x.id === currentSeriesId);
+  // 🆕 v7.382 - all'admin anche le sottoserie della tipologia gemella (le card a 0 di `_rendiCardSottoserie`): senza,
+  //    entrando nella card «White» a 0 `_verificaSottoserieAttiva` lo riporterebbe sulla prima sottoserie (Metal)
+  const _gem = (typeof currentUser !== 'undefined' && currentUser?.isAdmin && typeof _TIPOLOGIA_GEMELLA !== 'undefined') ? _TIPOLOGIA_GEMELLA[currentSection] : null;
   return _sottoserieUsate(s, getData('figurines', [])
-    .filter(f => f.seriesId === currentSeriesId && f.section === currentSection));
+    .filter(f => f.seriesId === currentSeriesId && (f.section === currentSection || (_gem && f.section === _gem))));
 }
 
 // L'etichetta di un tab. Il vuoto ha un NOME, e non e' un ripiego: Franco, 9 settembre -
@@ -61805,6 +61821,8 @@ function updateSectionCounts() {
 // 📌 L'ORDINE: ogni card sta subito DOPO quella della sua sezione, cosi' un gruppo resta
 //    attaccato al suo padre anche quando la griglia va a capo. Se la card della sezione si e'
 //    ritirata (coperta), le sue sottoserie prendono il suo posto in fila.
+// 🆕 v7.382 - le tipologie che vanno in coppia: le sottoserie dell'una valgono anche per l'altra (card a 0, solo admin)
+const _TIPOLOGIA_GEMELLA = { figurines: 'attaccare', attaccare: 'figurines' };
 function _rendiCardSottoserie() {
   const sel = document.getElementById('section-selector');
   if (!sel || !currentSeriesId) return;
@@ -61822,13 +61840,19 @@ function _rendiCardSottoserie() {
     // 🔄 v7.195 (Franco: «mai detto di si ad un altro bottone a quel livello») - e nemmeno per quelle che stanno nei tab.
     if (typeof _sottoserieInTab === 'function' && _sottoserieInTab(sec)) return;
     const items = tutti.filter(f => (f.section || 'figurines') === sec);
-    const gruppi = _sottoserieUsate(s, items).filter(v => v);
+    // 🆕 v7.382 (Franco: «mostra la card delle White o in generale una card anche se a 0 articoli»; alla proposta: «poi
+    //    pubblica direttamente») - ALL'ADMIN anche le sottoserie della tipologia GEMELLA (fcr ↔ fpa vanno in coppia), con
+    //    «0 articoli»: in Holidays le fpa White esistono e la card «White» delle fcr c'è prima della prima fcr White. Da lì
+    //    «+ Aggiungi» fa nascere l'articolo già nella sottoserie (v6.761). I visitatori non vedono card vuote.
+    //    ⚠️ Non tutte le sottoserie della serie: il record non dice di che tipologia sono (Tatuaggi, Trasferelli…).
+    const _gem = (currentUser?.isAdmin && typeof _TIPOLOGIA_GEMELLA !== 'undefined') ? _TIPOLOGIA_GEMELLA[sec] : null;   // typeof: i banchi
+    const gruppi = _sottoserieUsate(s, _gem ? items.concat(tutti.filter(f => (f.section || 'figurines') === _gem)) : items).filter(v => v);
     if (!gruppi.length) return;
     const dopo = _cardSezione(sel, sec);
     let prec = dopo;
     gruppi.forEach(nome => {
       const quanti = items.filter(f => String(f.subseries || '').trim() === nome).length;
-      if (!quanti) return;
+      if (!quanti && !_gem) return;
       const card = document.createElement('div');
       card.className = 'section-choice-card';
       card.style.padding = '0';
@@ -63117,9 +63141,17 @@ function _applicaChiusuraTestata() {
   //    sono quelli delle famiglie, e la testata non è più quasi tutta la pagina. Senza famiglie resta la regola
   //    della v6.001 (chiusa, lascerebbe uno schermo quasi vuoto). Lo stato aperto/chiuso è lo stesso della sezione.
   const serieQui = (!currentSection && currentSeriesId) ? getData('series', []).find(x => x.id === currentSeriesId) : null;
-  const disponibile = !!currentSection || !!(serieQui && _famiglieOrdinate(serieQui).length);
+  // 🔄 v7.382 (Franco: «nella scheda della serie sgorbions holiday non vedo il bottone nascondi dettagli serie»; alla
+  //    proposta «ok su tutto») - NELLA PAGINA DELLA SERIE IL TASTO C'È SEMPRE, famiglie o no: sotto la testata ci sono
+  //    il carosello e le card delle tipologie, e chiuderla non lascia più lo schermo vuoto.
+  const disponibile = !!currentSection || !!serieQui;
   btn.style.display = disponibile ? '' : 'none';
-  heroInner.appendChild(btn); // sempre ultimo: i nodi qui sopra vengono spostati
+  // 🔄 v7.382 (Franco: «quel bottone oggi sta sotto al carosello; vorrei spostarlo sopra al carosello») - nella pagina della
+  //    serie subito PRIMA del carosello; dentro una sezione resta l'ultimo (lì il carosello è spento, e gli specchietti
+  //    del telefono gli vengono appesi dopo: mettersi prima del carosello lo porterebbe sopra di loro).
+  const _car = document.getElementById('serie-carosello-sez');
+  if (!currentSection && _car && _car.parentNode === heroInner) heroInner.insertBefore(btn, _car);
+  else heroInner.appendChild(btn); // sempre ultimo: i nodi qui sopra vengono spostati
   const chiusa = disponibile && _testataChiusa();
   // v6.004 (Franco) - TESTO nel blu delle azioni, non bottone pieno: apre e chiude, non
   // agisce, e un bottone pieno gli darebbe il peso di un comando che fa qualcosa.
