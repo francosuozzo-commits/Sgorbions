@@ -1,6 +1,30 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.384 - Modificati index.html (versione), js/app.js (versione) e css/style.css. 🐛 Scheda in lettura (Franco: «nella
+//          form dell'album, le due foto fronte e retro sono sfalsate in altezza»): il blocco del retro era centrato in
+//          altezza rispetto al fronte (regola vecchia del css), e sotto il fronte dell'album c'è il tasto per sfogliarlo:
+//          il retro scendeva (L.1000: 26px). Ora parte dall'alto (`justify-content: flex-start`). Misurato sul sito vero.
+//          · Linguette blu a destra (Franco: «da chiuse, devono avere tutte la lunghezza della linguetta più lunga»):
+//            `_pareggiaLinguette` su tutte e quattro (Questionario, Inventario, Ciò che cerco, Brochure), con la
+//            larghezza più grande vista che si ricorda (`_lingLarghe`), e si rifà a ogni `showPage`. Provato sul vivo.
+//          · 🔍 Zoom delle foto (Franco: «su tutte le foto di tutti gli articoli»): nella scheda in lettura ogni foto
+//            di `_fotoInDueTempi` ha la 🔍 in alto a destra (`_aggiungiZoomFoto`); a tutto schermo con rotella, clic,
+//            trascinamento e due dita (`apriZoomFoto`), chiusa con ✕, Esc o clic sul fondo. Foto grande = l'originale
+//            (`data-orig`, nessuna trasformazione Cloudinary), tranne le foto protette, che restano con la scritta.
+//          · Aggiornamento massivo: la TAGLIA (Franco: «in quella tabella non vedo la taglia»; «aggiungila»). Voce
+//            `size` in `CAMPI_MASSIVI`; in console la casella c'è nelle colonne dei tipi senza serie con «Ha taglie
+//            differenti» e nelle Figurine per album (`_massivoTagliaPossibile`); il valore da una tendina con le taglie
+//            della pagina più «nessuna» (`_massivoTaglieQui`); le righe dove la Taglia non si mostra si saltano.
+//          · 🐛 Tipo di articolo sparito (Franco: «non vedo i palloncini nella tabella delle tda»): `_salvaTipiProdotto`
+//            riscriveva tutto `settings/tipi_prodotto` con l'elenco in memoria dall'avvio, e un salvataggio da una
+//            finestra vecchia ha cancellato Palloncini. Ora rilegge dal server e tiene i tipi che non conosceva;
+//            toglie solo quello che si cancella apposta.
+//          · ALTRE FOTO (Franco: «vorrei poter aggiungere delle foto agli articoli, ma come foto in più; ovvero che non si
+//            vedono nella card; non per tutto solo per certe tda; anche questo lo metterei in configurazione»; «va bene»).
+//            Console → tabella delle tipologie, colonna «Altre foto» (`settings/altreFotoTDA`); campo `altreFoto` [url];
+//            riquadro «📷 Altre foto» sotto le foto della scheda in modifica (aggiungi, sposta, togli: si salva subito);
+//            miniature sotto le foto della scheda in lettura, clic = zoom; protette come le altre foto dell'articolo.
 // v7.383 - Modificati index.html (versione) e js/app.js. (1) Premendo «Mia lista» la griglia non traballa più (Franco):
 //          misurato sul sito vero, l'animazione da sola non sposta niente, ma `toggleOwned` ridisegnava tutta la griglia
 //          (~600 ms sul computer) mentre l'animazione girava. Ora, se nient'altro ne dipende (filtro della lista spento,
@@ -32770,7 +32794,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.383';
+const JS_VERSION = 'v7.384';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -32865,7 +32889,111 @@ function _fotoInDueTempi(url, optsGrande, stile) {
   if (!url) return '';
   const piccola = cloudinaryUrl(url);
   const grande  = cloudinaryUrl(url, optsGrande);
-  return '<img src="' + piccola + '" data-grande="' + grande + '" style="' + stile + '">';
+  return '<img src="' + piccola + '" data-grande="' + grande + '" data-orig="' + url + '" style="' + stile + '">';   // v7.384: + data-orig (lo zoom)
+}
+// 🆕 v7.384 (Franco: «nella form di dettaglio di un album è possibile avere un tasto da usare per zoomare la foto? ovviamente
+//    uno per ogni foto»; «lo zoom su tutte le foto di tutti gli articoli») - LO ZOOM DELLE FOTO DELLA SCHEDA. Una 🔍
+//    nell'angolo in alto a destra di ogni foto della scheda in lettura (`_aggiungiZoomFoto`, sulle foto di
+//    `_fotoInDueTempi`); premuta, la foto a tutto schermo (`apriZoomFoto`): rotella o clic per ingrandire, trascinare per
+//    spostarsi, due dita sul telefono; ✕, Esc o un clic sul fondo per chiudere.
+// 📌 NESSUNA TRASFORMAZIONE IN PIÙ SU CLOUDINARY: la foto grande è l'ORIGINALE (`data-orig`, l'indirizzo senza parametri).
+// 🔴 Tranne sulle foto PROTETTE (`_filigrana`): l'originale è pulito, e lo zoom lo regalerebbe. Lì si resta sulla foto
+//    già scaricata, che porta la scritta (`data-grande`, o la `src` dopo lo scambio).
+function _aggiungiZoomFoto(box) {
+  if (!box) return;
+  box.querySelectorAll('img[data-orig]').forEach(img => {
+    if (img.closest('.zoom-foto-cornice')) return;
+    const c = document.createElement('span');
+    c.className = 'zoom-foto-cornice';
+    img.parentNode.insertBefore(c, img);
+    c.appendChild(img);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'zoom-foto-btn';
+    b.title = currentLang === 'it' ? 'Ingrandisci la foto' : 'Zoom the photo';
+    b.setAttribute('aria-label', b.title);
+    b.textContent = '🔍';
+    b.onclick = e => { e.stopPropagation(); e.preventDefault(); apriZoomFoto(img); };
+    c.appendChild(b);
+  });
+}
+function _urlZoomFoto(img) {
+  const orig = img.getAttribute('data-orig') || '';
+  // `data-zoom`: la grande con la scritta delle altre foto, che non hanno `data-grande` (la scheda la scambierebbe subito)
+  if (!orig || !/^https?:/.test(orig) || _filigrana(orig, 'w_800,h_800,c_fit')) return img.getAttribute('data-zoom') || img.getAttribute('data-grande') || img.src;
+  return orig;
+}
+function chiudiZoomFoto() {
+  const ov = document.getElementById('zoom-foto');
+  if (ov) ov.remove();
+  document.removeEventListener('keydown', _zoomFotoTasti, true);
+}
+function _zoomFotoTasti(e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); chiudiZoomFoto(); } }
+function apriZoomFoto(img) {
+  chiudiZoomFoto();
+  const it = currentLang === 'it';
+  const ov = document.createElement('div');
+  ov.id = 'zoom-foto';
+  ov.innerHTML = '<img alt=""><button type="button" class="zoom-foto-chiudi" aria-label="' + (it ? 'Chiudi' : 'Close') + '">✕</button>'
+    + '<div class="zoom-foto-aiuto">' + (_isMobileViewport()
+      ? (it ? 'Due dita per ingrandire, un dito per spostarti' : 'Pinch to zoom, drag to move')
+      : (it ? 'Rotella o clic per ingrandire, trascina per spostarti' : 'Wheel or click to zoom, drag to move')) + '</div>';
+  const im = ov.querySelector('img');
+  im.draggable = false;
+  im.src = img.currentSrc || img.src;   // subito quella che c'è; la grande quando è arrivata
+  const grande = _urlZoomFoto(img);
+  if (grande && grande !== im.src) { const pre = new Image(); pre.onload = () => { if (im.isConnected) im.src = grande; }; pre.src = grande; }
+  document.body.appendChild(ov);
+  document.addEventListener('keydown', _zoomFotoTasti, true);
+  // s = ingrandimento, (x, y) = spostamento del centro della foto; il punto sotto il dito resta fermo
+  let s = 1, x = 0, y = 0;
+  const applica = () => { im.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')'; im.style.cursor = s > 1 ? 'grab' : 'zoom-in'; };
+  const zoomA = (ns, px, py) => {
+    const r = ov.getBoundingClientRect();
+    const cx = px - r.left - r.width / 2, cy = py - r.top - r.height / 2;
+    ns = Math.min(8, Math.max(1, ns));
+    const k = ns / s;
+    x = cx - (cx - x) * k; y = cy - (cy - y) * k; s = ns;
+    if (s === 1) { x = 0; y = 0; }
+    applica();
+  };
+  ov.addEventListener('wheel', e => { e.preventDefault(); zoomA(s * (e.deltaY < 0 ? 1.25 : 0.8), e.clientX, e.clientY); }, { passive: false });
+  const dita = new Map();
+  let mosso = 0, pizzico = null;
+  ov.addEventListener('pointerdown', e => {
+    if (e.target.closest('.zoom-foto-chiudi')) return;
+    dita.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { ov.setPointerCapture(e.pointerId); } catch (er) {}
+    if (dita.size === 1) mosso = 0;
+    if (dita.size === 2) {
+      const [a, b] = [...dita.values()];
+      pizzico = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s };
+    }
+  });
+  ov.addEventListener('pointermove', e => {
+    const p = dita.get(e.pointerId);
+    if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    mosso += Math.abs(dx) + Math.abs(dy);
+    if (dita.size === 2 && pizzico) {
+      const [a, b] = [...dita.values()];
+      zoomA(pizzico.s * Math.hypot(a.x - b.x, a.y - b.y) / pizzico.d, (a.x + b.x) / 2, (a.y + b.y) / 2);
+    } else if (dita.size === 1 && s > 1) { x += dx; y += dy; applica(); }
+  });
+  const su = e => { dita.delete(e.pointerId); if (dita.size < 2) pizzico = null; };
+  ov.addEventListener('pointerup', su);
+  ov.addEventListener('pointercancel', su);
+  ov.addEventListener('click', e => {
+    if (e.target.closest('.zoom-foto-chiudi')) { chiudiZoomFoto(); return; }
+    if (mosso > 6) return;   // era un trascinamento, non un clic
+    // 📌 con la cattura del puntatore il clic arriva al fondo (`ov`), non alla foto: si guarda dove cade
+    const r = im.getBoundingClientRect();
+    const sullaFoto = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (sullaFoto) { if (s > 1) zoomA(1, e.clientX, e.clientY); else zoomA(2.5, e.clientX, e.clientY); }
+    else if (s === 1) chiudiZoomFoto();   // un clic sul fondo chiude
+  });
+  applica();
 }
 // E chi fa lo scambio, dopo che il markup e' nel DOM. Un solo giro su tutte le foto della
 // scheda: si carica la grande di lato e si sostituisce solo quando e' pronta, cosi' non
@@ -32953,6 +33081,7 @@ function _fotoProtette() {
     if (!_eProtetto(f)) return;
     const k = _chiaveProtezione(f.section, f.tipoProdotto);
     [f.img, f.imgRetro, f.imgRuotato, f.ebayImg].forEach(u => { if (u && !set.has(u)) set.set(u, k); });   // v7.132: e il fronte ruotato
+    (Array.isArray(f.altreFoto) ? f.altreFoto : []).forEach(u => { if (u && !set.has(u)) set.set(u, k); });   // v7.384: e le altre foto
     // 🆕 v7.129 (Franco: «possiamo applicare le macchie anche alle foto degli album, dove abbiamo la funzione Sfoglia
     //    album?») - e le pagine dell'album, anche quelle prese da un altro album (`_pagineDaMostrare`). Solo `url`: da
     //    `orig` parte la pulizia dello sfondo, che scarica senza scritta (`_urlSenzaScritta`)
@@ -34943,7 +35072,7 @@ const i18n = {
 'modal.series.title':'Add new series','modal.series.edit':'Edit series','modal.series.save':'Save series','modal.series.delete':'Delete series',
 'modal.fig.title':'Add Sticker','modal.fig.save':'Save sticker',
 'modal.post.title':'New Post','modal.post.save':'Publish Post','modal.post.titlePh':'What\u2019s your question or news?',
-'form.series.hasSizes':'Album stickers differ from the ones with backs','form.series.abilitaModifica':'Enable editing of album stickers','form.series.haRistampe':'Has reprints','form.series.hasSubseries':'Has subseries',
+'form.series.hasSizes':'Album stickers differ from the ones with backs','form.series.abilitaModifica':'Enable editing of album stickers','form.series.haRistampe':'Has reprints','form.series.pesoRilevante':'Relevant weight','form.series.hasSubseries':'Has subseries',
 'form.series.hasVariations':'Official variations','form.series.hasUnofficialVariations':'Unofficial variations','form.series.hasChange':'Change','form.series.hasRetroChange':'Change','form.series.noNumbers':'No numbers/letters','form.series.noRetro':'Stickers without a back','form.series.retroNameHasCategory':'Retro names already include the category','form.fig.isVariation':'Official variation','form.fig.isUnofficialVariation':'Unofficial variation','form.fig.isPrintError':'Print error','form.fig.isChange':'Change','form.fig.baseFigurine':'Base sticker (the one this is a variant of)','form.fig.baseFigurineHint':'Select the original sticker this is a variation or change of','form.fig.retroChangeType':'Change type','form.fig.retroChangeTypeHint':'The list is configured in the series form','form.fig.printErrorType':'Print error type','form.fig.retro':'Associated retro','form.fig.retroHint':'Select the Retro that represents the back of this variation','form.fig.retroBianco':'Blank back (this sticker has no real back)','form.fig.retroBiancoHint':'Different from not having linked a back yet: here the back does not exist, the reverse of the sticker is blank.','form.fig.category':'Category','form.fig.series':'Series','form.fig.subcategory':'Subcategory','form.series.countVariations':'N. official variations','form.series.countUnofficialVariations':'N. unofficial variations','form.series.countChange':'No. of Change','form.series.countRetroChange':'No. of Change','form.series.descPlaceholder':'Describe this series...','form.series.sottoserie':'Subseries','form.series.sottoserieHint':'One row per subseries, with its photo. The ORDER matters: it is the order the subseries will appear in. A subseries written on an item but not listed here does not disappear: it shows up last.',
 'form.fig.subseries':'Subseries',
 'form.fig.size':'Size','form.fig.variations':'Number of existing variations',
@@ -35041,7 +35170,7 @@ const i18n = {
     'form.reply.placeholder':'Scrivi una risposta...','comment.admin':'Amministratore','comment.login':'Accedi per rispondere',
     'auth.title':'Bentornato','auth.login':'Accedi','auth.register':'Registrati','auth.login.btn':'Entra','auth.reg.btn':'Conferma registrazione','auth.reg.wait':'La registrazione può richiedere fino a un minuto: non chiudere questa finestra.',
     'modal.bulkscore.title':'⭐ Assegna rarità ai risultati','modal.bulkscore.desc':'Assegna la stessa rarità a tutti gli articoli restituiti dalla ricerca.','modal.bulkscore.label':'Rarità da assegnare','modal.bulkscore.apply':'Applica rarità ai risultati','contact.q1':'Vuoi avere altre informazioni sugli Sgorbions ?','contact.q2':'Vuoi segnalare un errore ?','contact.q3':'O vuoi semplicemente fare i complimenti all\'amministratore ?','contact.cta':'Per una qualsiasi di queste cose, inviaci un messaggio !','contact.context':'Contesto della domanda','contact.message':'Domanda (o messaggio)','contact.send':'Invia messaggio 🚀','wantlist.desc':'Qui trovi l\'elenco delle serie per le quali la tua lista è completa o incompleta, rispetto all\'Inventario.<br><br>Puoi esportare in Excel i seguenti elenchi:<br>1) Articoli non presenti nella tua lista (figurine, card, retro, album, bustine, altro...)<br>2) Articoli presenti nella tua lista (serie non complete)<br>3) figurine (con retro) e card presenti nella tua lista (serie complete)','wantlist.pageTitle':'Export liste','wantlist.hook':'Vuoi costruire in pochi click liste di articoli Sgorbions, sulla base di una TUA lista costruita sfogliando l\'Inventario ?<br>Se la risposta è sì, sei nel posto giusto!!<br><br>','wantlist.missingTitle':'EXPORT 1: OGGETTI NON PRESENTI NELLA TUA LISTA','wantlist.hintMissing':'Clicca su "Escludi da mancolista" sulle serie per cui non ti interessa la mancolista.','wantlist.hintExportMissing':'<span style="color:var(--text);">ISTRUZIONI:</span> Seleziona le serie per cui esportare l\'elenco degli articoli non presenti nella tua lista.<br>Poi premi il tasto <i style="color:var(--text);">Esporta lista articoli non nella tua lista</i>.','wantlist.hintExportIncomplete':'<span style="color:var(--text);">ISTRUZIONI:</span> Seleziona le serie per cui esportare l\'elenco delle figurine nella tua lista.<br>Poi premi il tasto <i style="color:var(--text);">Esporta lista figurine presenti nella tua lista (solo serie incomplete)</i>.','wantlist.exportIncomplete':'Esporta lista figurine presenti nella tua lista (solo serie incomplete)','wantlist.hint':'Clicca su "Escludi da mancolista" sulle serie per cui non ti interessa la mancolista.','wantlist.exportMissing':'Esporta lista articoli non nella tua lista','wantlist.export':'Esporta lista figurine mie serie complete','modal.figdetail.title':'Dettaglio figurina','modal.segnala.send':'Invia segnalazione','modal.segnala.title':'🚩 Segnala errore','modal.segnala.desc':'Descrivi l\'errore che hai trovato su questa figurina. La segnalazione sarà visibile solo all\'amministratore.','modal.segnala.comment':'Commento','modal.segnala.placeholder':'Descrivi l\'errore...','pwd.current':'Password attuale','pwd.resetDesc':'Inserisci il tuo indirizzo e-mail.<br>Se è registrato, riceverai un link per reimpostare la password.',
-'modal.resetPwd.title':'🔑 Resetta la password','modal.resetPwd.emailLabel':'Indirizzo E-mail','modal.resetPwd.emailPh':'la-tua@e-mail.com','modal.resetPwd.send':'Inviami e-mail con link per reset password','modal.resetPwd.forgotEmail':'Hai dimenticato anche l\'e-mail con cui ti sei registrato ? <a href="#" onclick="closeModal(\'reset-pwd-modal\');showPage(\'contact\');return false;" style="color:var(--accent);">Contatta l\'amministratore</a>.','modal.series.title':'Aggiungi nuova serie','modal.series.edit':'Modifica serie','modal.series.save':'Salva serie','modal.series.delete':'Elimina serie','form.series.hasSizes':'Figurine per album diverse da figurine con retro','form.series.abilitaModifica':'Abilita modifica figurine per album','form.series.haRistampe':'Ha ristampe','form.series.hasSubseries':'Ha sottoserie','form.series.hasVariations':'Variazioni ufficiali','form.series.hasUnofficialVariations':'Variazioni non ufficiali','form.series.hasChange':'Change','form.series.hasRetroChange':'Change','form.series.noNumbers':'Senza numeri/lettere','form.series.noRetro':'Figurine senza retro','form.series.retroNameHasCategory':'Il nome dei retro ne contiene la categoria','form.fig.isVariation':'Variazione ufficiale','form.fig.isUnofficialVariation':'Variazione non ufficiale','form.fig.isPrintError':'Errore di stampa','form.fig.isChange':'Change','form.fig.baseFigurine':'Figurina base (di cui questa è una variante)','form.fig.baseFigurineHint':'Indica la figurina originale di cui questa è una variazione o un change','form.fig.retroChangeType':'Tipo di change','form.fig.retroChangeTypeHint':'L\'elenco si configura nella scheda della serie','form.fig.printErrorType':'Tipo di errore di stampa','form.fig.retro':'Retro associato','form.fig.retroHint':'Indica il Retro che rappresenta il retro di questa variazione','form.fig.retroBianco':'Retro bianco (la figurina non ha un vero retro)','form.fig.retroBiancoHint':'Diverso dal non aver ancora collegato un retro: qui il retro non esiste, il dietro della figurina è bianco.','form.fig.category':'Categoria','form.fig.series':'Serie','form.fig.subcategory':'Sottocategoria','form.series.countVariations':'N. variazioni ufficiali','form.series.countUnofficialVariations':'N. variazioni non ufficiali','form.series.countChange':'N. change','form.series.countRetroChange':'N. change','form.series.descPlaceholder':'Descrivi questa serie...','form.series.sottoserie':'Sottoserie','form.series.sottoserieHint':'Una riga per sottoserie, con la sua foto. L\'ORDINE conta: è l\'ordine con cui le sottoserie si vedranno. Una sottoserie scritta su un articolo ma non elencata qui non sparisce: si vede in fondo.','form.fig.subseries':'Sottoserie','form.fig.size':'Taglia','form.fig.variations':'Numero di variazioni esistenti','form.fig.variationsHint':'Numero stampato sul retro della figurina (default: 1)','form.fig.score':'Rarità','form.fig.scoreHint':'Quanto è raro. Fa Punteggio rarità a chi ce l\'ha in lista','form.fig.descPlaceholder':'Descrivi questa figurina...','form.fig.forSale':'🏷️ Ebay','form.fig.price':'Prezzo (€)','form.fig.priceUsd':'Prezzo ($)','form.fig.daPubblicare':'📤 In coda per eBay','form.fig.daPubblicareHint':'Si alza da sé quando cambi prezzo, quantità, condizione, titolo, descrizione o foto. Al prossimo lancio del programma l\'annuncio viene creato o aggiornato.','form.fig.quantity':'Quantità','form.fig.condition':'Condizione','form.fig.conditionNew':'Nuovo','form.fig.conditionUsed':'Usato','admin.refresh':'Aggiorna dati','items.adminFilters':'Filtri aggiuntivi','items.searchBox':'La tua ricerca','items.filterIntro':'Aggiungi dei filtri di ricerca preimpostati','items.resetFilters':'Azzera filtri','items.searchHint':'Ricerca per parola chiave','items.searchPlaceholder':'Cerca...','admin.classifica':'Classifica','items.retroViewMode.label':'Modalità visualizzazione:','items.retroViewMode.destraPiena':'Fronte e retro sempre grandi','items.retroViewMode.sotto':'Retro sempre sotto','items.retroViewMode.destra':'Retro sempre a destra','items.retroViewMode.dinamico':'Retro sempre grande','items.retroViewMode.fronteGrande':'Fronte sempre grande','items.filterLegend.title':'📖 Legenda delle versioni delle figurine','items.filterLegend.colorCode':'🎨 <strong style="color:var(--text);">Ogni versione ha il suo colore</strong>, ed è sempre lo stesso in tutto il sito: sulle card, nei filtri di ricerca e nei titoli dei riquadri della ricerca.','items.filterLegend.base':'<strong>Versione base</strong>: figurina appartenente al set base della serie','items.filterLegend.variation':'<strong>Variazione ufficiale</strong>: variante di retro documentata e ad alta tiratura (non rara)','items.filterLegend.unofficialVariation':'<strong>Variazione non ufficiale</strong>: variante di retro non documentata e a bassa tiratura (rara)','items.filterLegend.change':'<strong>Change</strong>: variante voluta dal produttore.<br>Si distinguono due casi:<ul style="margin:0.3rem 0 0 0;padding-left:0;list-style:none;"><li>1) stesso fronte ma con elemento grafico differente nella stampa (il retro coincide con quello della figurina base)</li><li>2) stesso fronte; è il retro a dare vita alla variante</li></ul>','items.filterLegend.free':'<strong>Omaggio</strong>: figurina offerta in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero) sul retro','items.filterLegend.printError':'<strong>Errore di stampa</strong>: variante (frontale o posteriore) mero frutto del processo di stampa','items.filterLegend.titleRetros':'📖 Legenda delle versioni dei retro','items.filterLegend.retroBase':'<strong>Versione base</strong>: retro appartenente al set base della serie','items.filterLegend.retroChange':'<strong>Change</strong>: variante voluta dal produttore; differisce dalla versione base per un elemento grafico differente nella stampa','items.filterLegend.retroFree':'<strong>Omaggio</strong>: retro offerto in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero)','items.filterLegend.retroPrintError':'<strong>Errore di stampa</strong>: variante mero frutto del processo di stampa','items.filterLegend.retroSlim':'<strong>Slim</strong>: versione più sottile del retro, stampata su cartoncino più sottile','items.filterLegend.retroNonStandard':'<strong>Versione non standard</strong>: retro che non appartiene al set standard della serie','detail.myListTitle':'La tua lista','catalog.haveall.hint':'Inserisce nella tua lista ogni risultato della ricerca in corso, su tutte le pagine','catalog.havenone.hint':'Rimuove dalla tua lista ogni risultato della ricerca in corso, su tutte le pagine',
+'modal.resetPwd.title':'🔑 Resetta la password','modal.resetPwd.emailLabel':'Indirizzo E-mail','modal.resetPwd.emailPh':'la-tua@e-mail.com','modal.resetPwd.send':'Inviami e-mail con link per reset password','modal.resetPwd.forgotEmail':'Hai dimenticato anche l\'e-mail con cui ti sei registrato ? <a href="#" onclick="closeModal(\'reset-pwd-modal\');showPage(\'contact\');return false;" style="color:var(--accent);">Contatta l\'amministratore</a>.','modal.series.title':'Aggiungi nuova serie','modal.series.edit':'Modifica serie','modal.series.save':'Salva serie','modal.series.delete':'Elimina serie','form.series.hasSizes':'Figurine per album diverse da figurine con retro','form.series.abilitaModifica':'Abilita modifica figurine per album','form.series.haRistampe':'Ha ristampe','form.series.pesoRilevante':'Peso rilevante','form.series.hasSubseries':'Ha sottoserie','form.series.hasVariations':'Variazioni ufficiali','form.series.hasUnofficialVariations':'Variazioni non ufficiali','form.series.hasChange':'Change','form.series.hasRetroChange':'Change','form.series.noNumbers':'Senza numeri/lettere','form.series.noRetro':'Figurine senza retro','form.series.retroNameHasCategory':'Il nome dei retro ne contiene la categoria','form.fig.isVariation':'Variazione ufficiale','form.fig.isUnofficialVariation':'Variazione non ufficiale','form.fig.isPrintError':'Errore di stampa','form.fig.isChange':'Change','form.fig.baseFigurine':'Figurina base (di cui questa è una variante)','form.fig.baseFigurineHint':'Indica la figurina originale di cui questa è una variazione o un change','form.fig.retroChangeType':'Tipo di change','form.fig.retroChangeTypeHint':'L\'elenco si configura nella scheda della serie','form.fig.printErrorType':'Tipo di errore di stampa','form.fig.retro':'Retro associato','form.fig.retroHint':'Indica il Retro che rappresenta il retro di questa variazione','form.fig.retroBianco':'Retro bianco (la figurina non ha un vero retro)','form.fig.retroBiancoHint':'Diverso dal non aver ancora collegato un retro: qui il retro non esiste, il dietro della figurina è bianco.','form.fig.category':'Categoria','form.fig.series':'Serie','form.fig.subcategory':'Sottocategoria','form.series.countVariations':'N. variazioni ufficiali','form.series.countUnofficialVariations':'N. variazioni non ufficiali','form.series.countChange':'N. change','form.series.countRetroChange':'N. change','form.series.descPlaceholder':'Descrivi questa serie...','form.series.sottoserie':'Sottoserie','form.series.sottoserieHint':'Una riga per sottoserie, con la sua foto. L\'ORDINE conta: è l\'ordine con cui le sottoserie si vedranno. Una sottoserie scritta su un articolo ma non elencata qui non sparisce: si vede in fondo.','form.fig.subseries':'Sottoserie','form.fig.size':'Taglia','form.fig.variations':'Numero di variazioni esistenti','form.fig.variationsHint':'Numero stampato sul retro della figurina (default: 1)','form.fig.score':'Rarità','form.fig.scoreHint':'Quanto è raro. Fa Punteggio rarità a chi ce l\'ha in lista','form.fig.descPlaceholder':'Descrivi questa figurina...','form.fig.forSale':'🏷️ Ebay','form.fig.price':'Prezzo (€)','form.fig.priceUsd':'Prezzo ($)','form.fig.daPubblicare':'📤 In coda per eBay','form.fig.daPubblicareHint':'Si alza da sé quando cambi prezzo, quantità, condizione, titolo, descrizione o foto. Al prossimo lancio del programma l\'annuncio viene creato o aggiornato.','form.fig.quantity':'Quantità','form.fig.condition':'Condizione','form.fig.conditionNew':'Nuovo','form.fig.conditionUsed':'Usato','admin.refresh':'Aggiorna dati','items.adminFilters':'Filtri aggiuntivi','items.searchBox':'La tua ricerca','items.filterIntro':'Aggiungi dei filtri di ricerca preimpostati','items.resetFilters':'Azzera filtri','items.searchHint':'Ricerca per parola chiave','items.searchPlaceholder':'Cerca...','admin.classifica':'Classifica','items.retroViewMode.label':'Modalità visualizzazione:','items.retroViewMode.destraPiena':'Fronte e retro sempre grandi','items.retroViewMode.sotto':'Retro sempre sotto','items.retroViewMode.destra':'Retro sempre a destra','items.retroViewMode.dinamico':'Retro sempre grande','items.retroViewMode.fronteGrande':'Fronte sempre grande','items.filterLegend.title':'📖 Legenda delle versioni delle figurine','items.filterLegend.colorCode':'🎨 <strong style="color:var(--text);">Ogni versione ha il suo colore</strong>, ed è sempre lo stesso in tutto il sito: sulle card, nei filtri di ricerca e nei titoli dei riquadri della ricerca.','items.filterLegend.base':'<strong>Versione base</strong>: figurina appartenente al set base della serie','items.filterLegend.variation':'<strong>Variazione ufficiale</strong>: variante di retro documentata e ad alta tiratura (non rara)','items.filterLegend.unofficialVariation':'<strong>Variazione non ufficiale</strong>: variante di retro non documentata e a bassa tiratura (rara)','items.filterLegend.change':'<strong>Change</strong>: variante voluta dal produttore.<br>Si distinguono due casi:<ul style="margin:0.3rem 0 0 0;padding-left:0;list-style:none;"><li>1) stesso fronte ma con elemento grafico differente nella stampa (il retro coincide con quello della figurina base)</li><li>2) stesso fronte; è il retro a dare vita alla variante</li></ul>','items.filterLegend.free':'<strong>Omaggio</strong>: figurina offerta in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero) sul retro','items.filterLegend.printError':'<strong>Errore di stampa</strong>: variante (frontale o posteriore) mero frutto del processo di stampa','items.filterLegend.titleRetros':'📖 Legenda delle versioni dei retro','items.filterLegend.retroBase':'<strong>Versione base</strong>: retro appartenente al set base della serie','items.filterLegend.retroChange':'<strong>Change</strong>: variante voluta dal produttore; differisce dalla versione base per un elemento grafico differente nella stampa','items.filterLegend.retroFree':'<strong>Omaggio</strong>: retro offerto in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero)','items.filterLegend.retroPrintError':'<strong>Errore di stampa</strong>: variante mero frutto del processo di stampa','items.filterLegend.retroSlim':'<strong>Slim</strong>: versione più sottile del retro, stampata su cartoncino più sottile','items.filterLegend.retroNonStandard':'<strong>Versione non standard</strong>: retro che non appartiene al set standard della serie','detail.myListTitle':'La tua lista','catalog.haveall.hint':'Inserisce nella tua lista ogni risultato della ricerca in corso, su tutte le pagine','catalog.havenone.hint':'Rimuove dalla tua lista ogni risultato della ricerca in corso, su tutte le pagine',
     'modal.fig.title':'Aggiungi Figurina','modal.fig.save':'Salva figurina',
     'modal.post.title':'Nuovo Post','modal.post.save':'Pubblica Post','modal.post.titlePh':'Qual è la tua domanda o novità ?',
     'profile.title':'Il Mio Profilo','profile.owned':'Nella Mia Lista','profile.total':'Totale','profile.series':'Serie Tracciate','profile.collection':'La Mia Collezione','profile.myListHint':'La tua lista personale: cosa significhi per te lo decidi solo tu — non è visibile né interpretabile da altri utenti.',
@@ -37570,6 +37699,7 @@ function showPage(page) {
     a.classList.toggle('active', a.dataset.page === page);
   });
   try { _aggiornaLogoNavbar(); } catch(e) { console.error('_aggiornaLogoNavbar', e); }
+  try { _pareggiaLinguette(); } catch(e) {}   // v7.384 - Inventario si accende o si spegne con la home
   window.scrollTo({ top: 0, behavior: 'smooth' });
   // v6.051 - il carosello si ridisegna (quindi ripesca a caso) entrando nella home, e si ferma
   // uscendone: un timer lasciato acceso e' il modo in cui questi caroselli iniziano ad accelerare.
@@ -40629,6 +40759,7 @@ function _ripristinaFlagSerie(s) {
   spunta('series-has-sizes-input',                 s && s.hasSizes);
   spunta('series-abilita-modifica-input',          s && s.abilitaModifica); // v6.366         // v6.169
   spunta('series-ha-ristampe-input',               s && s.haRistampe);      // v7.181
+  spunta('series-peso-rilevante-input',            s && s.pesoRilevante);   // v7.384
   spunta('series-has-variations-input',            _spuntaVersioneSerie(s, 'figurines', 'variation'));    // v6.169
   // 🔴 v6.219 - IL FLAG NUOVO, E QUESTA E' LA RIGA PIU' IMPORTANTE DELLA RELEASE. Senza, la
   // casella si aprirebbe sempre spenta, `saveSeries` la leggerebbe e scriverebbe `false`: il
@@ -41265,6 +41396,7 @@ async function saveSeries() {
   const hasSizes = document.getElementById('series-has-sizes-input').checked;
   const abilitaModifica = document.getElementById('series-abilita-modifica-input').checked; // v6.366
   const haRistampe = document.getElementById('series-ha-ristampe-input').checked; // v7.181
+  const pesoRilevante = !!document.getElementById('series-peso-rilevante-input')?.checked; // v7.384
   // v6.162 - le colonne della griglia. Vuoto -> `null`, che e' "non deciso": zero direbbe "nessuna
   // colonna", ed e' un'altra cosa.
   // v6.163 - dieci campi (cinque sezioni x due) in un oggetto solo. Dove il campo e' vuoto o storto
@@ -41514,7 +41646,7 @@ async function saveSeries() {
     if (editId) {
       const idx = series.findIndex(x => x.id === editId);
       if (idx >= 0) {
-        series[idx] = { ...series[idx], colonne, name, year: +year, count: +count, desc, descIt, img: imgUrl || series[idx].img, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(series[idx].perTDA) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? series[idx].countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? series[idx].countUnofficialVariations ?? null, countChange: countChange ?? series[idx].countChange ?? null, countRetroChange: countRetroChange ?? series[idx].countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? series[idx].countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? series[idx].countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? series[idx].countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? series[idx].countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */ };
+        series[idx] = { ...series[idx], colonne, name, year: +year, count: +count, desc, descIt, img: imgUrl || series[idx].img, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(series[idx].perTDA) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? series[idx].countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? series[idx].countUnofficialVariations ?? null, countChange: countChange ?? series[idx].countChange ?? null, countRetroChange: countRetroChange ?? series[idx].countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? series[idx].countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? series[idx].countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? series[idx].countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? series[idx].countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */ };
         // 🔴 v6.172 - IL PAYLOAD NON PORTA PIU' `items`. Vedi `_serieSenzaItems`: qui cambiano
         // nome, anno, spunte e conteggi — campi di livello serie — e il documento intero partiva
         // lo stesso, 521 KB per Serie 3, perche' lo spread qui sopra si porta dietro gli oggetti.
@@ -41536,7 +41668,7 @@ async function saveSeries() {
         }
       }
     } else {
-      const newS = { colonne, name, year: +year, count: +count||0, desc, descIt, img: imgUrl, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(null) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? null, countChange: countChange ?? null, countRetroChange: countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */, created: new Date().toISOString() };
+      const newS = { colonne, name, year: +year, count: +count||0, desc, descIt, img: imgUrl, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(null) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? null, countChange: countChange ?? null, countRetroChange: countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */, created: new Date().toISOString() };
       const saved = await fsSave('series', newS);
       _cache.series.push(saved);
     }
@@ -42500,6 +42632,50 @@ async function salvaNFotoTDA(chiave, tipo, valore) {
   }
   renderAdminTipoArticolo();
 }
+// 🆕 v7.384 (Franco: «vorrei poter aggiungere delle foto agli articoli, ma come foto in più; ovvero che non si vedono nella
+//    card; non per tutto solo per certe tda; anche questo lo metterei in configurazione»; «va bene») - LE ALTRE FOTO.
+//    In console, nella tabella delle tipologie, la colonna «Altre foto» (ultima): una spunta per tipologia o tipo senza
+//    serie (`settings/altreFotoTDA` { voci: { <tipologia o id del tipo>: true|false } }). Dove è accesa, la scheda in
+//    modifica ha il riquadro «📷 Altre foto» (`_bloccoAltreFotoEdit`: aggiungi più foto insieme, sposta, togli; si salva
+//    subito, come le pagine dell'album) e la scheda in lettura le mostra in miniatura sotto le foto
+//    (`_altreFotoLetturaHTML`), con lo zoom al clic. Nella card non compaiono.
+// 📌 Il campo dell'articolo: `altreFoto` [url, …]. Gli album restano con le loro «Pagine» e lo sfoglia.
+// 📌 Le foto di un articolo protetto hanno la scritta anche qui (`_fotoProtette`).
+let _ALTRE_FOTO_CFG = {};
+function _impostaAltreFoto(d) {
+  _ALTRE_FOTO_CFG = (d && d.voci && typeof d.voci === 'object') ? Object.assign({}, d.voci) : {};
+}
+function _chiaveAltreFoto(f) {
+  return _eProdottoExtraSerie(f) ? f.tipoProdotto : (f.section || 'figurines');
+}
+function _altreFotoAttive(f) {
+  return !!f && _ALTRE_FOTO_CFG[_chiaveAltreFoto(f)] === true;
+}
+function _altreFotoDi(f) {
+  return (f && Array.isArray(f.altreFoto)) ? f.altreFoto.filter(u => typeof u === 'string' && u) : [];
+}
+function _cellaAltreFoto(r) {
+  const it = currentLang === 'it';
+  if (!r.dato && r.chiave === 'extras') return '<span style="opacity:0.6;" title="' + (it ? 'Ogni tipo senza serie ha il suo valore (righe qui sotto)' : 'Each type has its own') + '">N/A</span>';
+  return '<input type="checkbox" ' + (_ALTRE_FOTO_CFG[r.chiave] === true ? 'checked ' : '')
+    + 'onchange="salvaAltreFotoTDA(\'' + esc(r.chiave) + '\', this.checked)" style="width:16px;height:16px;cursor:pointer;"'
+    + ' title="' + (it ? 'Foto in più nella scheda, oltre a quelle di «N. foto»; nella card non si vedono' : 'Extra photos in the detail view, not on the card') + '">';
+}
+async function salvaAltreFotoTDA(chiave, acceso) {
+  if (!currentUser?.isAdmin) return;
+  const it = currentLang === 'it';
+  const voci = Object.assign({}, _ALTRE_FOTO_CFG);
+  voci[chiave] = !!acceso;
+  try {
+    await fsSave('settings', { id: 'altreFotoTDA', voci });
+    _impostaAltreFoto({ voci });
+    toast(it ? '✅ Altre foto: ' + (acceso ? 'accese' : 'spente') + '. Vale da subito per tutti.' : '✅ Saved.', 'success');
+  } catch (e) {
+    console.error('salvaAltreFotoTDA', e);
+    toast((it ? '⚠️ NON salvato: ' : '⚠️ NOT saved: ') + (e?.message || e), 'error');
+  }
+  renderAdminTipoArticolo();
+}
 function renderAdminTipoArticolo() {
   const box = document.getElementById('admin-tipo-articolo-tabella');
   if (!box) return;
@@ -42597,6 +42773,7 @@ function renderAdminTipoArticolo() {
       //    colonna che aggiungiamo a questa tabella deve andare in fondo, non all'inizio»; «lo chiamerei N. foto») - la
       //    tendina «N. foto» (`_nFotoTDA`), ultima: è l'unica colonna che si modifica da qui
       '<th style="' + th + '">' + (currentLang === 'it' ? 'N.<br>foto' : 'No. of<br>photos') + '</th>' +
+      '<th style="' + th + '">' + (currentLang === 'it' ? 'Altre<br>foto' : 'More<br>photos') + '</th>' +   // v7.384 - ultima
     '</tr>' +
     // 🆕 v6.283 - LE FRECCE, e compaiono SOLO nell'ordine naturale. Con una colonna di
     // ordinamento accesa quello che si vede non e' l'ordine del sito, e una freccia che dice "su"
@@ -42630,7 +42807,8 @@ function renderAdminTipoArticolo() {
         '<td style="' + td + 'text-align:right;">' + (n + 1) + '</td>' +
         '<td style="' + td + 'white-space:nowrap;">' + celle + '</td>' +
         chiavi.map(k => '<td style="' + td + '">' + _cellaDescrittore(k, r.voce, r.dato) + '</td>').join('') +
-        '<td style="' + td + 'text-align:center;">' + _cellaNFoto(r) + '</td>' +   // v7.333 - ultima colonna
+        '<td style="' + td + 'text-align:center;">' + _cellaNFoto(r) + '</td>' +   // v7.333
+        '<td style="' + td + 'text-align:center;">' + _cellaAltreFoto(r) + '</td>' +   // v7.384 - ultima colonna
         '</tr>';
     }).join('') +
     '</table></div>' +
@@ -42651,6 +42829,9 @@ function renderAdminTipoArticolo() {
       'Anche la colonna <em>N. foto</em> si modifica da qui, e si salva alla scelta: 1 = solo il fronte, 2 = fronte e retro, ' +
       '3 = fronte, retro e fronte ruotato, 3+ = fronte, retro e le foto in più (il tab «Pagine»). Sulla riga ' +
       '<em>Altri articoli</em> è N/A: ogni tipo senza serie ha il suo, ed è il suo «Ha il retro» (1 o 2). ' +
+      // v7.384
+      'Anche <em>Altre foto</em> si salva alla spunta: dove è accesa, la scheda dell\'articolo può avere delle foto in più, ' +
+      'che si vedono nella scheda e non nella card. ' +
       'La colonna <em>Ordina dove</em> ' +
       'porta il nome della funzione quando l\'ordinamento è di codice, e il campo del record quando è ' +
       'di campo.' +
@@ -42714,6 +42895,7 @@ async function _caricaLegendeDefinizioni() {
     _impostaScalaPersonaggi(docs.find(x => x.id === 'scalaPersonaggi'));   // v7.331 - idem
     _impostaCercaVariazioni(docs.find(x => x.id === 'cercaVariazioni'));   // v7.331 - idem
     _impostaNFoto(docs.find(x => x.id === 'nFotoTDA'), docs.find(x => x.id === 'fotoRetroTDA'));   // v7.333 - idem
+    _impostaAltreFoto(docs.find(x => x.id === 'altreFotoTDA'));   // v7.384 - idem
     _impostaOrdinePersonaggio(docs.find(x => x.id === 'ordinePersonaggio'));   // v7.334 - idem
     _impostaBrochure(docs.find(x => x.id === 'brochure'));   // v7.352 - idem
     _impostaSottoserieGriglia(docs.find(x => x.id === 'sottoserieGriglia'));   // v7.368 - idem
@@ -56085,7 +56267,22 @@ function _tipiProdotto() {
     (a.nome || '').localeCompare(b.nome || '', 'it', { numeric: true }));
 }
 
-async function _salvaTipiProdotto(tipi) {
+// 🐛 v7.384 (Franco: «non vedo i palloncini nella tabella delle tda») - UN TIPO SPARITO. 📏 Misurato sul sito vero: in
+//    `settings/tipi_prodotto` Palloncini (`tp_mx83kd7p8z3v`) non c'era più, il suo articolo sì (rimasto senza tipo), e
+//    i Cartoncini avevano appena preso le taglie A4/A5. Il documento è UNO per tutti i tipi, e ogni salvataggio lo
+//    riscriveva INTERO con l'elenco che la finestra aveva in memoria dall'avvio (`_cache.tipiProdotto` non si rilegge
+//    mai): salvando i Cartoncini da una finestra aperta prima di creare i Palloncini, l'elenco vecchio ha preso il posto
+//    di quello nuovo. Ora, prima di scrivere, si rilegge il documento dal server e un tipo che sta lì ma non
+//    nell'elenco da salvare si TIENE; si toglie solo quello che si sta cancellando (`tolto`).
+async function _salvaTipiProdotto(tipi, tolto) {
+  try {
+    const docs = await fsGetAllDalServer('settings');
+    const found = docs.find(d => d.id === 'tipi_prodotto');
+    const sulServer = Array.isArray(found?.tipi) ? found.tipi : [];
+    const qui = new Set(tipi.map(t => t && t.id));
+    const persi = sulServer.filter(t => t && t.id && !qui.has(t.id) && t.id !== tolto);
+    if (persi.length) tipi = tipi.concat(persi);
+  } catch (e) { console.warn('_salvaTipiProdotto: rilettura non riuscita', e); }
   _cache.tipiProdotto = tipi;
   await fsSave('settings', { id: 'tipi_prodotto', tipi });
 }
@@ -56289,7 +56486,7 @@ async function eliminaTipoProdotto() {
     : 'Delete item type "' + _nomeTipo(t) + '"?\n\nIt holds no items.';
   if (!confirm(msg)) return;
   try {
-    await _salvaTipiProdotto(_tipiProdotto().filter(x => x.id !== id));
+    await _salvaTipiProdotto(_tipiProdotto().filter(x => x.id !== id), id);   // v7.384: `id` è quello che si toglie davvero
   } catch (e) {
     console.error('eliminaTipoProdotto', e);
     toast(it ? '❌ Eliminazione fallita' : '❌ Delete failed', 'error');
@@ -71203,13 +71400,20 @@ async function saveAnonSetting() {
 // 🆕 v7.370 (Franco: «"ciò che cerco" e "brochure" lunghe uguali, da chiuse»; «lo spazio azzurro dopo "ciò che cerco"
 //    riducilo al minimo») - si misurano da chiuse, senza larghezza imposta, e si dà a tutte e due quella della più
 //    lunga: niente spazio in più, in nessuna lingua. Si rifà quando cambiano le scritte (lingua) e a caratteri caricati.
+// 🔄 v7.384 (Franco: «le linguette blu a dx, da chiuse, devono avere tutte la lunghezza della linguetta più lunga, che
+//    credo sia Inventario») - TUTTE E QUATTRO le blu della colonna: Questionario, Inventario, Ciò che cerco, Brochure.
+//    📏 Misurate sul sito vero (v7.383, da chiuse): Inventario 118px, Brochure 112, Ciò che cerco 138 (l'admin non la
+//    vede: per lui la più lunga è Inventario). Inventario c'è solo nella home: la larghezza più grande vista si ricorda
+//    (per lingua, `_lingLarghe`), così cambiando pagina le altre non si accorciano. Si rifà anche a ogni `showPage`.
+let _lingLarghe = {};
 function _pareggiaLinguette() {
   try {
-    const ll = ['cc-linguetta', 'br-linguetta'].map(id => document.getElementById(id)).filter(Boolean);
+    const ll = ['wz-linguetta', 'inv-linguetta', 'cc-linguetta', 'br-linguetta'].map(id => document.getElementById(id)).filter(Boolean);
     ll.forEach(l => { l.style.minWidth = ''; });
     const viste = ll.filter(l => l.offsetWidth > 0 && !l.matches(':hover'));
-    if (viste.length < 2) return;
-    const w = Math.max(...viste.map(l => l.offsetWidth));
+    const w = Math.max(_lingLarghe[currentLang] || 0, ...viste.map(l => l.offsetWidth));
+    if (!w) return;
+    _lingLarghe[currentLang] = w;
     ll.forEach(l => { l.style.minWidth = w + 'px'; });
   } catch (e) {}
 }
@@ -76836,11 +77040,17 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
   // qui perche' vivono nel file grande, che si tocca a parte.
   // 🔄 v7.321 (Franco: «nella pagina dell'album, il tasto per sfogliare l'album mettilo sotto alla foto del fronte») - era
   //    in fondo alla scheda, a sinistra (`_sfogliaCodaDetail`, v6.906): adesso sotto il Fronte (o sotto la foto, se una sola)
+  try { _aggiungiZoomFoto(photoEl); } catch (e) { console.error('_aggiungiZoomFoto', e); }   // v7.384 - la 🔍 su ogni foto
   const _sfogliaSottoFoto = _bottoneSfogliaSuArticolo(f);
   if (_sfogliaSottoFoto && photoEl) {
     (photoEl.querySelector('#fig-detail-fronte') || photoEl).insertAdjacentHTML('beforeend',
       '<div id="fig-detail-sfoglia" style="display:flex;justify-content:center;margin-top:0.6rem;">' + _sfogliaSottoFoto + '</div>');
   }
+  // 🆕 v7.384 - le altre foto, in miniatura sotto le foto (dopo la 🔍: il clic sulla miniatura è già lo zoom)
+  try {
+    const _altreLett = photoEl ? _altreFotoLetturaHTML(f) : '';
+    if (_altreLett) photoEl.insertAdjacentHTML('beforeend', _altreLett);
+  } catch (e) { console.error('_altreFotoLetturaHTML', e); }
   if (currentUser && photoEl) {
     const _azioni = [];
     _azioni.push(`<span style="display:inline-flex;align-items:center;gap:0.45rem;">
@@ -81512,7 +81722,10 @@ function switchToEditMode(figId) {
   // Punteggio
   html += '<div class="detail-row"><span class="detail-label">' + (currentLang==='it'?'Rarità':'Rarity') + '</span><span class="detail-value"><input class="form-input" type="number" id="fe-score" value="' + (f.score||0) + '" min="0" style="padding:0.3rem 0.5rem;font-size:0.9rem;width:80px;border:none;background:transparent;"></span></div>';
   // 🆕 v7.263 (Franco: il Peso, in grammi, «su tutti gli articoli») - solo admin; vuoto = null. Sulla slim è suo, non della parent.
-  if (currentUser?.isAdmin)
+  // 🔄 v7.384 (Franco: «il campo peso lasciamolo visibile solo per le fcr e solo per quelle che hanno un apposito flag,
+  //    chiamato "peso rilevante" nella scheda della serie») - `_pesoVisibile`. Dove non si vede il salvataggio non lo
+  //    scrive (`fe-peso` assente), quindi un peso già scritto resta nel dato, solo non si mostra.
+  if (currentUser?.isAdmin && _pesoVisibile(f))
     html += '<div class="detail-row"><span class="detail-label">' + (currentLang==='it'?'Peso (g)':'Weight (g)') + '</span><span class="detail-value"><input class="form-input" type="text" inputmode="decimal" id="fe-peso" value="' + (f.peso != null ? esc(String(f.peso).replace('.', currentLang==='it' ? ',' : '.')) : '') + '" style="padding:0.3rem 0.5rem;font-size:0.9rem;width:80px;border:none;background:transparent;"></span></div>';
 
   if (_extraSerie && _tipoHaTaglia(f.tipoProdotto)) {   // v6.160 - solo se il TIPO la prevede
@@ -81937,7 +82150,8 @@ function switchToEditMode(figId) {
   //    📌 Lo spazio prima e' dichiarato nel foglio (`margin-top`), non con un <br>: serve a
   //    separare due cose diverse, ed e' una regola, non un ritocco.
   // 🔄 v7.082 - non piu' in fondo: a destra dei campi, in cima (vedi l'apertura del tab).
-  html += (_feFotoNelGenerale ? '</div><div class="fe-foto-larghe">' + _feFotoNelGenerale + '</div>' : '');
+  // 🔄 v7.384 - e sotto le foto il riquadro delle altre foto (`_bloccoAltreFotoEdit`), dove la tipologia le ha
+  html += (_feFotoNelGenerale ? '</div><div class="fe-foto-larghe">' + _feFotoNelGenerale + _bloccoAltreFotoEdit(f) + '</div>' : '');
   html += '</div>'; // chiude fe-tab-generale
 
   // 🆕 v6.857 - IL TAB DELLE PAGINE, fra Generale ed Ebay (Franco). Il contenuto e' lo stesso
@@ -83405,6 +83619,125 @@ function _feFaPrimoErrore() {
   return null;
 }
 
+// 🆕 v7.384 - LE ALTRE FOTO NELLE SCHEDE (vedi `_ALTRE_FOTO_CFG`). In lettura: miniature sotto le foto, clic = zoom.
+function _altreFotoMiniatura(u, i, extra) {
+  const it = currentLang === 'it';
+  return '<img src="' + cloudinaryUrl(u, 'w_150,h_150,c_fit,q_auto,f_auto') + '" data-orig="' + esc(u) + '"'
+    // ⚠️ `data-zoom` e non `data-grande`: con `data-grande` `_scambiaFotoGrandi` metterebbe subito la grande nella miniatura
+    + ' data-zoom="' + cloudinaryUrl(u, 'w_1200,h_1200,c_fit,q_auto,f_auto') + '" alt=""'
+    + ' title="' + (it ? 'Ingrandisci la foto ' : 'Zoom photo ') + (i + 1) + '" onclick="apriZoomFoto(this)"'
+    + ' style="width:100%;aspect-ratio:1;object-fit:contain;background:var(--card2);border-radius:6px;cursor:zoom-in;display:block;' + (extra || '') + '">';
+}
+function _altreFotoLetturaHTML(f) {
+  if (!_altreFotoAttive(f)) return '';
+  const foto = _altreFotoDi(f);
+  if (!foto.length) return '';
+  const it = currentLang === 'it';
+  return '<div id="fig-detail-altre-foto" style="margin-top:0.7rem;">'
+    + '<div style="font-size:0.85rem;font-weight:600;color:var(--text);margin-bottom:0.35rem;">📷 ' + (it ? 'Altre foto' : 'More photos') + '</div>'
+    + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:0.45rem;">'
+    + foto.map((u, i) => _altreFotoMiniatura(u, i)).join('')
+    + '</div></div>';
+}
+// In modifica: il riquadro sotto le foto della scheda. C'è dove la tipologia le ha accese, o dove ce ne sono già (per
+// poterle togliere: spegnere la spunta in console non le cancella).
+function _bloccoAltreFotoEdit(f) {
+  const foto = _altreFotoDi(f);
+  if (!f || !currentUser || !currentUser.isAdmin || (!_altreFotoAttive(f) && !foto.length)) return '<div id="fe-altre-foto-box" style="display:none;"></div>';
+  const it = currentLang === 'it';
+  const testa = '<div style="font-size:0.9rem;font-weight:700;color:var(--text);margin:1rem 0 0.5rem;">📷 '
+    + (it ? 'Altre foto' : 'More photos') + (foto.length ? ' <span style="font-weight:400;">(' + foto.length + ')</span>' : '') + '</div>';
+  if (!f.id) {
+    return '<div id="fe-altre-foto-box">' + testa + '<p style="font-size:0.82rem;color:var(--text);font-style:italic;margin:0;">'
+      + (it ? 'Salva prima l\'articolo: le altre foto si caricano subito, e hanno bisogno di un articolo su cui stare.'
+            : 'Save the item first: photos upload immediately and need an item to live on.') + '</p></div>';
+  }
+  const avviso = _altreFotoAttive(f) ? '' : '<p style="font-size:0.8rem;color:var(--warn);margin:0 0 0.5rem;">'
+    + (it ? '⚠️ Per questa tipologia le altre foto sono spente in console: restano salvate, ma nella scheda non si vedono.'
+          : '⚠️ More photos are off for this type: they stay saved but are not shown.') + '</p>';
+  const tasto = '<label class="btn-foto" style="display:block;text-align:center;cursor:pointer;margin-bottom:0.5rem;">📷 '
+    + (it ? 'Aggiungi foto' : 'Add photos')
+    + '<input type="file" accept="image/*" multiple style="display:none;" onchange="altreFotoScelte(event)"></label>';
+  const btn = (i, cosa, segno, titolo, spento) => '<button type="button" class="btn-foto" title="' + titolo + '"'
+    + (spento ? ' disabled style="opacity:0.35;cursor:default;"' : '') + ' onclick="' + cosa + '">' + segno + '</button>';
+  const griglia = foto.length
+    ? '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.5rem;">' + foto.map((u, i) =>
+        '<div style="border:1px solid var(--border);border-radius:8px;padding:0.3rem;text-align:center;">'
+        + '<div style="font-size:0.78rem;color:var(--text);margin-bottom:0.2rem;">' + (i + 1) + '</div>'
+        + _altreFotoMiniatura(u, i)
+        + '<div class="fe-pagina-cmd">'
+        + btn(i, 'altreFotoSposta(' + i + ', -1)', '⬅️', it ? 'Scambia con la precedente' : 'Swap with the previous', i === 0)
+        + btn(i, 'altreFotoSposta(' + i + ', 1)', '➡️', it ? 'Scambia con la successiva' : 'Swap with the next', i === foto.length - 1)
+        + btn(i, 'altreFotoTogli(' + i + ')', '🗑️', it ? 'Togli questa foto' : 'Remove this photo', false)
+        + '</div></div>').join('') + '</div>'
+    : '';
+  return '<div id="fe-altre-foto-box">' + testa + avviso + tasto + griglia + '</div>';
+}
+function _ridisegnaAltreFoto() {
+  const c = document.getElementById('fe-altre-foto-box');
+  if (c) c.outerHTML = _bloccoAltreFotoEdit(_figSlotF);
+}
+// Si scrive subito, come le pagine (`_salvaPagine`): se la scrittura fallisce si rimette com'era e lo si dice.
+async function _salvaAltreFoto(nuove) {
+  const f = _figSlotF;
+  if (!f || !f.id) return false;
+  const prima = f.altreFoto;
+  f.altreFoto = nuove;
+  try {
+    await _saveFigurineItem(f);
+    try { _fotoProtetteRifai(); } catch (e) {}
+    return true;
+  } catch (e) {
+    f.altreFoto = prima;
+    console.error('_salvaAltreFoto', e);
+    toast(currentLang === 'it' ? 'Salvataggio delle altre foto fallito' : 'Saving photos failed', 'error');
+    _ridisegnaAltreFoto();
+    return false;
+  }
+}
+async function altreFotoScelte(ev) {
+  const files = [...(ev.target.files || [])];
+  ev.target.value = '';
+  if (!files.length || !_figSlotF || !_figSlotF.id) return;
+  const it = currentLang === 'it';
+  const nuove = _altreFotoDi(_figSlotF).slice();
+  let caricate = 0;
+  for (let i = 0; i < files.length; i++) {
+    toast((it ? 'Carico la foto ' : 'Uploading photo ') + (i + 1) + ' / ' + files.length + '...', 'info', null, 4000);
+    try {
+      const url = await uploadToCloudinary(files[i]);
+      if (url) { nuove.push(url); caricate++; }
+    } catch (e) { console.error('altreFotoScelte', e); }
+  }
+  if (!caricate) { toast(it ? 'Nessuna foto caricata' : 'No photos uploaded', 'error'); return; }
+  if (!await _salvaAltreFoto(nuove)) return;
+  _ridisegnaAltreFoto();
+  const perse = files.length - caricate;
+  toast((it ? '✅ ' + caricate + ' foto aggiunte' : '✅ ' + caricate + ' photos added')
+    + (perse ? (it ? ' — ' + perse + ' non caricate' : ' — ' + perse + ' failed') : ''), perse ? 'warn' : 'success');
+}
+async function altreFotoSposta(i, verso) {
+  const foto = _altreFotoDi(_figSlotF);
+  const j = i + verso;
+  if (i < 0 || i >= foto.length || j < 0 || j >= foto.length) return;
+  const nuove = foto.slice();
+  [nuove[i], nuove[j]] = [nuove[j], nuove[i]];
+  if (await _salvaAltreFoto(nuove)) _ridisegnaAltreFoto();
+}
+async function altreFotoTogli(i) {
+  const foto = _altreFotoDi(_figSlotF);
+  if (i < 0 || i >= foto.length) return;
+  const it = currentLang === 'it';
+  if (!confirm(it ? 'Vuoi togliere la foto ' + (i + 1) + ' di ' + foto.length + ' ?\n\nLa foto resta su Cloudinary: si toglie dall\'elenco delle altre foto.'
+                  : 'Remove photo ' + (i + 1) + ' of ' + foto.length + '?')) return;
+  const nuove = foto.slice();
+  nuove.splice(i, 1);
+  if (await _salvaAltreFoto(nuove)) {
+    _ridisegnaAltreFoto();
+    toast(it ? '🗑️ Foto tolta: ne restano ' + nuove.length : '🗑️ Photo removed: ' + nuove.length + ' left', 'success');
+  }
+}
+
 function _tabPagineBtn(f) {
   if (!f || !_haPagine(f.section, f) || !currentUser || !currentUser.isAdmin) return '';
   const n = _pagineDi(f).length;
@@ -84252,6 +84585,13 @@ function _sfondoTondo(p, w, h) {
   }
   info.esito = 'tondo';
   return info;
+}
+// 🆕 v7.384 - il campo «Peso (g)» della scheda: solo le figurine con retro (slim comprese: sono fcr anche loro) di una
+//    serie con la spunta «Peso rilevante» (`pesoRilevante`, tab Generale della scheda della serie).
+function _pesoVisibile(f) {
+  if (!f || (f.section || 'figurines') !== 'figurines') return false;
+  const s = getData('series', []).find(x => x.id === f.seriesId);
+  return !!(s && s.pesoRilevante);
 }
 // 📌 Chi è una spilla: la sezione dell'articolo, come in tutto il sito (`f.section`).
 function _eSpilla(f) { return !!f && f.section === 'spille'; }
@@ -94008,6 +94348,11 @@ const CAMPI_MASSIVI = [
   { id: 'subseries',   it: 'Sottoserie',     en: 'Subseries',   tipo: 'scelta', sottoserie: true, opzioni: [] },
   // 🆕 v6.841 (Franco) - la Famiglia, fra le Famiglie della serie; `cascata` perche' sulle fpa la comanda la fcr (v6.840).
   { id: 'famiglia',    it: 'Famiglia',       en: 'Family',      tipo: 'scelta', famiglia: true, soloSezioni: ['figurines', 'attaccare'], cascata: true, opzioni: [] },
+  // 🆕 v7.384 (Franco: «in quella tabella non vedo la taglia»; «aggiungila») - LA TAGLIA (`size`), dove esiste: i tipi senza
+  //    serie con «Ha taglie differenti» (le loro taglie, `_taglieDelTipo`) e le Figurine per album (Piccola / Media / Grande,
+  //    `_TAGLIE_FPA`, nelle serie con `hasSizes`). Chi può averla lo dice `_massivoTagliaPossibile`; sulle righe dove la
+  //    Taglia non si mostra (`_mostraTaglia`) non si scrive, e si contano fra le saltate.
+  { id: 'size',        it: 'Taglia',         en: 'Size',        tipo: 'scelta', taglia: true, opzioni: [] },
   // 🔄 v7.205 (Franco: «sì, li voglio anche lì») - Categoria e Sottocategoria anche dove la scheda le ha già: Album
   //    (`TDA_CON_CATEGORIA`) e tipologie senza serie (sezione `extras`, colonna `tipo:<id>`). Il Nome completo si
   //    ricalcola anche lì: dove quei campi non lo compongono, torna uguale.
@@ -94069,15 +94414,28 @@ const CAMPI_MASSIVI = [
 //    Famiglia solo su fcr e fpa); «lo voglio qui?» la risponde la spunta. Una spunta non accende un
 //    campo che il codice non sa scrivere in quella tipologia.
 let _campiMassiviConfig = (() => { try { return JSON.parse(LOCAL.get('campiMassivi') || 'null'); } catch (e) { return null; } })();
-function _campoMassivoCompatibile(c, sez) {
+function _campoMassivoCompatibile(c, sez, chiave) {
+  if (c.taglia) return _massivoTagliaPossibile(sez, chiave);   // v7.384
   return (!c.soloSezione || c.soloSezione === sez) && (!c.soloSezioni || c.soloSezioni.includes(sez));
+}
+// 🆕 v7.384 - la Taglia per colonna: un tipo senza serie (`tipo:<id>`) se ha «Ha taglie differenti»; fra le tipologie di
+//    serie solo le Figurine per album (dove poi decide la serie, `hasSizes`).
+function _massivoTagliaPossibile(sez, chiave) {
+  const k = String(chiave || '');
+  if (k.indexOf('tipo:') === 0) return _tipoHaTaglia(k.slice(5));
+  return sez === 'attaccare';
+}
+// Le taglie fra cui scegliere nella pagina aperta: quelle del tipo senza serie, o le tre delle fpa.
+function _massivoTaglieQui() {
+  if (typeof _tipoProdottoCorrente !== 'undefined' && _tipoProdottoCorrente) return _taglieDelTipo(_tipoProdottoCorrente);
+  return currentSection === 'attaccare' ? _TAGLIE_FPA.slice() : [];
 }
 // 🔄 v7.205 (Franco: «non userei una colonna "Altri articoli" ma metterei una colonna per ogni TDA; quindi anche per le
 //    tda senza serie») - `chiave` è la colonna: la tipologia, o `tipo:<id>` per una tipologia senza serie (che come
 //    sezione resta `extras`, ed è con quella che si chiede se il campo esiste). Una tipologia senza serie mai salvata
 //    segue la vecchia colonna «Altri articoli», che finché c'era valeva per lei.
 function _campoMassivoAttivo(c, sez, chiave) {
-  if (!_campoMassivoCompatibile(c, sez)) return false;
+  if (!_campoMassivoCompatibile(c, sez, chiave)) return false;   // v7.384: + chiave (la Taglia è per tipo)
   const k = chiave || sez;
   const cfg = _campiMassiviConfig || {};
   const lista = Array.isArray(cfg[k]) ? cfg[k] : (k !== sez ? cfg[sez] : null);
@@ -94109,7 +94467,7 @@ function renderCampiMassiviConfig() {
       + (k.tipo ? '<br><span style="font-size:0.66rem;opacity:0.75;">' + (it ? 'senza serie' : 'no series') + '</span>' : '') + '</th>').join('') + '</tr>'
     + campi.map(c => '<tr><td style="padding:4px 6px;font-size:0.85rem;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--border);">' + esc(it ? c.it : c.en) + '</td>'
       + tda.map(k => '<td style="text-align:center;border-bottom:1px solid var(--border);">'
-        + (_campoMassivoCompatibile(c, k.sez)
+        + (_campoMassivoCompatibile(c, k.sez, k.k)
           ? '<input type="checkbox" style="width:16px;height:16px;cursor:pointer;"' + (_campoMassivoAttivo(c, k.sez, k.k) ? ' checked' : '')
             + ' onchange="salvaCampoMassivo(\'' + k.k + '\', \'' + c.id + '\', this.checked)">'
           : '<span style="color:var(--muted);" title="' + (it ? 'In questa tipologia il campo non esiste' : 'This field does not exist for this type') + '">—</span>')
@@ -94140,6 +94498,8 @@ function _campiMassiviDisponibili() {
     // v6.841: compatibile E spuntato; v7.205: nella pagina di una tipologia senza serie, la sua colonna
     .filter(c => _campoMassivoAttivo(c, currentSection, _tipoProdottoCorrente ? 'tipo:' + _tipoProdottoCorrente : currentSection))
     .filter(c => !CAMPI_MASSIVI_TOLTI.includes(c.id))   // v7.208
+    // v7.384 - la Taglia delle fpa solo nelle serie dove esiste (`hasSizes`)
+    .filter(c => !c.taglia || _tipoProdottoCorrente || !!(getData('series', []).find(x => x.id === currentSeriesId) || {}).hasSizes)
     .slice()
     .sort((a, b) => (it ? a.it : a.en).localeCompare(it ? b.it : b.en, it ? 'it' : 'en', { numeric: true }));
 }
@@ -94188,6 +94548,19 @@ function _massivoAggiornaValori() {
       : '<span style="font-size:0.85rem;color:var(--text);">'
         + (it ? 'Questa serie non ha Famiglie: si scrivono nella scheda della serie, tab Generale.'
               : 'This series has no families: they are set in the series form, General tab.') + '</span>';
+    return;
+  }
+  // 🆕 v7.384 - la Taglia: le taglie di questa pagina, più «nessuna» per toglierla.
+  if (c.taglia) {
+    const _tg = _massivoTaglieQui();
+    box.innerHTML = _tg.length
+      ? '<select id="massivo-valore" class="form-input" style="min-width:160px;">'
+        + '<option value="">' + (it ? '— nessuna —' : '— none —') + '</option>'
+        + _tg.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('')
+        + '</select>'
+      : '<span style="font-size:0.85rem;color:var(--text);">'
+        + (it ? 'Questo tipo non ha ancora nessuna taglia: si scrivono nella scheda del tipo («Taglie di questo tipo»).'
+              : 'This type has no sizes yet: they are set in the type form.') + '</span>';
     return;
   }
   if (c.tipo === 'testo') {
@@ -94294,7 +94667,7 @@ async function applicaAggiornamentoMassivo() {
       })()
     // 🔄 v6.841 - Sottoserie e Famiglia non hanno `opzioni` scritte: il valore e' gia' la parola (prima il
     //    messaggio di conferma di una Sottoserie diceva «undefined»).
-    : (c.sottoserie || c.famiglia) ? (valore || (it ? '(nessuna)' : '(none)'))
+    : (c.sottoserie || c.famiglia || c.taglia) ? (valore || (it ? '(nessuna)' : '(none)'))   // v7.384: + Taglia
     : (c.opzioni.find(o => o.v === valore) || {})[it ? 'it' : 'en'];
   // Prima si dice cosa si sta per fare, e con quanti oggetti: e' la stessa regola della scheda
   // Funzioni (§14). Un massivo che non dichiara il numero di righe e' il modo piu' rapido di
@@ -94443,6 +94816,8 @@ async function applicaAggiornamentoMassivo() {
       if (!perSerie.has(rec.seriesId)) perSerie.set(rec.seriesId, rec);
       return;
     }
+    // 🆕 v7.384 - la Taglia solo dove si mostra (`_mostraTaglia`, la stessa domanda di scheda e vista tabellare)
+    if (c.taglia && !_mostraTaglia(rec, getData('series', []).find(x => x.id === rec.seriesId))) { saltati++; return; }
     rec[campo] = valore;
     if (c.nelNomeCompleto) rec.fullName = computeFullName(rec, tutte);   // v6.106, vedi CAMPI_MASSIVI
     toccati++;
