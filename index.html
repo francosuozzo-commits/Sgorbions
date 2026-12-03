@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.383">
+<link rel="stylesheet" href="css/style.css?v=7.384">
 
 
 <style>
@@ -788,7 +788,7 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 /* 🆕 v7.370 (Franco: «le linguette "brochure" e "ciò che cerco" falle lunghe uguali, da chiuse») - 🔄 poi («sono lunghe
    uguali ma più del necessario; lo spazio azzurro dopo "ciò che cerco" riducilo al minimo») - niente misura scritta a
    mano: le misura `_pareggiaLinguette` da chiuse e dà a tutte e due la larghezza della più lunga, al pixel */
-#cc-linguetta, #br-linguetta { box-sizing: border-box; }
+#cc-linguetta, #br-linguetta, #wz-linguetta, #inv-linguetta { box-sizing: border-box; }   /* v7.384: tutte e quattro le blu */
 /* 🆕 v7.347 - LA PAGINA «BROCHURE SGORBIONS» (`renderBrochure`): la domanda a due schede, i passi in riquadri, le serie
    come schede che si aprono, le tipologie e le opzioni come pillole che si accendono */
 #brochure-pagina { max-width: 900px; margin: 0 auto; }
@@ -5912,6 +5912,13 @@ di tutte le serie</button>
             <input type="checkbox" id="series-ha-ristampe-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
             <span data-i18n="form.series.haRistampe">Ha ristampe</span>
           </label>
+          <!-- 🆕 v7.384 (Franco: «il campo peso lasciamolo visibile solo per le fcr e solo per quelle che hanno un apposito
+               flag, chiamato "peso rilevante" nella scheda della serie») - accende il campo «Peso (g)» nella scheda delle
+               figurine con retro della serie. Nasce spenta su ogni serie. -->
+          <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;" class="form-label">
+            <input type="checkbox" id="series-peso-rilevante-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
+            <span data-i18n="form.series.pesoRilevante">Peso rilevante</span>
+          </label>
             <!-- 🆕 v6.837 (Franco) - LE FAMIGLIE DELLA SERIE, una per riga. Sono i valori fra cui si sceglie la
                «Famiglia» delle figurine con retro e per album. Sta nel tab Generale e non in Sottoserie
                (Franco: «quel tab si vede solo se la serie ha sottoserie, e le famiglie non sono sottoserie»). -->
@@ -7358,7 +7365,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.383"></script>
+<script src="js/app.js?v=7.384"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7382,7 +7389,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.383'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.384'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
