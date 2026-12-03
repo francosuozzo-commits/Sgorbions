@@ -2174,12 +2174,35 @@ footer {
     grid-template-columns: 1fr 1fr !important;
     align-items: stretch !important;
   }
-  /* il blocco del retro (etichetta, foto, link) centrato verticalmente rispetto al fronte,
-     che di solito e' piu' alto */
+  /* il blocco del retro (etichetta, foto, link) in colonna.
+     🐛 v7.384 (Franco: «nella form dell'album, le due foto fronte e retro sono sfalsate in altezza») - era centrato
+     in altezza rispetto al fronte (`justify-content: center`), di quando le due foto avevano misure diverse. Dalla
+     v6.550 le facce sono due quadrati uguali, e il centrare faceva solo danni: sotto il fronte dell'album c'è
+     «Clicca qui per sfogliare l'album» (v7.321), la colonna del fronte è più alta e il retro scendeva della metà.
+     📏 Misurato sul sito vero: L.1000 retro 26px più in basso, L. 2000 e Raccoglitore 3px. Ora dall'alto: 0px su
+     album, fcr e bustine. La scheda in modifica non c'entra (`.fe-due-foto`, già allineata in alto). */
   #fig-detail-photo > .fig-facce > div:last-child {
-    display: flex; flex-direction: column; justify-content: center;
+    display: flex; flex-direction: column; justify-content: flex-start;
   }
 }
+
+/* 🆕 v7.384 (Franco: «un tasto da usare per zoomare la foto … su tutte le foto di tutti gli articoli») - la 🔍 nell'angolo
+   in alto a destra di ogni foto della scheda in lettura (`_aggiungiZoomFoto`) e la foto a tutto schermo (`apriZoomFoto`).
+   `touch-action: none`: sul telefono le due dita ingrandiscono la foto, non la pagina. */
+.zoom-foto-cornice { position: relative; display: block; }
+.zoom-foto-btn { position: absolute; top: 8px; right: 8px; z-index: 3; width: 34px; height: 34px; padding: 0;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid rgba(255,255,255,0.35);
+  background: rgba(0,0,0,0.55); color: #fff; font-size: 1rem; line-height: 1; cursor: pointer; }
+.zoom-foto-btn:hover { background: var(--action); }
+#zoom-foto { position: fixed; inset: 0; z-index: 20000; background: rgba(0,0,0,0.92); display: flex; align-items: center;
+  justify-content: center; overflow: hidden; touch-action: none; }
+#zoom-foto img { max-width: 94vw; max-height: 90vh; object-fit: contain; transform-origin: center; user-select: none;
+  -webkit-user-select: none; -webkit-user-drag: none; cursor: zoom-in; }
+#zoom-foto .zoom-foto-chiudi { position: absolute; top: 12px; right: 14px; z-index: 2; width: 42px; height: 42px; padding: 0;
+  border-radius: 50%; border: 1px solid rgba(255,255,255,0.4); background: rgba(0,0,0,0.6); color: #fff; font-size: 1.3rem; cursor: pointer; }
+#zoom-foto .zoom-foto-chiudi:hover { background: var(--action); }
+#zoom-foto .zoom-foto-aiuto { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; font-size: 0.8rem;
+  color: rgba(255,255,255,0.7); pointer-events: none; }
 
 /* ---- v5.867 — CARD FIGURINA: azioni etichettate (Mia lista / Ciò che cerco / Errore?) ----
    Su DESKTOP le tre azioni stanno su UNA riga: prima il tipo, poi "Mia lista" e "Ciò che cerco"
