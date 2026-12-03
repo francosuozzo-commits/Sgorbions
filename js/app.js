@@ -1,6 +1,14 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.383 - Modificati index.html (versione) e js/app.js. (1) Premendo «Mia lista» la griglia non traballa più (Franco):
+//          misurato sul sito vero, l'animazione da sola non sposta niente, ma `toggleOwned` ridisegnava tutta la griglia
+//          (~600 ms sul computer) mentre l'animazione girava. Ora, se nient'altro ne dipende (filtro della lista spento,
+//          niente vista tabellare, card nella griglia), cambia solo il tasto (`_mlBastaIlTasto`, `_mlAccendiTasti`);
+//          la cornice segue da sola (css). (2) Caroselli: colonna nuova «Non standard», ultima, nella tabella di
+//          console → 🎠 Caroselli (Franco): chiave `ns:<sezione>`, mai salvata = accesa (`_caroselloNonStandard`,
+//          `_eNonStandardCarosello`, in `_inCaroselloPerVersione`); «—» dove la tipologia non ha sottoserie a badge.
+//          I 27 retro non standard con foto della serie 4 c'erano già, ma in fondo (senza numero).
 // v7.382 - Modificati index.html (versione, commento del tasto) e js/app.js. «Nascondi dettagli serie» (Franco: «nella versione
 //          mobile nella scheda della serie sgorbions holiday non vedo il bottone»; «vorrei spostarlo sopra al carosello»; alla
 //          proposta: «ok su tutto»): nella pagina della serie il tasto c'è SEMPRE, anche senza famiglie (la v7.277 lo voleva
@@ -32762,7 +32770,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.382';
+const JS_VERSION = 'v7.383';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -36446,7 +36454,19 @@ function _caroselloSenzaTipologia(sez) {
 //    documento `settings/caroselli`. Dove non c'è niente resta fuori, cioè il sito di prima (v7.084).
 // 📌 Una versione entra solo con una foto SUA (`f.img`): col ripiego sulla foto della base il carosello mostrerebbe
 //    due volte la stessa immagine.
+// 🆕 v7.383 (Franco: «nel carosello dei retro mancano i retro non standard»; entrano tramite la tabella di cfg del
+//    carosello, colonna nuova «Non standard», in fondo e spuntata) - un articolo con la sottoserie a badge (i retro: la
+//    sottoserie «Retro non standard», `sottoserieInTab`) gira nei caroselli se la colonna è accesa. Chiave
+//    `ns:<sezione>` in `settings/caroselli`; mai salvata = accesa, cioè il sito di prima.
+// 📏 Misurato sul sito vero (v7.382, serie 4): i 27 retro non standard con foto (31, 4 senza foto) c'erano già,
+//    ma IN FONDO (senza numero): nel carosello della sezione dal 178° al 204° posto su 214.
+function _caroselloNonStandard(sez) { return _CAROSELLI_CFG['ns:' + (sez || 'figurines')] !== false; }
+function _eNonStandardCarosello(f) {
+  const sez = (f && f.section) || 'figurines';
+  return typeof _sottoserieInTab === 'function' && !!String((f && f.subseries) || '').trim() && _sottoserieInTab(sez);
+}
 function _inCaroselloPerVersione(f) {
+  if (_eNonStandardCarosello(f) && !_caroselloNonStandard(f.section)) return false;   // v7.383
   if (_eBase(f)) return true;
   if (!f.img) return false;
   return _CAROSELLI_CFG['ver:' + (f.section || 'figurines') + ':' + _rtVersione(f)] === true;
@@ -42962,6 +42982,8 @@ function renderAdminCaroselliTDA() {
       _versioniCaroselli().map(v => '<th style="' + th + 'text-align:center;">' + esc(_RAGGR_VERSIONE.etichettaDi(v.chiave)) + '</th>').join('') +
       // 🆕 v7.368 (Franco) - in fondo, traslocata dalla tabella delle tipologie (`_caroselloSenzaTipologia`)
       '<th style="' + th + 'text-align:center;">' + (it ? 'Carosello senza<br>tipologia' : 'Carousel without<br>item type') + '</th>' +
+      // 🆕 v7.383 (Franco) - ultima, regola delle colonne nuove: i retro non standard (`_caroselloNonStandard`)
+      '<th style="' + th + 'text-align:center;">' + (it ? 'Non standard' : 'Non-standard') + '</th>' +
     '</tr>' +
     // 🔄 v7.120 (Franco) - senza «Altri articoli», coperto dai tipi senza serie, che hanno una riga ciascuno
     PRODOTTI_INVENTARIO.filter(sez => ARTICOLI[sez] && sez !== 'extras').map(sez =>
@@ -42972,6 +42994,8 @@ function renderAdminCaroselliTDA() {
         ? '<input type="checkbox" id="car-' + sez + '-' + v.chiave + '"' + (_CAROSELLI_CFG['ver:' + sez + ':' + v.chiave] === true ? ' checked' : '') + '>'
         : '—') + '</td>').join('') +
       '<td style="' + td + 'text-align:center;"><input type="checkbox" id="car-senzatip-' + sez + '"' + (_caroselloSenzaTipologia(sez) ? ' checked' : '') + '></td>' +   // v7.368
+      '<td style="' + td + 'text-align:center;">' + (_sottoserieInTab(sez)
+        ? '<input type="checkbox" id="car-ns-' + sez + '"' + (_caroselloNonStandard(sez) ? ' checked' : '') + '>' : '—') + '</td>' +   // v7.383
       '</tr>').join('') +
     _tipiProdotto().map(tp =>
       '<tr><td style="' + td + '">' + esc(tp.nome || tp.id) +
@@ -42980,6 +43004,7 @@ function renderAdminCaroselliTDA() {
         (_CAROSELLI_CFG['tipo:' + tp.id] === true ? ' checked' : '') + '></td>' +
       _versioniCaroselli().map(() => '<td style="' + td + 'text-align:center;">—</td>').join('') +
       '<td style="' + td + 'text-align:center;">—</td>' +   // v7.368: «Carosello senza tipologia», non per i tipi senza serie
+      '<td style="' + td + 'text-align:center;">—</td>' +   // v7.383: «Non standard», non per i tipi senza serie
       '</tr>').join('') +
     '</table></div>' +
     // 🆕 v7.120 (Franco: «scrivi questa cosa come nota, nella tabella della cfg dei caroselli») - la regola di `_fpaDoppione`
@@ -42990,7 +43015,9 @@ function renderAdminCaroselliTDA() {
           'altrimenti sarebbero doppioni delle figurine con retro, che di fronte sono identiche.<br>' +
           'Nelle loro pagine dedicate (la tipologia dall’Inventario e la sezione dentro la serie) compaiono sempre.<br>' +
           // 🆕 v7.368
-          '<strong>Carosello senza tipologia</strong>: accesa, per un articolo senza sottoserie la riga sotto il nome resta vuota; spenta, dice la tipologia (per esempio «Retro»).'
+          '<strong>Carosello senza tipologia</strong>: accesa, per un articolo senza sottoserie la riga sotto il nome resta vuota; spenta, dice la tipologia (per esempio «Retro»).<br>' +
+          // 🆕 v7.383
+          '<strong>Non standard</strong>: accesa, anche i retro non standard (con una foto) girano nei caroselli; spenta, restano fuori da tutti.'
         : '<strong>Album stickers</strong> appear in the home and series page carousels only if the series has «Album stickers differ ' +
           'from the ones with backs», or has no stickers with backs. On their own pages they always appear.') +
     '</p>' +
@@ -49999,6 +50026,8 @@ async function salvaCaroselliTDA() {
     if (el) voci[sez] = !!el.checked;
     const st = document.getElementById('car-senzatip-' + sez);   // v7.368 - «Carosello senza tipologia»
     if (st) voci['senzaTip:' + sez] = !!st.checked;
+    const ns = document.getElementById('car-ns-' + sez);   // v7.383 - «Non standard»
+    if (ns) voci['ns:' + sez] = !!ns.checked;
     _versioniCaroselli().forEach(v => {   // v7.118: le versioni
       const c = document.getElementById('car-' + sez + '-' + v.chiave);
       if (c) voci['ver:' + sez + ':' + v.chiave] = !!c.checked;
@@ -65383,9 +65412,12 @@ async function toggleOwned(figId) {
   //    premuta si segna PRIMA dell'attesa sul server (dopo, l'evento non c'è più), e dopo i ridisegni torna allo stesso
   //    punto dello schermo (`_mlTieniPosto`).
   const _posto = _mlPrendiPosto(figId);
+  const _soloTasto = _mlBastaIlTasto(figId);   // v7.383 - si decide prima, con la griglia com'era
+  if (_soloTasto) _mlAccendiTasti(figId, owned.includes(figId));
   _mlFesta(figId, owned.includes(figId));   // v7.370 - l'animazione, subito (prima dell'attesa sul server)
   if (await saveOwnedToFirebase(currentUser.id, owned)) _registraSpunta('lista', figId, owned.includes(figId));
-  renderItems(); renderProfile();
+  if (!_soloTasto) renderItems();
+  renderProfile();
   refreshSeriesMeta();   // i contatori in alto seguono la lista (v5.709)
   _novitaSeAperta();   // v7.324 - la spunta presa nella linguetta «Novità» si vede lì
   _mlTieniPosto(_posto);
@@ -65480,6 +65512,29 @@ function _mlFesta(figId, accesa) {
     }
     setTimeout(() => strato.remove(), DURATA + 200);
   } catch (e) { /* è solo un abbellimento: se non riesce, la spunta è già fatta */ }
+}
+// 🆕 v7.383 (Franco: premendo «Mia lista» l'animazione «fa traballare tutta la griglia») - misurato sul sito vero
+//    (v7.382, serie 1, 24 card, schermo 1536): l'animazione da sola non sposta niente, ma `toggleOwned` ridisegnava
+//    TUTTA la griglia (`renderItems`, ~600 ms sul computer, di più sul telefono): tutte le card rifatte da capo, mentre
+//    l'animazione girava e si fermava. Nella card la *Mia lista* cambia solo il tasto (classe `on`, il titolo) e la
+//    cornice, che è css (`:has(.owned-btn.on)`): quando nient'altro della griglia ne dipende si cambia solo quello.
+//    Si ridisegna tutto, come prima, se è acceso il filtro della lista (la card può dover sparire), in vista tabellare,
+//    o se la card premuta non sta nella griglia.
+function _mlBastaIlTasto(figId) {
+  try {
+    if (typeof _ownedFilter !== 'undefined' && _ownedFilter !== 'all') return false;
+    if (typeof bulkEditActive !== 'undefined' && bulkEditActive) return false;
+    const g = document.getElementById('items-grid');
+    return !!(g && g.querySelector('.fig-card[onclick*="' + figId + '"] .owned-btn'));
+  } catch (e) { return false; }
+}
+function _mlAccendiTasti(figId, on) {
+  const it = currentLang === 'it';
+  document.querySelectorAll('#items-grid .fig-card[onclick*="' + figId + '"] .owned-btn').forEach(b => {
+    b.classList.toggle('on', on);
+    b.title = on ? (it ? 'È nella tua lista — clicca per toglierla' : 'In your list — click to remove')
+      : (it ? 'Aggiungi alla tua lista' : 'Add to your list');
+  });
 }
 function _mlTieniPosto(p) {
   if (!p) return;
