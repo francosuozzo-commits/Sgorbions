@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.381">
+<link rel="stylesheet" href="css/style.css?v=7.382">
 
 
 <style>
@@ -3558,7 +3558,9 @@ di tutte le serie</button>
            Nella pagina coi cinque box non compare: li' la testata E' la pagina. Il pulsante non
            si richiude insieme al resto - altrimenti non ci sarebbe modo di riaprire - e resta
            sempre l'ULTIMO figlio del blocco eroe, rimesso li' dopo ogni spostamento di nodi
-           (v5.932/v5.994). -->
+           (v5.932/v5.994).
+           🔄 v7.382 (Franco) - nella pagina della serie c'è sempre, anche senza famiglie, e sta subito SOPRA il
+           carosello della serie (lo mette lì `_applicaChiusuraTestata`); dentro una sezione resta l'ultimo. -->
       <button id="series-hero-toggle" type="button" onclick="toggleTestataSerie()" style="display:none;margin-top:0.5rem;background:none;border:none;padding:0.3rem 0;color:var(--action);font-family:var(--font-ui);font-size:0.85rem;font-weight:600;cursor:pointer;text-align:left;text-decoration:underline;"></button>
     </div>
   </div>
@@ -3981,7 +3983,8 @@ di tutte le serie</button>
           <!-- v6.104/105 (§12.1, tappa 2) — "+ Aggiungi" apre LA SCHEDA vuota. E' l'unico dei sette
                punti che CREA; gli altri sei modificano e passano tutti da apriModificaItem().
                v6.110 — la finestra non esiste piu': cancellata da qui e da app.js. -->
-          <button class="btn-primary btn-admin" onclick="openNuovoItem()" id="admin-add-label" data-i18n="catalog.add" style="font-size:0.9rem;padding:0.4rem 1.1rem;">+ Aggiungi</button>
+          <!-- 🔄 v7.382 (Franco: «accertati che il bottone di creazione nuovo articolo ci sia anche da mobile») - anche dal telefono -->
+          <button class="btn-primary btn-admin admin-anche-telefono" onclick="openNuovoItem()" id="admin-add-label" data-i18n="catalog.add" style="font-size:0.9rem;padding:0.4rem 1.1rem;">+ Aggiungi</button>
         </div>
       </div>
       <div>
@@ -7355,7 +7358,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.381"></script>
+<script src="js/app.js?v=7.382"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7379,7 +7382,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.381'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.382'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
