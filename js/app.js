@@ -1,6 +1,58 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.385 - Modificati index.html (versione) e js/app.js. 🐛 Griglia (Franco: «come mai le white con retro nella griglia
+//          hanno 2 box foto?»; la scheda ne ha 1): `_coppiaFronteRetro` disegnava il box vuoto del retro da collegare
+//          guardando solo «Senza retro»; ora chiede `_retroPerArticolo` come la scheda, che conta anche «Unico retro».
+//          · Scheda della fpa (Franco, sulla fpa White: «il campo "Carta d'identità" mettilo sotto alla foto»; «non vedo il
+//            campo che la collega alla fcr; anch'esso lo metterei sotto alla foto»; «il tab "carta d'identità" non
+//            serve»; poi: «lasciali a sx ma mettili sotto al campo Personaggio»): sotto il Personaggio, in modifica le
+//            tendine «Figurina con retro» (solo White: le fcr White della serie, `fe-fcr-white`, «— nessuna —»
+//            scollega) e «Carta d'identità»; in lettura gli stessi due come link (`_righeFpaEdit`, `_righeFpaLettura`).
+//            Via il tab «Carta d'identità» della fpa. Opzioni della tendina (Franco: «solo fcr della serie corrente; in
+//            caso di SS, solo della SS corrente»): fcr base della serie e della sottoserie della fpa.
+//          · Fcr White, tab «Figurine per album associate» (Franco: prima «non lo vedo», poi «ho cambiato idea: … non
+//            serve, … sono già presenti nel tab "Altri articoli con lo stesso personaggio"»): sulle White non c'è mai
+//            (`!_eFcrWhite` nella condizione di `_fpaDellaFcrTab`); altrove com'era.
+//          · Le fpa si scelgono DALLA fcr White (Franco: nella tendina della fpa «le fcr non hanno nome»; «in relazione 1
+//            a N»; «va bene»): nella scheda in modifica della fcr White, sotto il Personaggio, «Figurine per album» con
+//            l'elenco e la ✕, e «+ Aggiungi» con le fpa della stessa serie e sottoserie («(ora con …)» se collegate
+//            altrove: si spostano). Le scrive il Salva della fcr (`_salvaFpaWhiteMod`, una per una).
+//          · Nome della fcr White senza doppi (Franco: «fpa1: MARIO ROSSI; fpa2: MARIO ROSSI - LABEL; va usato solo
+//            "MARIO ROSSI"»): `_nomeNonDoppio` salta un nome uguale a un altro o che comincia con un altro seguito da
+//            spazio o trattino. I nomi già scritti si rifanno al prossimo Salva della fcr o di una sua fpa.
+//          · Tab «Altri articoli con lo stesso personaggio» (Franco: «indichiamo la tda di ogni articolo; ed anche la
+//            SS»): la riga azzurra in cima è serie · tipologia · sottoserie (`_wzEtichetta`).
+//          · Card della fcr White (Franco: «devi mostrare il nome della fcr; come fai per le altre fcr»): non più i nomi
+//            delle fpa incolonnati, ma il nome della fcr, rifatto dalle fpa senza doppi; poi (Franco: «se non mostriamo
+//            quel "-"?»; «riguarda tutte le card (griglia, carosello, RG, ecc)») un personaggio per riga, senza
+//            trattino, in griglia, caroselli, pagina del personaggio e RG (`_nomeCardWhiteHTML`). Il nome salvato resta.
+//          · Scheda della serie (Franco: «mi piace ma metti quella informazione in un tab dedicato»): «👥 Nella Mia lista di»
+//            (v7.302) ha un tab suo, l'ultimo, solo su una serie già salvata (`series-tab-btn-chi`). E «Serie gemella» e
+//            «Retro in comune con» sulla stessa riga (Franco), a capo da soli dove non ci stanno (index.html).
+//          · «Tipologia» della fpa (Franco: «visibile solo per le serie abilitate (da abilitare sulla scheda della serie);
+//            valori: Personaggio, Etichetta nome, Scritta Sgorbions; visibile nella tendina che mostra le fpa associabili
+//            ad una fcr»): spunta «Tipologia delle Figurine per album» (`haTipoFpa`), campo `tipoFpa` sotto il
+//            Personaggio in lettura e modifica (`TIPI_FPA`, `_tipoFpaVisibile`), e fra parentesi in `_etichettaFpa`.
+//          · «Personaggi figurina con retro ereditati da figurina per album» (Franco, per le White a due personaggi: «lo
+//            prendi dalle fpa associate; … il campo personaggio lascialo read only; … mi serve un flag sulla serie»):
+//            spunta `persDaFpa`; i personaggi della fcr (e versioni) sono quelli delle sue fpa, senza il limite di uno, e
+//            con la Tipologia accesa solo delle fpa «Personaggio» (`_personaggiDalleFpa`, nelle due copie della regola:
+//            `personaggiDiArticolo` e `_erediDelPersonaggio`); in modifica il Personaggio della fcr è di sola lettura.
+//          · Tab «Altri articoli con lo stesso personaggio» (Franco: «aumentare la dimensione della foto della miniatura,
+//            del 50%»): 38 → 57px, fronte e retro; foto chiesta invariata (w_120).
+//          · VT (Franco: «quando è false quel campo non va mostrato nella vista tabellare»): le colonne Commento album
+//            (fpa e fcr) solo se la serie ha «Ha commento album», e senza di lei il Nome si riprende lo spazio. E (Franco:
+//            «aggiungere il campo Tipologia nella VT delle fpa») la colonna «Tipologia», con la stessa regola sulla
+//            spunta della serie; l'admin la sceglie dalla tendina (`saveBulkCell`, «—» = null).
+//          · «Nella Mia lista di» anche nella scheda dell'articolo in un tab suo (Franco: «di tutte le form articolo»):
+//            l'ultimo dei collegati, solo admin, in lettura e modifica, col numero di persone (`_chiCeLHaUtenti`).
+//          · Taglia (Franco: «si deve vedere solo se la serie gestisce le taglie»): spunta «Gestisce le taglie»
+//            (`haTaglie`) in `_mostraTaglia`, al posto di `hasSizes`. Nasce spenta: la Taglia già scritta resta nel dato.
+//          · «Commento album» (Franco: «mostralo solo per serie che hanno questa caratteristica. Aggiungi quindi questo
+//            campo al record di ogni serie»): spunta «Ha commento album» nella scheda della serie (`haCommentoAlbum`,
+//            nasce spenta), e il campo della fpa si vede in lettura e in modifica solo lì (`_commentoAlbumVisibile`);
+//            dove non si vede, il Salva lascia il valore com'è.
 // v7.384 - Modificati index.html (versione), js/app.js (versione) e css/style.css. 🐛 Scheda in lettura (Franco: «nella
 //          form dell'album, le due foto fronte e retro sono sfalsate in altezza»): il blocco del retro era centrato in
 //          altezza rispetto al fronte (regola vecchia del css), e sotto il fronte dell'album c'è il tasto per sfogliarlo:
@@ -32794,7 +32846,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.384';
+const JS_VERSION = 'v7.385';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -34409,7 +34461,20 @@ function _nomeFcrWhite(fcrId) {
   if (!fcrId) return '';
   return (getData('figurines', []) || []).filter(x => x.section === 'attaccare' && x.baseFigurineId === fcrId)
     .sort((x, y) => ((+x.number || 1e9) - (+y.number || 1e9)) || String(x.name || '').localeCompare(String(y.name || ''), 'it'))
-    .map(x => String(x.name || '').trim()).filter(Boolean).join(' - ');
+    .map(x => String(x.name || '').trim()).filter(Boolean).filter(_nomeNonDoppio).join(' - ');
+}
+// 🆕 v7.385 (Franco: «non ripetiamo mai due volte il nome della fpa … per ogni personaggio esistono 2 fpa: quella con la
+//    foto e quella col nome; esempio: fpa1: MARIO ROSSI; fpa2: MARIO ROSSI - LABEL; va usato solo "MARIO ROSSI"») - un
+//    nome si salta se è uguale a un altro della stessa fcr, o se comincia con un altro seguito da spazio o trattino
+//    (maiuscole e minuscole uguali). Dei doppi identici resta il primo.
+function _nomeNonDoppio(nome, i, tutti) {
+  const n = nome.toLowerCase();
+  return !tutti.some((altro, j) => {
+    const a = altro.toLowerCase();
+    if (j === i || !a) return false;
+    if (a === n) return j < i;
+    return n.startsWith(a) && /^[\s-]/.test(n.slice(a.length));
+  });
 }
 async function _aggiornaNomeFcrWhite(fcrId) {
   const fcr = (getData('figurines', []) || []).find(x => x.id === fcrId);
@@ -34485,6 +34550,8 @@ function _erediDelPersonaggio(id, figs, assoc) {
     let out = d(f.id);
     if (sez === 'figurines') {
       const baseId = _eBase(f) ? f.id : (f.baseFigurineId || '');
+      // v7.385 - la stessa eccezione di `personaggiDiArticolo` (serie con `persDaFpa`)
+      if (typeof _persDaFpaSerie === 'function' && _persDaFpaSerie(f.seriesId)) return _personaggiDalleFpa(baseId, f.seriesId, ix, d);
       if (!out.length) { const fpa = (ix.figliDi.get(baseId) || []).find(x => x.section === 'attaccare'); if (fpa) out = d(fpa.id); }
       if (!out.length) out = d(baseId);
       return out.slice(0, 1);
@@ -35072,7 +35139,7 @@ const i18n = {
 'modal.series.title':'Add new series','modal.series.edit':'Edit series','modal.series.save':'Save series','modal.series.delete':'Delete series',
 'modal.fig.title':'Add Sticker','modal.fig.save':'Save sticker',
 'modal.post.title':'New Post','modal.post.save':'Publish Post','modal.post.titlePh':'What\u2019s your question or news?',
-'form.series.hasSizes':'Album stickers differ from the ones with backs','form.series.abilitaModifica':'Enable editing of album stickers','form.series.haRistampe':'Has reprints','form.series.pesoRilevante':'Relevant weight','form.series.hasSubseries':'Has subseries',
+'form.series.hasSizes':'Album stickers differ from the ones with backs','form.series.abilitaModifica':'Enable editing of album stickers','form.series.haRistampe':'Has reprints','form.series.pesoRilevante':'Relevant weight','form.series.haCommentoAlbum':'Has album note','form.series.haTipoFpa':'Type of album stickers','form.series.persDaFpa':'Characters of stickers with back inherited from album stickers','form.series.haTaglie':'Manages sizes','form.series.hasSubseries':'Has subseries',
 'form.series.hasVariations':'Official variations','form.series.hasUnofficialVariations':'Unofficial variations','form.series.hasChange':'Change','form.series.hasRetroChange':'Change','form.series.noNumbers':'No numbers/letters','form.series.noRetro':'Stickers without a back','form.series.retroNameHasCategory':'Retro names already include the category','form.fig.isVariation':'Official variation','form.fig.isUnofficialVariation':'Unofficial variation','form.fig.isPrintError':'Print error','form.fig.isChange':'Change','form.fig.baseFigurine':'Base sticker (the one this is a variant of)','form.fig.baseFigurineHint':'Select the original sticker this is a variation or change of','form.fig.retroChangeType':'Change type','form.fig.retroChangeTypeHint':'The list is configured in the series form','form.fig.printErrorType':'Print error type','form.fig.retro':'Associated retro','form.fig.retroHint':'Select the Retro that represents the back of this variation','form.fig.retroBianco':'Blank back (this sticker has no real back)','form.fig.retroBiancoHint':'Different from not having linked a back yet: here the back does not exist, the reverse of the sticker is blank.','form.fig.category':'Category','form.fig.series':'Series','form.fig.subcategory':'Subcategory','form.series.countVariations':'N. official variations','form.series.countUnofficialVariations':'N. unofficial variations','form.series.countChange':'No. of Change','form.series.countRetroChange':'No. of Change','form.series.descPlaceholder':'Describe this series...','form.series.sottoserie':'Subseries','form.series.sottoserieHint':'One row per subseries, with its photo. The ORDER matters: it is the order the subseries will appear in. A subseries written on an item but not listed here does not disappear: it shows up last.',
 'form.fig.subseries':'Subseries',
 'form.fig.size':'Size','form.fig.variations':'Number of existing variations',
@@ -35170,7 +35237,7 @@ const i18n = {
     'form.reply.placeholder':'Scrivi una risposta...','comment.admin':'Amministratore','comment.login':'Accedi per rispondere',
     'auth.title':'Bentornato','auth.login':'Accedi','auth.register':'Registrati','auth.login.btn':'Entra','auth.reg.btn':'Conferma registrazione','auth.reg.wait':'La registrazione può richiedere fino a un minuto: non chiudere questa finestra.',
     'modal.bulkscore.title':'⭐ Assegna rarità ai risultati','modal.bulkscore.desc':'Assegna la stessa rarità a tutti gli articoli restituiti dalla ricerca.','modal.bulkscore.label':'Rarità da assegnare','modal.bulkscore.apply':'Applica rarità ai risultati','contact.q1':'Vuoi avere altre informazioni sugli Sgorbions ?','contact.q2':'Vuoi segnalare un errore ?','contact.q3':'O vuoi semplicemente fare i complimenti all\'amministratore ?','contact.cta':'Per una qualsiasi di queste cose, inviaci un messaggio !','contact.context':'Contesto della domanda','contact.message':'Domanda (o messaggio)','contact.send':'Invia messaggio 🚀','wantlist.desc':'Qui trovi l\'elenco delle serie per le quali la tua lista è completa o incompleta, rispetto all\'Inventario.<br><br>Puoi esportare in Excel i seguenti elenchi:<br>1) Articoli non presenti nella tua lista (figurine, card, retro, album, bustine, altro...)<br>2) Articoli presenti nella tua lista (serie non complete)<br>3) figurine (con retro) e card presenti nella tua lista (serie complete)','wantlist.pageTitle':'Export liste','wantlist.hook':'Vuoi costruire in pochi click liste di articoli Sgorbions, sulla base di una TUA lista costruita sfogliando l\'Inventario ?<br>Se la risposta è sì, sei nel posto giusto!!<br><br>','wantlist.missingTitle':'EXPORT 1: OGGETTI NON PRESENTI NELLA TUA LISTA','wantlist.hintMissing':'Clicca su "Escludi da mancolista" sulle serie per cui non ti interessa la mancolista.','wantlist.hintExportMissing':'<span style="color:var(--text);">ISTRUZIONI:</span> Seleziona le serie per cui esportare l\'elenco degli articoli non presenti nella tua lista.<br>Poi premi il tasto <i style="color:var(--text);">Esporta lista articoli non nella tua lista</i>.','wantlist.hintExportIncomplete':'<span style="color:var(--text);">ISTRUZIONI:</span> Seleziona le serie per cui esportare l\'elenco delle figurine nella tua lista.<br>Poi premi il tasto <i style="color:var(--text);">Esporta lista figurine presenti nella tua lista (solo serie incomplete)</i>.','wantlist.exportIncomplete':'Esporta lista figurine presenti nella tua lista (solo serie incomplete)','wantlist.hint':'Clicca su "Escludi da mancolista" sulle serie per cui non ti interessa la mancolista.','wantlist.exportMissing':'Esporta lista articoli non nella tua lista','wantlist.export':'Esporta lista figurine mie serie complete','modal.figdetail.title':'Dettaglio figurina','modal.segnala.send':'Invia segnalazione','modal.segnala.title':'🚩 Segnala errore','modal.segnala.desc':'Descrivi l\'errore che hai trovato su questa figurina. La segnalazione sarà visibile solo all\'amministratore.','modal.segnala.comment':'Commento','modal.segnala.placeholder':'Descrivi l\'errore...','pwd.current':'Password attuale','pwd.resetDesc':'Inserisci il tuo indirizzo e-mail.<br>Se è registrato, riceverai un link per reimpostare la password.',
-'modal.resetPwd.title':'🔑 Resetta la password','modal.resetPwd.emailLabel':'Indirizzo E-mail','modal.resetPwd.emailPh':'la-tua@e-mail.com','modal.resetPwd.send':'Inviami e-mail con link per reset password','modal.resetPwd.forgotEmail':'Hai dimenticato anche l\'e-mail con cui ti sei registrato ? <a href="#" onclick="closeModal(\'reset-pwd-modal\');showPage(\'contact\');return false;" style="color:var(--accent);">Contatta l\'amministratore</a>.','modal.series.title':'Aggiungi nuova serie','modal.series.edit':'Modifica serie','modal.series.save':'Salva serie','modal.series.delete':'Elimina serie','form.series.hasSizes':'Figurine per album diverse da figurine con retro','form.series.abilitaModifica':'Abilita modifica figurine per album','form.series.haRistampe':'Ha ristampe','form.series.pesoRilevante':'Peso rilevante','form.series.hasSubseries':'Ha sottoserie','form.series.hasVariations':'Variazioni ufficiali','form.series.hasUnofficialVariations':'Variazioni non ufficiali','form.series.hasChange':'Change','form.series.hasRetroChange':'Change','form.series.noNumbers':'Senza numeri/lettere','form.series.noRetro':'Figurine senza retro','form.series.retroNameHasCategory':'Il nome dei retro ne contiene la categoria','form.fig.isVariation':'Variazione ufficiale','form.fig.isUnofficialVariation':'Variazione non ufficiale','form.fig.isPrintError':'Errore di stampa','form.fig.isChange':'Change','form.fig.baseFigurine':'Figurina base (di cui questa è una variante)','form.fig.baseFigurineHint':'Indica la figurina originale di cui questa è una variazione o un change','form.fig.retroChangeType':'Tipo di change','form.fig.retroChangeTypeHint':'L\'elenco si configura nella scheda della serie','form.fig.printErrorType':'Tipo di errore di stampa','form.fig.retro':'Retro associato','form.fig.retroHint':'Indica il Retro che rappresenta il retro di questa variazione','form.fig.retroBianco':'Retro bianco (la figurina non ha un vero retro)','form.fig.retroBiancoHint':'Diverso dal non aver ancora collegato un retro: qui il retro non esiste, il dietro della figurina è bianco.','form.fig.category':'Categoria','form.fig.series':'Serie','form.fig.subcategory':'Sottocategoria','form.series.countVariations':'N. variazioni ufficiali','form.series.countUnofficialVariations':'N. variazioni non ufficiali','form.series.countChange':'N. change','form.series.countRetroChange':'N. change','form.series.descPlaceholder':'Descrivi questa serie...','form.series.sottoserie':'Sottoserie','form.series.sottoserieHint':'Una riga per sottoserie, con la sua foto. L\'ORDINE conta: è l\'ordine con cui le sottoserie si vedranno. Una sottoserie scritta su un articolo ma non elencata qui non sparisce: si vede in fondo.','form.fig.subseries':'Sottoserie','form.fig.size':'Taglia','form.fig.variations':'Numero di variazioni esistenti','form.fig.variationsHint':'Numero stampato sul retro della figurina (default: 1)','form.fig.score':'Rarità','form.fig.scoreHint':'Quanto è raro. Fa Punteggio rarità a chi ce l\'ha in lista','form.fig.descPlaceholder':'Descrivi questa figurina...','form.fig.forSale':'🏷️ Ebay','form.fig.price':'Prezzo (€)','form.fig.priceUsd':'Prezzo ($)','form.fig.daPubblicare':'📤 In coda per eBay','form.fig.daPubblicareHint':'Si alza da sé quando cambi prezzo, quantità, condizione, titolo, descrizione o foto. Al prossimo lancio del programma l\'annuncio viene creato o aggiornato.','form.fig.quantity':'Quantità','form.fig.condition':'Condizione','form.fig.conditionNew':'Nuovo','form.fig.conditionUsed':'Usato','admin.refresh':'Aggiorna dati','items.adminFilters':'Filtri aggiuntivi','items.searchBox':'La tua ricerca','items.filterIntro':'Aggiungi dei filtri di ricerca preimpostati','items.resetFilters':'Azzera filtri','items.searchHint':'Ricerca per parola chiave','items.searchPlaceholder':'Cerca...','admin.classifica':'Classifica','items.retroViewMode.label':'Modalità visualizzazione:','items.retroViewMode.destraPiena':'Fronte e retro sempre grandi','items.retroViewMode.sotto':'Retro sempre sotto','items.retroViewMode.destra':'Retro sempre a destra','items.retroViewMode.dinamico':'Retro sempre grande','items.retroViewMode.fronteGrande':'Fronte sempre grande','items.filterLegend.title':'📖 Legenda delle versioni delle figurine','items.filterLegend.colorCode':'🎨 <strong style="color:var(--text);">Ogni versione ha il suo colore</strong>, ed è sempre lo stesso in tutto il sito: sulle card, nei filtri di ricerca e nei titoli dei riquadri della ricerca.','items.filterLegend.base':'<strong>Versione base</strong>: figurina appartenente al set base della serie','items.filterLegend.variation':'<strong>Variazione ufficiale</strong>: variante di retro documentata e ad alta tiratura (non rara)','items.filterLegend.unofficialVariation':'<strong>Variazione non ufficiale</strong>: variante di retro non documentata e a bassa tiratura (rara)','items.filterLegend.change':'<strong>Change</strong>: variante voluta dal produttore.<br>Si distinguono due casi:<ul style="margin:0.3rem 0 0 0;padding-left:0;list-style:none;"><li>1) stesso fronte ma con elemento grafico differente nella stampa (il retro coincide con quello della figurina base)</li><li>2) stesso fronte; è il retro a dare vita alla variante</li></ul>','items.filterLegend.free':'<strong>Omaggio</strong>: figurina offerta in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero) sul retro','items.filterLegend.printError':'<strong>Errore di stampa</strong>: variante (frontale o posteriore) mero frutto del processo di stampa','items.filterLegend.titleRetros':'📖 Legenda delle versioni dei retro','items.filterLegend.retroBase':'<strong>Versione base</strong>: retro appartenente al set base della serie','items.filterLegend.retroChange':'<strong>Change</strong>: variante voluta dal produttore; differisce dalla versione base per un elemento grafico differente nella stampa','items.filterLegend.retroFree':'<strong>Omaggio</strong>: retro offerto in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero)','items.filterLegend.retroPrintError':'<strong>Errore di stampa</strong>: variante mero frutto del processo di stampa','items.filterLegend.retroSlim':'<strong>Slim</strong>: versione più sottile del retro, stampata su cartoncino più sottile','items.filterLegend.retroNonStandard':'<strong>Versione non standard</strong>: retro che non appartiene al set standard della serie','detail.myListTitle':'La tua lista','catalog.haveall.hint':'Inserisce nella tua lista ogni risultato della ricerca in corso, su tutte le pagine','catalog.havenone.hint':'Rimuove dalla tua lista ogni risultato della ricerca in corso, su tutte le pagine',
+'modal.resetPwd.title':'🔑 Resetta la password','modal.resetPwd.emailLabel':'Indirizzo E-mail','modal.resetPwd.emailPh':'la-tua@e-mail.com','modal.resetPwd.send':'Inviami e-mail con link per reset password','modal.resetPwd.forgotEmail':'Hai dimenticato anche l\'e-mail con cui ti sei registrato ? <a href="#" onclick="closeModal(\'reset-pwd-modal\');showPage(\'contact\');return false;" style="color:var(--accent);">Contatta l\'amministratore</a>.','modal.series.title':'Aggiungi nuova serie','modal.series.edit':'Modifica serie','modal.series.save':'Salva serie','modal.series.delete':'Elimina serie','form.series.hasSizes':'Figurine per album diverse da figurine con retro','form.series.abilitaModifica':'Abilita modifica figurine per album','form.series.haRistampe':'Ha ristampe','form.series.pesoRilevante':'Peso rilevante','form.series.haCommentoAlbum':'Ha commento album','form.series.haTipoFpa':'Tipologia delle Figurine per album','form.series.persDaFpa':'Personaggi figurina con retro ereditati da figurina per album','form.series.haTaglie':'Gestisce le taglie','form.series.hasSubseries':'Ha sottoserie','form.series.hasVariations':'Variazioni ufficiali','form.series.hasUnofficialVariations':'Variazioni non ufficiali','form.series.hasChange':'Change','form.series.hasRetroChange':'Change','form.series.noNumbers':'Senza numeri/lettere','form.series.noRetro':'Figurine senza retro','form.series.retroNameHasCategory':'Il nome dei retro ne contiene la categoria','form.fig.isVariation':'Variazione ufficiale','form.fig.isUnofficialVariation':'Variazione non ufficiale','form.fig.isPrintError':'Errore di stampa','form.fig.isChange':'Change','form.fig.baseFigurine':'Figurina base (di cui questa è una variante)','form.fig.baseFigurineHint':'Indica la figurina originale di cui questa è una variazione o un change','form.fig.retroChangeType':'Tipo di change','form.fig.retroChangeTypeHint':'L\'elenco si configura nella scheda della serie','form.fig.printErrorType':'Tipo di errore di stampa','form.fig.retro':'Retro associato','form.fig.retroHint':'Indica il Retro che rappresenta il retro di questa variazione','form.fig.retroBianco':'Retro bianco (la figurina non ha un vero retro)','form.fig.retroBiancoHint':'Diverso dal non aver ancora collegato un retro: qui il retro non esiste, il dietro della figurina è bianco.','form.fig.category':'Categoria','form.fig.series':'Serie','form.fig.subcategory':'Sottocategoria','form.series.countVariations':'N. variazioni ufficiali','form.series.countUnofficialVariations':'N. variazioni non ufficiali','form.series.countChange':'N. change','form.series.countRetroChange':'N. change','form.series.descPlaceholder':'Descrivi questa serie...','form.series.sottoserie':'Sottoserie','form.series.sottoserieHint':'Una riga per sottoserie, con la sua foto. L\'ORDINE conta: è l\'ordine con cui le sottoserie si vedranno. Una sottoserie scritta su un articolo ma non elencata qui non sparisce: si vede in fondo.','form.fig.subseries':'Sottoserie','form.fig.size':'Taglia','form.fig.variations':'Numero di variazioni esistenti','form.fig.variationsHint':'Numero stampato sul retro della figurina (default: 1)','form.fig.score':'Rarità','form.fig.scoreHint':'Quanto è raro. Fa Punteggio rarità a chi ce l\'ha in lista','form.fig.descPlaceholder':'Descrivi questa figurina...','form.fig.forSale':'🏷️ Ebay','form.fig.price':'Prezzo (€)','form.fig.priceUsd':'Prezzo ($)','form.fig.daPubblicare':'📤 In coda per eBay','form.fig.daPubblicareHint':'Si alza da sé quando cambi prezzo, quantità, condizione, titolo, descrizione o foto. Al prossimo lancio del programma l\'annuncio viene creato o aggiornato.','form.fig.quantity':'Quantità','form.fig.condition':'Condizione','form.fig.conditionNew':'Nuovo','form.fig.conditionUsed':'Usato','admin.refresh':'Aggiorna dati','items.adminFilters':'Filtri aggiuntivi','items.searchBox':'La tua ricerca','items.filterIntro':'Aggiungi dei filtri di ricerca preimpostati','items.resetFilters':'Azzera filtri','items.searchHint':'Ricerca per parola chiave','items.searchPlaceholder':'Cerca...','admin.classifica':'Classifica','items.retroViewMode.label':'Modalità visualizzazione:','items.retroViewMode.destraPiena':'Fronte e retro sempre grandi','items.retroViewMode.sotto':'Retro sempre sotto','items.retroViewMode.destra':'Retro sempre a destra','items.retroViewMode.dinamico':'Retro sempre grande','items.retroViewMode.fronteGrande':'Fronte sempre grande','items.filterLegend.title':'📖 Legenda delle versioni delle figurine','items.filterLegend.colorCode':'🎨 <strong style="color:var(--text);">Ogni versione ha il suo colore</strong>, ed è sempre lo stesso in tutto il sito: sulle card, nei filtri di ricerca e nei titoli dei riquadri della ricerca.','items.filterLegend.base':'<strong>Versione base</strong>: figurina appartenente al set base della serie','items.filterLegend.variation':'<strong>Variazione ufficiale</strong>: variante di retro documentata e ad alta tiratura (non rara)','items.filterLegend.unofficialVariation':'<strong>Variazione non ufficiale</strong>: variante di retro non documentata e a bassa tiratura (rara)','items.filterLegend.change':'<strong>Change</strong>: variante voluta dal produttore.<br>Si distinguono due casi:<ul style="margin:0.3rem 0 0 0;padding-left:0;list-style:none;"><li>1) stesso fronte ma con elemento grafico differente nella stampa (il retro coincide con quello della figurina base)</li><li>2) stesso fronte; è il retro a dare vita alla variante</li></ul>','items.filterLegend.free':'<strong>Omaggio</strong>: figurina offerta in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero) sul retro','items.filterLegend.printError':'<strong>Errore di stampa</strong>: variante (frontale o posteriore) mero frutto del processo di stampa','items.filterLegend.titleRetros':'📖 Legenda delle versioni dei retro','items.filterLegend.retroBase':'<strong>Versione base</strong>: retro appartenente al set base della serie','items.filterLegend.retroChange':'<strong>Change</strong>: variante voluta dal produttore; differisce dalla versione base per un elemento grafico differente nella stampa','items.filterLegend.retroFree':'<strong>Omaggio</strong>: retro offerto in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero)','items.filterLegend.retroPrintError':'<strong>Errore di stampa</strong>: variante mero frutto del processo di stampa','items.filterLegend.retroSlim':'<strong>Slim</strong>: versione più sottile del retro, stampata su cartoncino più sottile','items.filterLegend.retroNonStandard':'<strong>Versione non standard</strong>: retro che non appartiene al set standard della serie','detail.myListTitle':'La tua lista','catalog.haveall.hint':'Inserisce nella tua lista ogni risultato della ricerca in corso, su tutte le pagine','catalog.havenone.hint':'Rimuove dalla tua lista ogni risultato della ricerca in corso, su tutte le pagine',
     'modal.fig.title':'Aggiungi Figurina','modal.fig.save':'Salva figurina',
     'modal.post.title':'Nuovo Post','modal.post.save':'Pubblica Post','modal.post.titlePh':'Qual è la tua domanda o novità ?',
     'profile.title':'Il Mio Profilo','profile.owned':'Nella Mia Lista','profile.total':'Totale','profile.series':'Serie Tracciate','profile.collection':'La Mia Collezione','profile.myListHint':'La tua lista personale: cosa significhi per te lo decidi solo tu — non è visibile né interpretabile da altri utenti.',
@@ -36458,7 +36525,7 @@ function _caroselloRighe(f, nomeSerie, mostraSerie, conSottoserie, conNumero, re
     //    le parole non si spezzano. L'altezza resta 'auto', come prima.
     // 🆕 v6.991 - col «Nome carosello mobile» scritto, vale quello (con i suoi punti di taglio)
     const _ncm = _nomeRidotto('caroTel', f);   // v7.150: la console
-    const parole = _ncm ? _nomeCaroselloHTML(_ncm) : esc(String(f.name || '').trim().split(/\s+/).filter(Boolean).join(' '));
+    const parole = _ncm ? _nomeCaroselloHTML(_ncm) : ((typeof _nomeCardWhiteHTML === 'function' && _nomeCardWhiteHTML(f)) || esc(String(f.name || '').trim().split(/\s+/).filter(Boolean).join(' ')));   // v7.385: White, un nome per riga
     const righe = rigaSerie('0.62rem');
     // v6.277 (Franco) - numero e nome in azzurro, come sulle card.
     // 🔄 v7.133 (Franco: «se l'informazione non c'è non mostriamo la riga relativa, ma solo se nella stessa riga non ci
@@ -36479,7 +36546,7 @@ function _caroselloRighe(f, nomeSerie, mostraSerie, conSottoserie, conNumero, re
   //    tipologia, 'caroTda'), e cosa ci va lo dice la console (`_campoRidotto`).
   const _postoD = (retroOpz && retroOpz.posto) || 'caroTda';
   const _ncmD = _nomeRidotto(_postoD, f);
-  const _nomeD = _ncmD ? _nomeCaroselloHTML(_ncmD) : esc(f.name || '');
+  const _nomeD = _ncmD ? _nomeCaroselloHTML(_ncmD) : ((typeof _nomeCardWhiteHTML === 'function' && _nomeCardWhiteHTML(f)) || esc(f.name || ''));   // v7.385: White, un nome per riga
   const _caroselloOppure = (x, campo, valore) => _ridottoOppure(_postoD, x, campo, valore);
   if ((f.section || '') === 'retros') {
     // 🆕 v7.149 (Franco: «carosello home desktop: la categoria scrivila nella riga di "Retro", subito dopo, in questo
@@ -40760,6 +40827,10 @@ function _ripristinaFlagSerie(s) {
   spunta('series-abilita-modifica-input',          s && s.abilitaModifica); // v6.366         // v6.169
   spunta('series-ha-ristampe-input',               s && s.haRistampe);      // v7.181
   spunta('series-peso-rilevante-input',            s && s.pesoRilevante);   // v7.384
+  spunta('series-commento-album-input',            s && s.haCommentoAlbum);   // v7.385
+  spunta('series-tipo-fpa-input',                  s && s.haTipoFpa);   // v7.385
+  spunta('series-pers-da-fpa-input',               s && s.persDaFpa);   // v7.385
+  spunta('series-taglie-input',                    s && s.haTaglie);   // v7.385
   spunta('series-has-variations-input',            _spuntaVersioneSerie(s, 'figurines', 'variation'));    // v6.169
   // 🔴 v6.219 - IL FLAG NUOVO, E QUESTA E' LA RIGA PIU' IMPORTANTE DELLA RELEASE. Senza, la
   // casella si aprirebbe sempre spenta, `saveSeries` la leggerebbe e scriverebbe `false`: il
@@ -41083,6 +41154,8 @@ function openAddSeriesModal(seriesId) {
   document.getElementById('edit-series-id').value = seriesId || '';
   // 🆕 v7.302 (Franco) - chi ha articoli di questa serie nella sua *Mia lista*; una serie nuova non ne ha
   { const p = document.getElementById('series-chi-ce-lha'); if (p) p.innerHTML = seriesId ? _pannelloChiCeLHa(null, seriesId) : ''; }
+  // 🆕 v7.385 (Franco: «metti quella informazione in un tab dedicato») - il tab c'è solo su una serie già salvata
+  { const b = document.getElementById('series-tab-btn-chi'); if (b) b.style.display = seriesId ? '' : 'none'; }
   // v6.162 - la form si riusa fra creazione e modifica: i due campi si azzerano sempre, e in
   // modifica vengono riempiti sotto. Senza, creando una serie dopo averne modificata un'altra si
   // ereditavano le sue colonne senza che nessuno l'avesse chiesto.
@@ -41397,6 +41470,10 @@ async function saveSeries() {
   const abilitaModifica = document.getElementById('series-abilita-modifica-input').checked; // v6.366
   const haRistampe = document.getElementById('series-ha-ristampe-input').checked; // v7.181
   const pesoRilevante = !!document.getElementById('series-peso-rilevante-input')?.checked; // v7.384
+  const haCommentoAlbum = !!document.getElementById('series-commento-album-input')?.checked; // v7.385
+  const haTipoFpa = !!document.getElementById('series-tipo-fpa-input')?.checked; // v7.385
+  const persDaFpa = !!document.getElementById('series-pers-da-fpa-input')?.checked; // v7.385
+  const haTaglie = !!document.getElementById('series-taglie-input')?.checked; // v7.385
   // v6.162 - le colonne della griglia. Vuoto -> `null`, che e' "non deciso": zero direbbe "nessuna
   // colonna", ed e' un'altra cosa.
   // v6.163 - dieci campi (cinque sezioni x due) in un oggetto solo. Dove il campo e' vuoto o storto
@@ -41646,7 +41723,7 @@ async function saveSeries() {
     if (editId) {
       const idx = series.findIndex(x => x.id === editId);
       if (idx >= 0) {
-        series[idx] = { ...series[idx], colonne, name, year: +year, count: +count, desc, descIt, img: imgUrl || series[idx].img, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(series[idx].perTDA) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? series[idx].countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? series[idx].countUnofficialVariations ?? null, countChange: countChange ?? series[idx].countChange ?? null, countRetroChange: countRetroChange ?? series[idx].countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? series[idx].countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? series[idx].countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? series[idx].countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? series[idx].countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */ };
+        series[idx] = { ...series[idx], colonne, name, year: +year, count: +count, desc, descIt, img: imgUrl || series[idx].img, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */, haCommentoAlbum /* v7.385 */, haTipoFpa /* v7.385 */, persDaFpa /* v7.385 */, haTaglie /* v7.385 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(series[idx].perTDA) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? series[idx].countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? series[idx].countUnofficialVariations ?? null, countChange: countChange ?? series[idx].countChange ?? null, countRetroChange: countRetroChange ?? series[idx].countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? series[idx].countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? series[idx].countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? series[idx].countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? series[idx].countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */ };
         // 🔴 v6.172 - IL PAYLOAD NON PORTA PIU' `items`. Vedi `_serieSenzaItems`: qui cambiano
         // nome, anno, spunte e conteggi — campi di livello serie — e il documento intero partiva
         // lo stesso, 521 KB per Serie 3, perche' lo spread qui sopra si porta dietro gli oggetti.
@@ -41668,7 +41745,7 @@ async function saveSeries() {
         }
       }
     } else {
-      const newS = { colonne, name, year: +year, count: +count||0, desc, descIt, img: imgUrl, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(null) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? null, countChange: countChange ?? null, countRetroChange: countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */, created: new Date().toISOString() };
+      const newS = { colonne, name, year: +year, count: +count||0, desc, descIt, img: imgUrl, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */, haCommentoAlbum /* v7.385 */, haTipoFpa /* v7.385 */, persDaFpa /* v7.385 */, haTaglie /* v7.385 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(null) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? null, countChange: countChange ?? null, countRetroChange: countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */, created: new Date().toISOString() };
       const saved = await fsSave('series', newS);
       _cache.series.push(saved);
     }
@@ -50760,6 +50837,7 @@ const VT_COLONNE_CONFIGURABILI = [
   { k: 'name',            it: 'Nome',                  en: 'Name',              dove: () => true,                                  oggi: sez => sez === 'attaccare' ? 180 : sez === 'figurines' ? 150 : 280 },
   { k: 'year',            it: 'Anno',                  en: 'Year',              dove: sez => sez === 'extras',                     oggi: () => 80 },
   { k: 'famiglia',        it: 'Famiglia',              en: 'Family',            dove: sez => TDA_CON_FAMIGLIA.includes(sez),       oggi: () => 120 },
+  { k: 'tipoFpa',         it: 'Tipologia',             en: 'Type',              dove: sez => sez === 'attaccare',                  oggi: () => 140 },   // v7.385
   { k: 'commentoAlbum',   it: 'Commento album',        en: 'Album note',        dove: sez => sez === 'attaccare',                  oggi: () => 360 },
   { k: '_retro',          it: 'Retro',                 en: 'Retro',             dove: sez => sez === 'figurines',                  oggi: () => 320 },
   { k: 'subname',         it: 'Sottonome',             en: 'Subname',           dove: sez => _haSottonome(sez),                    oggi: () => 200 },
@@ -53556,7 +53634,26 @@ function _ordinaStessoPersonaggio(arts, pids, ordSerie, suoi) {
     || txt(a.name || a.fullName, b.name || b.fullName));
 }
 
-// I personaggi DI UN ARTICOLO (i suoi, non quelli del suo retro). Una figurina ne ha sempre UNO.
+// 🆕 v7.385 (Franco, sulle White che hanno due personaggi: «mi piace la tua idea; lo prendi dalle fpa associate; in questo
+//    caso allora il campo personaggio lascialo read only; ma cmq sia mi serve un flag sulla serie, che controlla questo
+//    meccanismo. chiamalo "Personaggi figurina con retro ereditati da figurina per album"») - `persDaFpa` sulla serie.
+//    Con la spunta, i personaggi di una fcr (e delle sue versioni) sono quelli delle sue fpa, senza doppi e senza il
+//    limite di uno; se la serie usa anche la «Tipologia» delle fpa (`haTipoFpa`), solo delle fpa «Personaggio». Nella
+//    scheda in modifica della fcr il Personaggio è di sola lettura: si cambia sulle fpa.
+function _persDaFpaSerie(seriesId) {
+  const s = seriesId ? getData('series', []).find(x => x.id === seriesId) : null;
+  return !!(s && s.persDaFpa);
+}
+function _personaggiDalleFpa(fcrId, seriesId, ix, d) {
+  const s = getData('series', []).find(x => x.id === seriesId);
+  const fpa = (ix.figliDi.get(fcrId) || []).filter(x => x.section === 'attaccare'
+    && (!(s && s.haTipoFpa) || x.tipoFpa === 'personaggio'));
+  const out = [];
+  fpa.forEach(x => d(x.id).forEach(p => { if (!out.includes(p)) out.push(p); }));
+  return out;
+}
+// I personaggi DI UN ARTICOLO (i suoi, non quelli del suo retro). Una figurina ne ha sempre UNO (v7.385: tranne nelle
+// serie con `persDaFpa`, vedi sopra).
 function personaggiDiArticolo(f, ix) {
   if (!f || !_personaggiDati) return [];
   const d = id => (id && _personaggiDati.dirPerArt.get(id)) || [];
@@ -53565,6 +53662,8 @@ function personaggiDiArticolo(f, ix) {
   let out = d(f.id);
   if (sez === 'figurines') {
     const baseId = _eBase(f) ? f.id : (f.baseFigurineId || '');
+    // 🆕 v7.385 - serie con «Personaggi figurina con retro ereditati da figurina per album»: quelli delle sue fpa
+    if (typeof _persDaFpaSerie === 'function' && _persDaFpaSerie(f.seriesId)) return _personaggiDalleFpa(baseId, f.seriesId, ix, d);
     if (!out.length) { const fpa = (ix.figliDi.get(baseId) || []).find(x => x.section === 'attaccare'); if (fpa) out = d(fpa.id); }
     if (!out.length) out = d(baseId);
     return out.slice(0, 1);   // 🔴 figurina: sempre uno (Franco: «per le fig è sempre uno»)
@@ -54294,7 +54393,7 @@ function renderPaginaPersonaggio(grid, pid) {
     // 🆕 v7.191 (Franco: «nome mobile significa nome mobile; anche quelle sono card») - il Nome mobile, dove la console lo
     //    accende per le card (`_postoCard`: sul telefono sì), prende il posto del nome, coi suoi punti di taglio. Già in HTML.
     const _nomeMobP = _nomeRidotto(_postoCard(), f);
-    const numNome = esc((_haNumero(f) && (f.number || f.lettera)) ? _numeroAschermo(f) + ' - ' : '') + (_nomeMobP ? _nomeCaroselloHTML(_nomeMobP) : esc(f.name || ''));
+    const numNome = esc((_haNumero(f) && (f.number || f.lettera)) ? _numeroAschermo(f) + ' - ' : '') + (_nomeMobP ? _nomeCaroselloHTML(_nomeMobP) : ((typeof _nomeCardWhiteHTML === 'function' && _nomeCardWhiteHTML(f)) || esc(f.name || '')));   // v7.385: White, un nome per riga
     // la versione come nella RG: sulle figurine sempre (anche «Versione base»), altrove solo se c'è
     const _k = _chiaveTipo(f);
     const versione = (sec === 'figurines' || _k !== 'base')
@@ -54672,6 +54771,15 @@ function _disegnaPersMod() {
   if (!el || !_persMod) return;
   if (!_personaggiDati) { caricaPersonaggi().then(_disegnaPersMod).catch(() => {}); return; }
   const it = currentLang === 'it', m = _persMod, f = m.f, ix = _indiciPersonaggi();
+  // 🆕 v7.385 (Franco: «lo prendi dalle fpa associate; in questo caso allora il campo personaggio lascialo read only») -
+  //    fcr di una serie con `persDaFpa`: i personaggi delle sue fpa, senza ✕ né campo per aggiungere. `toccato` resta
+  //    falso, quindi il Salva non scrive niente.
+  if ((f.section || 'figurines') === 'figurines' && _persDaFpaSerie(f.seriesId)) {
+    const pp = f.id ? personaggiDiArticolo(f, ix) : [];
+    el.innerHTML = (pp.length ? pp.map(p => esc((_personaggiDati.perId.get(p) || {}).nome || p)).join('<br>') : '—')
+      + ' <span style="font-size:0.72rem;color:var(--text);opacity:0.75;">(' + (it ? 'dalle Figurine per album collegate' : 'from the linked album stickers') + ')</span>';
+    return;
+  }
   if (m.pids === null) {
     const riga = f.id ? _rigaDelPersonaggio(f, ix) : null;
     m.orig = riga ? [...(_personaggiDati.dirPerArt.get(riga.id) || [])] : [];
@@ -58119,7 +58227,8 @@ function renderCatalogSearch(q) {
                 const _riga1 = ((f.number || f.lettera) ? '<span style="color:' + COL_IDENTITA + ';font-size:0.85rem;">' + esc(String(_numeroAschermo(f))) + '</span>' + _sep : '')
                   + _prefissoInvisibile(f)
                   + '<span style="color:' + COL_IDENTITA + ';">'
-                  + (sec === 'retros' ? esc(_retroNomeCompleto(f)) : f.name) + '</span>'
+                  // v7.385 - la fcr White: un nome per riga, senza trattino (`_nomeCardWhiteHTML`; il `typeof` per i banchi)
+                  + (sec === 'retros' ? esc(_retroNomeCompleto(f)) : ((typeof _nomeCardWhiteHTML === 'function' && _nomeCardWhiteHTML(f)) || f.name)) + '</span>'
                   // 🆕 v6.667 (Franco: *"mi serve il sottonome nei dettagli del risultato
                   //    della RG, come facciamo per i retro"*) - IL SOTTONOME DIETRO AL NOME.
                   // 📌 NON per i retro: li' il nome mostrato e' gia' il Nome completo, che il
@@ -59379,7 +59488,10 @@ function _coppiaFronteRetro(f, allFigs, idx) {
   const retroBianco = !!f.retroBianco && !f.retroId; // v6.006
   // v6.098 caso C: la figurina che un retro dovrebbe averlo e non e' collegata entra comunque, e al
   // posto del retro va il riquadro vuoto. Caso B: tranne dove i retro non esistono proprio.
-  const retroDaCollegare = !effRetroId && !retroBianco && !_serieSenzaRetro(f.seriesId);
+  // 🐛 v7.385 (Franco: «come mai le white con retro nella griglia hanno 2 box foto?», e la scheda ne ha 1) - qui si
+  //    guardava solo «Senza retro», e in una serie con «Unico retro» (Holidays) la fcr senza `retroId` aveva il box vuoto.
+  //    Ora la stessa domanda della scheda (`_retroPerArticolo`, dentro `_schedaDueFoto`): «Senza retro» o «Unico retro».
+  const retroDaCollegare = !effRetroId && !retroBianco && _retroPerArticolo(f);
   const entra = ((f.isVariation || f.isUnofficialVariation) && f.baseFigurineId && (f.retroId || retroBianco))
     || (f.isChange && f.baseFigurineId && effRetroId)
     // 🔄 v6.594 - `effRetroId` e non `f.retroId`: da qui devono passare anche gli errori di
@@ -75363,7 +75475,14 @@ async function purgeOldAttivita() {
 //    ha quell'articolo, in caso di articoli, o qualcosa di quella serie, in caso di serie»; risposta 4: nella finestra
 //    di modifica). Solo per l'admin, che ha già in memoria le liste di tutti (`_cache.ownedMap`, letta all'accesso).
 //    Fuori gli admin, come nel registro. Per una serie: chi ha almeno un suo articolo, e quanti, dal più al meno.
-function _pannelloChiCeLHa(figId, seriesId) {
+// 🆕 v7.385 - chi ha l'articolo nella sua *Mia lista* (admin esclusi): serve anche al conteggio del tab
+function _chiCeLHaUtenti(figId) {
+  const mappa = _cache.ownedMap || {};
+  return getData('users', []).filter(u => !u.isAdmin && (mappa[u.id] || []).includes(figId));
+}
+// 🔄 v7.385 (Franco: «quando metti "Nella mia lista di" in un tab dedicato (di tutte le form articolo)?») - `nudo`: solo il
+//    contenuto, senza cornice né titolo, per il tab della scheda dell'articolo (`buildLinkedFiguresTabsHTML`)
+function _pannelloChiCeLHa(figId, seriesId, nudo) {
   if (!currentUser || !currentUser.isAdmin) return '';
   const it = currentLang === 'it';
   const mappa = _cache.ownedMap || {};
@@ -75371,7 +75490,7 @@ function _pannelloChiCeLHa(figId, seriesId) {
   const nome = u => bold(u.username || u.email || '?') + (String(u.chiE || '').trim() ? ' (' + esc(String(u.chiE).trim()) + ')' : '');
   let corpo;
   if (figId) {
-    const chi = utenti.filter(u => (mappa[u.id] || []).includes(figId));
+    const chi = utenti.filter(u => (mappa[u.id] || []).includes(figId));   // la stessa regola di `_chiCeLHaUtenti`
     corpo = chi.length
       ? '<div style="display:flex;flex-wrap:wrap;gap:0.3rem 1rem;">' + chi.map(u => '<span>' + nome(u) + '</span>').join('') + '</div>'
       : '<span style="color:var(--text);">' + (it ? 'Non è nella <em>Mia lista</em> di nessuno.' : 'It is in nobody\'s <em>My list</em>.') + '</span>';
@@ -75383,6 +75502,7 @@ function _pannelloChiCeLHa(figId, seriesId) {
         + chi.map(x => '<tr><td style="color:var(--text);">' + nome(x.u) + '</td><td>' + x.n + '</td></tr>').join('') + '</tbody></table>'
       : '<span style="color:var(--text);">' + (it ? 'Nessuno ha articoli di questa serie nella <em>Mia lista</em>.' : 'Nobody has items of this series in <em>My list</em>.') + '</span>';
   }
+  if (nudo) return '<div style="padding:0.3rem 0.2rem;font-size:0.85rem;">' + corpo + '</div>';
   return '<div class="pannello-chi-ce-lha" style="margin-top:1.1rem;padding:0.75rem 0.9rem;border:1px solid var(--border);border-radius:var(--radius);">'
     + '<div style="font-family:var(--font-ui);font-weight:700;color:var(--info);margin-bottom:0.5rem;">👥 ' + (it ? 'Nella <em>Mia lista</em> di' : 'In the <em>My list</em> of') + '</div>'
     + corpo + '</div>';
@@ -75998,9 +76118,24 @@ function _numeroAschermo(f) {
 // 🆕 v7.199 (Franco: «nella card delle fcr della sg4, i nomi delle fpa associate incolonnali (1 riga per ogni nome)») - il
 //    nome di una fcr con più fpa, sulla card della griglia: i nomi delle fpa in ordine di numero, uno per riga (HTML già
 //    protetto). Vuoto per tutti gli altri: la card scrive il nome come sempre.
+// 🆕 v7.385 (Franco: sulla card delle White «vedo che vai a capo ogni volta prima del "-" … cosa ne pensi se non mostriamo
+//    quel "-"?»; «riguarda tutte le card (griglia, carosello, RG, ecc)») - IL NOME DELLA FCR WHITE NELLE CARD: un
+//    personaggio per riga, senza trattino (HTML già protetto; '' se non è una White o non ha fpa). I nomi sono quelli di
+//    `_nomeFcrWhite` senza doppi (`_nomeNonDoppio`), rifatti dalle fpa: valgono anche per i nomi salvati prima della regola.
+//    Il nome salvato resta col « - »: serve a ricerca, Nome completo e tendine.
+function _nomeCardWhiteHTML(f) {
+  if (!_eFcrWhite(f)) return '';
+  const base = _fcrDiPartenza(f);
+  const nomi = (base ? _fpaDellaFcr(base.id) : []).map(x => String(x.name || '').trim()).filter(Boolean).filter(_nomeNonDoppio);
+  return nomi.map(esc).join('<br>');
+}
 function _nomeCardIncolonnato(f) {
   if (!f || (f.section || 'figurines') !== 'figurines') return '';
   const base = _fcrDiPartenza(f);
+  // 🔄 v7.385 (Franco: «nella card delle fcr white devi mostrare il nome della fcr; come fai per le altre fcr») - sulla
+  //    White niente colonna: il suo nome, una riga come le altre fcr. È lo stesso che scrive `_nomeFcrWhite` (senza doppi,
+  //    `_nomeNonDoppio`), ma rifatto qui dalle fpa: così vale anche per i nomi scritti prima della regola dei doppi.
+  if (_eFcrWhite(f)) return _nomeCardWhiteHTML(f);
   const fpa = base ? _fpaDellaFcr(base.id) : [];
   return fpa.length < 2 ? '' : fpa.map(x => esc(x.name || '')).join('<br>');
 }
@@ -76549,7 +76684,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
   if (TDA_CON_FAMIGLIA.includes(f.section) && (f.famiglia || (isAdmin && _famiglieSerie(f.seriesId).length))) {
     (_mobileDetail ? rowsTop : rows).push(`<div class="detail-row"><span class="detail-label">${(currentLang === 'it' ? 'Famiglia' : 'Family')}</span><span class="detail-value">${esc(_famigliaASchermo(f))}</span></div>`);
   }
-  if (f.section === 'attaccare') {
+  if (_commentoAlbumVisibile(f)) {   // v7.385: solo nelle serie con «Ha commento album»
     if (f.commentoAlbum || isAdmin) {
       (_mobileDetail ? rowsTop : rows).push(`<div class="detail-row"><span class="detail-label">${(currentLang === 'it' ? 'Commento album' : 'Album note')}</span><span class="detail-value">${esc(f.commentoAlbum || '')}</span></div>`);
     }
@@ -76624,6 +76759,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
   //    nome. Le righe nascono vuote e le riempie `_riempiRigaPersonaggi` quando la scheda è a
   //    schermo: i personaggi si leggono solo quando servono.
   (_mobileDetail ? rowsTop : rows).push(_rigaPersonaggiHTML(f));
+  (_mobileDetail ? rowsTop : rows).push(_righeFpaLettura(f));   // 🆕 v7.385 - fpa: Figurina con retro (White) e Carta d'identità
   (_mobileDetail ? rowsTop : rows).push(_rigaPubblicitaHTML(f));   // 🆕 v7.331 - e la pubblicità, sotto
   // 🆕 v7.331 - «Da trovare» anche in lettura (la modifica lo scrive), solo admin e solo se acceso
   if (currentUser?.isAdmin && f.daTrovare && (f.section || 'figurines') === 'figurines') rows.push('<div class="detail-row"><span class="detail-label">' + (currentLang === 'it' ? 'Da trovare' : 'To be found') + '</span><span class="detail-value" style="color:var(--warn);">' + (currentLang === 'it' ? 'Sì' : 'Yes') + '</span></div>');
@@ -77817,7 +77953,9 @@ function _mostraTaglia(f, figSeries) {
   // lettura, la scheda in modifica, la vista tabellare e la card passano tutte da qui. Era gia'
   // cosi' per due punti su quattro (v6.160); la v6.362 ci porta anche gli altri due, se no il
   // trasloco andava scritto in quattro posti e uno sarebbe rimasto indietro.
-  return (f && f.section === 'attaccare') && !!(figSeries && figSeries.hasSizes);
+  // 🔄 v7.385 (Franco: «Il campo "Taglia" si deve vedere solo se la serie gestisce le taglie») - la comanda una spunta sua,
+  //    «Gestisce le taglie» (`haTaglie`), non più `hasSizes` («Figurine per album diverse da figurine con retro»)
+  return (f && f.section === 'attaccare') && !!(figSeries && figSeries.haTaglie);
 }
 
 function _tipoHaRetro(idTipo) {
@@ -78677,6 +78815,178 @@ function _whiteDellaCarta(cartaId) {
   return getData('figurines', []).filter(x => x.section === 'attaccare' && x.cartaIdentitaId === cartaId)
     .sort((a, b) => ((+a.number || 1e9) - (+b.number || 1e9)) || String(a.name || '').localeCompare(String(b.name || ''), 'it'));
 }
+// 🆕 v7.385 (Franco, sulla fpa White: «il campo "Carta d'identità" mettilo sotto alla foto»; «non vedo, poi, il campo che
+//    la collega alla fcr; anch'esso lo metterei sotto alla foto»; «il tab "carta d'identità" non serve, in quanto una fpa
+//    può avere una ed una sola carta di identità»; poi: «lasciali a sx ma mettili sotto al campo Personaggio») - DUE
+//    RIGHE DELLA FPA SOTTO IL PERSONAGGIO, in lettura e in modifica:
+//    · la Carta d'identità, dove la serie ne ha (`_cartaIdentitaPossibile`); in lettura solo se c'è;
+//    · sulle White (sottoserie «White») la Figurina con retro: le fcr White della serie (`_eFcrWhite`). Prima la fpa la
+//      sceglieva da nessuna parte: il campo «di partenza» della scheda chiede articoli della STESSA sezione.
+//    Il tab «Carta d'identità» della fpa non c'è più: sulla carta resta il tab delle sue White (sono due).
+function _fcrScegliibileDallaFpa(f) {
+  return !!f && f.section === 'attaccare' && _eSottoserieWhite(f.subseries);
+}
+function _etichettaFcrWhite(x) {
+  return String((x && (x.name || x.fullName)) || '').trim() || (currentLang === 'it' ? '(senza Figurine per album)' : '(no album stickers)');
+}
+// 🔄 v7.385 (Franco: «nel campo Figurina con retro vorrei vedere solo fcr della serie corrente; in caso di SS, solo della
+//    SS corrente») - le fcr base della serie della fpa e, se la fpa ha una sottoserie, della stessa sottoserie
+function _stessaSottoserieFpaFcr(fpa, fcr) {
+  const ss = String(fpa.subseries || '').trim().toLowerCase();
+  return !ss || String(fcr.subseries || '').trim().toLowerCase() === ss;
+}
+function _opzioniFcrWhite(fpa, scelto) {
+  const tutte = getData('figurines', []);
+  const fcr = tutte.filter(x => (x.section || 'figurines') === 'figurines' && _eBase(x)
+      && x.seriesId === fpa.seriesId && _stessaSottoserieFpaFcr(fpa, x))
+    .sort((a, b) => ((+a.number || 1e9) - (+b.number || 1e9)) || _etichettaFcrWhite(a).localeCompare(_etichettaFcrWhite(b), 'it'));
+  // quella già collegata resta nell'elenco anche se non è (più) una White: altrimenti il Salva la scollegherebbe
+  if (scelto && !fcr.some(x => x.id === scelto)) { const g = tutte.find(x => x.id === scelto); if (g) fcr.unshift(g); }
+  return '<option value="">' + (currentLang === 'it' ? '— nessuna —' : '— none —') + '</option>'
+    + fcr.map(x => '<option value="' + esc(x.id) + '"' + (x.id === scelto ? ' selected' : '') + '>' + esc(_etichettaFcrWhite(x)) + '</option>').join('');
+}
+// 🆕 v7.385 (Franco: «mettiamo un campo alle fpa, visibile solo per le serie abilitate (da abilitare sulla scheda della
+//    serie) chiamato "Tipologia"; valori: Personaggio, Etichetta nome, Scritta Sgorbions; questo campo deve essere visibile
+//    nella tendina che mostra le fpa associabili ad una fcr») - `tipoFpa` sulla fpa, spunta `haTipoFpa` sulla serie.
+//    Dove la serie non ha la spunta il campo non si vede e il Salva lascia il valore com'è.
+const TIPI_FPA = [
+  { v: 'personaggio', it: 'Personaggio', en: 'Character' },
+  { v: 'etichetta', it: 'Etichetta nome', en: 'Name label' },
+  { v: 'scritta', it: 'Scritta Sgorbions', en: 'Sgorbions writing' }
+];
+function _tipoFpaVisibile(f) {
+  if (!f || f.section !== 'attaccare') return false;
+  const s = getData('series', []).find(x => x.id === f.seriesId);
+  return !!(s && s.haTipoFpa);
+}
+function _etichettaTipoFpa(v) {
+  const t = TIPI_FPA.find(x => x.v === v);
+  return t ? (currentLang === 'it' ? t.it : t.en) : '';
+}
+function _nomeFcrPerFpa() {
+  return _maiuscola(getSectionLabelSingular('figurines'));
+}
+// 🔄 v7.385 (Franco: «ho cambiato idea: lasciali a sx ma mettili sotto al campo Personaggio») - non sotto la foto: due
+//    righe della colonna dei campi, subito dopo il Personaggio, in modifica e in lettura
+function _righeFpaEdit(f) {
+  let h = '';
+  if (_tipoFpaVisibile(f)) {   // v7.385 - «Tipologia», prima delle altre due
+    h += '<div class="detail-row" id="fe-tipo-fpa-group"><span class="detail-label">' + (currentLang === 'it' ? 'Tipologia' : 'Type') + '</span>'
+      + '<span class="detail-value"><select class="form-input" id="fe-tipo-fpa" style="padding:0.3rem 0.5rem;font-size:0.9rem;max-width:100%;">'
+      + '<option value="">' + (currentLang === 'it' ? '— nessuna —' : '— none —') + '</option>'
+      + TIPI_FPA.map(t => '<option value="' + t.v + '"' + (f.tipoFpa === t.v ? ' selected' : '') + '>' + esc(_etichettaTipoFpa(t.v)) + '</option>').join('')
+      + '</select></span></div>';
+  }
+  if (_fcrScegliibileDallaFpa(f)) {
+    h += '<div class="detail-row" id="fe-fcr-white-group"><span class="detail-label">' + esc(_nomeFcrPerFpa()) + '</span>'
+      + '<span class="detail-value"><select class="form-input" id="fe-fcr-white" style="padding:0.3rem 0.5rem;font-size:0.9rem;max-width:100%;">'
+      + _opzioniFcrWhite(f, f.baseFigurineId) + '</select></span></div>';
+  }
+  if (_cartaIdentitaPossibile(f)) {
+    h += '<div class="detail-row" id="fe-carta-identita-group"><span class="detail-label">' + (currentLang === 'it' ? "Carta d'identità" : 'Identity card') + '</span>'
+      + '<span class="detail-value"><select class="form-input" id="fe-carta-identita" style="padding:0.3rem 0.5rem;font-size:0.9rem;max-width:100%;">'
+      + _opzioniCartaIdentita(f.seriesId, f.cartaIdentitaId) + '</select></span></div>';
+  }
+  return h;
+}
+// in lettura: i due articoli come link che aprono la loro scheda
+function _righeFpaLettura(f) {
+  if (!f || f.section !== 'attaccare') return '';
+  const tutte = getData('figurines', []);
+  const riga = (etichetta, id, testo) => '<div class="detail-row"><span class="detail-label">' + etichetta + '</span><span class="detail-value">'
+    + '<a href="#" onclick="openFigDetail(\'' + esc(id) + '\');return false;" style="color:var(--accent);text-decoration:underline;">' + esc(testo) + '</a></span></div>';
+  let h = '';
+  if (_tipoFpaVisibile(f) && f.tipoFpa) {   // v7.385 - «Tipologia»
+    h += '<div class="detail-row"><span class="detail-label">' + (currentLang === 'it' ? 'Tipologia' : 'Type') + '</span><span class="detail-value">' + esc(_etichettaTipoFpa(f.tipoFpa)) + '</span></div>';
+  }
+  const fcr = (_fcrScegliibileDallaFpa(f) && f.baseFigurineId) ? tutte.find(x => x.id === f.baseFigurineId) : null;
+  if (fcr) h += riga(esc(_nomeFcrPerFpa()), fcr.id, _etichettaFcrWhite(fcr));
+  const carta = f.cartaIdentitaId ? tutte.find(x => x.id === f.cartaIdentitaId) : null;
+  if (carta) {
+    const testo = [carta.number, (carta.fullName && carta.fullName.trim()) || carta.name].filter(x => x != null && x !== '').join(' · ');
+    h += riga(currentLang === 'it' ? "Carta d'identità" : 'Identity card', carta.id, testo);
+  }
+  return h;
+}
+// 🆕 v7.385 (Franco: «le fcr white … non hanno nome, perché lo prendono dalle fpa associate, non riesco ad associare una
+//    fcr ad una fpa dalla form della fpa, perché nella tendina le fcr non hanno nome»; «in relazione 1 a N»; alla proposta:
+//    «va bene») - LE FPA SI SCELGONO DALLA FCR WHITE. Nella scheda in modifica della fcr White, sotto il Personaggio:
+//    l'elenco delle sue fpa con la ✕, e la tendina «+ Aggiungi» con le fpa della stessa serie e sottoserie. Una fpa ha
+//    una sola fcr: sceglierne una collegata altrove la sposta qui (la tendina lo dice). Si scrive col Salva della fcr
+//    (`_salvaFpaWhiteMod`, dopo l'articolo); i nomi delle fcr toccate li rifà `_saveFigurineItem` (`_aggiornaNomeFcrWhite`).
+// 📌 Le fpa si leggono dall'elenco e non dall'indice `_indiceFpaPerFcr`, che non si rifà per un legame cambiato sul posto.
+let _fpaWhiteMod = null;   // { fcr, ids } - la scelta in corso nella scheda aperta
+function _fpaCollegateA(fcrId) {
+  return getData('figurines', []).filter(x => x.section === 'attaccare' && x.baseFigurineId === fcrId);
+}
+function _etichettaFpa(x) {
+  // v7.385 - e la sua «Tipologia», dove la serie la usa (Franco: «deve essere visibile nella tendina»)
+  const tipo = (x.tipoFpa && _tipoFpaVisibile(x)) ? ' (' + _etichettaTipoFpa(x.tipoFpa) + ')' : '';
+  return ([x.number, String(x.name || '').trim()].filter(v => v != null && v !== '').join(' · ') || '—') + tipo;
+}
+function _righeFcrWhiteEdit(f) {
+  _fpaWhiteMod = null;
+  if (!f || !f.id || !_eFcrWhite(f)) return '';
+  _fpaWhiteMod = { fcr: f, ids: _fpaCollegateA(f.id).map(x => x.id) };
+  return '<div class="detail-row" id="fe-fpa-white-group" style="align-items:flex-start;"><span class="detail-label">'
+    + esc(_maiuscola(getSectionLabel('attaccare'))) + '</span><span class="detail-value" id="fe-fpa-white-box">' + _fpaWhiteBoxHTML() + '</span></div>';
+}
+function _fpaWhiteBoxHTML() {
+  const m = _fpaWhiteMod;
+  if (!m) return '';
+  const it = currentLang === 'it';
+  const tutte = getData('figurines', []);
+  const perId = new Map(tutte.map(x => [x.id, x]));
+  const scelte = m.ids.map(id => perId.get(id)).filter(Boolean);
+  const elenco = scelte.map(x => '<div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.25rem;">'
+    + '<span>' + esc(_etichettaFpa(x)) + '</span>'
+    + '<button type="button" onclick="_fpaWhiteTogli(\'' + esc(x.id) + '\')" title="' + (it ? 'Scollega' : 'Unlink') + '" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--danger,#e55);cursor:pointer;padding:0 0.4rem;line-height:1.4;">✕</button></div>').join('');
+  const libere = tutte.filter(x => x.section === 'attaccare' && x.seriesId === m.fcr.seriesId && !m.ids.includes(x.id)
+      && _stessaSottoserieFpaFcr(m.fcr, x))
+    .sort((a, b) => ((+a.number || 1e9) - (+b.number || 1e9)) || String(a.name || '').localeCompare(String(b.name || ''), 'it'));
+  const opz = libere.map(x => {
+    const altra = (x.baseFigurineId && x.baseFigurineId !== m.fcr.id) ? perId.get(x.baseFigurineId) : null;
+    return '<option value="' + esc(x.id) + '">' + esc(_etichettaFpa(x) + (altra ? (it ? ' (ora con ' : ' (now with ') + _etichettaFcrWhite(altra) + ')' : '')) + '</option>';
+  }).join('');
+  return elenco
+    + '<select class="form-input" id="fe-fpa-white-add" onchange="_fpaWhiteAggiungi(this.value)" style="padding:0.3rem 0.5rem;font-size:0.9rem;max-width:100%;">'
+    + '<option value="">' + (it ? '+ Aggiungi' : '+ Add') + '</option>' + opz + '</select>';
+}
+function _fpaWhiteRidisegna() {
+  const box = document.getElementById('fe-fpa-white-box');
+  if (box) box.innerHTML = _fpaWhiteBoxHTML();
+}
+function _fpaWhiteAggiungi(id) {
+  if (!_fpaWhiteMod || !id || _fpaWhiteMod.ids.includes(id)) return;
+  _fpaWhiteMod.ids.push(id);
+  _fpaWhiteRidisegna();
+}
+function _fpaWhiteTogli(id) {
+  if (!_fpaWhiteMod) return;
+  _fpaWhiteMod.ids = _fpaWhiteMod.ids.filter(x => x !== id);
+  _fpaWhiteRidisegna();
+}
+// al Salva della fcr: si collegano le fpa aggiunte e si scollegano quelle tolte (ognuna col suo salvataggio)
+async function _salvaFpaWhiteMod(fcr) {
+  const m = _fpaWhiteMod;
+  if (!m || !fcr || m.fcr.id !== fcr.id) return 0;
+  const prima = new Set(_fpaCollegateA(fcr.id).map(x => x.id)), dopo = new Set(m.ids);
+  const cambi = [];
+  prima.forEach(id => { if (!dopo.has(id)) cambi.push([id, null]); });
+  dopo.forEach(id => { if (!prima.has(id)) cambi.push([id, fcr.id]); });
+  let fatti = 0;
+  for (const [id, nuova] of cambi) {
+    const x = getData('figurines', []).find(y => y.id === id);
+    if (!x) continue;
+    try { await _saveFigurineItem(Object.assign({}, x, { baseFigurineId: nuova })); fatti++; }
+    catch (e) {
+      console.error('_salvaFpaWhiteMod', e);
+      toast((currentLang === 'it' ? '❌ Collegamento non salvato: ' : '❌ Link not saved: ') + _etichettaFpa(x), 'error');
+    }
+  }
+  if (typeof _fpaPerFcrMap !== 'undefined') _fpaPerFcrMap = null;
+  return fatti;
+}
 
 function buildLinkedFiguresTabsHTML(baseId) {
   const allFigs = getData('figurines', []);
@@ -78745,12 +79055,16 @@ function buildLinkedFiguresTabsHTML(baseId) {
   //    fpa sono diverse (`hasSizes`), come la regola della v7.100: altrove la fpa ha la stessa faccia della fcr
   // 🔄 v7.376 (Franco, sulle White di Holidays: una fcr può avere 2 o 3 fpa, «completamente arbitrario») - il tab c'è anche
   //    dove la serie non ha `hasSizes`, se la fcr ha più di una fpa: quante sono lo dicono i dati
-  const _fpaDellaFcrTab = (_self && (_self.section || 'figurines') === 'figurines' && _eBase(_self)
+  // 🔄 v7.385 (Franco, prima: «nella fcr white non vedo il tab relativo alle fpa associate»; poi: «ho cambiato idea: il tab
+  //    "figurine per album associate" non serve, in quanto le figurine per album sono già presenti nel tab "Altri
+  //    articoli con lo stesso personaggio») - sulle fcr White il tab non c'è mai; altrove resta com'era
+  const _fpaDellaFcrTab = (_self && (_self.section || 'figurines') === 'figurines' && _eBase(_self) && !_eFcrWhite(_self)
       && (_fpaDiverseNellaSerie(_self.seriesId) || _fpaDellaFcr(baseId).length > 1))
     ? _fpaDellaFcr(baseId) : [];
   // 🆕 v7.376 - il legame White ↔ Carta d'identità (`cartaIdentitaId`): sulla White la sua carta, sulla carta le sue White
-  const _cartaDellaWhite = (_self && _self.section === 'attaccare' && _self.cartaIdentitaId)
-    ? allFigs.filter(x => x.id === _self.cartaIdentitaId) : [];
+  // 🗑️ v7.385 (Franco: «il tab "carta d'identità" non serve, in quanto una fpa può avere una ed una sola carta di
+  //    identità») - la carta della fpa sta sotto la sua foto (`_campiSottoFotoFpaLettura`); qui resta vuoto
+  const _cartaDellaWhite = [];
   const _whiteDellaCartaTab = (_self && _self.section === 'cartoncini') ? _whiteDellaCarta(baseId) : [];
   const _vuoto = '<div id="linked-fig-tabs" data-base="' + esc(baseId) + '"></div>';
   // v7.376: anche i tre tab che mancavano dalla domanda (`_fpaDellaFcrTab` della v7.198 e i due del legame con la carta)
@@ -78835,7 +79149,10 @@ function buildLinkedFiguresTabsHTML(baseId) {
     // 🔄 v7.094 (Franco: «cambiamo il nome del tab: "articoli dello stesso personaggio"») - era «Varianti dello…»
     // 🔄 v7.333 (Franco: «rinominalo come "Altri articoli con lo stesso personaggio"») - era «Articoli dello stesso personaggio»
     { key: 'stessoPersonaggio', label: currentLang === 'it' ? 'Altri articoli con lo stesso personaggio' : 'Other items with the same character', icon: '🧑‍🎤', items: _stessoPers },
-    ].filter(g => g.items.length > 0);
+    // 🆕 v7.385 (Franco: «quando metti "Nella mia lista di" in un tab dedicato (di tutte le form articolo)?») - il pannello
+    //    della v7.302, ultimo tab, solo per l'admin, in lettura e in modifica; c'è anche a zero (`sempre`), come c'era il pannello
+    ...(currentUser?.isAdmin ? [{ key: 'chiCeLHa', label: currentLang === 'it' ? 'Nella <em>Mia lista</em> di' : 'In the <em>My list</em> of', icon: '👥', items: _chiCeLHaUtenti(baseId), sempre: true }] : []),
+    ].filter(g => g.items.length > 0 || g.sempre);
 
   if (!groups.length) return _vuoto;
 
@@ -78881,6 +79198,8 @@ function buildLinkedFiguresTabsHTML(baseId) {
     // virgolette doppie; il browser decodifica le entita' prima di dare la stringa a JS.
     const _idsGruppo = JSON.stringify(g.items.map(x => x.id)).replace(/"/g, '&quot;');
     html += `<div class="linked-fig-tab-panel" data-tab="${g.key}" style="${i===0?'':'display:none;'}">`;
+    // v7.385 - il tab «Nella Mia lista di» elenca persone, non articoli: il suo contenuto lo scrive `_pannelloChiCeLHa`
+    if (g.key === 'chiCeLHa') { html += _pannelloChiCeLHa(baseId, null, true) + '</div>'; return; }
     // 🔄 v7.306 - la classe `linked-fig-elenco`: sul desktop le righe in colonne, su tutta la larghezza (style.css)
     html += '<div class="linked-fig-elenco" style="display:flex;flex-direction:column;gap:0.4rem;">';
     g.items.forEach(item => {
@@ -78925,7 +79244,8 @@ function buildLinkedFiguresTabsHTML(baseId) {
         //    sue; la fcr della fpa tiene quelle di prima (ramo qui sotto).
         const _s = getData('series', []).find(x => x.id === item.seriesId);
         const _ss = String(item.subseries || '').trim();
-        const _riga1 = [_s ? _nomeSerieCard(_s, true) : '', _ss].filter(Boolean).join(' · ');
+        // 🔄 v7.385 (Franco: «indichiamo la tda di ogni articolo; ed anche la SS») - serie · tipologia · sottoserie
+        const _riga1 = [_s ? _nomeSerieCard(_s, true) : '', _wzEtichetta(item.section || 'figurines'), _ss].filter(Boolean).join(' · ');
         if (_riga1) labelSopra = `<div style="font-size:0.78rem;color:var(--info);margin-bottom:1px;">${esc(_riga1)}</div>`;
         const _num = (!item.noNumber && (item.number || item.lettera)) ? _numeroAschermo(item) + ' — ' : '';
         label = _num + (item.name || '');
@@ -79019,7 +79339,9 @@ function buildLinkedFiguresTabsHTML(baseId) {
       }
       // 🔄 v7.304 (Franco: «aumentiamo del 20% la dimensione della miniatura usata nel tab "Articoli dello stesso
       //    personaggio"») - 32 → 38px, solo in quel tab. La foto chiesta resta la stessa (w_120): niente trasformazioni nuove.
-      const _lato = g.key === 'stessoPersonaggio' ? 38 : 32;
+      // 🔄 v7.385 (Franco: «aumentare la dimensione della foto della miniatura, del 50%») - 38 → 57px; la foto chiesta
+      //    resta w_120 (basta anche a 57px su uno schermo a densità doppia): nessuna trasformazione nuova
+      const _lato = g.key === 'stessoPersonaggio' ? 57 : 32;
       // 🆕 v7.305 (Franco: «quando un articolo è mostrato per via del suo retro, oltre alla miniatura del fronte
       //    dell'articolo, mettiamo anche quella del suo retro») - il retro effettivo (`_retroEffettivo`), stessa misura
       //    e stessa foto chiesta (w_120): niente trasformazioni nuove
@@ -81601,7 +81923,7 @@ function switchToEditMode(figId) {
       + ((_famAtt && !_fams.includes(_famAtt)) ? '<optgroup label="' + (currentLang==='it' ? '⚠️ non in elenco' : '⚠️ not listed') + '">' + _opt(_famAtt) + '</optgroup>' : '')
       + '</select></span></div>';
   }
-  if (f.section === 'attaccare') {
+  if (_commentoAlbumVisibile(f)) {   // v7.385: solo nelle serie con «Ha commento album»
     html += '<div class="detail-row"><span class="detail-label">' + (currentLang==='it'?'Commento album':'Album note') + '</span><span class="detail-value"><input class="form-input" type="text" id="fe-commento-album" value="' + esc(f.commentoAlbum || '') + '"></span></div>';
   }
   // 🆕 v7.181 - «Ristampa», stessa condizione della scheda in lettura
@@ -81666,6 +81988,8 @@ function switchToEditMode(figId) {
   }
   html = html.replace('<!--fe-sottonome-retro-->', '').replace('<!--fe-nome-mobile-->', '');   // v7.148: chi non è admin
   html += _rigaPersDopoNomi;
+  html += _righeFpaEdit(f);   // 🆕 v7.385 - fpa: Figurina con retro (White) e Carta d'identità, sotto il Personaggio
+  html += _righeFcrWhiteEdit(f);   // 🆕 v7.385 - fcr White: le sue Figurine per album, scelte da qui
   html += _rigaPubblicitaEditHTML(f);   // 🆕 v7.331 - sui retro, sotto il personaggio
 
   // 🔄 v6.797 (Franco) - L'ORDINAMENTO SCENDE, E SI FERMA PRIMA DELLA RARITÀ. Parole sue:
@@ -82001,12 +82325,7 @@ function switchToEditMode(figId) {
 
   // 🆕 v7.376 - LA CARTA D'IDENTITÀ DELLA WHITE (`cartaIdentitaId`): sulle Figurine per album delle serie che hanno carte
   //    d'identità; «— nessuna —» è una risposta valida (Franco: «una sola carta d'identità oppure nessuna»)
-  if (_cartaIdentitaPossibile(f)) {
-    html += '<div class="detail-row" id="fe-carta-identita-group">'
-      + '<span class="detail-label">' + (currentLang === 'it' ? "Carta d'identità" : 'Identity card') + '</span>'
-      + '<span class="detail-value"><select class="form-input" id="fe-carta-identita" style="padding:0.3rem 0.5rem;font-size:0.9rem;max-width:100%;">'
-      + _opzioniCartaIdentita(f.seriesId, f.cartaIdentitaId) + '</select></span></div>';
-  }
+  // 🔄 v7.385 (Franco) - la tendina è salita sotto il Personaggio (`_righeFpaEdit`)
 
   // v6.079 (Franco) - "LA FOTO NON CE L'HO". Non e' un difetto da correggere: e' un fatto
   // dichiarato, e serve a distinguere "manca la foto" da "la foto non esiste per noi". Senza
@@ -82140,7 +82459,7 @@ function switchToEditMode(figId) {
   // Figurine collegate (variazioni/change di cui questa è la base) — tab
   // 🔄 v7.306 - non più qui: nella riga sotto le due colonne (`_collegatiInRiga`, dopo `content.innerHTML`)
   // 🆕 v7.302 (Franco) - chi ha questo articolo nella sua *Mia lista*; una bozza non è ancora di nessuno
-  if (f.id) html += _pannelloChiCeLHa(f.id, null);
+  // 🔄 v7.385 (Franco) - ora è un tab, l'ultimo dei collegati (`buildLinkedFiguresTabsHTML`, chiave `chiCeLHa`)
 
   // 🔄 v6.891 (Franco: «mettile subito dopo la fine dei campi, lascia chiaramente uno spazio»)
   //    - LE FOTO STANNO IN FONDO AL TAB, NON IN CIMA. La v6.886 le aveva messe sopra i campi:
@@ -84593,6 +84912,14 @@ function _pesoVisibile(f) {
   const s = getData('series', []).find(x => x.id === f.seriesId);
   return !!(s && s.pesoRilevante);
 }
+// 🆕 v7.385 (Franco: «il campo "Commento album" mostralo solo per serie che hanno questa caratteristica. Aggiungi quindi
+//    questo campo al record di ogni serie») - le figurine per album di una serie con la spunta «Ha commento album»
+//    (`haCommentoAlbum`, tab Generale della scheda della serie). Dove non si vede, il Salva lascia il valore com'è.
+function _commentoAlbumVisibile(f) {
+  if (!f || f.section !== 'attaccare') return false;
+  const s = getData('series', []).find(x => x.id === f.seriesId);
+  return !!(s && s.haCommentoAlbum);
+}
 // 📌 Chi è una spilla: la sezione dell'articolo, come in tutto il sito (`f.section`).
 function _eSpilla(f) { return !!f && f.section === 'spille'; }
 // L'articolo della scheda aperta: quello salvato, oppure la bozza di «+ Aggiungi» / «Clona».
@@ -85888,7 +86215,10 @@ async function saveFigFromDetail(figId, opzioni) {
       famiglia: _famigliaEff !== null ? _famigliaEff : (document.getElementById('fe-famiglia')
         ? (document.getElementById('fe-famiglia').value || '').trim()
         : (existingForCheck?.famiglia || '')),
-      commentoAlbum: document.getElementById('fe-commento-album')?.value.trim() || '',
+      // 🔄 v7.385 - senza il campo (serie senza «Ha commento album») il valore del record resta com'è
+      commentoAlbum: document.getElementById('fe-commento-album')
+        ? (document.getElementById('fe-commento-album').value.trim() || '')
+        : (existingForCheck?.commentoAlbum || ''),
       // 🆕 v7.181 - «Ristampa». Solo se la tendina c'e': altrove la chiave non si scrive (come qui sotto).
       ...(document.getElementById('fe-ristampa')
             ? { ristampa: ({ si: true, no: false })[document.getElementById('fe-ristampa').value] ?? null } : {}),
@@ -86020,6 +86350,12 @@ async function saveFigFromDetail(figId, opzioni) {
       : (existingForCheck?.section === 'attaccare'
           ? (document.getElementById('fe-base-figurine')?.value || existingForCheck.baseFigurineId || null)
           : null);
+    // 🆕 v7.385 - sulla fpa White la fcr si sceglie dalla tendina sotto la foto, e «— nessuna —» la scollega
+    // 🆕 v7.385 - la «Tipologia» della fpa, solo se il campo c'era (serie con la spunta)
+    if (existingForCheck?.section === 'attaccare' && document.getElementById('fe-tipo-fpa'))
+      updates.tipoFpa = document.getElementById('fe-tipo-fpa').value || null;
+    if (existingForCheck?.section === 'attaccare' && document.getElementById('fe-fcr-white'))
+      updates.baseFigurineId = document.getElementById('fe-fcr-white').value || null;
 
     // Un Errore di stampa non ha changeType (dalla v5.711 e' un tipo a se'): azzeriamo un
     // eventuale valore residuo del select, coerente con l'import.
@@ -86304,6 +86640,7 @@ async function saveFigFromDetail(figId, opzioni) {
     //    seconda scrittura non riesce lo dice il suo messaggio; l'articolo resta salvato.
     await _salvaPersMod(merged);
     await _salvaPubMod(merged);   // 🆕 v7.331 - e la pubblicità (solo retro)
+    _propagati += await _salvaFpaWhiteMod(merged);   // 🆕 v7.385 - le fpa scelte dalla fcr White
     _fotoProtetteRifai();   // 🆕 v7.103 - la spunta «Foto protetta» può essere cambiata: l'elenco delle foto si rifà
     const savedLabel = getSectionLabelSingular(merged.section || 'figurines');
     // v6.053 - se la modifica ha toccato dei collegati lo si DICE: un salvataggio che ne modifica
@@ -93852,7 +94189,15 @@ function renderBulkEditView() {
     && !_daAttaccareModificaVietata({ section: 'attaccare', seriesId: currentSeriesId });
   // 🆕 v7.178 (Franco: «nella VT delle fcr lo mostrerei in quello spazio che c'è tra la foto e il numero») - il Commento
   //    album delle fcr, in sola lettura (si scrive sulla fpa), prima del N.
-  const _cCommentoFcr = currentSection === 'figurines';
+  // 🆕 v7.385 (Franco: «quando è false quel campo non va mostrato nella vista tabellare») - le due colonne del Commento
+  //    album solo se la serie ha «Ha commento album»; fuori da una serie, se almeno una serie ce l'ha
+  const _cSerieCommento = currentSeriesId
+    ? !!(getData('series', []).find(x => x.id === currentSeriesId) || {}).haCommentoAlbum
+    : getData('series', []).some(x => x.haCommentoAlbum);
+  const _cSerieTipoFpa = currentSeriesId   // v7.385 - la colonna «Tipologia» delle fpa, stessa regola
+    ? !!(getData('series', []).find(x => x.id === currentSeriesId) || {}).haTipoFpa
+    : getData('series', []).some(x => x.haTipoFpa);
+  const _cCommentoFcr = currentSection === 'figurines' && _cSerieCommento;
   const _commentoFcr = _cCommentoFcr ? _lettoreCommentoAlbum(getData('figurines', [])) : null;
   // 🗑️ v6.909 (Franco: «nella VT della pagina delle FPA ... togliere la colonna "Figurina per album
   //    di partenza"») - E LA RAGIONE E' GIA' SCRITTA QUINDICI RIGHE PIU' SU, nella v6.370: «una
@@ -94039,7 +94384,8 @@ function renderBulkEditView() {
     { k: 'name', c: true,
       th: `<th style="padding:8px;text-align:left;border-bottom:1px solid var(--border);color:var(--text);">${currentLang === 'it' ? 'Nome' : 'Name'}</th>`,
       td: f => {
-        const _nomeLargo = currentSection !== 'figurines' && !_cAttaccare;
+        // v7.385 - senza la colonna del Commento album (serie senza la spunta) lo spazio torna al Nome
+        const _nomeLargo = currentSection !== 'figurines' && !(_cAttaccare && _cSerieCommento);
         return (isAdmin && !_campoComandatoDalGenitore(f, 'name'))
           ? `<td style="padding:4px;${_nomeLargo ? 'width:99%;' : ''}"><input data-field="name" data-id="${f.id}" value="${f.name||''}" style="width:100%;min-width:${_nomeLargo ? 280 : (_cAttaccare ? 180 : 150)}px;background:var(--card);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:4px;font-size:0.8rem;" onchange="saveBulkCell(this)"></td>`
           : readCell(f.name, _cAttaccare ? 180 : 300);
@@ -94054,7 +94400,17 @@ function renderBulkEditView() {
     { k: 'famiglia', c: _cFamiglia,
       th: `<th style="padding:8px;text-align:left;border-bottom:1px solid var(--border);color:var(--text);">${currentLang === 'it' ? 'Famiglia' : 'Family'}</th>`,
       td: f => readCell(esc(_famigliaASchermo(f)), 120) },
-    { k: 'commentoAlbum', c: _cAttaccare,
+    // 🆕 v7.385 (Franco: «aggiungere il campo Tipologia nella VT delle fpa») - solo se la serie ha la «Tipologia delle
+    //    Figurine per album» (fuori da una serie, se almeno una ce l'ha); l'admin la sceglie qui come nella scheda
+    { k: 'tipoFpa', c: _cAttaccare && _cSerieTipoFpa,
+      th: `<th style="padding:8px;text-align:left;border-bottom:1px solid var(--border);color:var(--text);">${currentLang === 'it' ? 'Tipologia' : 'Type'}</th>`,
+      td: f => (isAdmin && _cAttaccareModifica && _tipoFpaVisibile(f))
+        ? '<td style="padding:4px;"><select data-field="tipoFpa" data-id="' + f.id + '" onchange="saveBulkCell(this)" style="background:var(--card);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:4px;font-size:0.8rem;">'
+          + '<option value="">—</option>'
+          + TIPI_FPA.map(t => '<option value="' + t.v + '"' + (f.tipoFpa === t.v ? ' selected' : '') + '>' + esc(_etichettaTipoFpa(t.v)) + '</option>').join('')
+          + '</select></td>'
+        : readCell(_tipoFpaVisibile(f) ? esc(_etichettaTipoFpa(f.tipoFpa)) : '', 140) },
+    { k: 'commentoAlbum', c: _cAttaccare && _cSerieCommento,   // v7.385: solo con «Ha commento album»
       th: `<th style="padding:8px;text-align:left;border-bottom:1px solid var(--border);color:var(--text);">${currentLang === 'it' ? 'Commento album' : 'Album note'}</th>`,
       td: f => isAdmin && _cAttaccareModifica
         ? `<td style="padding:4px;width:99%;"><input data-field="commentoAlbum" data-id="${f.id}" value="${esc(f.commentoAlbum || '')}" style="width:100%;min-width:360px;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 6px;font-size:0.85rem;" onchange="saveBulkCell(this)"></td>`
@@ -94938,6 +95294,7 @@ async function saveBulkCell(input) {
   // non 0. Un anno 0 sarebbe un dato falso scritto al posto di un dato mancante.
   if (field === 'year') value = value ? parseInt(value) : null;
   if (field === 'lettera') value = value.toUpperCase() || null;   // v7.211 - come nella scheda
+  if (field === 'tipoFpa') value = value || null;   // v7.385 - come nella scheda: «—» è null
 
   const figs = getData('figurines', []);
   const idx = figs.findIndex(f => f.id === figId);
