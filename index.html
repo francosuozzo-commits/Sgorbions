@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.384">
+<link rel="stylesheet" href="css/style.css?v=7.385">
 
 
 <style>
@@ -5637,6 +5637,9 @@ di tutte le serie</button>
            su quindici. -->
       <button type="button" class="series-tab-btn" id="series-tab-btn-sottoserie" data-tab="sottoserie" onclick="switchSeriesTab('sottoserie')" style="display:none;padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🏷️ Sottoserie</button>
       <button type="button" class="series-tab-btn" data-tab="avanzate" onclick="switchSeriesTab('avanzate')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">⚙️ Avanzate</button>
+      <!-- 🆕 v7.385 (Franco: «mi piace ma metti quella informazione in un tab dedicato») - «👥 Nella Mia lista di», ultimo;
+           lo accende `openAddSeriesModal` solo su una serie già salvata (una serie nuova non è nella lista di nessuno) -->
+      <button type="button" class="series-tab-btn" id="series-tab-btn-chi" data-tab="chicelha" onclick="switchSeriesTab('chicelha')" style="display:none;padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">👥 Nella <em>Mia lista</em> di</button>
     </div>
 
     <div class="series-tab-panel" data-tab="serie">
@@ -5831,7 +5834,10 @@ di tutte le serie</button>
           <!-- 🔄 v7.175 (Franco: «difficoltà a selezionare la serie … da telefonino usando la versione desktop»; «quello che
                usiamo nelle finestre di import dati») - la tendina come quella dell'import: `form-select` a tutta
                larghezza, su una riga sua, e il tasto sotto -->
-          <div id="series-gemella-group" style="font-size:0.88rem;margin-top:0.6rem;">
+          <!-- 🆕 v7.385 (Franco: «I campi "Serie gemella" e "Retro in comune con" mettili sulla stessa riga») - affiancati,
+               metà ciascuno; dove non ci stanno (telefono) vanno a capo da soli (`flex-wrap`, larghezza minima 240px) -->
+          <div style="display:flex;flex-wrap:wrap;gap:0 1rem;">
+          <div id="series-gemella-group" style="font-size:0.88rem;margin-top:0.6rem;flex:1 1 240px;min-width:0;">
             <label for="series-gemella-input" class="form-label">Serie gemella</label>
             <select id="series-gemella-input" class="form-select" style="margin-bottom:0.5rem;"></select>
             <button type="button" class="btn-primary btn-admin admin-anche-telefono" id="series-gemella-allinea-btn" onclick="allineaPersonaggiGemella()" style="padding:0.25rem 0.8rem;font-size:0.8rem;">Allinea i personaggi</button>
@@ -5841,11 +5847,12 @@ di tutte le serie</button>
                caricata su un retro va anche sul retro con lo stesso nome dell'altra serie (`_propagaFotoRetroCondiviso`);
                «Allinea le foto dei retro» copia quelle già caricate dove l'altro lato è vuoto. Bidirezionale come la gemella. -->
           <!-- 🔄 v7.175 - come la gemella qui sopra -->
-          <div id="series-retro-condivisi-group" style="font-size:0.88rem;margin-top:0.6rem;">
+          <div id="series-retro-condivisi-group" style="font-size:0.88rem;margin-top:0.6rem;flex:1 1 240px;min-width:0;">
             <label for="series-retro-condivisi-input" class="form-label">Retro in comune con</label>
             <select id="series-retro-condivisi-input" class="form-select" style="margin-bottom:0.5rem;"></select>
             <button type="button" class="btn-primary btn-admin admin-anche-telefono" id="series-retro-condivisi-allinea-btn" onclick="allineaFotoRetroCondivisi()" style="padding:0.25rem 0.8rem;font-size:0.8rem;">Allinea le foto dei retro</button>
           </div>
+          </div><!-- v7.385: chiude la riga di Serie gemella e Retro in comune -->
           <!-- 🆕 v6.369 (Franco: *"i campi «Senza numeri» e «Serie contenitore» mettili SOPRA il
                titoletto «Figurine da incollare»; altrimenti sembra che facciano parte di quella
                sezione"*) — LE DUE SPUNTE SALGONO.
@@ -5919,6 +5926,33 @@ di tutte le serie</button>
             <input type="checkbox" id="series-peso-rilevante-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
             <span data-i18n="form.series.pesoRilevante">Peso rilevante</span>
           </label>
+          <!-- 🆕 v7.385 (Franco: «il campo "Commento album" mostralo solo per serie che hanno questa caratteristica») -
+               accende il campo «Commento album» nella scheda delle figurine per album della serie. Nasce spenta. -->
+          <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;" class="form-label">
+            <input type="checkbox" id="series-commento-album-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
+            <span data-i18n="form.series.haCommentoAlbum">Ha commento album</span>
+          </label>
+          <!-- 🆕 v7.385 (Franco: «mettiamo un campo alle fpa, visibile solo per le serie abilitate (da abilitare sulla scheda
+               della serie) chiamato "Tipologia"») - accende il campo «Tipologia» (Personaggio, Etichetta nome, Scritta
+               Sgorbions) sulle figurine per album della serie. Nasce spenta. -->
+          <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;" class="form-label">
+            <input type="checkbox" id="series-tipo-fpa-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
+            <span data-i18n="form.series.haTipoFpa">Tipologia delle Figurine per album</span>
+          </label>
+          <!-- 🆕 v7.385 (Franco: «mi serve un flag sulla serie, che controlla questo meccanismo. chiamalo "Personaggi figurina
+               con retro ereditati da figurina per album"») - i personaggi della fcr sono quelli delle sue fpa (anche due), e
+               nella sua scheda il Personaggio è di sola lettura. Nasce spenta. -->
+          <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;" class="form-label">
+            <input type="checkbox" id="series-pers-da-fpa-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
+            <span data-i18n="form.series.persDaFpa">Personaggi figurina con retro ereditati da figurina per album</span>
+          </label>
+          <!-- 🆕 v7.385 (Franco: «Il campo "Taglia" si deve vedere solo se la serie gestisce le taglie») - comanda la Taglia
+               delle figurine per album (`_mostraTaglia`: scheda, VT, card). Prima la comandava «Figurine per album diverse
+               da figurine con retro» (`hasSizes`), che dice un'altra cosa. Nasce spenta. -->
+          <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;" class="form-label">
+            <input type="checkbox" id="series-taglie-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
+            <span data-i18n="form.series.haTaglie">Gestisce le taglie</span>
+          </label>
             <!-- 🆕 v6.837 (Franco) - LE FAMIGLIE DELLA SERIE, una per riga. Sono i valori fra cui si sceglie la
                «Famiglia» delle figurine con retro e per album. Sta nel tab Generale e non in Sottoserie
                (Franco: «quel tab si vede solo se la serie ha sottoserie, e le famiglie non sono sottoserie»). -->
@@ -5932,9 +5966,14 @@ di tutte le serie</button>
     <!-- v6.220 — DI QUI LA COPERTINA E' SALITA accanto ai due nomi, in cima al tab. Era arrivata
          qui nella v6.217 dal fondo della form, e nella v6.219 aveva perso il riquadro finto di
          trascinamento: ridotta a due pulsanti, non aveva piu' bisogno di una riga tutta sua. -->
-    <!-- 🆕 v7.302 (Franco) - «👥 Nella Mia lista di»: lo riempie `openAddSeriesModal` con `_pannelloChiCeLHa` -->
-    <div id="series-chi-ce-lha"></div>
+    <!-- 🔄 v7.385 - «👥 Nella Mia lista di» (v7.302) è nel suo tab, qui sotto -->
     </div><!-- chiude il tab Serie -->
+
+    <!-- 🆕 v7.385 (Franco: «metti quella informazione in un tab dedicato») - il pannello della v7.302, stesso id: lo riempie
+         `openAddSeriesModal` con `_pannelloChiCeLHa` -->
+    <div class="series-tab-panel" data-tab="chicelha" style="display:none;">
+    <div id="series-chi-ce-lha"></div>
+    </div>
 
     <!-- 🆕 v6.681 - IL TAB SOTTOSERIE. Stessa mossa della v6.218 qui sotto: il riquadro
          e' lo STESSO, spostato e non riscritto — stesso id, stesse chiavi, stessa tabella —
@@ -7365,7 +7404,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.384"></script>
+<script src="js/app.js?v=7.385"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7389,7 +7428,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.384'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.385'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
