@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.385">
+<link rel="stylesheet" href="css/style.css?v=7.386">
 
 
 <style>
@@ -5814,7 +5814,8 @@ di tutte le serie</button>
           <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;" class="form-label">
             <input type="checkbox" id="series-unico-retro-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
             <!-- 🔄 v6.831 (Franco) - «Unico retro» diventa «Non mostrare retro in griglia»: stesso campo, `unicoRetro`. -->
-            <span>Non mostrare retro in griglia</span>
+            <!-- 🔄 v7.386 (Franco: «Il campo in questione rinominalo come "Retro non rilevante"») - e vale anche per la VT -->
+            <span>Retro non rilevante</span>
           </label>
           <!-- 🆕 v6.966 (Franco: «creami un campo nella serie») — LA RIGA DEL PERSONAGGIO SULLE CARD.
                In una griglia gli oggetti non sono mai misti, quindi la riga o c'è su TUTTE le card o
@@ -5932,20 +5933,35 @@ di tutte le serie</button>
             <input type="checkbox" id="series-commento-album-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
             <span data-i18n="form.series.haCommentoAlbum">Ha commento album</span>
           </label>
+          <!-- 🆕 v7.386 (Franco: «il campo Sottonome non lo usano tutte le serie. Mostriamolo solo se nella serie c'è un campo
+               apposito ad esso legato. Chiamalo "Usa il sottonome"») - `usaSottonome`; nasce spenta -->
+          <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;" class="form-label">
+            <input type="checkbox" id="series-usa-sottonome-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
+            <span data-i18n="form.series.usaSottonome">Usa il sottonome</span>
+          </label>
           <!-- 🆕 v7.385 (Franco: «mettiamo un campo alle fpa, visibile solo per le serie abilitate (da abilitare sulla scheda
                della serie) chiamato "Tipologia"») - accende il campo «Tipologia» (Personaggio, Etichetta nome, Scritta
                Sgorbions) sulle figurine per album della serie. Nasce spenta. -->
           <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;" class="form-label">
             <input type="checkbox" id="series-tipo-fpa-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
-            <span data-i18n="form.series.haTipoFpa">Tipologia delle Figurine per album</span>
+            <span data-i18n="form.series.haTipoFpa">Ha Tipologia figurina</span>
           </label>
+          <!-- 🆕 v7.386 (Franco: «servirebbe una lista per serie») - le tipologie di questa serie, una per riga; vuoto = le tre
+               di partenza (Personaggio, Etichetta nome, Scritta Sgorbions). Si legge e si scrive con la serie (`tipiFpa`). -->
+          <div style="margin:0.2rem 0 0.4rem 1.6rem;">
+            <label for="series-tipi-fpa-input" class="form-label" style="font-size:0.8rem;">Valori di «Tipologia figurina» (uno per riga; vuoto = Personaggio, Etichetta nome, Scritta Sgorbions)</label>
+            <textarea id="series-tipi-fpa-input" class="form-textarea" rows="3" style="font-size:0.85rem;padding:0.3rem 0.5rem;"></textarea>
+          </div>
           <!-- 🆕 v7.385 (Franco: «mi serve un flag sulla serie, che controlla questo meccanismo. chiamalo "Personaggi figurina
                con retro ereditati da figurina per album"») - i personaggi della fcr sono quelli delle sue fpa (anche due), e
                nella sua scheda il Personaggio è di sola lettura. Nasce spenta. -->
           <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;" class="form-label">
             <input type="checkbox" id="series-pers-da-fpa-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
-            <span data-i18n="form.series.persDaFpa">Personaggi figurina con retro ereditati da figurina per album</span>
+            <span data-i18n="form.series.persDaFpa">Personaggi delle figurine con retro presi dalle figurine per album</span>
           </label>
+          <!-- 🆕 v7.386 (Franco: «Se la spunta vale solo per le White, io questo come lo capisco, domani …? Dal nome della spunta
+               mica si evince?») - la nota sotto la spunta, col nome che Franco le ha dato lasciato com'è -->
+          <div style="font-size:0.78rem;color:var(--text);opacity:0.8;margin:-0.2rem 0 0.4rem 1.6rem;">Si applica solo alle White.</div>
           <!-- 🆕 v7.385 (Franco: «Il campo "Taglia" si deve vedere solo se la serie gestisce le taglie») - comanda la Taglia
                delle figurine per album (`_mostraTaglia`: scheda, VT, card). Prima la comandava «Figurine per album diverse
                da figurine con retro» (`hasSizes`), che dice un'altra cosa. Nasce spenta. -->
@@ -7404,7 +7420,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.385"></script>
+<script src="js/app.js?v=7.386"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7428,7 +7444,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.385'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.386'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
