@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.387">
+<link rel="stylesheet" href="css/style.css?v=7.388">
 
 
 <style>
@@ -2040,20 +2040,24 @@ button.back-btn { color:#ffffff; }
    📌 L'acceso si distingue per il FONDO e per il grassetto, non per il colore del testo — è la
    stessa regola della v6.849 sui tab grandi, due paragrafi più su: un tab spento non deve
    leggersi peggio di uno acceso. */
+/* 🔄 v7.388 (Franco: «quel tipo di linguette è molto meglio … vorrei sia usato sempre quel modo lì»; sui sotto-tab della
+   console: «sì») - LA LINGUETTA DEL SITO (`_stileLinguetta` in app.js, nata con le sottoserie v7.260): angoli tondi solo
+   in alto, niente bordo sotto, poggiate sulla riga del contenitore; l'aperta è più alta, piena lime. */
 .admin-subtab {
   font-family: var(--font-ui); font-size: 0.86rem; cursor: pointer;
-  padding: 0.35rem 0.8rem; border-radius: 999px;
-  border: 1px solid var(--border); background: transparent; color: var(--text);
+  padding: 0.4rem 1.1rem; border-radius: 10px 10px 0 0; margin-bottom: 0;
+  border: 1px solid var(--border); border-bottom: none; background: var(--bg3); color: var(--muted);
 }
-.admin-subtab:hover { border-color: var(--accent); }
-.admin-subtab.active { background: var(--accent2); border-color: var(--accent2); font-weight: 700; }
+.admin-subtab:hover { color: var(--text); }
+.admin-subtab.active { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700; padding: 0.55rem 1.3rem; margin-bottom: -2px; }
 /* 🆕 v7.304 (Franco: «le due sottosezioni della sezione "SET DOPPI" … farli di colore e/o font diversi dalla sezione a
    cui appartengono») - MANCOLISTE e DETTAGLI SET DOPPI sono un livello più sotto: più piccoli, a rettangolo invece che
    a pillola, in azzurro (`--info`) invece del viola, e rientrati sotto SET DOPPI. Colore e corpo li ho scelti io. */
 .ml-schede { margin-left: 1rem !important; padding-left: 0.7rem; border-left: 2px solid var(--info); }
-.ml-schede .admin-subtab { font-size: 0.76rem; letter-spacing: 0.03em; border-radius: 6px; padding: 0.28rem 0.7rem; border-color: var(--info); color: var(--info); }
-.ml-schede .admin-subtab:hover { border-color: var(--text); }
-.ml-schede .admin-subtab.active { background: var(--info); border-color: var(--info); color: #0e0a1a; }
+/* 🔄 v7.388 - anche loro linguette, ma più piccole e azzurre: restano il livello sotto */
+.ml-schede .admin-subtab { font-size: 0.76rem; letter-spacing: 0.03em; padding: 0.3rem 0.9rem; border-color: var(--info); color: var(--info); }
+.ml-schede .admin-subtab:hover { color: var(--text); }
+.ml-schede .admin-subtab.active { background: var(--info); border-color: var(--info); color: #0e0a1a; padding: 0.42rem 1.05rem; }
 
 /* 🆕 v6.218 (Franco) — LE RIGHE DELLE SPUNTE DEL TAB "ARTICOLI NON BASE": la spunta a sinistra, il
    suo conteggio spinto a destra, il numero ultimo a destra.
@@ -4566,7 +4570,7 @@ di tutte le serie</button>
                ⬜ LA SUA SECONDA IDEA - uno per TDA - VIVE DOVE SERVIVA: dentro le Definizioni,
                che e il blocco che ha fatto traboccare il lenzuolo, si sceglie UNA tipologia da una
                tendina. Il resto sono tabelle compatte che stanno in una schermata. -->
-          <div class="admin-subtabs" style="display:flex;flex-wrap:wrap;gap:0.4rem;margin:0.8rem 0 1rem;">
+          <div class="admin-subtabs" style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:0.25rem;border-bottom:2px solid var(--accent);margin:0.8rem 0 1rem;">
             <!-- 🔄 v7.333 (Franco: «questa tabella si chiama "Tipi senza serie" … ora la stiamo usando per tutte, quindi questo
                  titolo è sbagliato; cambia in "Caratteristiche tipologie di articoli"») - la chiave resta `tipi` -->
             <button class="admin-subtab active" onclick="tdaSubTab('tipi')">🧩 Caratteristiche tipologie di articoli</button>
@@ -4911,7 +4915,7 @@ di tutte le serie</button>
           <!-- 🔄 v7.276 (Franco: «vorrei fondere i due tab degli Annunci e delle Copie doppie; fai un tab unico chiamato
                "Copie doppie" con dentro 2 tab»; poi: «tutti allo stesso livello») - TRE TAB: ANNUNCI (la vecchia sezione
                «📢 Annunci», v7.182, stessi id ma non più `admin-section`), poi i due di prima. -->
-          <div class="cd-schede" style="display:flex;flex-wrap:wrap;gap:0.4rem;margin:0.4rem 0 1rem;">
+          <div class="cd-schede" style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:0.25rem;border-bottom:2px solid var(--accent);margin:0.4rem 0 1rem;">
             <button class="admin-subtab" data-cd-vista="ann" onclick="_cdVista('ann')">ANNUNCI</button>
             <button class="admin-subtab active" data-cd-vista="el" onclick="_cdVista('el')">COPIE DOPPIE ELEMENTI STRUTTURATI</button>
             <button class="admin-subtab" data-cd-vista="set" onclick="_cdVista('set')">SET DOPPI</button>
@@ -4926,7 +4930,7 @@ di tutte le serie</button>
           <div id="admin-mancoliste" style="display:none;">
             <!-- 🆕 v7.255 (Franco: «vorrei poi un altro tab; chiamato DETTAGLI SET; il primo tab lo chiami MANCOLISTE») -
                  i due tab li accende `_mlVista`; DETTAGLI SET lo disegna `renderAdminDettagliSet` -->
-            <div class="ml-schede" style="display:flex;flex-wrap:wrap;gap:0.4rem;margin:0.4rem 0 1rem;">
+            <div class="ml-schede" style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:0.25rem;border-bottom:2px solid var(--info);margin:0.4rem 0 1rem;">
               <button class="admin-subtab active" data-ml-vista="ml" onclick="_mlVista('ml')">MANCOLISTE</button>
               <!-- (Franco: «il tab DETTAGLI SET deve chiamarsi DETTAGLI SET DOPPI») -->
               <button class="admin-subtab" data-ml-vista="ds" onclick="_mlVista('ds')">DETTAGLI SET DOPPI</button>
@@ -7422,7 +7426,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.387"></script>
+<script src="js/app.js?v=7.388"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7446,7 +7450,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.387'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.388'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
