@@ -1414,7 +1414,9 @@ body {
 .toggle-btn-blue.on::after { left: 19px; }
 /* 🆕 v7.333 (Franco: «quelli non visibili [allo user] devono esser color arancio admin») - l'interruttore delle voci
    solo admin: arancio tenue da spento, `--action-admin` pieno da acceso. */
-.toggle-btn-blue.toggle-btn-admin { background: rgba(var(--action-admin-rgb), 0.4); }
+/* 🔄 v7.388 (Franco: «da spenti faccio molta fatica a capire quali sono quelli admin») - da spento un arancio più carico
+   e un bordo arancio pieno: si distingue dal grigio dei selettori di tutti, e resta diverso dall'acceso (pieno). */
+.toggle-btn-blue.toggle-btn-admin { background: rgba(var(--action-admin-rgb), 0.55); box-shadow: inset 0 0 0 2px var(--action-admin); }
 .toggle-btn-blue.toggle-btn-admin.on { background: var(--action-admin); }
 
 /* IL BOTTONE "MIA LISTA" (v5.720). NON e' un interruttore: SCRIVE SU FIRESTORE.
