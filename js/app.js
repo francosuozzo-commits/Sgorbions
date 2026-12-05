@@ -32917,7 +32917,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.387';
+const JS_VERSION = 'v7.388';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -37417,7 +37417,7 @@ function renderCaroselloSezione() {
 let _rtSez = null;
 let _rt = null;
 function _rtNuovo() {
-  return { testo: '', cat: '', sottocat: '', serie: new Set(), versioni: new Set(),
+  return { testo: '', cat: '', sottocat: '', serie: new Set(), versioni: new Set(), categorie: new Set(),   // v7.388: + categorie
            _fotoFilter: null, _noteFilter: false, _senzaRaritaFilter: false, _senzaPersonaggioFilter: false,
            _conNomiAlternativiFilter: false, _conNomeCaroselloFilter: false, _visibilitaFilter: 'all',
            _conDoppieFilter: false,   // v7.304
@@ -37430,6 +37430,7 @@ function _rtAcceso() {
   const x = _rt;
   // v7.333: chi admin non è, dei filtri della foto conta solo l'orientamento (gli altri non li vede e non filtrano)
   return !!(x && (x.testo.trim() || x.cat.trim() || x.sottocat.trim() || x.serie.size || x.versioni.size
+    || (x.categorie && x.categorie.size)   // v7.388
     || (currentUser?.isAdmin ? x._fotoFilter : _rtOrientamento(x._fotoFilter)) || x._noteFilter || x._senzaRaritaFilter || x._senzaPersonaggioFilter
     || x._conNomiAlternativiFilter || x._conNomeCaroselloFilter || x._visibilitaFilter !== 'all'
     || x._conDoppieFilter   // v7.304
@@ -37442,7 +37443,14 @@ function _rtVersione(f) {
   const v = VERSIONI_ARTICOLO.find(x => f[x.campo]);
   return v ? v.chiave : 'base';
 }
-// Gli articoli della tipologia che passano la ricerca. `esclusa` ('serie' | 'versioni') ignora quel
+// 🆕 v7.388 - la chiave di categoria di un articolo per le pillole: il gruppo (`_catNome`, v7.259) senza «?», «!» e spazi
+//    (`_catChiave`); '' se non ne ha
+var _rtCatChiavi = [];   // le chiavi delle pillole delle categorie, nell'ordine in cui sono a schermo
+function _rtCategoria(f) {
+  const n = _catNome(f && f.category);
+  return n ? _catChiave(n) : '';
+}
+// Gli articoli della tipologia che passano la ricerca. `esclusa` ('serie' | 'versioni' | 'categorie') ignora quel
 // filtro: serve a contare le pillole, che dicono quanti ne troveresti accendendo loro (v6.271).
 function _rtFiltrati(esclusa) {
   const x = _rt, sec = _rtSez;
@@ -37468,6 +37476,8 @@ function _rtFiltrati(esclusa) {
     && (!qs || _matchRicerca(_catChiave(f.subcategory), _catChiave(qs)))   // v7.366: anche qui «?» e «!» non contano
     && (esclusa === 'serie' || !x.serie.size || x.serie.has(f.seriesId))
     && (esclusa === 'versioni' || !x.versioni.size || x.versioni.has(_rtVersione(f)))
+    // 🆕 v7.388 - le pillole delle categorie, una per gruppo (`_rtCategoria`)
+    && (esclusa === 'categorie' || !x.categorie || !x.categorie.size || x.categorie.has(_rtCategoria(f)))
     && (!st || _passaFiltriAdmin(f, tutte, st))
     // 🆕 v7.009 - la tua lista: le stesse due domande della ricerca delle sezioni
     && (!mia || (x._ownedFilter === 'owned' ? mia.includes(f.id) : !mia.includes(f.id)))
@@ -37500,7 +37510,7 @@ function _rtAzzera() { _rt = _rtNuovo(); renderRicercaTipologia(); }
 // 🆕 v6.997 (Franco: «quei due filtri rendili collassabili e parti in collassato») - sul telefono
 //    «Filtra per serie» e «Filtra per versione» si aprono e si chiudono toccando il titolo, e
 //    partono chiusi. Lo stato vale per la sessione: tornando sulla pagina si ritrovano come lasciati.
-const _rtAperti = { serie: false, versioni: false, lista: false, admin: false };   // v6.999: + admin; v7.009: + lista
+const _rtAperti = { serie: false, categorie: false, versioni: false, lista: false, admin: false };   // v7.388: + categorie   // v6.999: + admin; v7.009: + lista
 function _rtApri(k) { _rtAperti[k] = !_rtAperti[k]; renderRicercaTipologia(); }
 // 🆕 v7.368 (Franco: «il tasto deve chiudere i collassatori aperti, che, dato che non ci sono pillole accese, possono
 //    essere chiusi») - i riquadri aperti senza niente di acceso, contati all'ultimo disegno (`chiudibile`)
@@ -37571,6 +37581,20 @@ function renderRicercaTipologia() {
     .map(z => _chipTipoHTML({ etichetta: _nomeSerieCard(z, true), n: perSerie.get(z.id) || 0, attiva: x.serie.has(z.id), it,
       onSet: '_rtSolo(\'serie\', \'' + esc(z.id) + '\')', onAdd: '_rtAggiungi(\'serie\', \'' + esc(z.id) + '\')',
       titolo: it ? 'Solo questa serie' : 'This series only' })).join('');
+  // 🆕 v7.388 (Franco: «nella pagina di ricerca per tda, aggiungere il filtro per categoria») - «Filtra per categoria», a
+  //    pillole come serie e versioni: una per gruppo di categoria, in ordine alfabetico, ognuna col numero che troveresti
+  //    accendendola. Solo dove la tipologia ha categorie.
+  const perCat = new Map(), nomeCat = new Map();
+  if (conCat) {
+    miei.forEach(f => { const k = _rtCategoria(f); if (k && !nomeCat.has(k)) nomeCat.set(k, _catNome(f.category)); });
+    _rtFiltrati('categorie').forEach(f => { const k = _rtCategoria(f); if (k) perCat.set(k, (perCat.get(k) || 0) + 1); });
+  }
+  // 📌 nell'onclick va la POSIZIONE in `_rtCatChiavi`, non il nome: una categoria può avere un apostrofo
+  _rtCatChiavi = [...nomeCat.keys()].sort((a, b) => nomeCat.get(a).localeCompare(nomeCat.get(b), 'it'));
+  const pCat = _rtCatChiavi
+    .map((k, i) => _chipTipoHTML({ etichetta: nomeCat.get(k), n: perCat.get(k) || 0, attiva: x.categorie.has(k), it,
+      onSet: '_rtSolo(\'categorie\', _rtCatChiavi[' + i + '])', onAdd: '_rtAggiungi(\'categorie\', _rtCatChiavi[' + i + '])',
+      titolo: it ? 'Solo questa categoria' : 'This category only' })).join('');
   // le versioni che questa tipologia può avere, più la base
   const perVer = new Map(); _rtFiltrati('versioni').forEach(f => { const k = _rtVersione(f); perVer.set(k, (perVer.get(k) || 0) + 1); });
   const vers = ['base'].concat(_versioniDellaTDA(sec));
@@ -37605,6 +37629,8 @@ function renderRicercaTipologia() {
     + bott(x._fotoFilter === 'senza', "_rtFoto('senza')", it ? 'Senza foto' : 'Without photo')
     + bott(x._fotoFilter === 'con', "_rtFoto('con')", it ? 'Con foto' : 'With photo')
     + bott(x._fotoFilter === 'nonDisp', "_rtFoto('nonDisp')", it ? 'Con foto non disponibile' : 'Marked photo unavailable')
+    // 🆕 v7.388 - «Foto riprodotta», solo nella ricerca dei retro (come nella sezione)
+    + (_rtSez === 'retros' ? bott(x._fotoFilter === 'riprodotta', "_rtFoto('riprodotta')", it ? 'Foto riprodotta' : 'Reproduced photo') : '')
     + _RT_ORIENT
     + bott(x._noteFilter, "_rtToggle('_noteFilter')", it ? 'Con note' : 'With notes')
     + bott(x._conDoppieFilter, "_rtToggle('_conDoppieFilter')", it ? 'Con doppie' : 'With duplicates')   // v7.304
@@ -37639,13 +37665,17 @@ function renderRicercaTipologia() {
     //    «Ricerca per parola chiave»: dentro niente
     + buca('rt-testo', 'testo', t('items.searchHint'), '')
     // 🔄 v7.001 (Franco: «deve essere un campo ad autocompletamento») - la Categoria, e basta
-    + (conCat ? buca('rt-cat', 'cat', it ? 'Categoria' : 'Category', '', categorie) : '')
+    // 🗑️ v7.388 (Franco: «il filtro per categoria con la lente non ricordo di avertelo chiesto. toglilo») - via la buca
+    //    «Categoria»: la categoria si sceglie dalle pillole di «Filtra per categoria», più sotto
     // 🔄 v6.997 - sul telefono chiudibili, e le serie su due colonne (Franco)
     + (pSerie ? chiudibile('serie', it ? 'Filtra per serie' : 'Filter by series', x.serie.size,
         // 🔄 v6.998 (Franco: «prima esaurisci la prima colonna e poi cominci con la seconda») - la
         //    griglia scorre per COLONNE (`grid-auto-flow:column`), con tante righe quante ne servono
         //    a metà delle pillole, arrotondate per eccesso: la prima colonna è quella più lunga.
         '<div style="' + (mob ? 'display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));grid-auto-flow:column;grid-template-rows:repeat(' + Math.max(1, Math.ceil((pSerie.split("_rtSolo('serie'").length - 1) / 2)) + ', auto);' : 'display:flex;flex-wrap:wrap;align-items:center;') + 'gap:0.4rem;">' + pSerie + '</div>') : '')
+    // 🆕 v7.388 - «Filtra per categoria», dopo le serie
+    + (pCat ? chiudibile('categorie', it ? 'Filtra per categoria' : 'Filter by category', x.categorie.size,
+        '<div id="rt-categorie" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;">' + pCat + '</div>') : '')
     + chiudibile('versioni', it ? 'Filtra per versione' : 'Filter by version', x.versioni.size,
         '<div id="rt-versioni" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;">' + pVer + '</div>')   // v7.000: id per le due colonne
     // 🆕 v7.009 (Franco: «lo chiamerei "Filtra per appartenenza alla tua lista"») - solo per chi ha
@@ -40503,6 +40533,12 @@ function _sottoserieInTab(sez) {
 //    nell'hub la card resta una sola (Franco ha approvato: «nella pagina della serie non nascono card nuove»). Una serie
 //    senza sottoserie nelle Figurine per album non ha linguette. Le linguette dei retro sono diventate badge (v7.369): questa
 //    è una regola a parte, non `sottoserieInTab`, che oggi vuol dire badge.
+// 🆕 v7.388 (Franco: «tieni unite anche le famiglie dei retro; anzi, solito schema: aggiungi un flag alla matrice dei tda in
+//    admin console. Chiamalo "Unisci gruppo nella ricerca"; mettilo a true a fcr, retro, e fpa») - nei risultati della
+//    ricerca (RG e ricerca per tipologia) la base e le sue versioni stanno in un gruppo che va a capo intero
+function _unisciGruppoRicerca(sez) {
+  return !!sez && !!_art(sez).unisciGruppoRicerca;
+}
 function _sottoserieInLinguette(sez) {
   return !!sez && !!_art(sez).sottoserieInLinguette;
 }
@@ -42150,6 +42186,8 @@ function clearSearchField(inputId, renderFn) {
 // aspetta. `clearSearchField` chiama gia' `toggleSearchClearBtn` per conto suo; la seconda chiamata
 // da qui e' innocua e tenere una funzione sola vale piu' della riga risparmiata.
 function ricercaItemsCambiata() {
+  // v7.388 - chi scrive nella casella torna alla ricerca della serie (senza Nome completo, v7.305)
+  if (typeof _testoPortatoDallaRicerca !== 'undefined') _testoPortatoDallaRicerca = '';
   currentItemPage = 1;
   try { renderItems(); } catch(e) { console.error('renderItems (search)', e); }
   try { if (typeof bulkEditActive !== 'undefined' && bulkEditActive) renderBulkEditView(); } catch(e) { console.error('renderBulkEditView (search)', e); }
@@ -42284,6 +42322,7 @@ const ARTICOLI = {
   // 🗑️ v6.831 (Franco) - qui c'era `figurine`, «Figurine»: i suoi 61 articoli di Holidays sono
   //    diventati «Figurine con retro» (strumenti/migrazione-v6831.js), e la tipologia e' uscita.
   figurines: {
+    unisciGruppoRicerca: true,   // v7.388 - nella ricerca la base e le sue versioni restano unite (`_unisciGruppoRicerca`)
     orientamentoFoto: true,   // v7.333 - il campo e i filtri «Con foto orizzontale / verticale» (`_sezOrientFoto`)
     parodia: true,            // v7.359 - il campo «Parodia di» e il filtro «Parodia» (`_sezParodia`)
     questionarioQuattro: true,   // v7.156 (Franco): nel questionario le quattro carte; la console lo può cambiare
@@ -42327,6 +42366,7 @@ const ARTICOLI = {
     nomeCompletoDove: 'computeFullName'       // rami variazione/change/errore/base
   },
   attaccare: {
+    unisciGruppoRicerca: true,   // v7.388 - vedi `_unisciGruppoRicerca`
     orientamentoFoto: true,   // v7.333 - il campo e i filtri «Con foto orizzontale / verticale» (`_sezOrientFoto`)
     parodia: true,            // v7.359 - il campo «Parodia di» e il filtro «Parodia» (`_sezParodia`)
     questionarioQuattro: true,   // v7.156 (Franco): nel questionario le quattro carte; la console lo può cambiare
@@ -42537,6 +42577,7 @@ const ARTICOLI = {
     nomeCompletoDove: 'computeFullName'
   },
   retros: {
+    unisciGruppoRicerca: true,   // v7.388 - vedi `_unisciGruppoRicerca`
     orientamentoFoto: true,   // v7.333 (Franco: «mi serviva anche per i retro») - vedi `_sezOrientFoto`
     parodia: true,            // v7.359 - il campo «Parodia di» e il filtro «Parodia» (`_sezParodia`)
     questionarioQuattro: true,   // v7.156 (Franco): nel questionario le quattro carte; la console lo può cambiare
@@ -42712,6 +42753,7 @@ const _ETICHETTE_DESCRITTORE = {
   lettera: 'Lettera al posto del numero',                // v7.211
   orientamentoFoto: 'Orient. foto',                      // v7.333; v7.368 (Franco: «"Orientamento foto" diventa "Orient. foto"»)
   parodia: 'Parodia di',                                 // v7.359
+  unisciGruppoRicerca: 'Unisci gruppo nella ricerca',    // v7.388
   numero: 'Numero', ordina: 'Ordinamento',
   ordinaDove: 'Ordina dove', nomeCompleto: 'Nome completo', nomeCompletoDove: 'Nome completo dove'
 };
@@ -42803,10 +42845,15 @@ function _valoreOrdinamentoDescrittore(v) {
 }
 
 // 🆕 v7.333 (Franco) - le colonne della tabella delle tipologie con l'intestazione una parola per riga
+// 🔄 v7.388 (Franco: «in quella tabella vige una regola: ogni colonna deve avere massimo una parola per riga, nella sua
+//    etichetta») - + Sottoserie nelle linguette, Unisci gruppo nella ricerca, Parodia di, Ordina dove
 const _TESTA_A_PAROLE = ['orientamentoFoto', 'questionarioQuattro', 'riquadro', 'caroselloSenzaTipologia', 'sottoserieInGriglia',
-  'colonne', 'nomeCompleto', 'nomeCompletoDove', 'fotoRuotata', 'lettera', 'sottoserieInTab'];
+  'colonne', 'nomeCompleto', 'nomeCompletoDove', 'fotoRuotata', 'lettera', 'sottoserieInTab',
+  'sottoserieInLinguette', 'unisciGruppoRicerca', 'parodia', 'ordinaDove'];
 // 🆕 v7.333 (Franco) - le colonne che stanno in fondo alla tabella, in quest'ordine
-const _COLONNE_IN_FONDO = ['orientamentoFoto', 'questionarioQuattro', 'riquadro', 'caroselloSenzaTipologia', 'sottoserieInGriglia', 'parodia'];   // v7.359: + Parodia di, l'ultima
+// v7.359: + Parodia di; v7.388: + Sottoserie nelle linguette (Franco: «va messa in fondo») e Unisci gruppo nella ricerca, l'ultima
+const _COLONNE_IN_FONDO = ['orientamentoFoto', 'questionarioQuattro', 'riquadro', 'caroselloSenzaTipologia', 'sottoserieInGriglia', 'parodia',
+  'sottoserieInLinguette', 'unisciGruppoRicerca'];
 // 🆕 v7.334 (Franco) - i campi del descrittore che non hanno più una colonna: li dice «N. foto»
 // 🔄 v7.335 (Franco: «togli la colonna Carosello») - la decide console → 🎠 Caroselli (`_vaInCarosello`, v6.982)
 // 🔄 v7.368 (Franco: «"Colonne d/m" diventa "Colonne desktop/mobile" e trasloca nella tabella di cfg della griglia») - le
@@ -54806,7 +54853,9 @@ function renderPaginaPersonaggio(grid, pid) {
     // 🔄 v7.304 (Franco: «è voluto che nella scheda personaggio il retro viene mostrato solo per le fcr e non per le card?»;
     //    «sì, aggiungilo per queste tda: carte, olografiche») - lì il retro è la seconda foto del record (`imgRetro`): con
     //    quella, fronte e retro affiancati come le fcr; senza, la foto sola come prima
-    const _ff = sec === 'figurines' ? _dueFacce(f, figs)
+    // 🔄 v7.388 (Franco: «nella scheda del personaggio, se una fcr appartiene a una serie con flag "Retro non rilevante",
+    //    mostrare nella foto del retro il retro base di quella serie») - `_conRetroBaseUnico`
+    const _ff = sec === 'figurines' ? _conRetroBaseUnico(f, _dueFacce(f, figs), figs)
       : (_PERS_RETRO_SUL_RECORD.includes(sec) && f.imgRetro) ? { fronte: u, retro: f.imgRetro, retroRec: null } : null;
     if (_ff && (_ff.fronte || _ff.retro)) {
       if (!_ff.fronte) _pcOrientamento(_pcId, 'fronte', false);
@@ -55194,7 +55243,7 @@ function _persAggiungi() {
   else if (!m.pids.includes(pid)) m.pids.push(pid);
   m.toccato = true;
   _disegnaPersMod();
-  try { _pubEsclusaDalPers(); } catch (e) {}   // 🆕 v7.331 - o personaggio o pubblicità (Franco)
+  // 🗑️ v7.388 - qui la v7.331 toglieva la pubblicità (o personaggio o pubblicità): regola smontata (Franco)
 }
 function _persTogli(pid) {
   const m = _persMod; if (!m) return;
@@ -55980,26 +56029,14 @@ function _pubAggiungi() {
   }
   m.pub = id;
   m.toccato = true;
-  // 🔴 o PERS o PUB: la PUB scelta toglie il personaggio scelto
-  if (_persMod && _persMod.pids && _persMod.pids.length) {
-    _persMod.pids = []; _persMod.nuovi = []; _persMod.toccato = true;
-    try { _disegnaPersMod(); } catch (e) {}
-    toast(it ? 'Un retro ha un personaggio o una pubblicità: il personaggio si scollega al «Salva»' : 'A back has a character or an advertisement: the character is unlinked on Save', 'success');
-  }
+  // 🗑️ v7.388 (Franco: «Smonta la regola che un retro non può avere sia un [personaggio] che una pubblicità. non è più così») -
+  //    via «o PERS o PUB» della v7.331: la PUB scelta non toglie più il personaggio, né il personaggio la PUB
   _disegnaPubMod();
 }
 function _pubTogli() {
   const m = _pubMod; if (!m) return;
   m.pub = null; m.nuova = null; m.toccato = true;
   _disegnaPubMod();
-}
-// chiamata da `_persAggiungi`: il personaggio scelto toglie la PUB scelta (sullo stesso retro)
-function _pubEsclusaDalPers() {
-  const m = _pubMod;
-  if (!m || !m.pub || !_persMod || !_persMod.pids || !_persMod.pids.length) return;
-  m.pub = null; m.nuova = null; m.toccato = true;
-  _disegnaPubMod();
-  toast(currentLang === 'it' ? 'Un retro ha un personaggio o una pubblicità: la pubblicità si scollega al «Salva»' : 'A back has a character or an advertisement: the advertisement is unlinked on Save', 'success');
 }
 // dopo `_salvaPersMod`, ad articolo salvato (come lui)
 async function _salvaPubMod(f) {
@@ -58297,7 +58334,11 @@ function renderCatalogSearch(q) {
           //    tab: la ricerca e i tab devono mostrare gli stessi gruppi nello stesso ordine.
           // ⚠️ Gli orfani restano la rete anche qui: chi ha la sottoserie vuota finisce in «Set
           //    principale», chi ce l'ha scritta male in un blocco col suo nome. Non sparisce.
-          const _sotto = _sottoserieUsate(s, inSection);
+          // 🔄 v7.388 (Franco: «nella RG quando escono fuori delle fpa della serie holidays, non indichi la tda»; alla
+          //    proposta «le fpa non si dividono per sottoserie»: «mi torna. ok») - LE FPA NON SI SPACCHETTANO, come nelle
+          //    numeriche (v7.374): un blocco solo col nome della tipologia. Su Holidays le sottoserie delle fpa si chiamano
+          //    come quelle delle fcr, e due blocchi «Figurine Metal» non dicevano quale fosse quale (il rischio annotato qui sopra).
+          const _sotto = sec === 'attaccare' ? [] : _sottoserieUsate(s, inSection);
           const _blocchi = _sotto.length
             ? _sotto.map(v => ({ eti: _etichettaSottoserie(v),
                 items: inSection.filter(f => String(f.subseries || '').trim() === v) }))
@@ -58307,12 +58348,17 @@ function renderCatalogSearch(q) {
           // I gruppi, nell'ordine appena stabilito. Le altre sezioni restano UN gruppo solo, cioe'
           // esattamente com'erano: raggruppare i Retro per numero non vorrebbe dire niente, e
           // spezzarli in gruppi da uno cambierebbe le spaziature senza motivo.
+          // 🔄 v7.388 (Franco: «tieni unite anche le famiglie dei retro … "Unisci gruppo nella ricerca"; mettilo a true a
+          //    fcr, retro, e fpa») - chi ha il flag nella matrice delle tipologie (`_unisciGruppoRicerca`) fa un gruppo per
+          //    famiglia: le fcr come sempre per numero, le altre per base (`_familyKey`). Senza il flag, un gruppo solo.
           const gruppi = [];
-          if (sec !== 'figurines') {
+          const _unisci = sec === 'figurines' || (typeof _unisciGruppoRicerca === 'function' && _unisciGruppoRicerca(sec));
+          const _chiaveFam = sec === 'figurines' ? chiaveGruppo : (f => typeof _familyKey === 'function' ? _familyKey(f, _idxRG) : f.id);
+          if (!_unisci) {
             gruppi.push({ k: '*', items: _b.items });
           } else {
             _b.items.forEach(f => {
-              const k = chiaveGruppo(f);
+              const k = _chiaveFam(f);
               const ultimo = gruppi[gruppi.length - 1];
               if (ultimo && ultimo.k === k) ultimo.items.push(f); else gruppi.push({ k, items: [f] });
             });
@@ -58403,7 +58449,11 @@ function renderCatalogSearch(q) {
                 // 📌 NON E' LA DIAGNOSI DI UN SINTOMO, e' togliere la divergenza. Quale delle tre
                 // anomalie aperte si chiuda cosi' lo dira' il censimento sui dati veri; quelle che
                 // restano saranno dati da riempire, non codice da correggere.
-                const _facce = _dueFacce(f, _tutteFigRicerca);
+                // 🔄 v7.388 (Franco: «mostrane il retro base unico anche nella rg») - nelle serie «Retro non rilevante» il
+                //    retro base della serie (`_conRetroBaseUnico`), come nella pagina del personaggio
+                //    (il `typeof` per i banchi delle prove della RG: lì com'era)
+                const _facce = typeof _conRetroBaseUnico === 'function'
+                  ? _conRetroBaseUnico(f, _dueFacce(f, _tutteFigRicerca), _tutteFigRicerca) : _dueFacce(f, _tutteFigRicerca);
                 // v6.103 (Franco) - LA MINIATURA DEL RETRO VALE ANCHE PER LE FIGURINE BASE.
                 // La condizione chiedeva `isVarOrChange`, quindi una figurina base col suo retro
                 // collegato non lo mostrava: nei risultati aveva una foto sola mentre le sue
@@ -58763,14 +58813,32 @@ function _rgPersonaggiHTML(q, qn) {
 // reggono per ORDINE (v6.598): la prima cosa a divergere sarebbe stata proprio l'attesa.
 // 📌 Il nome resta «apriTabellaDaRicerca» anche se adesso apre due viste: e' chiamato dal
 // markup e da «prova-v6610», e rinominarlo per bellezza romperebbe tutti e due.
+// 🐛 v7.388 (Franco: «nella pagina di ricerca per tda … se poi clicco sul tasto "Mostra in griglia" …»; «correggi») - il
+//    testo si leggeva sempre dalla casella della RG: dalla pagina della tipologia si arrivava nella serie giusta ma senza
+//    filtro (tutti gli articoli). Ora, se la pagina della tipologia è a schermo, il testo è il suo (`rt-testo`).
+function _testoDellaRicercaAperta() {
+  const pagTda = document.getElementById('prodotto-detail');
+  const rt = document.getElementById('rt-testo');
+  if (pagTda && pagTda.style.display === 'block' && rt) return (rt.value || '').trim();
+  return (document.getElementById('series-search')?.value || '').trim();
+}
+// v7.388 - il testo che «Mostra in griglia / in tabella» ha portato nella casella della serie: finché la casella dice quello,
+//    la griglia cerca anche nel Nome completo, come la ricerca da cui si viene. Scrivendo nella casella si spegne.
+var _testoPortatoDallaRicerca = '';
+function _cercaComeLaRicercaDiPartenza() {
+  if (!_testoPortatoDallaRicerca) return false;
+  const box = typeof document !== 'undefined' ? document.getElementById('items-search') : null;
+  return !!box && (box.value || '').trim() === _testoPortatoDallaRicerca;
+}
 function apriTabellaDaRicerca(seriesId, section, tabellare) {
-  const q = (document.getElementById('series-search')?.value || '').trim();
+  const q = _testoDellaRicercaAperta();
   openSeriesDetail(seriesId);
   openSeriesSection(section || 'figurines');
   setTimeout(() => {
     const cerca = document.getElementById('items-search');
     if (cerca) {
       cerca.value = q;
+      _testoPortatoDallaRicerca = q;   // v7.388 - si cerca come la ricerca di partenza
       try { toggleSearchClearBtn('items-search'); } catch (e) { console.error('clearBtn (apriTabellaDaRicerca)', e); }
     }
     currentItemPage = 1;
@@ -60180,18 +60248,10 @@ function _aCapoCategoriaRetro(items, i, geo, x, allFigs, idx) {
     ? arr.map(f => _itemHasWidePair(f, allFigs, idx) ? 350 : 247).reduce((a, b) => a + b, 0) + geo.gap * (arr.length - 1)
     : arr.length;
   const ciSta = (da, arr) => geo.kind === 'flex' ? (da > 0 ? da + geo.gap : 0) + misura(arr) <= geo.width : da + arr.length <= geo.cols;
-  if (ciSta(x, gruppo)) {
-    // la sottocategoria dopo, nella stessa categoria
-    let j2 = j;
-    const s2 = j < items.length && _categoriaRetroDi(items[j], idx) === k ? _sottocategoriaRetroDi(items[j], idx) : null;
-    if (nuovaSub && s2 !== null && s2 !== s) {
-      while (j2 < items.length && _categoriaRetroDi(items[j2], idx) === k && _sottocategoriaRetroDi(items[j2], idx) === s2) j2++;
-      const insieme = items.slice(i, j2);
-      // insieme qui non ci stanno, su una riga nuova sì: si va a capo
-      if (!ciSta(x, insieme) && ciSta(0, insieme)) return { vuoti: coda(), titolo, chiude: true };
-    }
-    return null;
-  }
+  // 🗑️ v7.388 (Franco: «come mai nella griglia vai a capo appena inizia una sottocategoria da 1 solo articolo se ci sono 3
+  //    posti vacanti in riga?»; poi «smonta la regola sulla sottocategoria che si lega alla successiva sottocategoria») - via
+  //    la v7.378: una sottocategoria che ci sta nel resto della riga resta lì, qualunque cosa venga dopo
+  if (ciSta(x, gruppo)) return null;
   return { vuoti: coda(), titolo, chiude: true };
 }
 
@@ -61287,7 +61347,15 @@ function _blocchiHub(cats, sezRows, _pfx, BULLET, colonna) {
     // 🐛 v7.375 (visto sul vivo dopo la v7.374: sotto «Figurine per album 61» ricompariva «Numeri per sottoserie: Metal
     //    30 …») - il secondo argomento di `sezRows` è `senzaSottoserie`, cioè SPEGNE il blocco delle sottoserie dentro
     //    la riga: per le fpa va spento sempre, non solo quando la tipologia si spacchetta
-    const righe = sezRows(c, c === 'attaccare' || gruppi.length > 0);
+    // 🆕 v7.388 - su Holidays (`_SERIE_SPACCATO_IN_RIGA`), dove la tipologia ha sottoserie che non la coprono tutta, la
+    //    stessa chiamata porta anche il blocco per sottoserie, col titolo «<tipologia> per sottoserie» (vedi più sotto).
+    //    Una chiamata sola: `sezRows` conta tutti gli articoli della sezione (prova-v6672).
+    const _inRiga = typeof _SERIE_SPACCATO_IN_RIGA !== 'undefined' && _SERIE_SPACCATO_IN_RIGA.test(String((s && s.name) || ''));
+    const _parziale = _inRiga && c !== 'attaccare' && c !== 'retros'
+      && gruppi.some(v => { const n = items.filter(f => String(f.subseries || '').trim() === v).length; return n > 0 && n < items.length; });
+    const _nomeTdaSS = _parziale && typeof getSectionLabel === 'function' ? String(getSectionLabel(c)) : '';
+    const righe = sezRows(c, !_parziale && (c === 'attaccare' || gruppi.length > 0),
+      _parziale ? (it ? _nomeTdaSS + ' per sottoserie' : _nomeTdaSS + ' by subseries') : undefined);
     if (!righe.length) return;
     // 🔄 v7.149 (Franco, su Sgorbions Holidays: «per tatuaggi, trasferelli e carte d'identità questo è completamente
     //    inutile perché la sottoserie è solo una; lascerei solo la numerica in verde») - UNA SOTTOSERIE SOLA NON SI
@@ -61308,15 +61376,38 @@ function _blocchiHub(cats, sezRows, _pfx, BULLET, colonna) {
     const _nomeTda = typeof getSectionLabel === 'function' ? String(getSectionLabel(c)) : '';
     const _stesso = gruppi.length === 1 && righe.length === 1 && !!_nomeTda
       && String(_etichettaSottoserie(gruppi[0])).trim().toLowerCase() === _nomeTda.trim().toLowerCase();
-    tipologie.push(cella(_pfx(c), _stesso
+    // 🔄 v7.388 (Franco, su Holidays: «toglia la sezione "Numeriche per sottoserie"; lasciamo la sezione "numeriche per
+    //    tipologie di articolo" ma ne togliamo il titolo, così rimane identica alle altre serie; solamente, nella
+    //    trattazione di articoli coinvolti in SS, solo lì, aggiungiamo lo spaccato per ss di quell'articolo, con una riga
+    //    ulteriore, di modo che rimangano comunque le numeriche totali, per quella tda»; «la applicheremo sempre: a tutte
+    //    le serie che presentano sottoserie») - UN TAGLIO SOLO, quello per tipologia, senza titoli; sotto le righe di
+    //    una tipologia con sottoserie, a capo, una riga «Sottoserie: N» per ognuna. Una sottoserie sola che copre tutta
+    //    la tipologia non si scrive: direbbe lo stesso numero della riga sopra.
+    // 📌 PER ORA SOLO HOLIDAYS (Franco: «le spille lasciale così: per ora fallo solo per le holidays: quindi questa cosa
+    //    ti rimane hard-codata») - riconosciuta dal nome (`_SERIE_SPACCATO_IN_RIGA`); le altre serie con sottoserie
+    //    restano ai due tagli con i titoli (v7.376), più sotto.
+    const _righeTda = _stesso
       ? [colonna(BULLET, items, '', false, typeof _art === 'function' ? _art(c).genere === 'f' : true, 'var(--type-base)')]
-      : righe));
-    gruppi.forEach(v => {
-      const qui = items.filter(f => String(f.subseries || '').trim() === v);
-      if (!qui.length) return;
-      sotto.push(cella(nome(typeof _etichettaSottoserieDi === 'function' ? _etichettaSottoserieDi(v, c) : _etichettaSottoserie(v)),
-        [colonna(BULLET, qui, '', false, true, COL_CATEGORIA)]));
-    });
+      : righe;
+    // il `typeof` (in `_inRiga`) per i banchi che fanno girare questa funzione da sola (prova-v6778, v7149): lì com'era
+    if (!_inRiga) {
+      tipologie.push(cella(_pfx(c), _righeTda));
+      gruppi.forEach(v => {
+        const qui = items.filter(f => String(f.subseries || '').trim() === v);
+        if (!qui.length) return;
+        sotto.push(cella(nome(typeof _etichettaSottoserieDi === 'function' ? _etichettaSottoserieDi(v, c) : _etichettaSottoserie(v)),
+          [colonna(BULLET, qui, '', false, true, COL_CATEGORIA)]));
+      });
+      return;
+    }
+    // 🔄 v7.388 (Franco: «prima scrivi comunque la tda: … "Figurine con retro per sottoserie"; e, sotto ogni ss, mostra lo
+    //    spaccato per tipologia di versione (come fai normalmente)») - è il blocco per sottoserie che `sezRows` sa già
+    //    scrivere dentro la riga (v6.675: «Metal: 30», sotto le sue versioni), col titolo «<tipologia> per sottoserie»,
+    //    a capo sotto le righe della tipologia. Le fpa e i retro no (v7.374, v7.381); né una sottoserie sola che copre
+    //    tutta la tipologia (direbbe lo stesso numero). Il blocco è l'ultima riga di `righe` (`_parziale`, sopra).
+    tipologie.push(cella(_pfx(c), (_parziale && righe.length > 1)
+      ? righe.slice(0, -1).concat(['<div class="hub-ss-acapo" style="flex-basis:100%;height:0;"></div>'], righe.slice(-1))
+      : _righeTda));
   });
   if (!sotto.length) return tipologie.join('');
   return titolo(it ? 'Numeriche per sottoserie' : 'Counts by subseries', false) + sotto.join('')
@@ -61325,6 +61416,8 @@ function _blocchiHub(cats, sezRows, _pfx, BULLET, colonna) {
           + tipologie.join('')
         : '');
 }
+// v7.388 - le serie dove lo spaccato per sottoserie sta in riga sotto la tipologia (vedi `_blocchiHub`)
+const _SERIE_SPACCATO_IN_RIGA = /holiday/i;
 
 // 🆕 v7.013 (Franco: «nella versione mobile, nella pagina della serie, dove ci sono le numeriche, non
 //    mostrare le numeriche relative alla mia lista; metti un piccolo bottoncino che si chiama "Mostra
@@ -61502,7 +61595,8 @@ function renderSeriesMeta(s) {
   //    ripeteva quattro volte nell'hub li' compare una volta e basta.
   // 📌 Il valore di ripiego riproduce esattamente il comportamento di prima, quindi l'unico
   //    chiamante che cambia e' quello che passa `true`.
-  function sezRows(sez2, senzaSottoserie) {
+  // 🆕 v7.388 - `titoloSottoserie`: il titolo del blocco per sottoserie qui dentro (Holidays: «Figurine con retro per sottoserie»)
+  function sezRows(sez2, senzaSottoserie, titoloSottoserie) {
     // 🔧 v6.740 - dentro un box si contano i suoi articoli, non quelli della sezione che
     //    lo contiene. Nell'hub la variabile e' nulla (openSeriesDetail la azzera), quindi
     //    li' questa riga non cambia niente.
@@ -61764,7 +61858,7 @@ function renderSeriesMeta(s) {
       m.push('<div style="display:flex;flex-direction:column;align-items:flex-start;'
         + 'gap:0.35rem;">'
         + '<div style="color:var(--text);font-weight:600;">'
-        + (it ? 'Numeri per sottoserie' : 'Counts by subseries') + '</div>'
+        + (titoloSottoserie ? esc(titoloSottoserie) : (it ? 'Numeri per sottoserie' : 'Counts by subseries')) + '</div>'
         + _righeSotto.join('') + '</div>');
     }
     return m;
@@ -62838,11 +62932,11 @@ function _rendiTestaFamiglia() {
     + mancano.join(', ') + '</div>' : '';
   const tab = _FAM_TAB.filter(x => _tipologiaAmmessa(x, currentSeriesId)).map(x => {
     const att = x === currentSection;
-    return '<button type="button" data-sezione="' + x + '" onclick="scegliTabFamiglia(this)" style="font-family:var(--font-ui);font-size:0.9rem;padding:0.35rem 1rem;border-radius:10px;cursor:pointer;border:1px solid '
-      + (att ? 'var(--accent)' : 'var(--border)') + ';background:' + (att ? 'var(--accent)' : 'var(--card)') + ';color:' + (att ? 'var(--bg)' : 'var(--text)') + ';font-weight:' + (att ? '700' : '400') + ';">'
+    // 🔄 v7.388 (Franco: «quel tipo di linguette è molto meglio»; sui tab della famiglia: «sì») - la linguetta del sito
+    return '<button type="button" data-sezione="' + x + '" onclick="scegliTabFamiglia(this)" style="' + _stileLinguetta(att) + '">'
       + esc(getSectionLabel(x)) + '</button>';
   }).join('');
-  el.innerHTML = testa + foto + avviso + (adm ? _famEbayLettura(d, it) : '') + '<div style="display:flex;flex-wrap:wrap;gap:0.5rem;">' + tab + '</div>';
+  el.innerHTML = testa + foto + avviso + (adm ? _famEbayLettura(d, it) : '') + '<div style="' + _STILE_BARRA_LINGUETTE + '">' + tab + '</div>';
   el.style.display = '';
 }
 // 🆕 v7.239 (Franco: «vorrei che la famiglia avesse la sezione ebay visibile non solo in modifica») - IL TAB EBAY IN
@@ -63512,13 +63606,28 @@ function _rendiTabSottoserie() {
   //    piena, le altre più basse e spente.
   el.innerHTML = gruppi.map(v => {
     const attivo = (_sottoserieAttiva || '') === v;
-    return '<button type="button" data-sottoserie="' + esc(v) + '" onclick="scegliTabSottoserie(this)" style="font-family:var(--font-ui);font-size:0.9rem;cursor:pointer;'
-      + 'border-radius:10px 10px 0 0;border:1px solid ' + (attivo ? 'var(--accent)' : 'var(--border)') + ';border-bottom:none;margin-bottom:' + (attivo ? '-2px' : '0') + ';'
-      + 'padding:' + (attivo ? '0.55rem 1.3rem' : '0.4rem 1.1rem') + ';'
-      + 'background:' + (attivo ? 'var(--accent)' : 'var(--bg3)') + ';color:' + (attivo ? 'var(--bg)' : 'var(--muted)') + ';'
-      + 'font-weight:' + (attivo ? '700' : '400') + ';">' + esc(_etichettaSottoserieDi(v, currentSection)) + '</button>';
+    return '<button type="button" data-sottoserie="' + esc(v) + '" onclick="scegliTabSottoserie(this)" style="' + _stileLinguetta(attivo) + '">'
+      + esc(_etichettaSottoserieDi(v, currentSection)) + '</button>';
   }).join('');
   _allineaTabSottoserie();
+}
+// 🆕 v7.388 (Franco: «quel tipo di linguette è molto meglio … vorrei sia usato sempre quel modo lì») - LA LINGUETTA DEL
+//    SITO, una sola: quella delle sottoserie qui sopra (v7.260), da schedario. `_stileLinguetta(attiva)` è lo stile del
+//    bottone, `_STILE_BARRA_LINGUETTE` quello della fila (la riga sotto del colore della linguetta aperta),
+//    `_accendiLinguetta(btn, attiva)` la riaccende senza ridisegnare. Chi mostra dei tab usa queste tre.
+const _STILE_BARRA_LINGUETTE = 'display:flex;flex-wrap:wrap;align-items:flex-end;gap:0.25rem;border-bottom:2px solid var(--accent);';
+function _stileLinguetta(attiva, piccola) {
+  const fs = piccola ? '0.8rem' : '0.9rem';
+  return 'font-family:var(--font-ui);font-size:' + fs + ';cursor:pointer;'
+    + 'border-radius:10px 10px 0 0;border:1px solid ' + (attiva ? 'var(--accent)' : 'var(--border)') + ';border-bottom:none;margin-bottom:' + (attiva ? '-2px' : '0') + ';'
+    + 'padding:' + (attiva ? '0.55rem 1.3rem' : '0.4rem 1.1rem') + ';'
+    + 'background:' + (attiva ? 'var(--accent)' : 'var(--bg3)') + ';color:' + (attiva ? 'var(--bg)' : 'var(--muted)') + ';'
+    + 'font-weight:' + (attiva ? '700' : '400') + ';';
+}
+function _accendiLinguetta(btn, attiva) {
+  if (!btn) return;
+  const piccola = btn.getAttribute('data-ling-piccola') === '1';
+  btn.style.cssText = _stileLinguetta(attiva, piccola);
 }
 // 🆕 v7.260 (Franco: «devono iniziare con l'inizio della griglia») - i tab stanno sulla riga della paginazione
 //    (`#riga-tab-paginazione`), e il loro bordo sinistro si porta su quello della prima card: la griglia può
@@ -66599,6 +66708,8 @@ function renderItemTypeFilters() {
     //    voci di sempre restano del solo admin, con l'interruttore arancio (`.toggle-btn-admin`); «Con foto orizzontale» e
     //    «Con foto verticale» (fcr e fpa) le vedono tutti, blu. Il riquadro si vede se ha almeno una voce.
     const _admin = !!currentUser?.isAdmin;
+    // 🆕 v7.388 - «Foto riprodotta» ha il tasto solo nei retro: altrove non si potrebbe spegnere, quindi si spegne da sé
+    if (_fotoFilter === 'riprodotta' && currentSection !== 'retros') _fotoFilter = null;
     if (!_admin) {
       // v6.095 - da quando i filtri foto sono solo-admin, un non-admin non ha piu' NESSUN
       // interruttore per spegnerli: se uno restasse acceso (l'admin che esce, la stessa scheda
@@ -66663,6 +66774,9 @@ function renderItemTypeFilters() {
       ha += _fotoBtn('senza', itl ? 'Senza foto' : 'Without photo');
       ha += _fotoBtn('con', itl ? 'Con foto' : 'With photo');
       ha += _fotoBtn('nonDisp', itl ? 'Con foto non disponibile' : 'Marked photo unavailable');
+      // 🆕 v7.388 (Franco: «aggiungi un filtro admin che si chiama "Foto riprodotta" che cerca per il nuovo campo omonimo») -
+      //    un altro stato di `_fotoFilter` (è ancora una domanda sulla foto), solo nei retro, dove il campo esiste
+      if (currentSection === 'retros') ha += _fotoBtn('riprodotta', itl ? 'Foto riprodotta' : 'Reproduced photo');
       // 🆕 v7.333 (Franco: «nella pagine di ricerca di fcr ed fpa, nei filtri aggiuntivi admin aggiungi un filtro "Con foto
       //    orizzontale" ed uno "Con foto verticale"») - due stati in più di `_fotoFilter`: si escludono fra loro e con gli altri tre
       ha += _ORIENT_SEGNO;
@@ -67388,8 +67502,13 @@ function _passaFiltriAdmin(f, allFigs, stato) {
     // Ne segue che questo filtro CONTIENE tutti i "Senza foto" - una card senza fronte e' tutta
     // segnaposto - piu' quelle a cui manca la sola faccia del retro. I due non sono alternativi
     // per caso: sono due tagli diversi, uno piu' largo dell'altro.
+    // 🔄 v7.388 (Franco: «baco: il filtro admin "foto non disponibile" deve cercare solo articoli con il relativo campo
+    //    omonimo a true; non articoli senza la foto») - REVOCA LA v6.095: non più «la card mostra il segnaposto», ma il
+    //    flag «Foto non disponibile» scritto sull'articolo. Chi è senza foto lo trova «Senza foto».
     if (_fotoFilter === 'nonDisp') {
-      if (!_mostraSegnapostoFoto(f, allFigs)) return false;
+      if (!f.fotoNonDisponibile) return false;
+    } else if (_fotoFilter === 'riprodotta') {
+      if (!f.fotoRiprodotta) return false;   // 🆕 v7.388 - «Foto riprodotta», il campo dei retro
     } else if (_fotoFilter === 'orizzontale' || _fotoFilter === 'verticale') {
       // 🆕 v7.333 - «Con foto orizzontale» / «Con foto verticale» (fcr e fpa): l'orientamento della foto che la card
       //    mostra (`_orientamentoDellaFoto`), quindi la fpa senza foto sua eredita quello della sua fcr. Altrove non filtra.
@@ -67602,7 +67721,10 @@ function getCurrentlyFilteredItems(opts) {
     // v6.096 - stessa funzione della ricerca globale: `desc` mancava proprio qui, e le Note per
     // l'admin entrano in tutte e due insieme perche' l'elenco dei campi e' uno solo.
     // 🔄 v7.305 (Franco) - qui senza il Nome completo (vedi `_figMatchRicerca`)
-    return _figMatchRicerca(f, searchQ, true);
+    // 🔄 v7.388 (Franco: «fai la 1.») - TRANNE quando si arriva da «Mostra in griglia / in tabella» della RG o della
+    //    ricerca per tipologia, finché il testo resta quello portato (`_testoPortatoDallaRicerca`): lì si cerca come la
+    //    ricerca di partenza, col Nome completo, e si ritrovano gli stessi articoli
+    return _figMatchRicerca(f, searchQ, !_cercaComeLaRicercaDiPartenza());
   });
 }
 
@@ -70751,7 +70873,7 @@ function _cardArticoloHTML(f, C) {
            modi diversi (_retroViewMode): scrivere la cornice dentro ognuno voleva dire
            dieci punti da tenere allineati. Qui c'e' il FATTO, il disegno lo fa il CSS. -->
       <div class="fig-img-placeholder"${_latoErrCard ? ` data-lato-errore="${_latoErrCard}"` : ''} style="aspect-ratio:${finalAspectRatio};display:flex;align-items:center;justify-content:center;font-size:3rem;background:linear-gradient(135deg,var(--bg2),var(--card2));position:relative;container-type:inline-size;">
-        ${imgHTML}${_timbroInvisibile(f)}${_btnRendiVisibile(f)}${_segnoAnnuncio(f)}${_mobileFigCard ? '' : typeBadgeHTML}${adminBtns}${f.section === 'attaccare' && _commentoAlbumCard(f) ? `<div class="fig-commento-album">${esc(_commentoAlbumCard(f))}</div>` : ''}
+        ${imgHTML}${_timbroInvisibile(f)}${_btnRendiVisibile(f)}${_segnoAnnuncio(f)}${_etichettaFotoRiprodottaHTML(f, true)}${_mobileFigCard ? '' : typeBadgeHTML}${adminBtns}${f.section === 'attaccare' && _commentoAlbumCard(f) ? `<div class="fig-commento-album">${esc(_commentoAlbumCard(f))}</div>` : ''}
       </div>
       <div class="fig-body">
         ${/* 🔄 v7.179 (Franco: «per le fcr avevo detto che lo volevo fisso, non in mouse-hovering; lascialo in mouse hovering
@@ -70929,7 +71051,9 @@ function renderItems() {
   // un dettaglio: e' il motivo per cui questo blocco andava riscritto e non
   // ritagliato via a pezzi.
   const bulkBtns = document.getElementById('bulk-owned-btns');
-  if (bulkBtns) bulkBtns.style.display = (currentUser && (currentSection === 'figurines' || currentSection === 'retros') && allItems.length) ? 'flex' : 'none';
+  // 🔄 v7.388 (Franco: «come mai su Trasferelli e Carte identità non ci sono i 2 bottoni per aggiungere gli articoli alla
+  //    mia lista?»; «togli subito questa regola») - non più solo Figurine con retro e Retro: in ogni pagina di articoli
+  if (bulkBtns) bulkBtns.style.display = (currentUser && allItems.length) ? 'flex' : 'none';
 
   // Il messaggio di completamento resta, e continua a NON seguire i filtri:
   // si e' completi rispetto a tutta la SEZIONE, non a cio' che si e' appena
@@ -76700,6 +76824,22 @@ function _personaggioInCard(seriesId) {
   return !!(s && s.personaggioInCard);
 }
 
+// 🆕 v7.388 - il retro BASE di una serie (con foto): nelle serie «Retro non rilevante» è uno solo (Franco), e la pagina del
+//    personaggio lo mostra come retro delle loro fcr. Base = né versioni né slim; il primo, se mai fossero più d'uno.
+function _retroBaseDellaSerie(seriesId, tutte) {
+  if (!seriesId) return null;
+  return (tutte || getData('figurines', [])).find(x => x.seriesId === seriesId && x.section === 'retros'
+    && _eBase(x) && !x.isSlim && !!x.img) || null;
+}
+
+// v7.388 - le due facce (`_dueFacce`) di una fcr di una serie «Retro non rilevante», col retro base della serie al posto
+//    del retro che lì non c'è. La usano la pagina del personaggio e la RG (Franco: «mostrane il retro base unico anche nella rg»).
+function _conRetroBaseUnico(f, ff, tutte) {
+  if (!f || f.section !== 'figurines' || !ff || ff.retro || !_serieUnicoRetro(f.seriesId)) return ff;
+  const rb = _retroBaseDellaSerie(f.seriesId, tutte);
+  return rb ? { fronte: ff.fronte, retro: rb.img, retroRec: rb } : ff;
+}
+
 function _serieUnicoRetro(seriesId) {
   if (!seriesId) return false;
   const tutte = Array.isArray(_cache.series) ? _cache.series : [];
@@ -77620,7 +77760,10 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
             : noPhotoBox(!!f.fotoNonDisponibile))
         : (retroFig
             ? (retroFig.img
-                ? `${_fotoInDueTempi(retroFig.img, 'w_800,h_800,c_fit,q_auto,f_auto', 'width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;')}`
+                // v7.388 - e qui, sulla faccia del retro nella scheda della figurina, l'etichetta «Foto riprodotta»
+                ? (_etichettaFotoRiprodottaHTML(retroFig, false) ? '<div style="position:relative;">' + _etichettaFotoRiprodottaHTML(retroFig, false) : '')
+                  + `${_fotoInDueTempi(retroFig.img, 'w_800,h_800,c_fit,q_auto,f_auto', 'width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;')}`
+                  + (_etichettaFotoRiprodottaHTML(retroFig, false) ? '</div>' : '')
                 : noPhotoBox(!!retroFig.fotoNonDisponibile))
             : boxVuoto);
       // v6.031 (Franco) - come nel tab Variazioni (v6.030): il sottonome su una riga sua, in
@@ -77676,9 +77819,13 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
       //    (v6.358): la prende dalla figurina con retro collegata. La card passa da `_fotoFigurina`
       //    e la mostrava, la scheda no. Ora la stessa domanda: per chi una foto sua ce l'ha (i retro)
       //    `_fotoFigurina` risponde `f.img` alla prima riga, quindi per loro non cambia niente.
+      // v7.388 - sul retro con «Foto riprodotta», l'etichetta sulla foto (`_etichettaFotoRiprodottaHTML`)
+      const _etiRipr = _etichettaFotoRiprodottaHTML(f, false);
       const _unaFaccia = _fotoFigurina(f, getData('figurines', []));
       photoEl.innerHTML = _unaFaccia
-        ? `${_fotoInDueTempi(_unaFaccia,'w_800,h_800,c_fit,q_auto,f_auto', 'width:100%;height:' + _altezzaFotoRetro + 'px;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;')}`
+        ? (_etiRipr ? '<div style="position:relative;">' + _etiRipr : '')
+          + `${_fotoInDueTempi(_unaFaccia,'w_800,h_800,c_fit,q_auto,f_auto', 'width:100%;height:' + _altezzaFotoRetro + 'px;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;')}`
+          + (_etiRipr ? '</div>' : '')
         // 🔄 v6.977 - il riquadro unico (`_senzaFotoHTML`): era un terzo testo, «Foto non ancora disponibile»
         : _senzaFotoHTML(!!f.fotoNonDisponibile, 'position:relative;width:100%;height:' + _altezzaFotoRetro + 'px;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;');
     }
@@ -79021,6 +79168,20 @@ function _stileFascettaErrore(compatta) {
     + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;';
 }
 
+// 🆕 v7.388 (Franco: «un campo sui retro, chiamato "Foto riprodotta" … no icona, solo etichetta»; visibile a tutti) -
+//    l'etichetta sulla foto del retro col campo acceso: in basso sulla card (`compatta`), in alto a sinistra
+//    sulla scheda.
+function _etichettaFotoRiprodottaHTML(r, compatta) {
+  if (!r || r.section !== 'retros' || !r.fotoRiprodotta) return '';
+  const it = currentLang === 'it';
+  // sulla card in basso al CENTRO: a sinistra c'è il segno dell'annuncio (v7.185), a destra il badge dell'errore (v7.371)
+  return '<span class="eti-foto-riprodotta" style="position:absolute;z-index:2;' + (compatta ? 'bottom:3px;left:50%;transform:translateX(-50%);' : 'top:8px;left:8px;')
+    + 'max-width:calc(100% - ' + (compatta ? '60px' : '16px') + ');background:var(--bg2);color:var(--text);border:1px solid var(--border2);border-radius:4px;'
+    + 'font-size:' + (compatta ? '0.68rem' : '0.78rem') + ';font-weight:700;padding:' + (compatta ? '0 4px' : '0.1rem 0.45rem') + ';'
+    + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;">'
+    + (it ? 'Foto riprodotta' : 'Reproduced photo') + '</span>';
+}
+
 function _corniceErroreStampaHTML(dentro, tipo) {
   // 🔄 v6.553 (Franco: *"possiamo scrivere «ERRORE DI STAMPA - » prima del testo"*)
   // 🔴 LE DUE PAROLE VENGONO DAL DESCRITTORE, non da qui: sono le stesse che usano il
@@ -79845,8 +80006,10 @@ function buildLinkedFiguresTabsHTML(baseId) {
     if (!_blocchi) html += _ELENCO;
     // v7.386 - la fila dei sotto-tab, uno per personaggio, col numero dei suoi articoli; si apre sul primo
     const _nomePers = pid => String(((_personaggiDati && _personaggiDati.perId.get(pid)) || {}).nome || pid).toLocaleUpperCase('it');
-    if (_sottoTab) html += '<div class="linked-fig-pers-barra" style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.7rem;">'
-      + _sottoTab.map((t, k) => '<button type="button" class="linked-fig-pers-btn" data-k="' + k + '" onclick="_mostraTabPers(this)" style="padding:0.3rem 0.8rem;font-size:0.78rem;border-radius:999px;cursor:pointer;border:1px solid ' + (k === 0 ? 'var(--accent)' : 'var(--border)') + ';background:' + (k === 0 ? 'var(--accent)' : 'var(--card2)') + ';color:' + (k === 0 ? 'var(--bg)' : 'var(--text)') + ';font-weight:' + (k === 0 ? '700' : '400') + ';">🧑‍🎤 ' + esc(_nomePers(t.pid)) + ' (' + t.n + ')</button>').join('')
+    // 🔄 v7.388 (Franco: «non mi piace, come grafica; rifai la grafica identica a come è nella form delle fpa della serie
+    //    holidays, dove spacchi per ss») - le linguette del sito (`_stileLinguetta`), non più pillole
+    if (_sottoTab) html += '<div class="linked-fig-pers-barra" style="' + _STILE_BARRA_LINGUETTE + 'margin-bottom:0.7rem;">'
+      + _sottoTab.map((t, k) => '<button type="button" class="linked-fig-pers-btn" data-k="' + k + '" data-ling-piccola="1" onclick="_mostraTabPers(this)" style="' + _stileLinguetta(k === 0, true) + '">🧑‍🎤 ' + esc(_nomePers(t.pid)) + ' (' + t.n + ')</button>').join('')
       + '</div>';
     g.items.forEach((item, _ix) => {
       // v7.386 - all'inizio di un blocco: chiuso il precedente, il nome del personaggio (se sono due o più), e le colonne
@@ -80042,13 +80205,7 @@ function _mostraTabPers(btn) {
   const pan = btn && btn.closest('.linked-fig-tab-panel');
   if (!pan) return;
   const k = btn.getAttribute('data-k');
-  pan.querySelectorAll('.linked-fig-pers-btn').forEach(b => {
-    const on = b.getAttribute('data-k') === k;
-    b.style.borderColor = on ? 'var(--accent)' : 'var(--border)';
-    b.style.background = on ? 'var(--accent)' : 'var(--card2)';
-    b.style.color = on ? 'var(--bg)' : 'var(--text)';
-    b.style.fontWeight = on ? '700' : '400';
-  });
+  pan.querySelectorAll('.linked-fig-pers-btn').forEach(b => _accendiLinguetta(b, b.getAttribute('data-k') === k));   // v7.388
   pan.querySelectorAll('.linked-fig-pers-pane').forEach(p => { p.style.display = p.getAttribute('data-k') === k ? '' : 'none'; });
 }
 function switchLinkedFigTab(key) {
@@ -83065,6 +83222,12 @@ function switchToEditMode(figId) {
   if (!f.isSlim) html += '<div class="detail-row"><span class="detail-label">' + (currentLang==='it'?'Foto non disponibile':'Photo unavailable') + '</span>' +
     '<span class="detail-value"><label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.9rem;">' +
     '<input type="checkbox" id="fe-foto-non-disponibile" ' + (f.fotoNonDisponibile ? 'checked' : '') + ' style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">' +
+    '</label></span></div>';
+  // 🆕 v7.388 (Franco: «mi serve un campo sui retro, chiamato "Foto riprodotta" che se flaggato mostra … una etichetta che
+  //    recita "Foto riprodotta"») - solo sui retro, non sulla slim (la foto è del padre). L'etichetta: `_etichettaFotoRiprodottaHTML`
+  if (f.section === 'retros' && !f.isSlim) html += '<div class="detail-row"><span class="detail-label">' + (currentLang==='it'?'Foto riprodotta':'Reproduced photo') + '</span>' +
+    '<span class="detail-value"><label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.9rem;">' +
+    '<input type="checkbox" id="fe-foto-riprodotta" ' + (f.fotoRiprodotta ? 'checked' : '') + ' style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">' +
     '</label></span></div>';
 
   // 🆕 v7.333 (Franco: «il nuovo campo sull'orientamento della foto deve essere popolabile anche a mano; per correggere
@@ -86861,6 +87024,8 @@ async function saveFigFromDetail(figId, opzioni) {
       // v7.211 - la Lettera, dove la scheda ce l'ha (`_haLettera`); vuota = null
       ...(document.getElementById('fe-lettera') ? { lettera: (document.getElementById('fe-lettera').value || '').trim().toUpperCase() || null } : {}),
       fotoNonDisponibile: document.getElementById('fe-foto-non-disponibile')?.checked || false, // v6.079
+      // v7.388 - «Foto riprodotta»: si legge solo dove la casella c'è (i retro), altrove il campo non si tocca
+      ...(document.getElementById('fe-foto-riprodotta') ? { fotoRiprodotta: !!document.getElementById('fe-foto-riprodotta').checked } : {}),
       // v6.979 - la spunta c'è solo sugli errori col retro errore: dove non c'è, il doppio non esiste
       erroreAncheFronte: !!document.getElementById('fe-errore-anche-fronte')?.checked,
       // 🆕 v6.806 - ⚠️ SI LEGGE SOLO DOVE LA CASELLA ESISTE. Scritto come
