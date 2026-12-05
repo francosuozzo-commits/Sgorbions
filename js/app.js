@@ -1,6 +1,12 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.387 - Modificati index.html (versione) e js/app.js. 🖼️ Collage lanciato dalla card di una tipologia (Franco: «la
+//          domanda "Da una serie o da una tipologia di articolo ?" deve già essere valorizzata con "Tipologia di articolo"
+//          e la Tipologia di articolo deve corrispondere a quella … della card»): `apriCollageBox` fuori dalla pagina di
+//          una serie parte sempre da «Tipologia di articolo» (rovescia la v7.215); «Quante foto devi unire ?» a 10 dalle
+//          card (`COLLAGE_N_DALLE_CARD`). Album e Bustine dalla card dell'hub, con «Numerico / Alfabetico»: un articolo per
+//          serie, serie nell'ordine dell'Inventario, in ognuna la prima base nell'ordine della griglia (`_collageUnoPerSerie`).
 // v7.386 - Modificati index.html (versione) e js/app.js. 🐛 Ordine delle fcr White in griglia (Franco: «l'ordinamento delle
 //          fcr white non mi convince. ad un certo punto sembra cominciare daccapo»): ripartiva davvero, perché le fcr si
 //          ordinano prima per quante fpa hanno (v7.198) e le White ne hanno 2 o 4. Fra due White quel criterio non vale
@@ -32911,7 +32917,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.386';
+const JS_VERSION = 'v7.387';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -34520,7 +34526,10 @@ async function _deleteFigurineItem(id) {
 //    Nome completo lo leggono come gli altri. Si rifà quando una fpa si collega, si scollega, cambia nome o si cancella
 //    (`_saveFigurineItem`, `_deleteFigurineItem`) e al salvataggio della fcr. Il numero non c'è (`noNumber`).
 // 📌 Le fpa si cercano nell'elenco, non nell'indice `_indiceFpaPerFcr`: quello non si rifà per un legame cambiato sul posto.
-function _eSottoserieWhite(v) { return String(v || '').trim().toLowerCase() === 'white'; }
+// 🐛 v7.387 - Franco ha rinominato la sottoserie «White» in «Figurine White» (come «Figurine Metal», «Figurine Clear»): il
+//    confronto esatto con «white» non la riconosceva più, e tutte le regole delle White (nome dalle fpa, personaggi,
+//    sola lettura, card) si spegnevano in silenzio. Ora basta la parola «white» nel nome della sottoserie.
+function _eSottoserieWhite(v) { return /(^|[\s-])white($|[\s-])/i.test(String(v || '').trim()); }
 function _eFcrWhite(f) { return !!f && (f.section || 'figurines') === 'figurines' && _eBase(f) && _eSottoserieWhite(f.subseries); }
 // 🆕 v7.386 (Franco: «il calcolo del nome di una fpa per le white va rivisto, alla luce della creazione del campo "Tipologia
 //    figurina"; Prima metti il nome della fpa di tipologia "personaggio"; Dopo quello delle fpa di tipologia "nome", ordinato
@@ -34581,6 +34590,20 @@ function _feSottoserieWhite() {
   nm.style.opacity = si ? '0.6' : '';
   nm.title = si ? (it ? 'Nelle Figurine con retro White il nome è fatto dai nomi delle sue Figurine per album' : 'Made from the names of its album stickers') : '';
   if (si) { nm.value = _nomeFcrWhite(nm.dataset.fcrId || ''); nm.placeholder = it ? 'dai nomi delle Figurine per album collegate' : 'from the linked album stickers'; }
+  // 🆕 v7.387 (Franco: «il campo nome delle white … a capo … prima del carattere "-"») - in modifica come in lettura: la
+  //    casella (di sola lettura, il salvataggio rifà il nome dalle fpa) resta nella pagina ma nascosta, e al suo posto i
+  //    nomi uno per riga (`_htmlNomiWhiteInColonna`). Senza nomi ancora, resta la casella col suo segnaposto.
+  let col = document.getElementById('fe-name-white');
+  if (!col) {
+    col = document.createElement('div');
+    col.id = 'fe-name-white';
+    col.style.cssText = 'opacity:0.75;line-height:1.4;padding:0.3rem 0;';
+    nm.insertAdjacentElement('afterend', col);
+  }
+  const conNomi = si && !!String(nm.value || '').trim();
+  col.innerHTML = conNomi ? _htmlNomiWhiteInColonna(nm.value) : '';
+  col.style.display = conNomi ? '' : 'none';
+  nm.style.display = conNomi ? 'none' : '';
   const gr = document.getElementById('fe-number-group'), num = document.getElementById('fe-number'), no = document.getElementById('fe-no-number');
   if (si) { if (num) num.value = ''; if (no) no.checked = true; }
   if (gr && si && gr.style.display !== 'none') { gr.style.display = 'none'; gr.dataset.nascostoWhite = '1'; }
@@ -36789,7 +36812,9 @@ function _serieConFcr(figs) {
   return set;
 }
 function _fpaDoppione(f, serie, conFcr) {
-  return (f && f.section) === 'attaccare' && !(serie && serie.hasSizes) && !!conFcr && conFcr.has(f.seriesId);
+  // v7.387 - la serie o la sottoserie della fpa (`_fpaDiverse`; il `typeof` per i banchi: lì la sola serie, come prima)
+  const _div = !!serie && (typeof _fpaDiverse === 'function' ? _fpaDiverse(f, serie) : !!serie.hasSizes);
+  return (f && f.section) === 'attaccare' && !_div && !!conFcr && conFcr.has(f.seriesId);
 }
 
 // 🆕 v6.982 - la chiama `_caricaLegendeDefinizioni`, che legge gia' tutto `settings`: nessuna
@@ -40418,13 +40443,41 @@ function _opzioniSottoserie(seriesId, sel, sez) {
 // 📌 E' il posto in cui la forma del dato si decide UNA volta. I sei chiamanti
 //    chiedono i NOMI e continuano a ricevere nomi: se un giorno la voce prendera' un terzo
 //    campo, si aggiunge qui e non in sei posti.
+// 🔄 v7.387 - e `fpaDiverse`, la spunta «Figurine per album diverse da figurine con retro» della sottoserie (vedi
+//    `_fpaDiverse`). Chi riscrive l'elenco passa da `_ssVoce`, così la spunta non si perde cambiando una foto.
 function _sottoserieDef(s) {
   if (!s || !Array.isArray(s.sottoserie)) return [];
   return s.sottoserie
     .map(v => (v && typeof v === 'object')
-      ? { nome: String(v.nome || '').trim(), img: v.img || null }
-      : { nome: String(v || '').trim(), img: null })
+      ? { nome: String(v.nome || '').trim(), img: v.img || null, fpaDiverse: !!v.fpaDiverse }
+      : { nome: String(v || '').trim(), img: null, fpaDiverse: false })
     .filter(v => v.nome);
+}
+// La forma salvata di una sottoserie: una STRINGA se non ha né foto né spunte (v6.679), se no un oggetto.
+function _ssVoce(nome, img, fpaDiverse) {
+  if (!img && !fpaDiverse) return nome;
+  const o = { nome };
+  if (img) o.img = img;
+  if (fpaDiverse) o.fpaDiverse = true;
+  return o;
+}
+// 🆕 v7.387 (Franco: «il flag "Figurine per album diverse da figurine con retro" va spostato a livello di sottoserie; ci
+//    sono serie per le quali vale per la serie intera: la serie 4; ci sono serie per le quali vale solo a livello di SS:
+//    le Holidays White»; «va bene» alla proposta) - LA DOMANDA IN UN POSTO SOLO: le fpa di questo articolo sono diverse
+//    dalle fcr? Sì se lo dice la serie (`hasSizes`, vale per tutta la serie), o la sua sottoserie (`fpaDiverse`, la
+//    spunta nella tabellina delle sottoserie della scheda della serie). Prima erano 8 letture di `hasSizes`.
+//    `f` può essere un articolo o una serie (senza sottoserie: risponde la serie).
+function _fpaDiverse(f, serie) {
+  if (!f) return false;
+  const s = serie || (f.seriesId ? (getData('series', []) || []).find(x => x.id === f.seriesId) : f);
+  if (!s) return false;
+  if (s.hasSizes) return true;
+  const ss = String(f.subseries || '').trim();
+  return !!ss && _sottoserieDef(s).some(v => v.nome === ss && v.fpaDiverse);
+}
+// La serie ha fpa diverse da qualche parte (tutta, o almeno una sottoserie): per le domande «su tutta la serie»
+function _fpaDiverseInSerie(s) {
+  return !!s && (!!s.hasSizes || _sottoserieDef(s).some(v => v.fpaDiverse));
 }
 
 // I NOMI, ed e' quello che chiedono i tab, la ricerca, le card e le numeriche.
@@ -40481,7 +40534,7 @@ let _ssRighe = [];
 
 function _ssApri(s) {
   // 🔄 v6.684 - via il campo `file`: la foto non aspetta piu' il salvataggio.
-  _ssRighe = _sottoserieDef(s).map(v => ({ nome: v.nome, img: v.img,
+  _ssRighe = _sottoserieDef(s).map(v => ({ nome: v.nome, img: v.img, fpaDiverse: v.fpaDiverse,   // v7.387
     nomeOriginale: v.nome }));
   _rendiSottoserieTabella();
 }
@@ -40517,6 +40570,10 @@ function _ssSposta(i, d) {
 function _ssNome(i, v) {
   if (_ssRighe[i]) _ssRighe[i].nome = v;
 }
+// 🆕 v7.387 - la spunta «Figurine per album diverse da figurine con retro» della riga (`_fpaDiverse`)
+function _ssFpaDiverse(i, v) {
+  if (_ssRighe[i]) _ssRighe[i].fpaDiverse = !!v;
+}
 
 // 🗑️ v6.684 - QUI C'ERA `_ssFoto`, il tasto 📷 della tabellina, e se n'e' andato con lui.
 // 🔴 Non e' stato spento: e' stato TOLTO. La foto si cambia dalla card, con la matita,
@@ -40551,6 +40608,12 @@ function _rendiSottoserieTabella() {
       +   ' oninput="_ssNome(' + i + ', this.value)"'
       +   ' placeholder="' + (it ? 'Nome della sottoserie' : 'Subseries name') + '"'
       +   ' style="flex:1 1 auto;min-width:0;">'
+      // \ud83c\udd95 v7.387 - \u00abFpa diverse\u00bb: la spunta della sottoserie (`_fpaDiverse`); con quella della serie accesa vale gi\u00e0 per tutte
+      + '<label title="' + (it ? 'Figurine per album diverse da figurine con retro, solo in questa sottoserie (con la spunta della serie accesa vale gi\u00e0 per tutte)'
+          : 'Album stickers differ from the ones with backs, in this subseries only') + '" style="display:inline-flex;align-items:center;gap:0.25rem;'
+      +   'font-size:0.72rem;color:var(--text);white-space:nowrap;cursor:pointer;flex:0 0 auto;">'
+      +   '<input type="checkbox"' + (r.fpaDiverse ? ' checked' : '') + ' onchange="_ssFpaDiverse(' + i + ', this.checked)">'
+      +   (it ? 'Fpa diverse' : 'Different album stickers') + '</label>'
       + bott('_ssSposta(' + i + ', -1)', '\u25b2', it ? 'Sposta su' : 'Move up', i === 0)
       + bott('_ssSposta(' + i + ', 1)', '\u25bc', it ? 'Sposta giu' : 'Move down',
              i === _ssRighe.length - 1)
@@ -40574,7 +40637,7 @@ async function _sottoserieDaSalvare() {
     if (!nome) continue;
     // 🔄 v6.684 - niente piu' caricamenti da qui: la foto la scrive `cambiaFotoSottoserie`
     //    nel momento in cui la scegli. Questa funzione porta avanti quella che c'e'.
-    out.push(r.img ? { nome, img: r.img } : nome);
+    out.push(_ssVoce(nome, r.img, r.fpaDiverse));   // v7.387: anche la spunta delle fpa diverse
   }
   return out;
 }
@@ -43950,15 +44013,24 @@ function apriCollageBox(chiave, perSerie) {
   const conM = ov.querySelector('input[name="collage-sito-macchie"][value="con"]');
   if (conM) conM.checked = true;
   // 🆕 v7.227 (Franco: «dalla modifica foto di un box, "In che ordine le prendo ?" deve essere preimpostata a "casuale"»)
-  const cas = ov.querySelector('input[name="collage-sito-ordine"][value="casuale"]');
+  // 🔄 v7.387 (Franco: «per gli album, aggiungi questa convenzione: ordinamento non casuale ed una foto per ogni album, base
+  //    di ogni serie») - dalla card dell'hub di Album (e Bustine, stessa convenzione): «Numerico / Alfabetico» e
+  //    «Quanti articoli per ogni serie ?» a 1 (`_collageUnoPerSerie`); le altre card restano su «Casuale»
+  const _convSerie = !perSerie && COLLAGE_UNO_PER_SERIE.includes(chiave);
+  const cas = ov.querySelector('input[name="collage-sito-ordine"][value="' + (_convSerie ? 'alfabetico' : 'casuale') + '"]');
   if (cas) cas.checked = true;
+  const _ps = document.getElementById('collage-sito-perserie');
+  if (_ps) _ps.value = _convSerie ? '1' : '';
   const s = document.getElementById('collage-sito-serie');
   // 🔄 v7.215 (Franco: dal «Cambia foto» dell'hub «anche lì voglio che parta su Serie») - fuori dalla pagina di una serie
   //    si parte dalla prima serie dell'elenco che ha quella tipologia (se nessuna, dalla prima); i tipi senza serie non
   //    stanno in nessuna serie e restano su «Tipologia di articolo»
   const opz = s ? [...s.options].map(o => String(o.value)).filter(Boolean) : [];   // v7.231 - senza il «— scegli —»
-  const sid = perSerie ? (opz.includes(String(currentSeriesId)) ? String(currentSeriesId) : null)
-    : (PRODOTTI_INVENTARIO.includes(chiave) ? (opz.find(v => _collageSezioniDellaSerie(v).some(([x]) => x === chiave)) || opz[0] || null) : null);
+  // 🔄 v7.387 (Franco: «Quando la procedura di collage viene avviata dalla card di una tda, allora la domanda "Da una serie o
+  //    da una tipologia di articolo ?" deve già essere valorizzata con "Tipologia di articolo" e la Tipologia di articolo
+  //    deve corrispondere a quella … della card») - rovescia la v7.215: fuori dalla pagina di una serie, sempre «Tipologia
+  //    di articolo», puntata sulla tipologia della card. Dalla pagina di una serie resta la serie aperta.
+  const sid = perSerie ? (opz.includes(String(currentSeriesId)) ? String(currentSeriesId) : null) : null;
   const inSerie = !!sid;
   const via = ov.querySelector('input[name="collage-sito-da"][value="' + (inSerie ? 'serie' : 'tda') + '"]');
   if (via) via.checked = true;
@@ -43974,8 +44046,69 @@ function apriCollageBox(chiave, perSerie) {
     if (t && [...t.options].some(o => o.value === v)) t.value = v;
     _collageTdaHubScelta();   // v7.218 - rifà anche le famiglie della tipologia
   }
+  // 🆕 v7.387 (Franco: «quando questa procedura viene lanciata dalle card, "Quante foto devi prendere?" deve sempre valere
+  //    10, come default») - dopo le risposte già date (che la riempiono col conto dei candidati); si cambia a mano
+  const nn = document.getElementById('collage-n');
+  if (nn && !nn.readOnly) nn.value = COLLAGE_N_DALLE_CARD;
   _collageMostraScelte();
   _collageStato();
+}
+const COLLAGE_N_DALLE_CARD = 10;   // v7.387
+// 🆕 v7.387 (Franco: «quando viene premuta sulla card Album, l'ordine "Numerico/Alfabetico" deve significare che: si prende
+//    un album per serie, andando in ordine per serie; si prende il primo album base che viene trovato con la classica
+//    funzione usata per calcolare l'ordinamento; lo stesso anche per la tda Bustine») - UN ARTICOLO PER SERIE. Vale col
+//    collage lanciato dalla card dell'hub (non da quella di una serie), da «Tipologia di articolo», Album o Bustine, e
+//    «Numerico / Alfabetico». Le serie nell'ordine dell'Inventario (`_serieOrdinate`); in ognuna la prima base nell'ordine
+//    della griglia (`_comparatoreGriglia`). Gli articoli senza serie restano fuori.
+const COLLAGE_UNO_PER_SERIE = ['albums', 'bustine'];
+function _collageUnoPerSerieAttivo(da, sez, alfa) {
+  return !!(_collageBoxDest && !_collageBoxDest.perSerie && da === 'tda' && alfa && COLLAGE_UNO_PER_SERIE.includes(sez));
+}
+// 🆕 v7.387 - IL CONFRONTO «NUMERICO / ALFABETICO» del collage (era dentro `_collagePesca`, v7.231/v7.245): prima la
+//    sottocategoria (chi non ce l'ha in fondo), poi il numero a schermo (chi non ce l'ha in fondo), poi il nome.
+function _collageCmpAlfa(x, y) {
+  const numA = f => String(_numeroAschermo(f) ?? '').trim();
+  const subA = f => _subNome(f.subcategory);   // v7.366: per gruppo
+  return ((!subA(x) - !subA(y)) || subA(x).localeCompare(subA(y), 'it', { sensitivity: 'base', numeric: true }))
+    || (!numA(x) - !numA(y)) || numA(x).localeCompare(numA(y), 'it', { numeric: true })
+    || String(x.name || '').localeCompare(String(y.name || ''), 'it', { sensitivity: 'base', numeric: true });
+}
+// 🆕 v7.387 (Franco: «"Quanti articoli per ogni serie ?" Risposta di tipo numerico») - la risposta: un intero da 1 in su,
+//    o 0 = nessun limite (vuota o sbagliata)
+function _collageQuantiPerSerie() {
+  const v = parseInt((document.getElementById('collage-sito-perserie') || {}).value, 10);
+  return Number.isInteger(v) && v > 0 ? v : 0;
+}
+// AL PIÙ K ARTICOLI PER SERIE, serie nell'ordine dell'Inventario. Dentro una serie i primi K in «Numerico / Alfabetico»
+//    (`_collageCmpAlfa`), o K a caso. Gli articoli senza serie restano fuori (la domanda parla di serie).
+function _collagePerSerie(el, k, alfa) {
+  const perSerie = new Map();
+  el.forEach(f => { if (f.seriesId) { if (!perSerie.has(f.seriesId)) perSerie.set(f.seriesId, []); perSerie.get(f.seriesId).push(f); } });
+  const out = [];
+  _serieOrdinate(getData('series', []) || []).forEach(s => {
+    const qui = (perSerie.get(s.id) || []).slice();
+    if (!qui.length) return;
+    if (alfa) qui.sort(_collageCmpAlfa);
+    else for (let i = qui.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [qui[i], qui[j]] = [qui[j], qui[i]]; }
+    out.push(...qui.slice(0, k));
+  });
+  return out;
+}
+// 🔄 v7.387 - `k` (vuoto = 1): quanti per serie, dalla domanda «Quanti articoli per ogni serie ?»
+function _collageUnoPerSerie(el, sez, k) {
+  k = k || 1;
+  const tutti = getData('figurines', []), idx = new Map(tutti.map(x => [x.id, x]));
+  const perSerie = new Map();
+  el.forEach(f => { if (f.seriesId && _eBase(f)) { if (!perSerie.has(f.seriesId)) perSerie.set(f.seriesId, []); perSerie.get(f.seriesId).push(f); } });
+  const out = [];
+  _serieOrdinate(getData('series', []) || []).forEach(s => {
+    const qui = perSerie.get(s.id);
+    if (!qui || !qui.length) return;
+    let cmp = null;
+    try { cmp = _comparatoreGriglia(sez, tutti.filter(x => x.seriesId === s.id && (x.section || 'figurines') === sez), idx, tutti); } catch (e) { console.error('_collageUnoPerSerie', e); }
+    out.push(...(cmp ? qui.slice().sort(cmp) : qui).slice(0, k));
+  });
+  return out;
 }
 // 🆕 v7.233 (Franco: «come copertina delle famiglie, metti anche qui il pulsante per far partire la funzione di collage
 //    foto, con i campi preimpostati, quali: serie, tda, famiglia, versione ecc») - IL COLLAGE DAL BOX DI UNA FAMIGLIA.
@@ -44253,6 +44386,12 @@ function _collageSitoHTML() {
         '<div style="' + dom + '">' + (it ? 'Quale sottocategoria ? <span style="font-weight:400;opacity:0.7;">(facoltativa)</span>' : 'Which subcategory? <span style="font-weight:400;opacity:0.7;">(optional)</span>') + '</div>' +
         '<select id="collage-sito-tda-sub" style="' + sel + '" onchange="_collageSitoAggiorna()"></select>' +
       '</div>' +
+      // 🆕 v7.387 (Franco: «aggiungiamo una domanda: "Quanti articoli per ogni serie ?" Risposta di tipo numerico») - solo
+      //    da «Tipologia di articolo» (dalla serie la serie è una); vuota = nessun limite (`_collagePerSerie`)
+      '<div id="collage-sito-perserie-box" style="display:none;">' +
+        '<div style="' + dom + '">' + (it ? 'Quanti articoli per ogni serie ? <span style="font-weight:400;opacity:0.7;">(facoltativa)</span>' : 'How many items per series? <span style="font-weight:400;opacity:0.7;">(optional)</span>') + '</div>' +
+        '<input type="number" id="collage-sito-perserie" class="form-input" min="1" step="1" placeholder="' + (it ? 'tutti' : 'all') + '" style="width:6rem;" oninput="_collageMostraScelte()">' +
+      '</div>' +
     '</div>' +
     // 🆕 v7.235 (Franco: «una nuova domanda, dopo la domanda sulla tda, da mostrare se la tda è fcr o FPA»; «se la
     //    risposta è sì, allora un campo che chiede i numeri, separati da virgola, oppure un pulsante che mostra una
@@ -44331,6 +44470,8 @@ function _collageSitoAggiorna() {
   const fb = document.getElementById('collage-sito-fam-box'), fam = document.getElementById('collage-sito-serie-fam');   // v7.215
   if (fb) fb.style.display = !uno && da === 'serie' && fam && fam.options.length > 1 ? '' : 'none';
   if (t) t.style.display = da === 'tda' ? '' : 'none';
+  const psb = document.getElementById('collage-sito-perserie-box');   // v7.387 - «Quanti articoli per ogni serie ?»
+  if (psb) psb.style.display = da === 'tda' && !uno ? '' : 'none';
   const tfb = document.getElementById('collage-sito-tda-fam-box'), tfam = document.getElementById('collage-sito-tda-fam');   // v7.218
   if (tfb) tfb.style.display = da === 'tda' && tfam && tfam.options.length > 1 ? '' : 'none';
   // v7.240 - le voci della categoria si rifanno a ogni risposta (dipendono dalla famiglia), tenendo la scelta se c'è ancora
@@ -44894,7 +45035,7 @@ async function _collagePesca() {
   const giroOra = () => typeof _collagePescaGiro === 'undefined' ? 0 : _collagePescaGiro;
   const giro = giroOra();
   const n = Number((document.getElementById('collage-n') || {}).value);
-  const { el, conNum, numero, lato, fam, spec, numeri, mancano, uno } = _collageCandidati();
+  let { el, conNum, numero, lato, fam, spec, numeri, mancano, uno } = _collageCandidati();   // v7.387: `let`, vedi `_collageUnoPerSerie`
   // v7.294 - la sottoserie è obbligatoria dove la domanda c'è
   const ssR = _collageSottoserieRisposta();
   if (ssR.chiesta && ssR.valore === null) { toast(it ? 'Rispondi a «Quale sottoserie ?»' : 'Answer «Which subseries?»', 'error'); return; }
@@ -44915,6 +45056,15 @@ async function _collagePesca() {
   //    e il retro della fcr») - UN ARTICOLO SOLO: con le fcr e il fronte basta 1, e sotto si prende anche il suo retro
   const daSc = (document.querySelector('input[name="collage-sito-da"]:checked') || {}).value;
   const sezSc = (document.getElementById(daSc === 'serie' ? 'collage-sito-serie-tda' : 'collage-sito-tda') || {}).value;
+  // v7.387 - Album e Bustine dalla card dell'hub, in «Numerico / Alfabetico»: un articolo per serie, già in ordine
+  const _alfaSc = (document.querySelector('input[name="collage-sito-ordine"]:checked') || {}).value === 'alfabetico';
+  const _unoPerSerie = typeof _collageUnoPerSerieAttivo === 'function' && _collageUnoPerSerieAttivo(daSc, sezSc, _alfaSc);
+  // 🆕 v7.387 - «Quanti articoli per ogni serie ?» (da «Tipologia di articolo»): vuota = nessun limite. Con Album e Bustine
+  //    dalla card vale la loro convenzione (le basi nell'ordine della griglia), quanti la risposta dice (vuota = 1)
+  const _kSerie = daSc === 'tda' ? _collageQuantiPerSerie() : 0;
+  if (_unoPerSerie) el = _collageUnoPerSerie(el, sezSc, _kSerie || 1);
+  else if (_kSerie) el = _collagePerSerie(el, _kSerie, _alfaSc);
+  const _giaInOrdine = _unoPerSerie || (!!_kSerie && _alfaSc);
   // 🔄 v7.303 - e con «Un articolo solo ?» per ogni tipologia (l'articolo scelto ha il retro: la tendina elenca solo quelli)
   if (uno && !el.length) {
     _collageFoto = [];
@@ -44962,16 +45112,11 @@ async function _collagePesca() {
   // 🔄 v7.231 (Franco: «l'ordine Alfabetico deve considerare il numero, quando la serie ha il numero. Se vuoi chiama la
   //    opzione Numerico/Alfabetico») - prima il numero a schermo («2» prima di «10», le lettere delle olografiche dopo
   //    le cifre), chi non ce l'ha in fondo; a pari numero, o senza numero, il nome
-  const numA = f => String(_numeroAschermo(f) ?? '').trim();
-  // 🆕 v7.245 (Franco: «se la sottocategoria non viene scelta, nella estrazione fatta con ordine alfabetico numerico, gli
-  //    articoli devono essere ordinati sì alfabeticamente ma all'interno di un sovraordinamento fatto per sotto
-  //    categoria») - prima la sottocategoria (in ordine alfabetico, chi non ce l'ha in fondo), poi come prima. Con la
-  //    sottocategoria scelta sono tutti uguali e non cambia niente; nelle tipologie senza sottocategorie neppure.
-  const subA = f => _subNome(f.subcategory);   // v7.366: per gruppo
-  const perSub = (x, y) => (!subA(x) - !subA(y)) || subA(x).localeCompare(subA(y), 'it', { sensitivity: 'base', numeric: true });
-  if (alfa) a.sort((x, y) => perSub(x, y) || (!numA(x) - !numA(y)) || numA(x).localeCompare(numA(y), 'it', { numeric: true })
-    || String(x.name || '').localeCompare(String(y.name || ''), 'it', { sensitivity: 'base', numeric: true }));
+  // 🔄 v7.387 - il confronto «Numerico / Alfabetico» è salito in `_collageCmpAlfa` (lo usa anche `_collagePerSerie`)
+  if (alfa) a.sort(_collageCmpAlfa);
   else for (let i = 0; i < n; i++) { const j = i + Math.floor(Math.random() * (a.length - i)); [a[i], a[j]] = [a[j], a[i]]; }
+  // v7.387 - per serie in «Numerico / Alfabetico»: vale l'ordine delle serie dato da `_collageUnoPerSerie` / `_collagePerSerie`
+  if (_giaInOrdine) { a.length = 0; a.push(...el); }
   const tutti = getData('figurines', []);
   // v7.223 - ogni foto ricorda il suo articolo (`fig`): serve alla foto dei retro
   const lette = await Promise.all(a.slice(0, n).map(f =>
@@ -54905,11 +55050,13 @@ function _riempiRigaPersonaggi(f) {
   //    finestra di modifica? si può fare solo dalla maschera di sola lettura, che però all'atto pratico fa una
   //    modifica») - QUI SOLO LA LETTURA. La casella + Collega e la ✕ (v6.972) sono passate nella finestra di
   //    modifica (`_disegnaPersMod`), dove si salvano con «Salva» insieme al resto. La riga c'è solo se c'è un nome.
-  r1.innerHTML = '<span class="detail-label">' + (it ? (plurale ? 'Personaggi' : 'Personaggio') : (plurale ? 'Characters' : 'Character')) + '</span><span class="detail-value">' + miei.map(link).join(' · ') + '</span>';
+  r1.innerHTML = '<span class="detail-label">' + (it ? (plurale ? 'Personaggi' : 'Personaggio') : (plurale ? 'Characters' : 'Character')) + '</span><span class="detail-value">' + miei.map(link).join('<br>') + '</span>';
+  // 🔄 v7.387 (Franco: «anche il campo Personaggi: ogni personaggio scrivilo accapo») - uno per riga, non più « · »; anche
+  //    i personaggi del retro qui sotto e la finestra di modifica (`_disegnaPersMod`)
   r1.style.display = miei.length ? '' : 'none';
   const dietro = personaggiDelRetroDi(f, ix);
   if (r2) {
-    r2.innerHTML = '<span class="detail-label">' + (it ? 'Personaggi del retro' : 'Characters on the back') + '</span><span class="detail-value">' + dietro.map(link).join(' · ') + '</span>';
+    r2.innerHTML = '<span class="detail-label">' + (it ? 'Personaggi del retro' : 'Characters on the back') + '</span><span class="detail-value">' + dietro.map(link).join('<br>') + '</span>';
     r2.style.display = dietro.length ? '' : 'none';
   }
 }
@@ -55013,8 +55160,9 @@ function _disegnaPersMod() {
   const chip = pid => '<span style="display:inline-flex;align-items:center;gap:0.25rem;">' + esc(nome(pid))
     + (m.nuovi.some(n => n.i === pid) ? ' <span style="font-size:0.72rem;color:var(--warn);">(' + (it ? 'nuovo' : 'new') + ')</span>' : '')
     + ' <button type="button" class="btn-secondary btn-admin-ghost" style="padding:0 0.4rem;font-size:0.75rem;" title="' + (it ? 'Scollega' : 'Unlink') + '" onclick="_persTogli(\'' + pid + '\')">✕</button></span>';
-  el.innerHTML = m.pids.map(chip).join(' · ')
-    + (ereditati.length ? (m.pids.length ? ' · ' : '') + ereditati.map(p => esc(nome(p))).join(' · ')
+  // 🔄 v7.387 (Franco: «ogni personaggio scrivilo accapo») - uno per riga, come in lettura
+  el.innerHTML = m.pids.map(chip).join('<br>')
+    + (ereditati.length ? (m.pids.length ? '<br>' : '') + ereditati.map(p => esc(nome(p))).join('<br>')
         + ' <span style="font-size:0.72rem;color:var(--text);opacity:0.75;">(' + (it ? 'arriva da un articolo collegato' : 'comes from a linked item') + ')</span>' : '')
     + '<span style="display:inline-flex;gap:0.4rem;align-items:center;flex-wrap:wrap;margin-left:' + (m.pids.length || ereditati.length ? '0.8rem' : '0') + ';">'
     + '<input class="form-input" id="fe-personaggio-nuovo" list="dl-personaggi-modifica" placeholder="' + (it ? 'nome del personaggio' : 'character name') + '" style="max-width:240px;padding:0.2rem 0.5rem;font-size:0.82rem;" onkeydown="if(event.key===\'Enter\'){event.preventDefault();_persAggiungi();}">'
@@ -63175,7 +63323,7 @@ async function _caricaFotoSottoserie(ev) {
   //    del dato si decide: chi non ha una foto resta una STRINGA, come dalla v6.679.
   serie.sottoserie = _sottoserieDef(serie).map(v => {
     const img = (v.nome === dove.nome) ? url : v.img;
-    return img ? { nome: v.nome, img } : v.nome;
+    return _ssVoce(v.nome, img, v.fpaDiverse);   // v7.387: la spunta resta
   });
   try { await fsSave('series', _serieSenzaItems(serie)); }
   catch (e) {
@@ -63203,7 +63351,7 @@ async function _sottoserieScriviFoto(serie, nome, url) {
   const prima = serie.sottoserie;
   serie.sottoserie = _sottoserieDef(serie).map(v => {
     const img = (v.nome === nome) ? url : v.img;
-    return img ? { nome: v.nome, img } : v.nome;
+    return _ssVoce(v.nome, img, v.fpaDiverse);   // v7.387: la spunta resta
   });
   try { await fsSave('series', _serieSenzaItems(serie)); }
   catch (e) {
@@ -67908,6 +68056,65 @@ function clearRetroCategoryFilter() {
   try { renderItems(); } catch(e) { console.error('renderItems (clearRetroCategoryFilter)', e); }
 }
 
+// 🆕 v7.387 (Franco: «se quando faccio una ricerca mi da zero risultati, cosa ne pensi se diamo allo user un piccolo
+//    suggerimento? tipo scrivere "attenzione: se non trovi ciò che cerchi, prova a usare i filtri per categoria!"»;
+//    «ok» alla proposta) - IL SUGGERIMENTO QUANDO LA RICERCA DENTRO UNA SERIE NON TROVA NIENTE. Categoria e
+//    sottocategoria non stanno nella ricerca a testo (v7.305, scelta di Franco: c'è il filtro apposta), quindi «manca»
+//    non trova i retro «COSA MANCA ?». Se la parola cercata è l'inizio di una parola di una categoria (o sottocategoria,
+//    solo nei retro) degli articoli in gioco, si nomina quella e un clic accende il filtro e svuota la ricerca (con la
+//    ricerca piena resterebbero zero). Se no, la frase generale. Solo dove il filtro per categoria esiste (i retro e i
+//    box di tipo prodotto, come in `getCurrentlyFilteredItems`): altrove il consiglio porterebbe a un filtro che non c'è.
+//    📌 La ricerca globale (RG) non lo ha: Franco, «continuo a pensarla così per la RG».
+let _suggCatVals = [];
+function _suggerimentoCategorieHTML(searchQ) {
+  if (!searchQ || !(currentSection === 'retros' || _tipoProdottoCorrente)) return '';
+  const it = currentLang === 'it';
+  const conSotto = currentSection === 'retros';
+  const base = getCurrentlyFilteredItems({ skipSearch: true, skipCategory: true, skipSubcategory: true, skipLato: true });
+  const trovate = [], viste = new Set();
+  base.forEach(f => {
+    const cat = _catNome(f.category);
+    if (cat && !viste.has('c' + cat) && _matchRicerca(_catChiave(cat), searchQ)) { viste.add('c' + cat); trovate.push({ cat, sub: '' }); }
+    const sub = conSotto ? _subNome(f.subcategory) : '';
+    if (cat && sub && !viste.has('s' + _chiaveSottocat(cat, sub)) && _matchRicerca(_catChiave(sub), searchQ)) {
+      viste.add('s' + _chiaveSottocat(cat, sub)); trovate.push({ cat, sub });
+    }
+  });
+  _suggCatVals = trovate;
+  const cercato = esc((document.getElementById('items-search')?.value || '').trim());
+  const link = (v, i) => '<a href="javascript:void(0)" onclick="_filtraDaSuggerimento(' + i + ')" style="color:' + (v.sub ? COL_SOTTOCAT : COL_CATEGORIA)
+    + ';font-weight:800;text-decoration:underline;">' + esc(v.sub || v.cat) + '</a>';
+  let frase;
+  if (trovate.length === 1) {
+    const v = trovate[0];
+    frase = it
+      ? 'Nessun risultato. «' + cercato + '» è nella ' + (v.sub ? 'sottocategoria ' : 'categoria ') + link(v, 0)
+        + ': <a href="javascript:void(0)" onclick="_filtraDaSuggerimento(0)" style="color:var(--info);text-decoration:underline;">clicca qui</a> per filtrare per '
+        + (v.sub ? 'sottocategoria' : 'categoria') + '.'
+      : 'No results. «' + cercato + '» is in the ' + (v.sub ? 'subcategory ' : 'category ') + link(v, 0)
+        + ': <a href="javascript:void(0)" onclick="_filtraDaSuggerimento(0)" style="color:var(--info);text-decoration:underline;">click here</a> to filter by '
+        + (v.sub ? 'subcategory' : 'category') + '.';
+  } else if (trovate.length > 1) {
+    frase = (it ? 'Nessun risultato. «' + cercato + '» è in queste categorie: ' : 'No results. «' + cercato + '» is in these categories: ')
+      + trovate.map(link).join(', ') + (it ? '. Clicca su una per filtrare.' : '. Click one to filter.');
+  } else {
+    frase = it ? 'Attenzione: se non trovi ciò che cerchi, prova a usare i filtri per categoria !'
+      : 'Note: if you can\'t find what you\'re looking for, try using the category filters !';
+  }
+  return '<span class="suggerimento-categorie">💡 ' + frase + '</span>';
+}
+// il clic del suggerimento: svuota la ricerca e accende la categoria (o la sottocategoria con la sua categoria)
+function _filtraDaSuggerimento(i) {
+  const v = _suggCatVals[i];
+  if (!v) return;
+  const inp = document.getElementById('items-search');
+  if (inp) { inp.value = ''; try { toggleSearchClearBtn('items-search'); } catch (e) { console.error('toggleSearchClearBtn', e); } }
+  _retroCategoryFilter = new Set([v.cat]);
+  _retroSubcategoryFilter = new Set(v.sub ? [_chiaveSottocat(v.cat, v.sub)] : []);
+  currentItemPage = 1;
+  try { renderItems(); } catch (e) { console.error('renderItems (_filtraDaSuggerimento)', e); }
+}
+
 // v5.809 — Specchietti "Change per Tipo di change" nella sezione Figurine. Stesso schema dei "Retro
 // per categoria": due riquadri a scomparsa (chiusi di default), visibili a TUTTI e solo nella sezione
 // Figurine, solo se esistono Change.
@@ -70740,6 +70947,16 @@ function renderItems() {
       : '\u{1F389} You have all the stickers in your list, for this series !';
   }
 
+  // 🆕 v7.387 - con una ricerca a testo che non trova niente, dove ci sono le categorie, il suggerimento
+  //    (`_suggerimentoCategorieHTML`). 🔄 (Franco: «non va bene dove lo hai messo … è troppo in basso. andava sotto alla
+  //    buca di ricerca») - non più nella griglia vuota: nel suo posto sotto la casella, `#items-search-sugg`, che a ogni
+  //    disegno si riempie o si svuota.
+  const _boxSugg = document.getElementById('items-search-sugg');
+  if (_boxSugg) {
+    const _sugg = (searchQ && !allItems.length) ? _suggerimentoCategorieHTML(searchQ) : '';
+    _boxSugg.innerHTML = _sugg;
+    _boxSugg.style.display = _sugg ? '' : 'none';
+  }
   if (!allItems.length) {
     grid.innerHTML = `<div class="empty-state"><p class="empty-title" style="white-space:nowrap;">${currentLang === 'it' ? 'Nessun articolo ancora !' : 'Nothing here yet !'}</p></div>`;
     document.getElementById('items-pagination').innerHTML = '';
@@ -71076,7 +71293,14 @@ function _titolettiRetroSopra(grid) {
   });
 }
 function _allineaRigheRetro() {
-  const grid = arguments[0] || document.getElementById('items-grid');
+  // 🐛 v7.387 (Franco: «se restringo la pagina del browser, ad un certo punto, quello senza la tipologia scende») - QUI
+  //    C'ERA «il primo argomento, se c'è», e l'osservatore della griglia la passava direttamente a requestAnimationFrame,
+  //    che le dà il TEMPO del fotogramma (un numero): `grid.querySelectorAll` falliva e la misura non si rifaceva
+  //    mai allargando o stringendo la finestra (dalla v7.380, quando è arrivato il parametro). 📏 Visto sul sito vero:
+  //    la funzione entrava e non arrivava in fondo; le righe vuote restavano a 36.8px accanto a righe piene da 55.
+  //    Ora si prende il parametro solo se è un elemento.
+  const _a0 = arguments[0];
+  const grid = (_a0 && typeof _a0.querySelectorAll === 'function') ? _a0 : document.getElementById('items-grid');
   if (!grid) return;
   if (grid.id === 'items-grid' && typeof _titolettiRetroSopra === 'function') { try { _titolettiRetroSopra(grid); } catch (e) { console.error('_titolettiRetroSopra', e); } }   // v7.380
   const righe = grid.querySelectorAll('.retro-riga');
@@ -71167,14 +71391,55 @@ function _osservaRigheRetro() {
   const grid = document.getElementById('items-grid');
   if (!grid || typeof ResizeObserver === 'undefined') return;
   _larghezzaGrigliaRetro = Math.round(grid.getBoundingClientRect().width);
+  _osservaCardRigheRetro(grid);   // v7.387
   if (_roRigheRetro) return;                       // uno solo, e resta agganciato alla griglia
   _roRigheRetro = new ResizeObserver(entries => {
     const w = Math.round(entries[0].contentRect.width);
     if (w === _larghezzaGrigliaRetro) return;
     _larghezzaGrigliaRetro = w;
-    requestAnimationFrame(_allineaRigheRetro);
+    // v7.387: passando da _rimisuraRigheRetro la funzione si chiama senza argomenti (prima riceveva il tempo del fotogramma)
+    _rimisuraRigheRetro();
   });
   _roRigheRetro.observe(grid);
+}
+
+// 🆕 v7.387 (Franco, foto dei retro «COSA MANCA ?» della serie 3: «come mai il nome del retro non è sempre alla stessa
+//    altezza?») - LA MISURA SI RIFÀ ANCHE QUANDO CAMBIA UNA CARD, NON SOLO LA GRIGLIA. La riga vuota riservata alla
+//    «Tipologia» prende l'altezza misurata in quel momento: se poi «TIPOLOGIA: MOSCA NERA» passa da due righe a una, la
+//    riga piena si accorcia e quella vuota no, e il nome della card senza tipologia sale (misurato sul sito: 18px).
+//    📏 Riprodotto sul sito vero: card larghe 145px poi 290px senza rimisurare = scalino; rilanciata la misura = allineate.
+//    Due casi in cui il testo cambia larghezza senza che cambi la griglia: la card che cambia larghezza da sola e il
+//    carattere del sito che finisce di caricarsi dopo la prima misura.
+//    ⚠️ Anche qui SOLO LA LARGHEZZA della card: l'altezza la cambiamo noi (v6.092), e reagire a quella sarebbe un giro
+//    infinito. Una misura sola per fotogramma, comunque arrivi la richiesta.
+let _roCardRigheRetro = null;
+let _rimisuraRigheInAttesa = false;
+const _larghezzaCardRetro = new WeakMap();
+function _rimisuraRigheRetro() {
+  if (_rimisuraRigheInAttesa) return;
+  _rimisuraRigheInAttesa = true;
+  requestAnimationFrame(() => { _rimisuraRigheInAttesa = false; _allineaRigheRetro(); });
+}
+function _osservaCardRigheRetro(grid) {
+  if (!_roCardRigheRetro) {
+    _roCardRigheRetro = new ResizeObserver(entries => {
+      let cambiata = false;
+      entries.forEach(e => {
+        // una card tolta da un nuovo disegno della griglia non si osserva più
+        if (!e.target.isConnected) { _roCardRigheRetro.unobserve(e.target); return; }
+        const w = Math.round(e.contentRect.width);
+        const prima = _larghezzaCardRetro.get(e.target);
+        _larghezzaCardRetro.set(e.target, w);
+        if (prima !== undefined && prima !== w) cambiata = true;
+      });
+      if (cambiata) _rimisuraRigheRetro();
+    });
+    try {
+      if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', _rimisuraRigheRetro);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(_rimisuraRigheRetro);
+    } catch (e) { console.error('_osservaCardRigheRetro', e); }
+  }
+  grid.querySelectorAll('.fig-card').forEach(c => _roCardRigheRetro.observe(c));
 }
 
 function changeItemPage(page) {
@@ -76164,7 +76429,8 @@ function _schedaDueFoto(f) {
 function _daAttaccareCreazioneVietata(f) {
   if (!f || f.section !== 'attaccare') return false;
   const s = getData('series', []).find(x => x.id === f.seriesId);
-  return !(s && s.hasSizes);
+  // v7.387: anche la spunta della sottoserie (il `typeof` per i banchi: lì la sola serie, come prima)
+  return !(s && (typeof _fpaDiverse === 'function' ? _fpaDiverse(f, s) : s.hasSizes));
 }
 // 🆕 v6.462 (Franco: *"leva la possibilita' di attaccare foto alle figurine da attaccare"*, poi
 // *"togli tutti e 3 i bottoni"*)
@@ -76293,9 +76559,10 @@ function _lettoreCommentoAlbum(allFigs) {
 //    o nessuna, resta il numero del campo. Le versioni della fcr mostrano quello della loro base.
 // ⚠️ L'indice si rifà se cambia l'elenco o la sua lunghezza, come `_indiceArticoli`: i numeri si leggono freschi dagli
 //    oggetti, un legame cambiato sul posto si vede al ridisegno dopo il ricaricamento.
-function _fpaDiverseNellaSerie(seriesId) {
+// 🔄 v7.387 - con l'articolo (facoltativo) risponde anche la sua sottoserie (`_fpaDiverse`); senza, solo la serie
+function _fpaDiverseNellaSerie(seriesId, f) {
   const s = getData('series', []).find(x => x.id === seriesId);
-  return !!(s && s.hasSizes);
+  return !!s && ((f && typeof _fpaDiverse === 'function') ? _fpaDiverse(f, s) : !!s.hasSizes);
 }
 let _fpaPerFcrDi = null, _fpaPerFcrLung = -1, _fpaPerFcrMap = null;
 function _indiceFpaPerFcr() {
@@ -76373,6 +76640,13 @@ function _nomeCardWhiteHTML(f) {
 //    dopo di lui. Un pezzo più lungo della riga si spezza lo stesso (`max-width:100%`), invece di uscire dal riquadro.
 function _eArticoloWhite(f) {
   return !!f && (f.section || 'figurines') === 'figurines' && typeof _eFcrWhite === 'function' && _eFcrWhite(_fcrDiPartenza(f));
+}
+// 🆕 v7.387 (Franco: «il campo nome delle white vorrei che andasse a capo anche nella scheda di dettaglio, al termine di
+//    ogni nome, ovvero prima del carattere "-"; questo carattere può non essere mostrato affatto») - il campo Nome della
+//    scheda: un nome per riga, il « - » che li separa non si scrive. Si spezza solo su « - » (con gli spazi): un trattino
+//    dentro un nome («PUNKER-OTTO») resta. Il dato salvato non cambia. In modifica lo stesso (`_feSottoserieWhite`).
+function _htmlNomiWhiteInColonna(s) {
+  return String(s || '').split(' - ').map(x => x.trim()).filter(Boolean).map(esc).join('<br>');
 }
 function _htmlACapoDopoTrattino(s) {
   const pezzi = String(s || '').split(' - ');
@@ -76975,7 +77249,9 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     (_mobileDetail ? rowsTop : rows).push(_rowNumero);   // v7.177: qui, subito prima del Nome
   }
   if (f.name) {
-    const _rowNome = `<div class="detail-row"><span class="detail-label">${(currentLang === 'it' ? 'Nome' : 'Name')}</span><span class="detail-value">${esc(f.name)}</span></div>`;
+    const _valNome = (typeof _eArticoloWhite === 'function' && _eArticoloWhite(f)) ? _htmlNomiWhiteInColonna(f.name) : esc(f.name);
+    const _rowNome = `<div class="detail-row"><span class="detail-label">${(currentLang === 'it' ? 'Nome' : 'Name')}</span><span class="detail-value">${_valNome}</span></div>`;
+    // v7.387 - la White: un nome per riga, senza il « - » (`_htmlNomiWhiteInColonna`)
     (_mobileDetail ? rowsTop : rows).push(_rowNome);
   }
 
@@ -77014,10 +77290,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
   if (currentUser?.isAdmin && f.daTrovare && (f.section || 'figurines') === 'figurines') rows.push('<div class="detail-row"><span class="detail-label">' + (currentLang === 'it' ? 'Da trovare' : 'To be found') + '</span><span class="detail-value" style="color:var(--warn);">' + (currentLang === 'it' ? 'Sì' : 'Yes') + '</span></div>');
 
 
-  // Punteggio
-  if (f.score > 0 || isAdmin) {
-    (_mobileDetail ? { push: v => { _rowScoreMobile = v; } } : rows).push(`<div class="detail-row"><span class="detail-label">${currentLang === 'it' ? 'Rarità' : 'Rarity'}</span><span class="detail-value">${f.score > 0 ? '⭐ ' + _codaPunti(f.score) : '<span style="color:var(--muted);font-style:italic;">' + (currentLang === 'it' ? 'non assegnato' : 'not assigned') + '</span>'}</span></div>`);
-  }
+  // 🔄 v7.387 - qui stava la Rarità: è scesa prima della Descrizione, come in modifica (vedi lì)
 
   // Da vendere: spostato nel tab Ebay, vedi sotto
 
@@ -77255,6 +77528,12 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
   {
     const _par = _parodiaDi(f);
     if (_par) rows.push(`<div class="detail-row"><span class="detail-label">${currentLang === 'it' ? 'Parodia di' : 'Parody of'}</span><span class="detail-value">${esc(_par)}</span></div>`);
+  }
+  // Punteggio
+  // 🔄 v7.387 (Franco: «il campo Rarità, nella form degli articoli, mettilo verso il fondo») - sul desktop prima della
+  //    Descrizione, come in modifica. Sul telefono resta sotto le foto (v5.834, scelta di Franco di allora).
+  if (f.score > 0 || isAdmin) {
+    (_mobileDetail ? { push: v => { _rowScoreMobile = v; } } : rows).push(`<div class="detail-row"><span class="detail-label">${currentLang === 'it' ? 'Rarità' : 'Rarity'}</span><span class="detail-value">${f.score > 0 ? '⭐ ' + _codaPunti(f.score) : '<span style="color:var(--muted);font-style:italic;">' + (currentLang === 'it' ? 'non assegnato' : 'not assigned') + '</span>'}</span></div>`);
   }
   if (f.desc) {
     rows.push(`<div class="detail-row" style="align-items:flex-start;"><span class="detail-label">${currentLang === 'it' ? 'Descrizione' : 'Description'}</span><span class="detail-value" style="font-size:0.88rem;line-height:1.5;">${f.desc}</span></div>`);
@@ -78633,7 +78912,9 @@ function _numeroVersione(f, allFigs, indice) {
     .slice().sort((a, b) => _cmpOrdineRetro(a, b, _idxN));
   // ⚠️ La base e' SEMPRE 1, anche quando non ha varianti: e' la richiesta di Franco, e toglie
   //    l'unica condizione che rendeva il numero assente su alcune card e presente su altre.
-  if (base.id === f.id) return 1;
+  // 🔄 v7.387 (Franco: «quel pallino vorrei non sia mostrato sugli articoli che hanno solo una versione; cioè lo
+  //    mostriamo quando dopo l'1 c'è il 2») - rovescia la riga sopra: la base sola torna 0, niente pallino.
+  if (base.id === f.id) return (_uffs.length || _nonUffs.length) ? 1 : 0;
   const gruppo = [base].concat(_uffs).concat(_nonUffs);
   // ⚠️ Nessun `sort` qui: il gruppo arriva gia' nell'ordine giusto — base, poi ufficiali
   //    ordinate, poi non ufficiali ordinate. Riordinarlo tutto insieme rimescolerebbe le due
@@ -78882,8 +79163,9 @@ function _fotoFigurina(f, allFigs, _salti) {
   // attaccare si desse una foto propria, quella vincerebbe. Non e' previsto, ma non e' vietato.
   // v7.198 (Franco: «per questa serie le regole di ereditarietà da fcr a fpa ovviamente non vanno utilizzate») - dove le
   //    fpa sono diverse dalle fcr (`hasSizes`) la foto non si prende dalla fcr
+  // v7.387: la serie o la sottoserie (`_fpaDiverse`; il `typeof` per i banchi: lì la sola serie, come prima)
   const _daAttaccare = f.section === 'attaccare' && !!f.baseFigurineId
-    && !(getData('series', []).find(x => x.id === f.seriesId) || {}).hasSizes;
+    && !(typeof _fpaDiverse === 'function' ? _fpaDiverse(f) : (getData('series', []).find(x => x.id === f.seriesId) || {}).hasSizes);
   // 🆕 v7.192 - LA VARIAZIONE DI UN RETRO HA LA FOTO DELLA SUA BASE: è lo stesso retro su un cartoncino diverso (serie 4,
   //    due spessori; Franco). Una copia su Cloudinary sarebbe la stessa immagine pagata due volte.
   const _retroVariazione = f.section === 'retros' && !!f.isVariation;
@@ -79334,7 +79616,8 @@ function buildLinkedFiguresTabsHTML(baseId) {
       // 🔄 v7.100 (Franco: «non mettere mai le fpa, a meno che non siano di una serie con il flag "Figurine per album
       //    diverse da figurine con retro" a TRUE») - le fpa solo dove la serie ha `hasSizes`: altrove hanno lo stesso
       //    fronte della loro fcr, che nel tab c'è già
-      const _serieFpaDiverse = new Set(getData('series', []).filter(s => s.hasSizes).map(s => s.id));
+      // 🔄 v7.387 - non più per serie: per articolo (`_fpaDiverse`, la serie o la sottoserie della fpa)
+      const _serieFpaDiverse = { has: (sid, a) => _fpaDiverse(a) };
       // 🐛 v7.370 (Franco: «nel tab "altri articoli con lo stesso personaggio" non si deve mai vedere l'articolo base di un
       //    articolo non base»; nel retro «ULTIMISSIME DAL MONDO - CHOU L'AGU PUN - MALTAGLIATO SOTTO» si vedeva il suo retro
       //    di partenza) - fuori la catena dei genitori della scheda aperta (`baseFigurineId`, risalendo: il change di una
@@ -79344,7 +79627,7 @@ function buildLinkedFiguresTabsHTML(baseId) {
         _antenati.add(p);
         p = (allFigs.find(x => x.id === p) || {}).baseFigurineId;
       }
-      const _entra = a => a.id !== baseId && !_antenati.has(a.id) && _eBase(a) && (a.section !== 'attaccare' || _serieFpaDiverse.has(a.seriesId));
+      const _entra = a => a.id !== baseId && !_antenati.has(a.id) && _eBase(a) && (a.section !== 'attaccare' || _serieFpaDiverse.has(a.seriesId, a));
       const _pids = personaggiDiArticolo(_self, ix);
       _pids.forEach(pid => articoliDelPersonaggio(pid, ix).forEach(a => {
         if (!_entra(a)) return;
@@ -79379,7 +79662,7 @@ function buildLinkedFiguresTabsHTML(baseId) {
   //    "figurine per album associate" non serve, in quanto le figurine per album sono già presenti nel tab "Altri
   //    articoli con lo stesso personaggio») - sulle fcr White il tab non c'è mai; altrove resta com'era
   const _fpaDellaFcrTab = (_self && (_self.section || 'figurines') === 'figurines' && _eBase(_self) && !_eFcrWhite(_self)
-      && (_fpaDiverseNellaSerie(_self.seriesId) || _fpaDellaFcr(baseId).length > 1))
+      && (_fpaDiverseNellaSerie(_self.seriesId, _self) || _fpaDellaFcr(baseId).length > 1))
     ? _fpaDellaFcr(baseId) : [];
   // 🆕 v7.376 - il legame White ↔ Carta d'identità (`cartaIdentitaId`): sulla White la sua carta, sulla carta le sue White
   // 🗑️ v7.385 (Franco: «il tab "carta d'identità" non serve, in quanto una fpa può avere una ed una sola carta di
@@ -82447,8 +82730,7 @@ function switchToEditMode(figId) {
   html += '<div class="detail-row" id="fe-number-ered-group" style="display:none;opacity:0.55;"><span class="detail-label">N.</span>'
     + '<span class="detail-value" id="fe-number-ered" style="padding:0.3rem 0.5rem;font-size:0.9rem;"></span></div>';
 
-  // Punteggio
-  html += '<div class="detail-row"><span class="detail-label">' + (currentLang==='it'?'Rarità':'Rarity') + '</span><span class="detail-value"><input class="form-input" type="number" id="fe-score" value="' + (f.score||0) + '" min="0" style="padding:0.3rem 0.5rem;font-size:0.9rem;width:80px;border:none;background:transparent;"></span></div>';
+  // 🔄 v7.387 - qui stava la Rarità: è scesa verso il fondo, prima della Descrizione (vedi lì)
   // 🆕 v7.263 (Franco: il Peso, in grammi, «su tutti gli articoli») - solo admin; vuoto = null. Sulla slim è suo, non della parent.
   // 🔄 v7.384 (Franco: «il campo peso lasciamolo visibile solo per le fcr e solo per quelle che hanno un apposito flag,
   //    chiamato "peso rilevante" nella scheda della serie») - `_pesoVisibile`. Dove non si vede il salvataggio non lo
@@ -82820,6 +83102,11 @@ function switchToEditMode(figId) {
     html += '<div class="detail-row"' + _eredAttr('parodia') + '><span class="detail-label">' + (currentLang==='it'?'Parodia di':'Parody of') + '</span>'
       + '<span class="detail-value"><input class="form-input" type="text" id="fe-parodia"' + _eredRO('parodia') + ' value="' + esc(_pEred ? _parodiaDi(f) : (f.parodia || '')) + '" style="padding:0.3rem 0.5rem;font-size:0.9rem;"></span></div>';
   }
+
+  // Punteggio
+  // 🔄 v7.387 (Franco: «il campo Rarità, nella form degli articoli, mettilo verso il fondo») - era subito dopo il numero;
+  //    ora l'ultimo campo prima della Descrizione (e delle spunte admin e delle Note). In lettura lo stesso.
+  html += '<div class="detail-row"><span class="detail-label">' + (currentLang==='it'?'Rarità':'Rarity') + '</span><span class="detail-value"><input class="form-input" type="number" id="fe-score" value="' + (f.score||0) + '" min="0" style="padding:0.3rem 0.5rem;font-size:0.9rem;width:80px;border:none;background:transparent;"></span></div>';
 
   // Descrizione (in fondo, campo più grande)
   // v7.205: anche la Descrizione può venire dalla base (tabella «Informazioni ereditate dalla base»)
@@ -86017,7 +86304,8 @@ function _eFiglioCollegato(f) {
   //    figurine con retro» (`hasSizes`) la fpa NON prende nome, numero, famiglia e sottoserie dalla fcr: la fpa 16 di
   //    una fcr «2 - 16» diventerebbe la 2, e al salvataggio della fcr la propagazione glielo riscriverebbe.
   if (!!f && f.section === 'attaccare' && f.baseFigurineId
-      && (getData('series', []).find(x => x.id === f.seriesId) || {}).hasSizes) return false;
+      // v7.387: la serie o la sottoserie (il `typeof` per i banchi: lì la sola serie, come prima)
+      && (typeof _fpaDiverse === 'function' ? _fpaDiverse(f) : (getData('series', []).find(x => x.id === f.seriesId) || {}).hasSizes)) return false;
   // 🆕 v7.376 (Franco, sulle White di Holidays: «non ci sono informazioni che la figurina per album White eredita dalle
   //    figurine con retro, e nemmeno dalla carta d'identità»; e le Figurine con retro White «non hanno nome») - LA STESSA
   //    REGOLA FUORI DA `hasSizes`, decisa dai dati: non eredita la fpa che ha una Carta d'identità, né quella la cui fcr ha
@@ -92589,7 +92877,8 @@ async function applicaCopiaSs() {
     const conNuovi = getData('figurines', []).concat(recs);
     recs.forEach(r => { try { r.fullName = computeFullName(r, conNuovi); } catch (e) { console.error('computeFullName (copia sottoserie)', e); } });
     s.items = (s.items || []).concat(recs);
-    if (copNuova) Object.assign(s, { sottoserie: _sottoserieDef(s).map(v => { const img = (v.nome === a) ? copNuova : v.img; return img ? { nome: v.nome, img } : v.nome; }) });
+    // v7.387 - per `_ssVoce`: la spunta delle fpa diverse resta
+    if (copNuova) Object.assign(s, { sottoserie: _sottoserieDef(s).map(v => { const img = (v.nome === a) ? copNuova : v.img; return _ssVoce(v.nome, img, v.fpaDiverse); }) });
     try {
       await fsSave('series', s);
       const figs = getData('figurines', []); recs.forEach(r => figs.push(r)); _cache.figurines = figs;
@@ -95276,7 +95565,8 @@ function _campiMassiviDisponibili() {
     .filter(c => _campoMassivoAttivo(c, currentSection, _tipoProdottoCorrente ? 'tipo:' + _tipoProdottoCorrente : currentSection))
     .filter(c => !CAMPI_MASSIVI_TOLTI.includes(c.id))   // v7.208
     // v7.384 - la Taglia delle fpa solo nelle serie dove esiste (`hasSizes`)
-    .filter(c => !c.taglia || _tipoProdottoCorrente || !!(getData('series', []).find(x => x.id === currentSeriesId) || {}).hasSizes)
+    // v7.387 - anche se lo dice una sottoserie sola (`_fpaDiverseInSerie`)
+    .filter(c => !c.taglia || _tipoProdottoCorrente || _fpaDiverseInSerie(getData('series', []).find(x => x.id === currentSeriesId)))
     .slice()
     .sort((a, b) => (it ? a.it : a.en).localeCompare(it ? b.it : b.en, it ? 'it' : 'en', { numeric: true }));
 }
