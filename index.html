@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.386">
+<link rel="stylesheet" href="css/style.css?v=7.387">
 
 
 <style>
@@ -3864,6 +3864,8 @@ di tutte le serie</button>
           <input class="search-input" type="text" id="items-search" placeholder="Cerca..." data-i18n-placeholder="items.searchPlaceholder" oninput="ricercaItemsCambiata()">
           <span class="search-clear-btn" id="items-search-clear" onclick="clearSearchField('items-search', ricercaItemsCambiata)" style="display:none;">✕</span>
         </div>
+        <!-- 🆕 v7.387 (Franco: «andava sotto alla buca di ricerca») - il suggerimento a ricerca vuota, lo riempie renderItems -->
+        <div id="items-search-sugg" style="display:none;flex:0 0 100%;width:100%;margin:0.5rem 0.2rem 0;font-size:0.9rem;line-height:1.45;color:var(--text);"></div>
       </div>
       <!-- 🆕 v6.326 (Franco, subito dopo) — LA FRASE STA PRIMA DEI RIQUADRI, non dopo.
            *"Affina la tua ricerca indicando dove vuoi cercare"* introduce quello che segue, e
@@ -7420,7 +7422,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.386"></script>
+<script src="js/app.js?v=7.387"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7444,7 +7446,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.386'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.387'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
