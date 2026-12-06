@@ -1,6 +1,14 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.389 - Modificati index.html (versione, linguette) e js/app.js, css/style.css (badge). Numeriche della testata col
+//          titoletto «Numeriche … (esplodere per aprire)», riquadri aperti leggibili, aperto/chiuso per serie; badge delle
+//          card in basso al centro; «CHANGE:» / «ERRORE:» sulle card; errore di stampa con «retro» nella tipologia: il retro
+//          in griglia anche in «Retro non rilevante», e la foto del retro sul record (`_retroSulRecordFcr`), anche sui
+//          Trasferelli, con le facce che si rifanno cambiando la tipologia in modifica (`_feRifaiFacceErrore`); tab della
+//          form della serie in bianco; linguette delle sottoserie a capo sul telefono; White in griglia: a parità di nome
+//          prima l'etichetta; foto della fpa White modificabile dalla scheda; funzioni 10 e 11 (le White di Holidays)
+//          archiviate. Vedi progetto-sgorbions.md, blocco v7.389.
 // v7.387 - Modificati index.html (versione) e js/app.js. 🖼️ Collage lanciato dalla card di una tipologia (Franco: «la
 //          domanda "Da una serie o da una tipologia di articolo ?" deve già essere valorizzata con "Tipologia di articolo"
 //          e la Tipologia di articolo deve corrispondere a quella … della card»): `apriCollageBox` fuori dalla pagina di
@@ -32917,7 +32925,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.388';
+const JS_VERSION = 'v7.389';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -41314,7 +41322,8 @@ function switchTabModale(idModale, key) {
     const attivo = el.getAttribute('data-tab') === key;
     if (el.tagName === 'BUTTON') {
       el.style.borderBottomColor = attivo ? 'var(--accent)' : 'transparent';
-      el.style.color = attivo ? 'var(--accent)' : 'var(--muted)';
+      // 🔄 v7.389 (Franco: «Nella form della serie, il nome dei tab lo vorrei in bianco») - lì tutti bianchi: l'aperto lo dice la riga lime sotto
+      el.style.color = (idModale === 'add-series-modal') ? 'var(--text)' : (attivo ? 'var(--accent)' : 'var(--muted)');
       el.style.fontWeight = attivo ? '600' : '400';
     } else {
       el.style.display = attivo ? '' : 'none';
@@ -58389,7 +58398,7 @@ function renderCatalogSearch(q) {
             <!-- 🆕 v6.610 - IL TITOLO DIVENTA UNA RIGA, per fare posto al pulsante senza
                  mandarlo a capo su schermi stretti. Il pulsante e' l'ULTIMO elemento e ha
                  «margin-left:auto»: sta a destra senza che nessuno debba misurare niente. -->
-            <div style="font-size:1.125rem;color:var(--text);font-weight:600;margin-bottom:0.25rem;display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;">${esc(_b.eti)}:<span style="font-size:0.9375rem;font-weight:400;color:var(--accent);">${_frasePerQuesta(_b.items.length)}</span>${_tastoRG()}${_b.items.length > 1 ? `<button onclick="event.stopPropagation();apriTabellaDaRicerca('${s.id}','${sec}',true)" title="${currentLang === 'it' ? 'Apri questi risultati nella vista tabellare' : 'Open these results in the table view'}" class="btn-primary rg-mostra-tabella" style="border-radius:8px;font-size:0.85rem;padding:0.15rem 0.6rem;line-height:1.4;display:inline-flex;align-items:center;gap:0.3rem;white-space:nowrap;"><span>\u25A4</span>${currentLang === 'it' ? 'Mostra in tabella' : 'Show in table'}</button><button onclick="event.stopPropagation();apriTabellaDaRicerca('${s.id}','${sec}',false)" title="${currentLang === 'it' ? 'Apri questi risultati nella vista a griglia' : 'Open these results in the grid view'}" class="btn-primary" style="border-radius:8px;font-size:0.85rem;padding:0.15rem 0.6rem;line-height:1.4;display:inline-flex;align-items:center;gap:0.3rem;white-space:nowrap;"><span>\u229E</span>${currentLang === 'it' ? 'Mostra in griglia' : 'Show in grid'}</button>` : ''}</div>
+            <div style="font-size:1.125rem;color:var(--text);font-weight:600;margin-bottom:0.25rem;display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;">${esc(_b.eti)}:<span style="font-size:0.9375rem;font-weight:400;color:var(--accent);">${_frasePerQuesta(_b.items.length)}</span>${_tastoRG()}${_b.items.length > 1 ? `<button onclick="event.stopPropagation();apriTabellaDaRicerca('${s.id}','${sec}',true,${_dentro})" title="${currentLang === 'it' ? 'Apri questi risultati nella vista tabellare' : 'Open these results in the table view'}" class="btn-primary rg-mostra-tabella" style="border-radius:8px;font-size:0.85rem;padding:0.15rem 0.6rem;line-height:1.4;display:inline-flex;align-items:center;gap:0.3rem;white-space:nowrap;"><span>\u25A4</span>${currentLang === 'it' ? 'Mostra in tabella' : 'Show in table'}</button><button onclick="event.stopPropagation();apriTabellaDaRicerca('${s.id}','${sec}',false,${_dentro})" title="${currentLang === 'it' ? 'Apri questi risultati nella vista a griglia' : 'Open these results in the grid view'}" class="btn-primary" style="border-radius:8px;font-size:0.85rem;padding:0.15rem 0.6rem;line-height:1.4;display:inline-flex;align-items:center;gap:0.3rem;white-space:nowrap;"><span>\u229E</span>${currentLang === 'it' ? 'Mostra in griglia' : 'Show in grid'}</button>` : ''}</div>
             <div data-rg-corpo style="display:flex;flex-wrap:wrap;gap:0.7rem;">
               ${gruppi.map(gruppo => '<div style="display:inline-flex;flex-wrap:wrap;gap:0.3rem;">' + gruppo.items.map(f => {
                 _elencoRicercaGlobale.push(f.id); // v6.097 - l'ordine e' questo, perche' e' qui che si disegna
@@ -58830,10 +58839,39 @@ function _cercaComeLaRicercaDiPartenza() {
   const box = typeof document !== 'undefined' ? document.getElementById('items-search') : null;
   return !!box && (box.value || '').trim() === _testoPortatoDallaRicerca;
 }
+// 🆕 v7.389 (Franco: «il drill down su di una ricerca fatta contro una categoria (e contro una serie) ha mostrato tutti i retro
+//    di quella serie, ma si è perso il filtro sulla categoria») - LE CATEGORIE SCELTE NELLA PAGINA DELLA TIPOLOGIA, tradotte
+//    nei nomi che usa il filtro della griglia (`_retroCategoryFilter` tiene `_catNome`, la pagina della tipologia la chiave
+//    `_rtCategoria`): i nomi delle categorie degli articoli di quella serie e sezione che la pagina lascia passare.
+//    `null` = non si viene dalla pagina della tipologia, o lì nessuna categoria è accesa.
+function _categorieDaPortare(seriesId, section) {
+  const pagTda = document.getElementById('prodotto-detail');
+  if (!pagTda || pagTda.style.display !== 'block' || typeof _rt === 'undefined' || !_rt || !_rt.categorie || !_rt.categorie.size) return null;
+  const nomi = new Set();
+  getData('figurines', []).forEach(f => {
+    if (f.seriesId === seriesId && (f.section || 'figurines') === section && _rt.categorie.has(_rtCategoria(f))) nomi.add(_catNome(f.category));
+  });
+  return nomi;
+}
+// 🔄 v7.389 - `daTda`: il tasto dice da quale ricerca parte (`_dentro` di `renderCatalogSearch`). Dedurlo dalla pagina della
+//    tipologia a schermo sbagliava con la RG aperta sopra di lei: testo e categorie sarebbero stati quelli della pagina
+//    sotto. Senza il quarto argomento (chiamate vecchie) si deduce come prima. Si legge da `arguments` perché la firma resta
+//    quella di sempre (le prove la cercano così, come `_figMatchRicerca`).
 function apriTabellaDaRicerca(seriesId, section, tabellare) {
-  const q = _testoDellaRicercaAperta();
-  openSeriesDetail(seriesId);
-  openSeriesSection(section || 'figurines');
+  const daTda = arguments[3];
+  const _pagTda = document.getElementById('prodotto-detail');
+  const _daTda = daTda === undefined ? !!(_pagTda && _pagTda.style.display === 'block') : !!daTda;
+  const q = _daTda ? _testoDellaRicercaAperta() : (document.getElementById('series-search')?.value || '').trim();
+  const _cat = _daTda ? _categorieDaPortare(seriesId, section || 'figurines') : null;   // v7.389 - si legge prima di lasciare la pagina
+  // 🐛 v7.389 (Franco: «mostra la tabella coi risultati ma sotto la tabella c'è un altro carosello e poi ancora una griglia»)
+  //    - dalla pagina della tipologia si esce dalla sua porta (`apriSerieDaProdotto`: la spegne, ferma il suo carosello,
+  //    ricorda da dove si viene); prima la pagina restava accesa sotto la serie
+  if (_daTda && typeof apriSerieDaProdotto === 'function') {
+    apriSerieDaProdotto(seriesId, section || 'figurines');
+  } else {
+    openSeriesDetail(seriesId);
+    openSeriesSection(section || 'figurines');
+  }
   setTimeout(() => {
     const cerca = document.getElementById('items-search');
     if (cerca) {
@@ -58841,6 +58879,8 @@ function apriTabellaDaRicerca(seriesId, section, tabellare) {
       _testoPortatoDallaRicerca = q;   // v7.388 - si cerca come la ricerca di partenza
       try { toggleSearchClearBtn('items-search'); } catch (e) { console.error('clearBtn (apriTabellaDaRicerca)', e); }
     }
+    // v7.389 - e le categorie accese nella pagina della tipologia (dopo `openSeriesSection`, che azzera i filtri)
+    if (_cat && _cat.size) _retroCategoryFilter = _cat;
     currentItemPage = 1;
     try { renderItems(); } catch (e) { console.error('renderItems (apriTabellaDaRicerca)', e); }
     // 🆕 v6.615 — SIMMETRICO, e la seconda meta' non e' passiva: chi arriva qui con la
@@ -59248,6 +59288,9 @@ function _badgeNuovo(f) {
 //    la scheda la sezione dell'articolo.
 // 🆕 v6.519 - IL LATO ENTRA NEL BADGE: «errore di stampa frontale» / «posteriore» (`_latoErroreStampaTesto`, vuota per
 //    le altre versioni).
+// 🆕 v7.389 (Franco: «quando l'articolo è un change, al posto di "TIPOLOGIA:" scriviamo "CHANGE:"»; «analogamente, quando un
+//    articolo è un eds, … "ERRORE:"») - l'etichetta della riga TIPOLOGIA sulla card, per versione; le altre restano «TIPOLOGIA»
+const _ETICHETTA_TIPO_CARD = { change: 'CHANGE', printError: 'ERRORE' };
 function _badgeVersioneHTML(f, sez) {
   const _vBadge = _versioneDiChiave(_chiaveTipo(f));
   if (!_vBadge) return '';
@@ -59897,6 +59940,8 @@ function _coppiaFronteRetro(f, allFigs, idx) {
   const vuoto = { mostra: false, larga: false, fronte: null, retroImg: null, retroVuoto: false };
   if (!f || f.section !== 'figurines') return vuoto;
   if (_soloFronteMobile()) return vuoto; // v5.853 — su telefono col filtro "set base", solo il fronte
+  // v7.389 - l'errore sul retro di una serie «Retro non rilevante» ha le due facce sul record: le disegna il ramo di album e bustine
+  if (typeof _retroSulRecordFcr === 'function' && _retroSulRecordFcr(f)) return vuoto;
   const get = id => (idx ? idx.get(id) : allFigs.find(x => x.id === id));
   const isBaseFig = !f.isVariation && !f.isUnofficialVariation && !f.isChange;
   // 🔄 v6.594 - L'EREDITA' DEL RETRO VALE ANCHE PER GLI ERRORI DI STAMPA FRONTALI.
@@ -69079,7 +69124,17 @@ function renderSpecchiettiTop() {
                  const col = _righePerColonna(larg, pairs.map(p => _raggrLabel(p[0])), pairs.length);
                  return _raggrPanelHTML(v, pairs, true, false, null, col, parti);
                }).join('');
-  el.innerHTML = html;
+  // 🆕 v7.389 (Franco: «dare un titoletto a quella sezione, tipo "Numeriche retro (esplodere per aprire)"») - una riga
+  //    sopra i riquadri, a tutta larghezza (`flex-basis:100%`), in ogni sezione col nome della sua tipologia. Non è un
+  //    riquadro: il giro qui sotto la salta (`.spec-top-titolo`).
+  const _titoloSpec = html
+    ? '<div class="spec-top-titolo" style="flex-basis:100%;text-align:center;font-family:var(--font-ui);font-size:0.85rem;font-weight:600;color:var(--info);margin-bottom:-0.4rem;">'
+      + (currentLang === 'it'
+          ? 'Numeriche ' + _nomeSezioneCard(currentSection, 2).toLowerCase() + ' (esplodere per aprire)'
+          : _nomeSezioneCard(currentSection, 2) + ' counts (open to see them)')
+      + '</div>'
+    : '';
+  el.innerHTML = _titoloSpec + html;
   // 🆕 v7.126 (Franco: «le sezioni con le numeriche - Retro base per categoria, Versioni omaggio per tipo, Errori di
   //    stampa per tipo - mettile dentro a un box collassabile che presenta il titolo nel suo bordo, come facciamo per i
   //    filtri sottostanti; vedi tu se usare la stessa grafica») - LA STESSA DEI FILTRI (`_bmApplica`, v7.000-7.003):
@@ -69091,12 +69146,14 @@ function renderSpecchiettiTop() {
   const _spenti = [cat.length ? false : null, perFamiglia.length ? false : null]
     .concat(perVersione.map(({ pairs }) => pairs.length ? !!_attrSpentoNelTab(pairs) : null)).filter(x => x !== null);
   let _iPan = 0;
-  [...el.children].forEach(p => {
+  [...el.children].filter(p => !p.classList.contains('spec-top-titolo')).forEach(p => {
     const i = _iPan++;
     const t = p.firstElementChild;
     if (!t) return;
     t.classList.add('bm-etichetta');
-    _bmApplica(p, 'num:' + t.textContent.replace(/\(.*$/, '').trim());
+    // 🔄 v7.389 (Franco: «se lo tengo aperto e poi vado ai retro di un'altra serie, me lo trovo aperto»; «deve essere uno
+    //    per serie») - nella chiave anche serie e sezione: aperto in una serie non vuol dire aperto nelle altre
+    _bmApplica(p, 'num:' + currentSeriesId + ':' + currentSection + ':' + t.textContent.replace(/\(.*$/, '').trim());
     if (_spenti[i]) { p.classList.add('riquadro-spento-tab'); p.dataset.spentoTab = '1'; p.title = currentLang === 'it' ? 'Nessun caso in questo tab' : 'Nothing in this tab'; }
   });
   el.style.flexDirection = mob ? 'column' : 'row';
@@ -69196,6 +69253,16 @@ function _bmApplica(box, chiave) {
   box.dataset.bmChiave = chiave;
   box.classList.toggle('bm-aperto', !!_bmAperti[chiave]);
   box.insertAdjacentHTML('afterbegin', _bmBarraHTML(chiave, tit, accese, !!_bmAperti[chiave]));
+  // 🆕 v7.389 (Franco: «solo il primo collassatore mantiene la leggibilità della sua etichetta, una volta aperto. gli
+  //    altri 2 no») - aperto, il titolo sta sul bordo e si taglia alla larghezza del riquadro: un riquadro col contenuto
+  //    stretto (due voci) lo troncava. Il riquadro aperto non è più stretto del suo titolo (+ i 0.9rem per lato), mai
+  //    oltre la riga che lo contiene.
+  box.style.minWidth = '';
+  if (_bmAperti[chiave]) {
+    const _b = box.querySelector(':scope > .bm-barra');
+    const _w = _b ? _b.scrollWidth : 0;
+    if (_w) box.style.minWidth = 'min(' + Math.ceil(_w + 30) + 'px, 100%)';
+  }
   if (_bmAperti[chiave] && chiave !== 'admin') _dueColonneSeCiStanno(box);   // v7.000, sul telefono
   if (_bmAperti[chiave] && chiave === 'pers-serie') _pilloleLargheUguali(box);   // v7.013
   _aggiornaBottoneChiudi();   // v7.368
@@ -70142,6 +70209,15 @@ function _comparatoreGriglia(sez, elenco, _idx, _allFigs) {
       if (letA !== letB) return (letA && letB) ? letA.localeCompare(letB, 'it', { numeric: true }) : (letA ? -1 : 1);
       const nomeCmp = (capoA.name || '').localeCompare(capoB.name || '', 'it', { numeric: true, sensitivity: 'base' });
       if (nomeCmp !== 0) return nomeCmp;
+      // 🆕 v7.389 (Franco: «per lo stesso nome arbitrariamente abbiamo prima la fpa nome e poi la fpa personaggio o il
+      //    viceversa; vorrei sempre la fpa nome, prima») - due White con lo stesso nome: l'etichetta («Nome») prima del
+      //    personaggio. Era l'id a decidere, cioè il caso. Non è `_rangoFpaWhite`, che per il nome della fcr mette il
+      //    personaggio per primo.
+      if (typeof _eSottoserieWhite === 'function' && _eSottoserieWhite(capoA.subseries) && _eSottoserieWhite(capoB.subseries)) {
+        const _rgW = x => { const t = String((x && x.tipoFpa) || '').trim().toLowerCase(); return (t === 'etichetta' || /\bnome\b/.test(t)) ? 0 : t === 'personaggio' ? 1 : /\bscritta\b/.test(t) ? 3 : 2; };
+        const dW = _rgW(capoA) - _rgW(capoB);
+        if (dW !== 0) return dW;
+      }
       // ⚠️ due famiglie con lo stesso nome e nessun numero esistono: senza questa riga
       //    tornerebbero "pari" e si scambierebbero posto a ogni ridisegno (v6.616).
       return String(capoA.id || '').localeCompare(String(capoB.id || ''));
@@ -70323,7 +70399,8 @@ function _cardArticoloHTML(f, C) {
     //    si chiedono a `_fotoFigurina` e `_imgRetroDi`, che per chi le ha sue rispondono come prima.
     const _fCard = f.img || (f.section === 'albums' ? _fotoFigurina(f) : null), _rCard = _imgRetroDi(f);
     // 🔄 v7.346 - `C.soloFronte` (la brochure, per le spille): la card prende solo il fronte, come con una foto sola
-    if (!imgHTML && _schedaDueFoto(f) && _secondaFacciaSulRecord(currentSection) && (_fCard || _rCard) && !(C.soloFronte && C.soloFronte(f))) {
+    // v7.389 - anche l'errore sul retro di una serie «Retro non rilevante» (`_retroSulRecordFcr`): il suo retro è `imgRetro`
+    if (!imgHTML && _schedaDueFoto(f) && (_secondaFacciaSulRecord(currentSection) || _retroSulRecordFcr(f)) && (_fCard || _rCard) && !(C.soloFronte && C.soloFronte(f))) {
       imgHTML = _coppiaAffiancataHTML(_fCard, _rCard, undefined, _latoErrCard, _tipoErrCard, !!f.fotoNonDisponibile, !!f.fotoNonDisponibile);   // v6.977: le due facce sono dello stesso record
     }
     if (!imgHTML) {
@@ -70725,7 +70802,9 @@ function _cardArticoloHTML(f, C) {
       //    solo valore, nel suo colore. Come FAMIGLIA più su.
       const typeIndicatorHTML = _rigaCard(
         _cardTypeLabel
-          ? (_isMobileViewport() ? '' : '<span style="color:var(--text);">TIPOLOGIA: </span>')
+          // 🔄 v7.389 (Franco: «sulle card, quando l'articolo è un change, al posto di "TIPOLOGIA:" scriviamo "CHANGE:"»)
+          // 🔄 v7.389 (Franco: «analogamente, quando un articolo è un eds, al posto di "TIPOLOGIA:" scriviamo "ERRORE:"»)
+          ? (_isMobileViewport() ? '' : '<span style="color:var(--text);">' + (_ETICHETTA_TIPO_CARD[_cardVers && _cardVers.chiave] || 'TIPOLOGIA') + ': </span>')
             // 🗑️ v6.519 (Franco: *"non scrivere (FRONTE) o (RETRO) sulla card"*) - QUI STAVA
             // LA PARENTESI COL LATO, e se n'è andata al posto giusto: il BADGE.
             // 📌 Questa riga nomina il TIPO dell'errore («DECENTRATA»), il badge nomina la
@@ -76483,6 +76562,9 @@ function _schedaDueFoto(f) {
   // guardando e lasciato il riquadro vuoto negli altri quattro posti - che e' esattamente il modo
   // in cui in questo file nascono le divergenze.
   if (typeof _nFotoTDA !== 'function' && f.section === 'attaccare') return false;
+  // 🆕 v7.389 (Franco: «ho un trasferello eds con tipologia retro scolorito. non mi chiede la foto per il retro») - un errore
+  //    sul retro ha due facce anche dove la tipologia ne ha una (`_retroSulRecordFcr`): il retro è il difetto
+  if (typeof _retroSulRecordFcr === 'function' && _retroSulRecordFcr(f)) return true;
   // 🆕 v7.333 (Franco: «Trasferelli, Tatuaggi, Carte di identità … non hanno foto del retro»; «farei una impostazione in
   //    cfg»; «N. foto») - la colonna «N. foto» della tabella delle tipologie (`_nFotoTDA`): 1 = una foto sola
   if (!_eProdottoExtraSerie(f) && typeof _nFotoTDA === 'function' && _nFotoTDA(f.section) === '1') return false;
@@ -76593,7 +76675,9 @@ function _daAttaccareFotoVietata(f) {
   // stesso in un `if`, ma un chiamante che confronta con `false` sbaglierebbe — e una
   // prova che lo fa e' esattamente quella che l'ha trovato.
   // v6.979 - il doppio la foto la carica: il suo fronte è sbagliato e va mostrato
-  const _erroreDietro = !!(f && f.isPrintError && _latoErroreStampa(f) === 'retro' && !f.erroreAncheFronte);
+  // v7.389 - tranne l'errore sul retro con le due foto sul record (`_retroSulRecordFcr`): lì le foto sono sue
+  const _erroreDietro = !!(f && f.isPrintError && _latoErroreStampa(f) === 'retro' && !f.erroreAncheFronte
+    && !(typeof _retroSulRecordFcr === 'function' && _retroSulRecordFcr(f)));
   // 🐛 v6.975 (Franco: «nella form del retro omaggio non è possibile cambiare la foto del retro; il
   //    tasto di modifica foto non c'è») - L'OMAGGIO SENZA FOTO SUA È SOLO LA FIGURINA CON RETRO.
   //    La regola della v6.487 parla di «foto frontale dalla partenza e foto del retro dal retro omaggio
@@ -76607,7 +76691,11 @@ function _daAttaccareFotoVietata(f) {
   // 🆕 v7.359 (Franco: «le versioni SLIM non devono poter accettare una foto, dato che la SLIM differisce solo per lo
   //    spessore. la foto la prende dall'articolo padre») - la foto la legge già dalla parent (il prototipo, v7.263)
   const _slim = !!(f && f.isSlim);
-  return !!f && (f.section === 'attaccare' || _omaggioFigurina || _erroreDietro || _variazioneRetro || _slim);
+  // 🆕 v7.389 (Franco: «la foto della fpa white rendila editabile; questa procedura era usa e getta, infatti le funzioni
+  //    10 e 11 tra poco le archiviamo») - la fpa White ha la foto sua (l'etichetta o il personaggio ritagliati dalla fcr),
+  //    quindi i comandi della foto li ha come ogni articolo.
+  const _fpaWhite = !!(f && f.section === 'attaccare' && typeof _eSottoserieWhite === 'function' && _eSottoserieWhite(f.subseries));
+  return !!f && ((f.section === 'attaccare' && !_fpaWhite) || _omaggioFigurina || _erroreDietro || _variazioneRetro || _slim);
 }
 function _daAttaccareModificaVietata(f) {
   if (!f || f.section !== 'attaccare') return false;
@@ -76836,6 +76924,8 @@ function _retroBaseDellaSerie(seriesId, tutte) {
 //    del retro che lì non c'è. La usano la pagina del personaggio e la RG (Franco: «mostrane il retro base unico anche nella rg»).
 function _conRetroBaseUnico(f, ff, tutte) {
   if (!f || f.section !== 'figurines' || !ff || ff.retro || !_serieUnicoRetro(f.seriesId)) return ff;
+  // v7.389 - un errore di stampa sul retro non prende il retro base pulito: il suo retro è il difetto (`_erroreDiStampaSulRetro`)
+  if (typeof _erroreDiStampaSulRetro === 'function' && _erroreDiStampaSulRetro(f)) return ff;
   const rb = _retroBaseDellaSerie(f.seriesId, tutte);
   return rb ? { fronte: ff.fronte, retro: rb.img, retroRec: rb } : ff;
 }
@@ -77092,8 +77182,38 @@ function _aggiornaCampiNumeriSerie() {
 function _retroPerArticolo(f) {
   if (!f || f.section !== 'figurines') return false;
   if (_serieSenzaRetro(f.seriesId)) return false;
-  if (_serieUnicoRetro(f.seriesId)) return false;
+  if (_serieUnicoRetro(f.seriesId) && !(typeof _erroreDiStampaSulRetro === 'function' && _erroreDiStampaSulRetro(f))) return false;
   return true;
+}
+// 🆕 v7.389 (Franco: «Per le serie per le quali è true il campo "Retro non rilevante" ho bisogno che il retro sia cmq mostrato
+//    in griglia quando l'articolo ha tipologia di versione errore di stampa e l'errore di stampa contiene la parola "retro"»)
+//    - L'ECCEZIONE A «Retro non rilevante»: lì il retro è il difetto, e quindi è rilevante. Si guarda la Tipologia di errore
+//    (`printErrorType`, anche nella forma { fronte, retro } dell'errore doppio), la parola intera e senza badare alle
+//    maiuscole: «Retro giallo», «DIFETTO RETRO», «retro capovolto». ⚠️ La v6.594 aveva scartato una regola letta dal nome
+//    del tipo perché sbagliava sulle maiuscole: qui le maiuscole non contano, ed è Franco a volerla scritta così.
+// 🆕 v7.389 (Franco, sull'errore sul retro in una serie «Retro non rilevante»: «nella scheda di dettaglio mi serve poter
+//    caricare la seconda foto (quella del retro)»; scelto «Foto sull'articolo» invece di un articolo nei Retro) - LA FOTO
+//    DEL RETRO STA SUL RECORD (`imgRetro`), come per album e bustine. Niente «Retro associato»; il lato è «retro»; il
+//    fronte è la foto sua, non quella della base. Vale solo per le fcr di quelle serie con quell'errore.
+// 🔄 v7.389 (Franco: «il retro non funziona. ho un trasferello eds con tipologia retro scolorito. non mi chiede la foto per il
+//    retro») - NON SOLO LE FCR: in ogni tipologia tranne i Retro un errore sul retro ha la foto del retro sul record, anche
+//    dove la tipologia ha una foto sola («N. foto» = 1: Trasferelli, Tatuaggi, Carte d'identità…). Le fcr restano col retro
+//    collegato (un articolo dei Retro), tranne nelle serie «Retro non rilevante» o senza un retro collegato da cui leggere.
+//    Il nome della funzione è rimasto quello della prima stesura, che valeva per le sole fcr.
+function _retroSulRecordFcr(f) {
+  if (!f || f.section === 'retros' || f.retroId || !_erroreDiStampaSulRetro(f)) return false;
+  if (f.section !== 'figurines') return true;
+  return typeof _serieUnicoRetro === 'function' && _serieUnicoRetro(f.seriesId);
+}
+// la seconda faccia sta sul record? La domanda di `_secondaFacciaSulRecord` fatta su un articolo
+function _secondaFacciaSulRecordDi(f) {
+  return _secondaFacciaSulRecord(f && f.section) || _retroSulRecordFcr(f);
+}
+function _erroreDiStampaSulRetro(f) {
+  if (!f || typeof _chiaveTipo !== 'function' || _chiaveTipo(f) !== 'printError') return false;
+  const t = f.printErrorType;
+  const testo = (t && typeof t === 'object') ? Object.values(t).join(' ') : String(t || '');
+  return /\bretro\b/i.test(testo);
 }
 
 // v6.076 - DOVE sta la seconda faccia. E' l'altra meta' di _schedaDueFoto, e le due insieme
@@ -77735,7 +77855,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
       // v6.074 - due sorgenti diverse per la stessa casella. Per una FIGURINA il retro e' un altro
       // record, e la caption sotto ci porta. Per una BUSTINA e' un campo del record stesso: non c'e'
       // niente da collegare e niente dove andare.
-      const _bustina = _secondaFacciaSulRecord(f.section); // v6.076 - non piu' le sole bustine
+      const _bustina = typeof _secondaFacciaSulRecordDi === 'function' ? _secondaFacciaSulRecordDi(f) : _secondaFacciaSulRecord(f.section); // v6.076 - non piu' le sole bustine; v7.389 - `Di(f)`
       const retroFig = (!_bustina && _detEffRetroId) ? getData('figurines', []).find(x => x.id === _detEffRetroId) : null;
       // 🔄 v6.977 (Franco) - il riquadro della griglia (`_senzaFotoHTML`), che distingue la foto che non
       //    può esserci (flag, o visitatore) da quella da caricare (admin). Il flag è di chi possiede
@@ -78704,7 +78824,8 @@ function _titoloTipoScheda(f) {
 // stampa su 170, che un retro collegato non ce l'hanno affatto.
 function _latoErroreStampa(f, allFigs, indice) {
   if (!f || !f.isPrintError || f.section === 'retros') return null;
-  if (!f.retroId) return 'fronte';
+  // v7.389 - l'errore sul retro con la foto del retro sul record (`_retroSulRecordFcr`) è posteriore senza un retro collegato
+  if (!f.retroId) return (typeof _retroSulRecordFcr === 'function' && _retroSulRecordFcr(f)) ? 'retro' : 'fronte';
   const r = indice ? indice.get(f.retroId)
                    : (allFigs || getData('figurines', [])).find(x => x.id === f.retroId);
   return (r && r.isPrintError) ? 'retro' : 'fronte';
@@ -79309,7 +79430,9 @@ function _fotoFigurina(f, allFigs, _salti) {
   // sono le stesse che il controllo #5 conta dalla v6.538, e la foto Franco ce l'ha —
   // deve solo caricarla.
   // v6.979 - il doppio NON eredita: il suo fronte è sbagliato anche lui, e la foto è la sua
-  const _erroreCheEreditaIlFronte = f.isPrintError && _latoErroreStampa(f, figs) === 'retro' && !f.erroreAncheFronte;
+  // v7.389 - tranne l'errore sul retro con le due foto sul record (`_retroSulRecordFcr`): il fronte è la sua foto
+  const _erroreCheEreditaIlFronte = f.isPrintError && _latoErroreStampa(f, figs) === 'retro' && !f.erroreAncheFronte
+    && !(typeof _retroSulRecordFcr === 'function' && _retroSulRecordFcr(f));
   // v7.263 - la slim ha il fronte della parent (Franco: «nascono senza foto, quella della parent»)
   const _frontePariAllaBase = f.isVariation || f.isUnofficialVariation
     || _erroreCheEreditaIlFronte || _staDietro || f.isFreeVersion || f.isSlim;
@@ -79388,7 +79511,7 @@ function _mostraSegnapostoFoto(f, tutte) {
   const ff = _dueFacce(f, tutte);
   if (!ff.fronte) return true;                                  // fronte assente: la card e' tutta segnaposto
   if (!_schedaDueFoto(f)) return false;                         // i retro hanno una faccia sola
-  if (_secondaFacciaSulRecord(f?.section)) return !ff.retro;    // album/bustine/altri: le due facce esistono sempre
+  if (typeof _secondaFacciaSulRecordDi === 'function' ? _secondaFacciaSulRecordDi(f) : _secondaFacciaSulRecord(f?.section)) return !ff.retro;    // album/bustine/altri: le due facce esistono sempre (v7.389: e l'errore sul retro di Holidays)
   return !!ff.retroRec && !ff.retro;                            // figurine: il retro esiste come oggetto ma senza foto
 }
 
@@ -79398,7 +79521,7 @@ function _dueFacce(f, tutte) {
   // v6.080 - torna anche il RECORD del retro (quando ne esiste uno): una URL non puo' dire se
   // quel retro dichiara "foto non disponibile", e i controlli della pagina Errori lo chiedono.
   if (!_schedaDueFoto(f)) return { fronte, retro: null, retroRec: null };
-  if (_secondaFacciaSulRecord(f?.section)) return { fronte, retro: _imgRetroDi(f), retroRec: null };   // v6.969 - anche dall'album indicato
+  if (typeof _secondaFacciaSulRecordDi === 'function' ? _secondaFacciaSulRecordDi(f) : _secondaFacciaSulRecord(f?.section)) return { fronte, retro: _imgRetroDi(f), retroRec: null };   // v6.969 - anche dall'album indicato; v7.389 - `Di(f)`
   if (f?.retroBianco && !f?.retroId) return { fronte, retro: RETRO_BIANCO_IMG, retroRec: null };
   // 🔄 v6.595 - QUI STAVA LA SECONDA COPIA DELLA REGOLA, ed e' quella che Franco vedeva: questa
   // funzione serve `renderCatalogSearch` (la ricerca globale), `renderCatalog`, la vista massiva e
@@ -82467,6 +82590,62 @@ function apriModificaItem(itemId) {
   switchToEditMode(itemId);
 }
 
+// 🆕 v7.389 - LE FOTO DELLA SCHEDA IN MODIFICA, uscite da `switchToEditMode` cosi' com'erano: le rifà anche
+//    `_feRifaiFacceErrore`, quando l'errore di stampa (spunta o tipologia) cambia il numero delle facce.
+function _fotoSchedaEditHTML(f, _dueFacce) {
+  return (_dueFacce ? '<div class="fe-due-foto">'
+        // v7.359 - la slim non tocca le foto (le prende dal padre): niente «Scambia» né i tre tasti sotto
+        + (f.isSlim ? '' : '<button type="button" class="btn-foto fe-scambia" onclick="scambiaFronteRetro()" title="' + (currentLang === 'it' ? 'Scambia fronte e retro' : 'Swap front and back') + '">⇄ ' + (currentLang === 'it' ? 'Scambia' : 'Swap') + '</button>')
+        + '<div style="display:flex;gap:0.3rem;align-items:flex-start;">' : '')
+      + _slotFotoEdit('fronte', f.img, f, _dueFacce)
+      // 🆕 v7.132 - il «Fronte ruotato» fra il fronte e il retro, sulle tipologie che lo dichiarano (Olografiche)
+      + ((_dueFacce && _haFotoRuotata(f)) ? _slotFotoEdit('ruotato', f.imgRuotato, f, _dueFacce) : '')
+      + (_dueFacce ? _slotFotoEdit('retro', f.imgRetro, f, _dueFacce) + '</div>' : '')
+      // 🆕 v7.087 (Franco: «posizionalo centrato, che cade a metà sotto la prima foto e a metà sotto l'altra»)
+      // 🆕 v7.087 (Franco: «un pulsante "Carica entrambe le foto" che seleziona 2 foto, una la usa come fronte ed
+      //    una come retro») - sopra «Rimuovi sfondo da entrambe»: chi mette sta sopra, chi toglie sotto (v6.605).
+      //    Accanto «⇄ Scambia», per quando le due foto finiscono al contrario (vedi `handleEntrambeFoto`).
+      // 🔄 v7.089 (Franco: «i tre tasti mettili su una sola riga, usando esattamente lo spazio occupato dalla coppia
+      //    di finestre che ospitano le due foto; così è tutto ben allineato») - UNA RIGA, `.fe-tre-tasti`: è larga
+      //    quanto la riga delle due foto (stesso genitore, stesso spazio fra i pezzi, 0,3rem) e i tre tasti se la
+      //    dividono (`flex: 1 1 0`, regola nell'index), quindi il bordo sinistro del primo e il destro dell'ultimo
+      //    cadono sui bordi delle due foto. Ordine: chi mette, chi scambia, chi toglie.
+      + (_dueFacce && f.isSlim ? '</div>' : _dueFacce ? '<div class="fe-tre-tasti">'
+          + '<label><span class="btn-foto">\u{1F4F7} ' + (currentLang === 'it' ? 'Carica entrambe le foto' : 'Upload both photos') + '</span>'
+          + '<input type="file" accept="image/*" multiple style="display:none;" onchange="handleEntrambeFoto(event)"></label>'
+          // v7.089: spento se manca una delle due foto (poi lo tiene aggiornato `_aggiornaBgEntrambe`)
+          + '<button type="button" id="fe-bg-entrambe" class="btn-foto" onclick="removeBgEntrambe()"' + (f.img && f.imgRetro ? '' : ' disabled title="' + (currentLang === 'it' ? 'Servono tutte e due le foto, fronte e retro' : 'Both photos are needed, front and back') + '"') + '>✨ '
+          // v7.132: con il fronte ruotato le foto sono tre, e il tasto lo dice
+          + (_haFotoRuotata(f) ? (currentLang === 'it' ? 'Rimuovi sfondo da tutte' : 'Remove background from all')
+              : (currentLang === 'it' ? 'Rimuovi sfondo da entrambe' : 'Remove background from both')) + '</button></div></div>' : '')
+      // 🔄 v6.857 (Franco: «metti un tab apposito, per le pagine dell'album, nella scheda
+      //    dell'album ... tra il tab Generale ed il tab Ebay») - LE PAGINE NON STANNO PIU' QUI.
+      //    Erano sotto i riquadri delle facce, in coda a una colonna da 320px: N miniature
+      //    incolonnate la' sono un elenco da scorrere, non una cosa da guardare.
+    ;
+}
+// 🆕 v7.389 (Franco: «ho un trasferello eds con tipologia retro scolorito. non mi chiede la foto per il retro») - LA FORM SI
+//    ACCORGE DELL'ERRORE MENTRE LO SCRIVI. Le facce si decidevano solo all'apertura, dal record salvato: scegliendo la
+//    tipologia «retro scolorito» (o accendendo «Errore di stampa») il riquadro del retro non nasceva finché non si salvava
+//    e riapriva. Qui si rifà la domanda (`_schedaDueFoto` + `_secondaFacciaSulRecordDi`) con la spunta e la tipologia di
+//    adesso; se il numero delle facce cambia si ridisegnano le foto, e le foto già scelte e non salvate si rimettono.
+function _feRifaiFacceErrore() {
+  if (!_figSlotF) return;
+  const photo = document.getElementById('fig-detail-photo');
+  if (!photo || (typeof _feFotoNelGenerale !== 'undefined' && _feFotoNelGenerale)) return;   // l'album ha già due facce
+  const chk = document.getElementById('fe-is-printerror');
+  const sel = document.getElementById('fe-print-error-type');
+  const f2 = Object.assign({}, _figSlotF, {
+    isPrintError: chk ? !!chk.checked : !!_figSlotF.isPrintError,
+    printErrorType: (sel && sel.tagName === 'SELECT') ? sel.value : _figSlotF.printErrorType });
+  const prima = !!document.getElementById('fig-slot-retro');
+  const dopo = _schedaDueFoto(f2) && _secondaFacciaSulRecordDi(f2);
+  _figSlotF = f2;
+  if (prima === dopo) return;
+  photo.innerHTML = _fotoSchedaEditHTML(f2, dopo);
+  ['fronte', 'ruotato', 'retro'].forEach(slot => { if (_datiSlot(slot)) { try { _ridisegnaSlotFoto(slot); } catch (e) {} } });
+}
+
 function switchToEditMode(figId) {
   const f = _recordInModifica(figId);   // v6.104 - un record vero, oppure la bozza
   if (!f) return;
@@ -82526,7 +82705,7 @@ function switchToEditMode(figId) {
     //    400px di sola anteprima, e la scheda cominciava sotto lo schermo.
     // 📌 La riga si apre solo quando le facce sono DUE: con una sola, affiancare non vuol dire
     //    niente e un contenitore in piu' sarebbe una scatola vuota.
-    const _dueFacce = _schedaDueFoto(f) && _secondaFacciaSulRecord(f.section);
+    const _dueFacce = _schedaDueFoto(f) && _secondaFacciaSulRecordDi(f);   // v7.389 - `Di(f)`
     // 🔄 v6.872 - meno spazio fra le due facce (0,6 -> 0,3rem): Franco le vuole piu' vicine.
     // 🆕 v6.886 (Franco: «mettiamo le 2 foto dell'album nella sezione principale, il tab
     //    Generale; si allargano quindi tutti e 3 i tab») - SU UN ALBUM LE FOTO CAMBIANO POSTO.
@@ -82541,36 +82720,8 @@ function switchToEditMode(figId) {
     //    metà in quello di dx; i due bottoni nuovi li puoi fare larghi come gli altri») - «⇄ Scambia» sta qui, primo
     //    figlio di `.fe-due-foto`, e il foglio lo posa a cavallo dei due riquadri (`.fe-scambia`). Fuori dai riquadri,
     //    così il ridisegno di uno dei due non lo tocca.
-    const _fotoHTML = (_dueFacce ? '<div class="fe-due-foto">'
-        // v7.359 - la slim non tocca le foto (le prende dal padre): niente «Scambia» né i tre tasti sotto
-        + (f.isSlim ? '' : '<button type="button" class="btn-foto fe-scambia" onclick="scambiaFronteRetro()" title="' + (currentLang === 'it' ? 'Scambia fronte e retro' : 'Swap front and back') + '">⇄ ' + (currentLang === 'it' ? 'Scambia' : 'Swap') + '</button>')
-        + '<div style="display:flex;gap:0.3rem;align-items:flex-start;">' : '')
-      + _slotFotoEdit('fronte', f.img, f, _dueFacce)
-      // 🆕 v7.132 - il «Fronte ruotato» fra il fronte e il retro, sulle tipologie che lo dichiarano (Olografiche)
-      + ((_dueFacce && _haFotoRuotata(f)) ? _slotFotoEdit('ruotato', f.imgRuotato, f, _dueFacce) : '')
-      + (_dueFacce ? _slotFotoEdit('retro', f.imgRetro, f, _dueFacce) + '</div>' : '')
-      // 🆕 v7.087 (Franco: «posizionalo centrato, che cade a metà sotto la prima foto e a metà sotto l'altra»)
-      // 🆕 v7.087 (Franco: «un pulsante "Carica entrambe le foto" che seleziona 2 foto, una la usa come fronte ed
-      //    una come retro») - sopra «Rimuovi sfondo da entrambe»: chi mette sta sopra, chi toglie sotto (v6.605).
-      //    Accanto «⇄ Scambia», per quando le due foto finiscono al contrario (vedi `handleEntrambeFoto`).
-      // 🔄 v7.089 (Franco: «i tre tasti mettili su una sola riga, usando esattamente lo spazio occupato dalla coppia
-      //    di finestre che ospitano le due foto; così è tutto ben allineato») - UNA RIGA, `.fe-tre-tasti`: è larga
-      //    quanto la riga delle due foto (stesso genitore, stesso spazio fra i pezzi, 0,3rem) e i tre tasti se la
-      //    dividono (`flex: 1 1 0`, regola nell'index), quindi il bordo sinistro del primo e il destro dell'ultimo
-      //    cadono sui bordi delle due foto. Ordine: chi mette, chi scambia, chi toglie.
-      + (_dueFacce && f.isSlim ? '</div>' : _dueFacce ? '<div class="fe-tre-tasti">'
-          + '<label><span class="btn-foto">\u{1F4F7} ' + (currentLang === 'it' ? 'Carica entrambe le foto' : 'Upload both photos') + '</span>'
-          + '<input type="file" accept="image/*" multiple style="display:none;" onchange="handleEntrambeFoto(event)"></label>'
-          // v7.089: spento se manca una delle due foto (poi lo tiene aggiornato `_aggiornaBgEntrambe`)
-          + '<button type="button" id="fe-bg-entrambe" class="btn-foto" onclick="removeBgEntrambe()"' + (f.img && f.imgRetro ? '' : ' disabled title="' + (currentLang === 'it' ? 'Servono tutte e due le foto, fronte e retro' : 'Both photos are needed, front and back') + '"') + '>✨ '
-          // v7.132: con il fronte ruotato le foto sono tre, e il tasto lo dice
-          + (_haFotoRuotata(f) ? (currentLang === 'it' ? 'Rimuovi sfondo da tutte' : 'Remove background from all')
-              : (currentLang === 'it' ? 'Rimuovi sfondo da entrambe' : 'Remove background from both')) + '</button></div></div>' : '')
-      // 🔄 v6.857 (Franco: «metti un tab apposito, per le pagine dell'album, nella scheda
-      //    dell'album ... tra il tab Generale ed il tab Ebay») - LE PAGINE NON STANNO PIU' QUI.
-      //    Erano sotto i riquadri delle facce, in coda a una colonna da 320px: N miniature
-      //    incolonnate la' sono un elenco da scorrere, non una cosa da guardare.
-      ;
+    // 🔄 v7.389 - il disegno sta in `_fotoSchedaEditHTML`: lo rifà anche `_feRifaiFacceErrore` quando cambia l'errore di stampa
+    const _fotoHTML = _fotoSchedaEditHTML(f, _dueFacce);
     // 🆕 v6.886 - E QUI SI DECIDE DOVE METTERLO. Su un album le foto scendono nel tab
     //    Generale e la colonna di destra sparisce; su tutto il resto non cambia niente.
     _feFotoNelGenerale = _fotoNelTabGenerale(f) ? _fotoHTML : '';
@@ -82942,7 +83093,7 @@ function switchToEditMode(figId) {
     if (_versioneAmmessa('free', f, figSeries))
     html += '<div class="detail-row">' + _labelVersione('free') + '<span class="detail-value"><input type="checkbox" id="fe-is-free-version" onchange="toggleFeBaseFigurineGroup(\'fe-is-free-version\')" ' + (f.isFreeVersion?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
     if (_versioneAmmessa('printError', f, figSeries))
-    html += '<div class="detail-row">' + _labelVersione('printError') + '<span class="detail-value"><input type="checkbox" id="fe-is-printerror" onchange="toggleFeBaseFigurineGroup(\'fe-is-printerror\')" ' + (f.isPrintError?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
+    html += '<div class="detail-row">' + _labelVersione('printError') + '<span class="detail-value"><input type="checkbox" id="fe-is-printerror" onchange="toggleFeBaseFigurineGroup(\'fe-is-printerror\');_feRifaiFacceErrore()" ' + (f.isPrintError?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
     // 🆕 v7.078 - la Versione sigillata (solo album). 🔄 v7.082: ultima, dopo l'errore di stampa, come nel descrittore
     if (_versioneAmmessa('sealed', f, figSeries))
     html += '<div class="detail-row">' + _labelVersione('sealed') + '<span class="detail-value"><input type="checkbox" id="fe-is-sealed" onchange="toggleFeBaseFigurineGroup(\'fe-is-sealed\')" ' + (f.isSealed?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
@@ -83053,7 +83204,9 @@ function switchToEditMode(figId) {
   // 📌 Toglierlo non e' una rinuncia: il numero adesso segue l'ordine della griglia, cioe'
   // cio' che si vede — e un campo che permette di scrivere un numero diverso da quello che
   // si vede sarebbe un modo per far divergere le due cose a mano.
-  const _peDietro = f.isPrintError && _latoErroreStampa(f, getData('figurines', [])) === 'retro';
+  // v7.389 - tranne l'errore sul retro con la foto del retro sul record (`_retroSulRecordFcr`): il tipo è suo, e si sceglie qui
+  const _peDietro = f.isPrintError && _latoErroreStampa(f, getData('figurines', [])) === 'retro'
+    && !(typeof _retroSulRecordFcr === 'function' && _retroSulRecordFcr(f));
   const _peTipo = _tipoErroreStampa(f, getData('figurines', []));
   // 🆕 v6.979 - con l'errore sul retro compare la spunta «Errore anche sul fronte» (nome di Franco).
   //    Accesa, il tipo del FRONTE si sceglie qui (è della figurina) e quello del retro resta del retro.
@@ -83062,7 +83215,7 @@ function switchToEditMode(figId) {
     '<span class="detail-label">' + (currentLang==='it'?'Tipo di errore di stampa':'Print error type') + '</span>' +
     (_peDietro
       ? '<span class="detail-value" style="text-align:right;" id="fe-pe-box">' + _peCampoHTML(!!f.erroreAncheFronte) + '</span>'
-      : '<select class="form-input" id="fe-print-error-type" style="padding:0.3rem 0.5rem;font-size:0.9rem;">' +
+      : '<select class="form-input" id="fe-print-error-type" onchange="_feRifaiFacceErrore()" style="padding:0.3rem 0.5rem;font-size:0.9rem;">' +
         _opzioniTipoErrore(f.seriesId, f.printErrorType, f.section || 'figurines') +
         '</select>') + '</div>' +
     (_peDietro
@@ -83123,7 +83276,8 @@ function switchToEditMode(figId) {
   //    ⚠️ E il commento qui sopra («sono due punti, e vanno cambiati insieme finché restano due»)
   //    era SCADUTO: misurato, i campi `fig-retro-input` e `fig-retro-bianco-group` della form A non
   //    esistono più nel markup — restano solo nominati in un ternario di ripiego. Il punto è uno.
-  if (_retroPerArticolo(f)) {
+  // v7.389 - non per l'errore sul retro di una serie «Retro non rilevante»: lì il retro è una foto dell'articolo
+  if (_retroPerArticolo(f) && !(typeof _retroSulRecordFcr === 'function' && _retroSulRecordFcr(f))) {
     // v5.786 — il selettore Retro ora si applica anche ai Change (facoltativo). Per i Change pesca da
     // TUTTE le serie; per gli altri tipi resta la serie dell'oggetto. _feItemSeriesId serve al toggle.
     _feItemSeriesId = f.seriesId;
@@ -83638,7 +83792,7 @@ function _ridisegnaSlotFoto(slot) {
   //    delle due foto si stringeva sotto quella dei tasti. Ora si rifà la stessa domanda del primo disegno.
   //    Nel `try`: prova-v6599 esegue questa funzione in un banco senza `_schedaDueFoto`.
   let stretto = false;
-  try { stretto = _schedaDueFoto(_figSlotF) && _secondaFacciaSulRecord(_figSlotF.section); } catch (e) {}
+  try { stretto = _schedaDueFoto(_figSlotF) && (typeof _secondaFacciaSulRecordDi === 'function' ? _secondaFacciaSulRecordDi(_figSlotF) : _secondaFacciaSulRecord(_figSlotF.section)); } catch (e) {}
   cont.outerHTML = _slotFotoEdit(slot, url, _figSlotF, stretto);
   // v7.089: una foto entrata o uscita cambia se «Rimuovi sfondo da entrambe» si può premere. Nel `try` perché
   //    il tasto è un di più: se qualcosa va storto lì, il riquadro è già ridisegnato (e prova-v6599 esegue questa
@@ -83727,7 +83881,8 @@ function _slotFotoEdit(slot, url, f, stretto) {
   const _cls = stretto ? ' slot-stretto' : '';
   const _flex = stretto ? 'flex:1;min-width:0;' : '';
   const s = _SLOT_FOTO[slot];
-  const titolo = (_schedaDueFoto(f) && _secondaFacciaSulRecord(f.section))
+  const _sulRecord = (typeof _secondaFacciaSulRecordDi === 'function') ? _secondaFacciaSulRecordDi(f) : _secondaFacciaSulRecord(f.section);   // v7.389
+  const titolo = (_schedaDueFoto(f) && _sulRecord)
     ? '<div style="font-size:0.7rem;color:var(--text);text-align:center;margin-bottom:3px;">' + (currentLang === 'it' ? s.it : s.en) + '</div>'
     : '';
   const vuoto = currentLang === 'it' ? 'Nessuna foto' : 'No photo';
@@ -83740,7 +83895,7 @@ function _slotFotoEdit(slot, url, f, stretto) {
   const _ered = (!url && slot === 'fronte') ? _fotoEreditataFronte(f) : '';
   const _retroAss = (slot === 'fronte') ? _retroDellaScheda(f) : null;
   // ⚠️ Solo dove il retro NON ha già un riquadro suo (la seconda faccia sta sul record: album…).
-  const _riqRetro = (_retroAss && !(_schedaDueFoto(f) && _secondaFacciaSulRecord(f.section)))
+  const _riqRetro = (_retroAss && !(_schedaDueFoto(f) && _sulRecord))
     ? '<div>'   // v6.993 - accanto al fronte, non sotto: niente stacco sopra
       + '<div style="font-size:0.7rem;color:var(--text);text-align:center;margin-bottom:3px;">' + (currentLang === 'it' ? 'Retro associato' : 'Linked back') + '</div>'
       + (_retroAss.img
@@ -92672,34 +92827,12 @@ function renderAdminFunzioni() {
         '</div>' +
         '<div id="copiass-esito" style="margin-top:1rem;"></div>' +
       '</div>' +
-      // 🆕 v7.376 (Franco: «posso farti costruire a te la lista delle White figurine per album a partire dalle carte di
-      //    identità») - LA FUNZIONE 10. Vedi `_pianoWhiteDi`.
-      '<div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem;margin-top:1.25rem;">' +
-        '<h4 style="font-family:var(--font-ui);margin:0 0 0.4rem;color:var(--info);">' + (it ? '10. Crea le White dalle Carte d’identità' : '10. Create the White stickers from the identity cards') + '</h4>' +
-        '<p style="color:var(--text);font-size:0.85rem;margin-bottom:0.9rem;">' +
-          (it ? 'Per ogni <b>Carta d’identità</b> base della serie crea <b>due Figurine per album</b> nella sottoserie <b>White</b>, senza numero e collegate alla carta:<br>' +
-                '· <b>l’etichetta</b>, col nome della carta;<br>' +
-                '· <b>il personaggio</b>, anche lui col nome della carta.<br>' +
-                'Tutte e due si collegano al <b>personaggio</b> con quel nome, se c’è; se no nascono senza, e l’anteprima lo dice.<br><br>' +
-                '<b>Le foto:</b> si ritagliano dalla foto della carta, nel browser (per Cloudinary non è una trasformazione), e si caricano come file nuovi.<br>' +
-                '<b>Cosa no:</b> il collegamento alla Figurina con retro, che si fa dalla scheda.<br><br>' +
-                '<b>NOTE:</b><br>' +
-                'Si può <b>rilanciare</b>: una carta che ha già le sue White viene saltata.<br>' +
-                'Mostra l’anteprima, foto comprese, e chiede conferma.'
-              : 'For every base <b>identity card</b> of the series creates <b>two album stickers</b> in the <b>White</b> subseries, without a number and linked to the card: the <b>label</b> and the <b>character</b>, both named after the card and linked to the character with that name, if any. ' +
-                'Photos are cropped from the card photo in the browser and uploaded as new files.<br><br>' +
-                '<b>NOTES:</b><br>It can be <b>re-run</b>: cards that already have their White are skipped.<br>It previews and asks for confirmation.') + '</p>' +
-        '<label class="form-label">' + (it ? 'Serie' : 'Series') + '</label>' +
-        '<select id="white-serie" class="form-select" style="margin-bottom:0.75rem;"><option value="">—</option>' +
-          serie.filter(x => _carteIdentitaDellaSerie(x.id).length && _serieAmmetteTipologia(x, 'attaccare'))
-            .map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') +
-        '</select>' +
-        '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
-          '<button class="btn-primary btn-admin" onclick="anteprimaWhite()">&#128269; ' + (it ? 'Anteprima' : 'Preview') + '</button>' +
-          '<button class="btn-primary btn-admin" id="white-applica-btn" onclick="applicaWhite()" style="display:none;">&#9989; ' + (it ? 'Crea' : 'Create') + '</button>' +
-        '</div>' +
-        '<div id="white-esito" style="margin-top:1rem;"></div>' +
-      '</div>' +
+      // 🗄️ v7.389 - ARCHIVIATE LE FUNZIONI 10 E 11 (Franco: «questa procedura era usa e getta, infatti le funzioni 10 e 11
+      //    tra poco le archiviamo»; poi «archivia funzioni 10 ed 11»). La 10 «Crea le White dalle Carte d’identità» (v7.376)
+      //    ha creato le fpa White di Holidays; la 11 «Carica le foto delle White» (v7.389) ha messo le foto ritagliate sul PC
+      //    dalle fcr White. Usate tutte e due da Franco. Il codice (`_pianoWhiteDi`, `_ritaglioWhite`, `_ZONE_WHITE`,
+      //    `_personaggioWhite`, `anteprimaWhite`, `applicaWhite`, `_pianoFotoWhiteDi`, `anteprimaFotoWhite`,
+      //    `applicaFotoWhite`) sta nelle cartelle archiviate (v7.376 → v7.389). La foto di una White ora si cambia dalla scheda.
       // 🗄️ v7.276 - ARCHIVIATA LA FUNZIONE 9 «Collega gli annunci alle copie» (Franco: «la funzione 9 possiamo
       //    archiviarla»). Nata nella v7.263, lanciata da Franco: gli annunci hanno il loro `copiaId`. Il codice
       //    (`_pianoAnnCopieDi`, `_annCopieGruppi`, `anteprimaAnnCopie`, `applicaAnnCopie`) sta nelle cartelle archiviate
@@ -93065,169 +93198,7 @@ async function applicaCopiaSs() {
   try { updateSectionCounts(); } catch (e) {}
 }
 
-// 🆕 v7.376 - LA FUNZIONE 10: le White Figurine per album, due per Carta d'identità (Franco, 2/12: «ogni carta di identità
-//    ha due figurine White per album: una è un'etichetta con sovraimpresso un nome, e quel nome sarà il nome della figurina…
-//    la seconda è un adesivo raffigurante un personaggio… per il momento le puoi creare con un nome anonimo»; «le White non
-//    hanno numero»; 36 carte → 72 White, più la «Sgorbions» che Franco crea a mano).
-// 📌 IL RITAGLIO SI FA NEL BROWSER (Franco: «ti confermo che stanno nella stessa posizione in tutte le carte d'identità»): le
-//    zone sono in PROPORZIONE della foto, perché le foto delle carte hanno misure diverse (misurate su quattro carte il 2/12).
-//    Si legge l'originale e si taglia su un canvas: nessun `c_crop`, quindi nessuna trasformazione Cloudinary. I ritagli si
-//    caricano con l'etichetta «copia», come la funzione 9: se la scrittura fallisce, la pulizia serale li butta.
-// 📌 «Ce l'ha già» = la carta ha almeno una White collegata (`cartaIdentitaId`): si salta tutta, non si indovina quale manca.
-// 🔄 v7.377 (Franco, dopo l'anteprima: «puoi estrarre anche il nome per le figurine White per album che raffigurano un
-//    personaggio, perché il nome del personaggio è lo stesso»; «entrambe le figurine White per album possono essere
-//    automaticamente associate ad un personaggio») - tutte e due col nome della carta (via «Personaggio di …»), e tutte e
-//    due collegate al personaggio con quel nome (`_personaggioWhite`). Senza un personaggio con quel nome esatto (12 carte
-//    su 36 il 2/12: Franco, «i personaggi esistono ma con un altro nome, ci penso io a fare la relazione manuale») la White
-//    nasce senza, e l'anteprima lo dice. Mai creare personaggi qui.
-function _personaggioWhite(nome) {
-  const N = String(nome || '').trim().replace(/\s+/g, ' ').toUpperCase();
-  const trovati = N ? ((_personaggiDati && _personaggiDati.elenco) || []).filter(p => String(p.nome || '').trim().replace(/\s+/g, ' ').toUpperCase() === N) : [];
-  return trovati.length === 1 ? trovati[0].id : null;   // due con lo stesso nome: non si indovina
-}
-let _pianoWhite = null;
-const _ZONE_WHITE = {
-  nome:        [0.143, 0.508, 0.877, 0.625],
-  personaggio: [0.258, 0.134, 0.752, 0.474],
-};
-function _pianoWhiteDi(sid) {
-  const nuovi = [];
-  _carteIdentitaDellaSerie(sid).forEach(c => {
-    if (_whiteDellaCarta(c.id).length) return;
-    const nome = String(c.name || '').trim();
-    const pid = _personaggioWhite(nome);   // v7.377
-    ['nome', 'personaggio'].forEach(tipo => {
-      const rec = {
-        id: _generateFigurineId(), seriesId: sid, section: 'attaccare',
-        name: nome, number: null, noNumber: true,   // v7.377: anche il personaggio col nome della carta
-        subseries: 'White', size: '', category: '', subcategory: '', subname: '', desc: '', score: 0, famiglia: '',
-        baseFigurineId: null, retroId: null, img: null, cartaIdentitaId: c.id
-      };
-      _VERSIONI_VIVE.forEach(v => { rec[v.campo] = false; });
-      _VERSIONI_CON_TIPO.forEach(v => { rec[v.campoTipo] = null; });
-      nuovi.push({ carta: c, tipo, rec, blob: null, pid });
-    });
-  });
-  return nuovi;
-}
-// il ritaglio di una zona della foto della carta, come file PNG
-async function _ritaglioWhite(url, zona) {
-  const im = new Image();
-  im.crossOrigin = 'anonymous';
-  im.src = url;
-  await im.decode();
-  const w = im.naturalWidth, h = im.naturalHeight, [l, t, r, b] = zona;
-  const cv = document.createElement('canvas');
-  cv.width = Math.round((r - l) * w); cv.height = Math.round((b - t) * h);
-  cv.getContext('2d').drawImage(im, Math.round(l * w), Math.round(t * h), cv.width, cv.height, 0, 0, cv.width, cv.height);
-  return await new Promise((ok, ko) => cv.toBlob(bl => bl ? ok(bl) : ko(new Error('ritaglio vuoto')), 'image/png'));
-}
-async function anteprimaWhite() {
-  const it = currentLang === 'it';
-  const esito = document.getElementById('white-esito'), btn = document.getElementById('white-applica-btn');
-  const sid = document.getElementById('white-serie')?.value || '';
-  _pianoWhite = null; if (btn) btn.style.display = 'none';
-  if (!esito) return;
-  if (!sid) { esito.innerHTML = '<div style="color:var(--warn);font-size:0.9rem;">' + (it ? 'Scegli la serie.' : 'Choose the series.') + '</div>'; return; }
-  // v7.377 - i personaggi servono al piano: si leggono prima
-  try { await caricaPersonaggi(); } catch (e) { esito.innerHTML = '<div style="color:var(--danger);font-size:0.9rem;">❌ ' + (it ? 'Personaggi non letti: ' : 'Characters not read: ') + esc(e?.message || e) + '</div>'; return; }
-  const nuovi = _pianoWhiteDi(sid);
-  const senzaPers = [...new Set(nuovi.filter(n => !n.pid).map(n => n.rec.name))];
-  const saltate = _carteIdentitaDellaSerie(sid).length - nuovi.length / 2;
-  // le foto si ritagliano qui, una volta: l'anteprima mostra proprio quello che si caricherà
-  let fatti = 0, senzaFoto = 0;
-  for (const n of nuovi) {
-    if (n.carta.img) {
-      try { n.blob = await _ritaglioWhite(n.carta.img, _ZONE_WHITE[n.tipo]); } catch (e) { console.error('ritaglio White', e); }
-    }
-    if (!n.blob) senzaFoto++;
-    fatti++;
-    esito.innerHTML = '<div style="font-size:0.9rem;">' + (it ? 'Ritaglio le foto… ' : 'Cropping photos… ') + fatti + ' / ' + nuovi.length + '</div>';
-  }
-  const s = getData('series', []).find(x => x.id === sid);
-  const riga = n => '<div style="display:flex;align-items:center;gap:0.6rem;">'
-    + (n.blob ? '<img src="' + URL.createObjectURL(n.blob) + '" alt="" style="height:' + (n.tipo === 'nome' ? '28' : '64') + 'px;border-radius:3px;">'
-              : '<span style="color:var(--warn);">' + (it ? 'senza foto' : 'no photo') + '</span>')
-    + '<span>' + esc(n.rec.name) + (n.tipo === 'personaggio' ? (it ? ' (personaggio)' : ' (character)') : (it ? ' (etichetta)' : ' (label)')) + '</span>'
-    // v7.377 - il personaggio a cui si collega, o l'avviso
-    + (n.pid ? '<span style="color:var(--success);">🎭 ' + esc((_personaggiDati.perId?.get?.(n.pid) || {}).nome || n.pid) + '</span>'
-             : '<span style="color:var(--warn);">' + (it ? 'nessun personaggio' : 'no character') + '</span>')
-    + '</div>';
-  esito.innerHTML = '<div style="font-size:0.9rem;margin-bottom:0.6rem;">'
-    + (it ? '<b>' + nuovi.length + '</b> White da creare in <b>' + esc(s?.name || '') + '</b>, da <b>' + (nuovi.length / 2) + '</b> carte'
-          + (saltate ? ' (<b>' + saltate + '</b> carte saltate: hanno già le loro White)' : '') + '.'
-          + (senzaFoto ? '<br><span style="color:var(--warn);">⚠️ <b>' + senzaFoto + '</b> senza foto: la carta non ha foto o il ritaglio non è riuscito.</span>' : '')
-          + '<br>Collegate a un personaggio: <b>' + nuovi.filter(n => n.pid).length + '</b>.'
-          + (senzaPers.length ? '<br><span style="color:var(--warn);">⚠️ <b>' + senzaPers.length + '</b> carte senza un personaggio con lo stesso nome: le loro White nascono senza, da collegare a mano dalla scheda: '
-            + senzaPers.map(esc).join(', ') + '.</span>' : '')
-          : '<b>' + nuovi.length + '</b> White stickers to create, from <b>' + (nuovi.length / 2) + '</b> cards.'
-          + (senzaFoto ? '<br><span style="color:var(--warn);">⚠️ <b>' + senzaFoto + '</b> without a photo.</span>' : ''))
-    + '</div>'
-    + (nuovi.length ? '<div style="max-height:420px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:0.5rem;font-size:0.8rem;display:flex;flex-direction:column;gap:0.35rem;">'
-      + nuovi.map(riga).join('') + '</div>' : '');
-  if (nuovi.length) { _pianoWhite = { sid, nuovi }; if (btn) btn.style.display = ''; }
-}
-async function applicaWhite() {
-  const it = currentLang === 'it';
-  const esito = document.getElementById('white-esito'), btn = document.getElementById('white-applica-btn');
-  if (!_pianoWhite || !_pianoWhite.nuovi.length) { toast(it ? 'Fai prima l’anteprima' : 'Run the preview first', 'error'); return; }
-  const { sid, nuovi } = _pianoWhite;
-  const s = getData('series', []).find(x => x.id === sid);
-  if (!s) return;
-  const nFoto = nuovi.filter(n => n.blob).length;
-  // §14: la conferma nomina il numero
-  if (!confirm(it ? `Creare ${nuovi.length} White in ${s.name} e caricare ${nFoto} foto ?` : `Create ${nuovi.length} White stickers in ${s.name} and upload ${nFoto} photos?`)) return;
-  if (btn) btn.disabled = true;
-  // 1. le foto, una alla volta
-  let caricate = 0, errore = '';
-  try {
-    for (const n of nuovi) {
-      if (!n.blob) continue;
-      n.rec.img = await uploadToCloudinary(n.blob, 'copia');
-      caricate++;
-      if (esito) esito.innerHTML = '<div style="font-size:0.9rem;">' + (it ? 'Carico le foto… ' : 'Uploading photos… ') + caricate + ' / ' + nFoto + '</div>';
-    }
-  } catch (e) { errore = (it ? 'caricamento di una foto fallito: ' : 'photo upload failed: ') + (e?.message || e); }
-  // 2. UNA scrittura per la serie, come le funzioni 6, 7 e 9
-  const recs = nuovi.map(n => n.rec);
-  if (!errore) {
-    const conNuovi = getData('figurines', []).concat(recs);
-    recs.forEach(r => { try { r.fullName = computeFullName(r, conNuovi); } catch (e) { console.error('computeFullName (White)', e); } });
-    const prima = (s.items || []).slice();
-    s.items = prima.concat(recs);
-    try {
-      await fsSave('series', s);
-      const figs = getData('figurines', []); recs.forEach(r => figs.push(r)); _cache.figurines = figs;
-    } catch (e) { s.items = prima; errore = e.message; }
-  }
-  // 3. 🆕 v7.377 - i collegamenti ai personaggi, in UNA scrittura del pacchetto. Le White a quel punto esistono: se questa
-  //    fallisce lo si dice, e i collegamenti si fanno dalla scheda (rilanciare salterebbe le carte, che hanno già le White).
-  let collegate = 0, erroreColl = '';
-  const daCollegare = errore ? [] : nuovi.filter(n => n.pid);
-  if (daCollegare.length) {
-    try {
-      await _scriviPacchetto(d => daCollegare.forEach(n => {
-        if (!d.associazioni.some(x => x.a === n.rec.id && x.p === n.pid)) d.associazioni.push({ a: n.rec.id, p: n.pid });
-      }));
-      collegate = daCollegare.length;
-    } catch (e) { erroreColl = e?.message || String(e); }
-  }
-  if (btn) { btn.disabled = false; btn.style.display = 'none'; }
-  // §14, regola 3: si riconta da capo
-  const restanti = errore ? nuovi.length : _pianoWhiteDi(sid).length;
-  _pianoWhite = null;
-  if (esito) esito.innerHTML = '<div style="font-size:0.9rem;color:' + (errore || restanti ? 'var(--warn)' : 'var(--success)') + ';">'
-    + (errore ? '❌ ' + esc(errore) + '<br>' + (it ? 'Non è stato scritto niente.' : 'Nothing was written.')
-              : (it ? '✅ Create <b>' + recs.length + '</b> White in ' + esc(s.name) + ', caricate <b>' + caricate + '</b> foto.'
-                    : '✅ Created <b>' + recs.length + '</b> White stickers, uploaded <b>' + caricate + '</b> photos.')
-              // v7.377 - i personaggi
-              + '<br>' + (erroreColl ? '❌ ' + (it ? 'Collegamenti ai personaggi NON scritti: ' : 'Character links NOT written: ') + esc(erroreColl)
-                : (it ? 'Collegate a un personaggio: <b>' + collegate + '</b>; senza: <b>' + (recs.length - collegate) + '</b>, da collegare dalla scheda.'
-                      : 'Linked to a character: <b>' + collegate + '</b>; without: <b>' + (recs.length - collegate) + '</b>.')))
-    + '<br>' + (it ? 'Ricontate dopo la scrittura: ' : 'Recounted after writing: ') + '<b>' + restanti + '</b> ' + (it ? 'ancora da creare.' : 'still to create.') + '</div>';
-  if (!errore) toast(it ? `✅ ${recs.length} White create in ${s.name}` : `✅ ${recs.length} White stickers created`, 'success');
-  try { updateSectionCounts(); } catch (e) {}
-}
+// 🗄️ v7.389 - QUI STAVA IL CODICE DELLE FUNZIONI 10 E 11 (le White di Holidays): archiviato, vedi la scheda Funzioni.
 
 // v6.085 - il piano della funzione 3. Non calcola niente di suo: chiede a _changeConRetroErrato()
 // esattamente cio' che la pagina Errori mostra, e tiene solo le righe con un candidato certo.
