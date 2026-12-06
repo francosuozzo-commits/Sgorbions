@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.389">
+<link rel="stylesheet" href="css/style.css?v=7.390">
 
 
 <style>
@@ -789,6 +789,25 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
    uguali ma più del necessario; lo spazio azzurro dopo "ciò che cerco" riducilo al minimo») - niente misura scritta a
    mano: le misura `_pareggiaLinguette` da chiuse e dà a tutte e due la larghezza della più lunga, al pixel */
 #cc-linguetta, #br-linguetta, #wz-linguetta, #inv-linguetta { box-sizing: border-box; }   /* v7.384: tutte e quattro le blu */
+/* 🆕 v7.390 - le linguette delle versioni nascoste dal filtro: in fondo alla colonna, blu come le sorelle; sul computer
+   la scritta intera, sul telefono quella corta e più piccole (lo schermo è stretto e coprono le card) */
+#ver-linguette { position: fixed; left: 0; top: 80px;   /* 🔄 il `top` vero lo mette `_posizionaLinguetteVersioni`: la cima della griglia, poi ferma sotto la barra */ z-index: 900; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; pointer-events: none; }
+#ver-linguette:empty { display: none; }
+.ver-linguetta { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.8rem 0.6rem 0.9rem; border: none; cursor: pointer;
+  border-radius: 0 12px 12px 0; background: var(--action); color: #fff; font-family: var(--font-ui); font-weight: 700;
+  font-size: 0.9rem; white-space: nowrap; box-shadow: 3px 3px 12px rgba(0,0,0,0.45); pointer-events: auto; }
+.ver-linguetta .ver-ling-corta, .btn-mostra-eds .ver-ling-corta { display: none; }
+@media (max-width: 860px) {
+  #ver-linguette { gap: 6px; }
+  .ver-linguetta { padding: 0.35rem 0.55rem 0.35rem 0.5rem; font-size: 0.72rem; border-radius: 0 9px 9px 0; }
+  .ver-linguetta .ver-ling-lunga, .btn-mostra-eds .ver-ling-lunga { display: none; }
+  .ver-linguetta .ver-ling-corta, .btn-mostra-eds .ver-ling-corta { display: inline; }
+}
+/* il tasto «Mostra errori di stampa» sulla card: 🔄 (Franco: «alla base della foto») in basso al centro, dentro la foto */
+.btn-mostra-eds { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); z-index: 4; white-space: nowrap;
+  background: var(--action); color: #fff; border: none; border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer;
+  font-family: var(--font-ui); font-weight: 700; font-size: 0.72rem; box-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+@media (max-width: 860px) { .btn-mostra-eds { font-size: 0.62rem; padding: 0.2rem 0.5rem; bottom: 4px; } }
 /* 🆕 v7.347 - LA PAGINA «BROCHURE SGORBIONS» (`renderBrochure`): la domanda a due schede, i passi in riquadri, le serie
    come schede che si aprono, le tipologie e le opzioni come pillole che si accendono */
 #brochure-pagina { max-width: 900px; margin: 0 auto; }
@@ -2680,6 +2699,10 @@ button.back-btn { color:#ffffff; }
   <span class="wz-ling-lunga" data-i18n="br.linguetta">Crea la Brochure Sgorbions</span>
 </button>
 </div>
+<!-- 🆕 v7.390 (Franco: «una linguetta blu sulla sx per mostrare gli elementi nascosti») - le versioni che «Filtra per
+     versione» nasconde: le scrive `_disegnaLinguetteVersioni`, una per gruppo, solo dove ce n'è di nascoste. Una
+     colonna sua sul bordo SINISTRO: quella di `#linguette` sta a destra dalla v7.120 -->
+<div id="ver-linguette"></div>
 <!-- 🆕 v7.325 (Franco: «una linguetta, da mostrare sulla sinistra dello schermo, come quelle admin arancio che abbiamo sulla
      destra, chiamata "Inviaci la tua mancolista"») - blu perché è dell'utente; la accende `_aggiornaLinguettaImpersona` -->
 <button type="button" id="mcl-linguetta" onclick="apriMancolistaUtente()" aria-label="Inviaci la tua mancolista" style="display:none;">📮 Inviaci la tua mancolista</button>
@@ -7429,7 +7452,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.389"></script>
+<script src="js/app.js?v=7.390"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7453,7 +7476,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.389'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.390'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
