@@ -1,6 +1,10 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.390 - Modificati index.html (versione) e js/app.js. Messaggio di salvataggio dell'articolo col genere della
+//          tipologia («Figurina per album salvata»); con la scheda aperta il messaggio «alto» scende sotto le frecce;
+//          due fpa White con lo stesso nome sono un blocco solo in griglia (`_fineGruppoGriglia`): stessa riga, stessa
+//          pagina. Vedi progetto-sgorbions.md, blocco v7.390.
 // v7.389 - Modificati index.html (versione, linguette) e js/app.js, css/style.css (badge). Numeriche della testata col
 //          titoletto «Numeriche … (esplodere per aprire)», riquadri aperti leggibili, aperto/chiuso per serie; badge delle
 //          card in basso al centro; «CHANGE:» / «ERRORE:» sulle card; errore di stampa con «retro» nella tipologia: il retro
@@ -32925,7 +32929,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.389';
+const JS_VERSION = 'v7.390';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -35839,6 +35843,166 @@ function toggleMostraRetroSoloBase() {
   try { renderItems(); } catch(e) { console.error('renderItems (toggleMostraRetroSoloBase)', e); }
 }
 
+// 🆕 v7.390 (Franco: «un tasto "Mostra errori di stampa" da apporre sopra ogni card che ha almeno 1 eds e da mostrare
+//    solo quando la visualizzazione degli eds è coperta da filtro corrente; come per esempio per gli utenti base
+//    all'ingresso delle form di ricerca … pensavo inoltre a una linguetta blu sulla sx per mostrare gli elementi
+//    nascosti»; alle domande: nella colonna delle linguette blu a sinistra, solo dove il filtro nasconde qualcosa che
+//    c'è, nelle griglie delle serie e nella ricerca per tipologia, anche sul telefono) - LE VERSIONI NASCOSTE DAL
+//    FILTRO. Una linguetta per gruppo: premerla AGGIUNGE le sue versioni a «Filtra per versione» (le altre accese
+//    restano). «Mostra variazioni» accende ufficiali e non ufficiali. Nascosto = c'è con tutti gli altri filtri, ma
+//    non con quello per versione (`skipRaggr: 'versione'`, `_rtFiltrati('versioni')`). La ricerca globale un filtro
+//    per versione non ce l'ha: lì non si nasconde niente.
+// 🔄 v7.390 (Franco: «nello stesso posto, metti una linguetta "Nascondi errori di stampa"; fai in modo che le due si
+//    sovrappongono; fai lo stesso per le altre linguette») - OGNI LINGUETTA È UN INTERRUTTORE: c'è per ogni gruppo che
+//    nella pagina esiste, sempre nello stesso posto della colonna; dice «Mostra …» se il filtro ne nasconde almeno uno,
+//    «Nascondi …» se si vedono tutti. `nasc` è la scritta del secondo stato.
+const _LING_VERSIONI = [
+  { g: 'printError', chiavi: ['printError'],                       it: 'Mostra errori di stampa', en: 'Show print errors', nascIt: 'Nascondi errori di stampa', nascEn: 'Hide print errors', corta: 'Errori',     cortaEn: 'Errors' },
+  { g: 'variazioni', chiavi: ['variation', 'unofficialVariation'], it: 'Mostra variazioni',       en: 'Show variations',   nascIt: 'Nascondi variazioni',       nascEn: 'Hide variations',   corta: 'Variazioni', cortaEn: 'Variations' },
+  { g: 'change',     chiavi: ['change'],                           it: 'Mostra change',           en: 'Show changes',      nascIt: 'Nascondi change',           nascEn: 'Hide changes',      corta: 'Change',     cortaEn: 'Changes' },
+  { g: 'free',       chiavi: ['free'],                             it: 'Mostra omaggio',          en: 'Show free items',   nascIt: 'Nascondi omaggio',          nascEn: 'Hide free items',   corta: 'Omaggio',    cortaEn: 'Free' },
+  { g: 'slim',       chiavi: ['slim'],                             it: 'Mostra SLIM',             en: 'Show SLIM',         nascIt: 'Nascondi SLIM',             nascEn: 'Hide SLIM',         corta: 'SLIM',       cortaEn: 'SLIM' },
+];
+let _lvStato = null;     // { dove: 'serie' | 'rt', nascosti: Map gruppo → articoli, presenti: Set gruppi, chiavi: Set versioni, ancora }
+let _lvPortaA = null;    // l'articolo della card premuta: `renderItems` apre la sua pagina
+// gli articoli nascosti, per gruppo: `chiaveDi` dà la versione, `accese` è il filtro (vuoto = tutto visibile)
+function _versioniNascoste(pool, chiaveDi, accese) {
+  const m = new Map();
+  if (!accese || !accese.size) return m;
+  for (const f of pool) {
+    const k = chiaveDi(f);
+    if (accese.has(k)) continue;
+    const L = _LING_VERSIONI.find(l => l.chiavi.includes(k));
+    if (!L) continue;
+    if (!m.has(L.g)) m.set(L.g, []);
+    m.get(L.g).push(f);
+  }
+  return m;
+}
+// lo stato delle versioni di una pagina: chi è nascosto, quali gruppi esistono, quali versioni ci sono (per nascondere
+// partendo da «tutto visibile», dove il filtro è vuoto)
+function _statoVersioni(pool, chiaveDi, accese) {
+  const presenti = new Set(), chiavi = new Set();
+  for (const f of pool) {
+    const k = chiaveDi(f);
+    chiavi.add(k);
+    const L = _LING_VERSIONI.find(l => l.chiavi.includes(k));
+    if (L) presenti.add(L.g);
+  }
+  return { nascosti: _versioniNascoste(pool, chiaveDi, accese), presenti, chiavi };
+}
+function _statoVersioniSerie() {
+  return _statoVersioni(getCurrentlyFilteredItems({ skipRaggr: 'versione' }), f => _chiaveTipo(f), _raggr('versione').filtro);
+}
+function _statoVersioniRt() {
+  if (!_rt) return null;
+  return _statoVersioni(_rtFiltrati('versioni'), f => _rtVersione(f), _rt.versioni);
+}
+function _disegnaLinguetteVersioni(dove, stato, ancora) {
+  const box = document.getElementById('ver-linguette');
+  if (!box) return;
+  // un ridisegno fatto mentre si guarda un'altra pagina (i dati arrivano dal server) non accende niente
+  const _aSchermo = !ancora || ancora.style.display !== 'none';
+  _lvStato = (_aSchermo && stato && stato.presenti.size) ? Object.assign({ dove, ancora }, stato) : null;
+  const it = currentLang === 'it';
+  box.innerHTML = !_lvStato ? '' : _LING_VERSIONI.filter(l => stato.presenti.has(l.g)).map(l => {
+    const nasc = stato.nascosti.get(l.g), n = nasc ? nasc.length : 0;
+    const mostra = n > 0;
+    const scritta = mostra ? (it ? l.it : l.en) : (it ? l.nascIt : l.nascEn);
+    const icona = mostra ? '👁️' : '🙈';
+    const tit = mostra ? (it ? scritta + ' (' + n + ' nascost' + (n === 1 ? 'o' : 'i') + ' dal filtro)' : scritta + ' (' + n + ' hidden by the filter)') : scritta;
+    return '<button type="button" class="ver-linguetta' + (mostra ? '' : ' ver-linguetta-nascondi') + '" onclick="linguettaVersioni(\'' + l.g + '\')" title="' + esc(tit) + '">'
+      + '<span class="ver-ling-lunga">' + icona + ' ' + esc(scritta) + '</span>'
+      + '<span class="ver-ling-corta">' + icona + ' ' + esc(it ? l.corta : l.cortaEn) + '</span></button>';
+  }).join('');
+  // all'altezza della cima della griglia: subito, e di nuovo a disegno finito (sopra la griglia possono cambiare i filtri)
+  if (_lvStato) { _posizionaLinguetteVersioni(); setTimeout(() => { try { _posizionaLinguetteVersioni(); } catch (e) {} }, 0); }
+}
+// 🔄 v7.390 (Franco: «la voglio alla altezza dell'inizio della griglia; anzi … dovrebbe poi rimanere lì; di modo che quando
+//    lo user scorre la griglia continua a vedersi») - LA COLONNA PARTE DALLA CIMA DELLA GRIGLIA E POI SI FERMA: `top` è
+//    la cima della griglia finché questa è sotto la barra; quando la griglia sale sotto la barra, la colonna resta
+//    appena sotto la barra (come `position: sticky`, che una colonna `fixed` non può usare). Si rifà allo scorrimento e
+//    al cambio di misura, un conto per fotogramma.
+const _LV_SOTTO_LA_BARRA = 80;
+function _posizionaLinguetteVersioni() {
+  const box = document.getElementById('ver-linguette');
+  if (!box || !_lvStato) return;
+  const g = _lvStato.dove === 'rt' ? document.getElementById('prodotto-risultati') : document.getElementById('items-grid');
+  if (!g || !g.offsetParent) return;
+  const cima = g.getBoundingClientRect().top;
+  box.style.top = Math.round(Math.max(_isMobileViewport() ? 64 : _LV_SOTTO_LA_BARRA, cima)) + 'px';
+}
+let _lvFotogramma = 0;
+function _lvRiposiziona() {
+  if (_lvFotogramma || !_lvStato) return;
+  _lvFotogramma = requestAnimationFrame(() => { _lvFotogramma = 0; try { _posizionaLinguetteVersioni(); } catch (e) {} });
+}
+try { window.addEventListener('scroll', _lvRiposiziona, { passive: true }); window.addEventListener('resize', _lvRiposiziona); } catch (e) {}
+function _spegniLinguetteVersioni() {
+  const box = document.getElementById('ver-linguette');
+  if (box) box.innerHTML = '';
+  _lvStato = null;
+}
+// le spengono `showPage`, `openSeriesDetail` e `openSeriesSection` (si cambia pagina); le riaccende il ridisegno della
+// griglia o della ricerca per tipologia, che viene dopo
+// il clic sulla linguetta: mostra se qualcosa del gruppo è nascosto, se no nasconde
+function linguettaVersioni(g) {
+  if (_lvStato && _lvStato.nascosti && _lvStato.nascosti.has(g)) mostraVersioniNascoste(g);
+  else nascondiVersioni(g);
+}
+// NASCONDERE = togliere le versioni del gruppo dal filtro. Con il filtro vuoto («tutto», l'admin) si parte dalle versioni
+// che la pagina ha. Se non resta niente si tengono le basi: un filtro vuoto vorrebbe dire di nuovo tutto.
+function _senzaGruppo(accese, chiaviPagina, L) {
+  const nuovo = new Set(accese && accese.size ? accese : chiaviPagina);
+  L.chiavi.forEach(k => nuovo.delete(k));
+  return nuovo.size ? nuovo : new Set(['base']);
+}
+function nascondiVersioni(g) {
+  const L = _LING_VERSIONI.find(l => l.g === g);
+  if (!L || !_lvStato) return;
+  if (_lvStato.dove === 'rt') {
+    if (!_rt) return;
+    _rt.versioni = _senzaGruppo(_rt.versioni, _lvStato.chiavi, L);
+    try { renderRicercaTipologia(); } catch (e) { console.error('renderRicercaTipologia (nascondiVersioni)', e); }
+    return;
+  }
+  const s = _raggr('versione');
+  s.filtro = _senzaGruppo(s.filtro, _lvStato.chiavi, L);
+  currentItemPage = 1;
+  try { renderItems(); } catch (e) { console.error('renderItems (nascondiVersioni)', e); }
+}
+function mostraVersioniNascoste(g, figId) {
+  const L = _LING_VERSIONI.find(l => l.g === g);
+  if (!L) return;
+  if (_lvStato && _lvStato.dove === 'rt' && !figId) {
+    if (!_rt) return;
+    L.chiavi.forEach(k => _rt.versioni.add(k));
+    try { renderRicercaTipologia(); } catch (e) { console.error('renderRicercaTipologia (mostraVersioniNascoste)', e); }
+    return;
+  }
+  const s = _raggr('versione');
+  const nuovo = new Set(s.filtro);
+  L.chiavi.forEach(k => nuovo.add(k));
+  s.filtro = nuovo;
+  _lvPortaA = figId || null;
+  currentItemPage = 1;
+  try { renderItems(); } catch (e) { console.error('renderItems (mostraVersioniNascoste)', e); }
+  if (figId) {
+    const card = document.querySelector('#items-grid .fig-card[onclick*="openFigDetail(\'' + figId + '\')"]');
+    if (card) card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+}
+// il tasto sopra la card: sulle card capo di una famiglia che ha errori di stampa nascosti (`fam` = chiavi di famiglia)
+function _tastoMostraErroriHTML(f, fam, idx) {
+  if (!fam || !fam.size || !fam.has(_familyKey(f, idx))) return '';
+  if ((_capoFamiglia(f, idx) || f) !== f) return '';
+  const it = currentLang === 'it';
+  return '<button type="button" class="btn-mostra-eds" onclick="event.stopPropagation();mostraVersioniNascoste(\'printError\',\'' + f.id + '\')">'
+    + '<span class="ver-ling-lunga">' + (it ? 'Mostra errori di stampa' : 'Show print errors') + '</span>'
+    // sul telefono la card è larga un quarto di schermo: la scritta corta, come la linguetta
+    + '<span class="ver-ling-corta">👁️ ' + (it ? 'Errori' : 'Errors') + '</span></button>';
+}
+
 // v5.856 — descrizione della serie richiudibile, solo su telefono.
 function _setupSeriesDescToggle(desc) {
   const p = document.getElementById('detail-desc');
@@ -37722,6 +37886,8 @@ function _rtRisultati() {
   const acceso = _rtAcceso();
   if (griglia) griglia.style.display = acceso ? 'none' : '';
   if (!ris) return;
+  // v7.390 - le linguette delle versioni che «Filtra per versione» nasconde (anche scrivendo nella casella)
+  try { _disegnaLinguetteVersioni('rt', _statoVersioniRt(), document.getElementById('prodotto-detail')); } catch (e) { console.error('_disegnaLinguetteVersioni', e); }
   ris.style.display = acceso ? '' : 'none';
   if (!acceso) { ris.innerHTML = ''; return; }
   renderCatalogSearch(_rt.testo, { el: ris, figs: _rtFiltrati() });
@@ -37893,6 +38059,7 @@ function _caroselloEntitaDopo(quale, scorriPrima) {
 }
 
 function showPage(page) {
+  try { _spegniLinguetteVersioni(); } catch (e) {}   // v7.390 - le riaccende il ridisegno della pagina, se serve
   const protectedPages = ['catalog', 'blog', 'classifica', 'wantlist', 'profile', 'newsletter', 'wishlist', 'unsubscribe', 'lamialista', 'brochure'];   // v7.160; v7.347 brochure
   if (protectedPages.includes(page) && !currentUser) {
     openAuth('login');
@@ -57458,6 +57625,106 @@ function _perRicerca(s) {
     .toLowerCase();
 }
 
+// 🆕 v7.390 (Franco: «per gli accenti, tutti i campi che permettono di selezionare un altro articolo»; «Ector Cucador ha la
+//    o accentata; se non la scrivi accentata non riesci a selezionarlo»; «ok per la sostituzione della nostra tendina con
+//    quella del browser anche se non vorrei stare alla mercè del browser dello user») - LE TENDINE DEI SUGGERIMENTI LE
+//    DISEGNA IL SITO. I campi con un `<datalist>` (Personaggio e Pubblicità nella modifica, partenza nella vista tabellare
+//    e nel massivo, categorie, valori del massivo) lasciavano filtrare al BROWSER, che confronta gli accenti così come
+//    sono (e ogni browser a modo suo). Al primo fuoco il campo perde `list` (la tendina del browser non si apre più) e
+//    tiene l'id in `data-lista`; mentre si scrive, una tendina nostra mostra le voci di quel `<datalist>` che contengono
+//    il testo, confrontate con `_perRicerca` (accenti, apostrofi, trattini e punti ignorati), come «Figurina base».
+//    Scegliere una voce scrive il valore e manda `input` e `change`, come la tendina del browser: chi ascoltava quei
+//    campi non cambia. Frecce, Invio ed Esc come la tendina del browser. Vale per ogni `<datalist>`, anche futuro.
+const _DL_MAX = 80;
+let _dlBox = null, _dlCampo = null, _dlVoci = [], _dlSel = -1;
+function _dlChiudi() {
+  if (_dlBox) _dlBox.style.display = 'none';
+  _dlCampo = null; _dlVoci = []; _dlSel = -1;
+}
+function _dlVociDi(campo) {
+  const dl = document.getElementById(campo.getAttribute('data-lista') || '');
+  if (!dl) return [];
+  const q = _perRicerca(campo.value);
+  const tutte = [...dl.querySelectorAll('option')].map(o => o.value).filter(v => v !== '');
+  return (q ? tutte.filter(v => _perRicerca(v).includes(q)) : tutte).slice(0, _DL_MAX);
+}
+function _dlDisegna(campo) {
+  _dlVoci = _dlVociDi(campo);
+  // la voce scritta per intero non si propone di nuovo: è quello che fa anche la tendina del browser
+  if (_dlVoci.length === 1 && _dlVoci[0] === campo.value) _dlVoci = [];
+  if (!_dlVoci.length) { _dlChiudi(); return; }
+  if (!_dlBox) {
+    _dlBox = document.createElement('div');
+    _dlBox.id = 'dl-tendina';
+    _dlBox.style.cssText = 'position:fixed;z-index:10050;display:none;background:var(--card);border:1px solid var(--border);'
+      + 'border-radius:var(--radius);max-height:240px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,0.45);font-size:0.88rem;';
+    // `mousedown` e non `click`: il clic arriverebbe dopo che il campo ha perso il fuoco e la tendina si è chiusa
+    _dlBox.addEventListener('mousedown', e => {
+      const v = e.target.closest('[data-i]');
+      if (!v) return;
+      e.preventDefault();
+      _dlScegli(+v.getAttribute('data-i'));
+    });
+    document.body.appendChild(_dlBox);
+  }
+  _dlCampo = campo;
+  _dlSel = -1;
+  _dlBox.innerHTML = _dlVoci.map((v, i) => '<div data-i="' + i + '" style="padding:7px 11px;cursor:pointer;white-space:nowrap;border-bottom:1px solid var(--border);">' + esc(v) + '</div>').join('');
+  _dlPosiziona();
+  _dlBox.style.display = '';
+}
+function _dlPosiziona() {
+  if (!_dlBox || !_dlCampo) return;
+  const r = _dlCampo.getBoundingClientRect();
+  _dlBox.style.left = Math.round(r.left) + 'px';
+  _dlBox.style.top = Math.round(r.bottom + 2) + 'px';
+  _dlBox.style.minWidth = Math.round(r.width) + 'px';
+  _dlBox.style.maxWidth = Math.max(Math.round(r.width), Math.min(window.innerWidth - Math.round(r.left) - 8, 600)) + 'px';
+}
+function _dlEvidenzia() {
+  if (!_dlBox) return;
+  [..._dlBox.children].forEach((d, i) => { d.style.background = i === _dlSel ? 'var(--bg3)' : ''; });
+  const d = _dlBox.children[_dlSel];
+  if (d) d.scrollIntoView({ block: 'nearest' });
+}
+function _dlScegli(i) {
+  const campo = _dlCampo, v = _dlVoci[i];
+  if (!campo || v === undefined) return;
+  campo.value = v;
+  _dlChiudi();
+  campo.dispatchEvent(new Event('input', { bubbles: true }));
+  campo.dispatchEvent(new Event('change', { bubbles: true }));
+  // `input` riaprirebbe la tendina sulla voce appena scelta: si richiude
+  _dlChiudi();
+}
+function _dlPrendi(campo) {
+  if (!campo || campo.tagName !== 'INPUT') return null;
+  if (campo.hasAttribute('list')) {
+    campo.setAttribute('data-lista', campo.getAttribute('list'));
+    campo.removeAttribute('list');
+    campo.setAttribute('autocomplete', 'off');
+  }
+  return campo.hasAttribute('data-lista') ? campo : null;
+}
+try {
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('focusin', e => { const c = _dlPrendi(e.target); if (c) _dlDisegna(c); });
+    document.addEventListener('input', e => { const c = _dlPrendi(e.target); if (c) _dlDisegna(c); });
+    document.addEventListener('focusout', e => { if (e.target === _dlCampo) setTimeout(() => { if (document.activeElement !== _dlCampo) _dlChiudi(); }, 120); });
+    // in cattura e fermati qui: con la tendina aperta Esc la chiude (non la scheda) e Invio sceglie (non salva)
+    document.addEventListener('keydown', e => {
+      if (!_dlCampo || e.target !== _dlCampo || !_dlBox || _dlBox.style.display === 'none') return;
+      const ferma = () => { e.preventDefault(); e.stopPropagation(); };
+      if (e.key === 'ArrowDown') { ferma(); _dlSel = Math.min(_dlVoci.length - 1, _dlSel + 1); _dlEvidenzia(); }
+      else if (e.key === 'ArrowUp') { ferma(); _dlSel = Math.max(0, _dlSel - 1); _dlEvidenzia(); }
+      else if (e.key === 'Enter' && _dlSel >= 0) { ferma(); _dlScegli(_dlSel); }
+      else if (e.key === 'Escape') { ferma(); _dlChiudi(); }
+    }, true);
+    window.addEventListener('scroll', () => { if (_dlCampo) _dlPosiziona(); }, { passive: true, capture: true });
+    window.addEventListener('resize', () => { if (_dlCampo) _dlPosiziona(); });
+  }
+} catch (e) {}
+
 // 🆕 v6.264 (Franco: "le approssimazioni della ricerca devono avere senso") — SI CERCA
 // DALL'INIZIO DI UNA PAROLA, NON IN MEZZO.
 //
@@ -60320,6 +60587,26 @@ function _titolettoRetro(items, i, idx) {
   const cat = _catNome(String(c.category || '').trim()), sub = _subNome(String(c.subcategory || '').trim());
   return cat ? [cat, sub].filter(Boolean).join(' - ') : '';
 }
+// 🆕 v7.390 (Franco: «nelle card la coppia fpa-nome / fpa-personaggio delle White non si spezza mai») - DUE WHITE COL
+//    LO STESSO NOME SONO UN BLOCCO SOLO, come una famiglia: stessa riga della griglia e stessa pagina. Sono due figurine
+//    per album della sottoserie White una dopo l'altra (l'ordine le mette vicine, prima l'etichetta: v7.389) col Nome
+//    del capo uguale, maiuscole e accenti a parte. `_fineGruppoGriglia` dà dove finisce il blocco che comincia in `i`:
+//    la famiglia, più le famiglie dopo che fanno coppia con lei. La usano `_incollaGruppi` e `buildItemPages`.
+function _coppiaWhite(a, b, idx) {
+  if (!a || !b || typeof _eSottoserieWhite !== 'function') return false;
+  if ((a.section || '') !== 'attaccare' || (b.section || '') !== 'attaccare') return false;
+  const ca = _capoFamiglia(a, idx) || a, cb = _capoFamiglia(b, idx) || b;
+  if (!_eSottoserieWhite(ca.subseries) || !_eSottoserieWhite(cb.subseries)) return false;
+  const na = String(ca.name || '').trim(), nb = String(cb.name || '').trim();
+  return !!na && na.localeCompare(nb, 'it', { sensitivity: 'base' }) === 0;
+}
+function _fineGruppoGriglia(items, i, idx) {
+  const famFine = s => { let e = s + 1; const k = _familyKey(items[s], idx);
+                         while (e < items.length && _familyKey(items[e], idx) === k) e++; return e; };
+  let j = famFine(i);
+  while (j < items.length && _coppiaWhite(items[i], items[j], idx)) j = famFine(j);
+  return j;
+}
 function _incollaGruppi(items, cardsHTML, geo, allFigs, idx) {
   const CELLA_VUOTA = '<div class="fig-cella-vuota" aria-hidden="true"></div>';
   const codaRiga = px => '<div class="fig-fine-riga" aria-hidden="true" style="flex:0 0 ' + px + 'px"></div>';
@@ -60345,9 +60632,8 @@ function _incollaGruppi(items, cardsHTML, geo, allFigs, idx) {
     // v7.380 - il testo in uno <span>: `_titolettiRetroSopra` lo ferma prima dei titoletti accanto
     + 'line-height:1.25;margin:0.5rem 0 -0.1rem;"><span class="tit-testo">' + esc(nome) + '</span></div>';
   while (i < items.length) {
-    const k = _familyKey(items[i], idx);          // v6.800 - l'indice c'e' gia': si passa
-    let j = i + 1;
-    while (j < items.length && _familyKey(items[j], idx) === k) j++;
+    // v6.800 - l'indice c'e' gia': si passa. v7.390 - la famiglia, e la White che fa coppia con lei
+    const j = _fineGruppoGriglia(items, i, idx);
     if (_ssG.length) {
       const ss = String(items[i].subseries || '').trim();
       if (ss !== _ssPrec) {
@@ -60410,8 +60696,8 @@ function buildItemPages(allItems, geoData) {
   const geo = geoData || _gridGeometry();
   const allFigs = getData('figurines', []);
   const idx = _figIndex(allFigs);
-  const famEnd = i => { let j = i + 1; const k = _familyKey(allItems[i], idx);   // v6.800
-                        while (j < allItems.length && _familyKey(allItems[j], idx) === k) j++; return j; };
+  // v6.800; v7.390 - con la White che fa coppia (`_fineGruppoGriglia`): la coppia non si spezza fra due pagine
+  const famEnd = i => _fineGruppoGriglia(allItems, i, idx);
   const pages = [];
   let start = 0;
   while (start < allItems.length) {
@@ -62468,6 +62754,7 @@ function _opzioniSottoLaCopertina() {
 }
 window.addEventListener('resize', () => { try { _opzioniSottoLaCopertina(); } catch (e) {} });
 function openSeriesDetail(seriesId) {
+  try { _spegniLinguetteVersioni(); } catch (e) {}   // v7.390 - l'hub della serie non ha una griglia
   _sezioneApertaDaMiaLista = false;   // v7.166 - chi apre una serie per un'altra strada non torna alla lista
   currentSeriesId = seriesId;
   setTimeout(() => { try { _disegnaNavSerie(); } catch (e) { console.error('frecce delle serie', e); } }, 0);   // v7.041
@@ -63740,6 +64027,7 @@ function _tieniFermaLaGriglia(altezzaPrima) {
 // 🔄 v6.869 - entrando in una sezione il pulsante cambia lato (vedi `_mostraSfogliaAlbum`), quindi
 // si ridisegna anche qui: la testata resta a schermo, ma la domanda «in che sezione sono» cambia.
 function openSeriesSection(section, sottoserie) {
+  try { _spegniLinguetteVersioni(); } catch (e) {}   // v7.390 - le riaccende `renderItems`
   // 🆕 v7.232 - la pagina di una famiglia resta solo se si entra da lei (`apriFamiglia`, i suoi due tab)
   if (!_famigliaInApertura) _famigliaAperta = null;
   setTimeout(function () { try { _mostraSfogliaAlbum(); } catch (e) { console.error('_mostraSfogliaAlbum', e); } }, 0);
@@ -70953,6 +71241,7 @@ function _cardArticoloHTML(f, C) {
            dieci punti da tenere allineati. Qui c'e' il FATTO, il disegno lo fa il CSS. -->
       <div class="fig-img-placeholder"${_latoErrCard ? ` data-lato-errore="${_latoErrCard}"` : ''} style="aspect-ratio:${finalAspectRatio};display:flex;align-items:center;justify-content:center;font-size:3rem;background:linear-gradient(135deg,var(--bg2),var(--card2));position:relative;container-type:inline-size;">
         ${imgHTML}${_timbroInvisibile(f)}${_btnRendiVisibile(f)}${_segnoAnnuncio(f)}${_etichettaFotoRiprodottaHTML(f, true)}${_mobileFigCard ? '' : typeBadgeHTML}${adminBtns}${f.section === 'attaccare' && _commentoAlbumCard(f) ? `<div class="fig-commento-album">${esc(_commentoAlbumCard(f))}</div>` : ''}
+        ${/* 🆕 v7.390 - «Mostra errori di stampa» se il filtro nasconde gli errori della sua famiglia; 🔄 (Franco: «il tasto sulle card invece mostralo alla base della foto») - dentro la foto, in basso al centro */''}${C._famEdsNascosti ? _tastoMostraErroriHTML(f, C._famEdsNascosti, _idx) : ''}
       </div>
       <div class="fig-body">
         ${/* 🔄 v7.179 (Franco: «per le fcr avevo detto che lo volevo fisso, non in mouse-hovering; lascialo in mouse hovering
@@ -71163,6 +71452,8 @@ function renderItems() {
   if (!allItems.length) {
     grid.innerHTML = `<div class="empty-state"><p class="empty-title" style="white-space:nowrap;">${currentLang === 'it' ? 'Nessun articolo ancora !' : 'Nothing here yet !'}</p></div>`;
     document.getElementById('items-pagination').innerHTML = '';
+    // v7.390 - anche a griglia vuota: è proprio quando il filtro nasconde tutto che le linguette servono
+    try { _disegnaLinguetteVersioni('serie', _statoVersioniSerie(), document.getElementById('series-detail')); } catch (e) { console.error('_disegnaLinguetteVersioni', e); }
     return;
   }
   // v5.978 — La geometria della griglia si imposta QUI, PRIMA di calcolare le pagine: e' da
@@ -71249,6 +71540,13 @@ function renderItems() {
   //    colonne e la larghezza, e letta prima descriverebbe il render PRECEDENTE (v5.978).
   const _geoRender = _gridGeometry();
   _itemPages = buildItemPages(allItems, _geoRender);
+  // v7.390 - premuto «Mostra errori di stampa» su una card: si apre la pagina dove sta adesso quell'articolo
+  if (_lvPortaA) {
+    const _iPorta = allItems.findIndex(f => f.id === _lvPortaA);
+    const _pPorta = _iPorta < 0 ? -1 : _itemPages.findIndex(p => _iPorta >= p.start && _iPorta < p.end);
+    if (_pPorta >= 0) currentItemPage = _pPorta + 1;
+    _lvPortaA = null;
+  }
   const totalPages = _itemPages.length;
   if (currentItemPage > totalPages) currentItemPage = totalPages;
   if (currentItemPage < 1) currentItemPage = 1;
@@ -71328,7 +71626,13 @@ function renderItems() {
   //    si costruisce in un elenco e lo incolla `_incollaGruppi`, che ci infila le celle vuote dove
   //    un gruppo non entrerebbe nella riga. Il disegno della singola card non cambia di una riga.
   // 🔄 v7.324 - la card la disegna `_cardArticoloHTML`, la stessa che usa la linguetta «Novità»
-  const _ctxCard = { owned, _allFigs, _idx, _commentoAlbumCard, _retriFam, _serieById, grigliaRetro: currentSection === 'retros' };   // v7.380
+  // v7.390 - le versioni che il filtro nasconde: le linguette a sinistra, e le famiglie con errori di stampa nascosti
+  //    per il tasto sopra la card
+  let _statoVer = null;
+  try { _statoVer = _statoVersioniSerie(); } catch (e) { console.error('_statoVersioniSerie', e); }
+  try { _disegnaLinguetteVersioni('serie', _statoVer, document.getElementById('series-detail')); } catch (e) { console.error('_disegnaLinguetteVersioni', e); }
+  const _famEdsNascosti = new Set(((_statoVer && _statoVer.nascosti.get('printError')) || []).map(f => _familyKey(f, _idx)));
+  const _ctxCard = { owned, _allFigs, _idx, _commentoAlbumCard, _retriFam, _serieById, grigliaRetro: currentSection === 'retros', _famEdsNascosti };   // v7.380
   const _cardsHTML = items.map(f => _cardArticoloHTML(f, _ctxCard));
   grid.innerHTML = _incollaGruppi(items, _cardsHTML, _geoRender, _allFigs, _idx);
   _ordinaRigheCard(grid);   // v7.151: sul telefono, l'ordine delle righe dalla console
@@ -83546,7 +83850,7 @@ function switchToEditMode(figId) {
     '<label class="detail-label" style="display:block;margin-bottom:0.4rem;">📷 ' + (currentLang==='it'?'Foto per Ebay':'Ebay photo') + '</label>' +
     '<div style="font-size:0.72rem;color:var(--text);margin-bottom:0.5rem;">' + (currentLang==='it'?'Foto dedicata da usare per l\'annuncio Ebay, indipendente da quella dell\u2019Inventario':'Dedicated photo for the Ebay listing, separate from the catalog one') + '</div>' +
     (f.ebayImg
-      ? '<img id="fe-ebay-img-preview" src="' + cloudinaryUrl(f.ebayImg,'w_800,h_800,c_fit,q_auto,f_auto') + '" style="width:100%;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;display:block;margin-bottom:0.5rem;">'
+      ? '<img id="fe-ebay-img-preview" src="' + cloudinaryUrl(f.ebayImg,'w_800,h_800,c_fit,q_auto,f_auto') + '"' + (typeof _origPerSfondo === 'function' ? _origPerSfondo(f.ebayImg) : '') + ' style="width:100%;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;display:block;margin-bottom:0.5rem;">'
       : '<div id="fe-ebay-img-preview" style="width:100%;height:240px;background:var(--card2);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text);font-size:0.75rem;text-align:center;padding:8px;margin-bottom:0.5rem;">' + (currentLang==='it'?'Nessuna foto':'No photo') + '</div>') +
     '<label style="cursor:pointer;display:inline-block;">' +
     '<span class="btn-foto" style="display:inline-block;">📷 ' + (currentLang==='it'?'Carica foto':'Upload photo') + '</span>' +
@@ -83954,7 +84258,7 @@ function _slotFotoEdit(slot, url, f, stretto) {
     const _vista = url || _ered;   // v6.975: la foto che arriva davvero, non il riquadro vuoto
     return _apriSlotFoto(slot, _cls, _flex, titolo, _riqRetro) +
       (_vista
-        ? '<img id="' + s.preview + '" src="' + cloudinaryUrl(_vista, 'w_800,h_800,c_fit,q_auto,f_auto') + '" style="width:100%;height:200px;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;display:block;margin-bottom:0;">'
+        ? '<img id="' + s.preview + '" src="' + cloudinaryUrl(_vista, 'w_800,h_800,c_fit,q_auto,f_auto') + '"' + (typeof _origPerSfondo === 'function' ? _origPerSfondo(_vista) : '') + ' style="width:100%;height:200px;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;display:block;margin-bottom:0;">'
         : _senzaFotoHTML(!!f.fotoNonDisponibile, 'position:relative;width:100%;height:200px;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;', s.preview)) +   // v6.977
       '<div style="font-size:0.72rem;color:var(--text);margin-top:0.4rem;">' + nota + '</div>' +
       _chiudiSlotFoto(_riqRetro);
@@ -83972,9 +84276,9 @@ function _slotFotoEdit(slot, url, f, stretto) {
   // 🆕 v6.599 - stesso id dell'altro ramo: chi ridisegna non deve sapere quale dei due e'.
   return _apriSlotFoto(slot, _cls, _flex, titolo, _riqRetro) +
     (url
-      ? '<img id="' + s.preview + '" src="' + cloudinaryUrl(url, 'w_800,h_800,c_fit,q_auto,f_auto') + '" style="width:100%;height:200px;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;display:block;margin-bottom:0.5rem;">'
+      ? '<img id="' + s.preview + '" src="' + cloudinaryUrl(url, 'w_800,h_800,c_fit,q_auto,f_auto') + '"' + (typeof _origPerSfondo === 'function' ? _origPerSfondo(url) : '') + ' style="width:100%;height:200px;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;display:block;margin-bottom:0.5rem;">'
       : _ered
-      ? '<img id="' + s.preview + '" src="' + cloudinaryUrl(_ered, 'w_800,h_800,c_fit,q_auto,f_auto') + '" style="width:100%;height:200px;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;display:block;margin-bottom:0.3rem;">'
+      ? '<img id="' + s.preview + '" src="' + cloudinaryUrl(_ered, 'w_800,h_800,c_fit,q_auto,f_auto') + '"' + (typeof _origPerSfondo === 'function' ? _origPerSfondo(_ered) : '') + ' style="width:100%;height:200px;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;display:block;margin-bottom:0.3rem;">'
         + '<div style="font-size:0.72rem;color:var(--text);margin-bottom:0.5rem;">' + (currentLang === 'it' ? 'Foto della figurina di partenza: questa non ne ha una propria.' : 'Photo of the source sticker: this one has none of its own.') + '</div>'
       : _senzaFotoHTML(!!f.fotoNonDisponibile, 'position:relative;width:100%;height:200px;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;margin-bottom:0.5rem;', s.preview)) +   // v6.977
     '<div class="fig-cmd" style="display:flex;gap:0.4rem;margin-top:0.3rem;">' +
@@ -86119,6 +86423,22 @@ function _erroreSfondo(e, btn) {
   if (btn) { btn.disabled = false; btn.textContent = _ETICHETTA_SFONDO(); }
 }
 
+// \uD83D\uDC1B v7.390 (Franco: \u00ABla funzione "Rimuovi sfondo" se applicata ad una foto macchiata d\u00E0 un esito disastroso. Quando la
+//    foto \u00E8 macchiata, il pulsante "Rimuovi sfondo" deve prima togliere le macchie, e dopo rimuovere lo sfondo\u00BB) -
+//    L'ANTEPRIMA DELLA MODIFICA \u00C8 CHIESTA CON LE MACCHIE (`cloudinaryUrl` applica la protezione alle foto protette), e lo
+//    sfondo si toglieva da lei: le macchie finivano dentro il ritaglio e poi, al Salva, nella foto nuova. Adesso
+//    l'anteprima porta l'indirizzo della foto (`data-orig`, solo per le foto gi\u00E0 su Cloudinary) e lo sfondo si toglie
+//    dalla STESSA misura senza macchie (`_urlSenzaScritta`, come la pulizia delle pagine degli album, v7.129). Una foto
+//    appena scelta dal disco (`data:`) le macchie non le ha: si usa lei.
+function _origPerSfondo(url) {
+  return (typeof url === 'string' && /^https?:/i.test(url)) ? ' data-orig="' + esc(url) + '"' : '';
+}
+function _fotoPerSfondo(preview, opts) {
+  const src = preview && preview.getAttribute('src') || '';
+  const orig = preview && preview.getAttribute('data-orig');
+  if (orig && !/^(data|blob):/i.test(src)) return _urlSenzaScritta(orig, opts || 'w_800,h_800,c_fit,q_auto,f_auto');
+  return preview ? preview.src : '';
+}
 async function removeBgFromEdit(slot) {
   slot = slot || 'fronte';
   const btn = document.getElementById(_SLOT_FOTO[slot].btn);
@@ -86130,7 +86450,7 @@ async function removeBgFromEdit(slot) {
   }
   if (btn) { btn.disabled = true; btn.textContent = currentLang === 'it' ? '\u23F3 Elaborazione...' : '\u23F3 Processing...'; }
   try {
-    const blob = await (await fetch(preview.src)).blob();
+    const blob = await (await fetch(_fotoPerSfondo(preview))).blob();   // v7.390: senza le macchie
     const croppedBlob = await _togliSfondoDaBlob(blob, (pct, fase) => _bottoneSfondoAvanzamento(btn, pct, fase), false, _sfondoTondoScheda());
     // \uD83D\uDD04 v7.087 - si ASPETTA anche la lettura del risultato, cos\u00EC chi chiama sa quando questa foto \u00E8 finita
     //    (\u00ABRimuovi sfondo da entrambe\u00BB fa il retro solo dopo il fronte).
@@ -86302,7 +86622,7 @@ async function removeBgFromEbay() {
   }
   if (btn) { btn.disabled = true; btn.textContent = currentLang === 'it' ? '\u23F3 Elaborazione...' : '\u23F3 Processing...'; }
   try {
-    const blob = await (await fetch(preview.src)).blob();
+    const blob = await (await fetch(_fotoPerSfondo(preview))).blob();   // v7.390: senza le macchie
     const fuori = await _togliSfondoDaBlob(blob, (pct, fase) => _bottoneSfondoAvanzamento(btn, pct, fase), false, _sfondoTondoScheda());
     editingFeEbayImgFileSave = new File([fuori], 'ebay-sfondo-rimosso.png', { type: 'image/png' });
     const reader = new FileReader();
@@ -87655,13 +87975,19 @@ async function saveFigFromDetail(figId, opzioni) {
     await _salvaPubMod(merged);   // 🆕 v7.331 - e la pubblicità (solo retro)
     _propagati += await _salvaFpaWhiteMod(merged);   // 🆕 v7.385 - le fpa scelte dalla fcr White
     _fotoProtetteRifai();   // 🆕 v7.103 - la spunta «Foto protetta» può essere cambiata: l'elenco delle foto si rifà
-    const savedLabel = getSectionLabelSingular(merged.section || 'figurines');
+    // 🔄 v7.390 (Franco: «il messaggio "Figurina per album salvato" deve dire "salvata"») - IL GENERE DALLA TIPOLOGIA, non
+    //    dall'ultima lettera del nome («Figurina per album» finisce con la m): `genere` del descrittore, o del tipo senza
+    //    serie, che allora dà anche il nome (come `nomiSez`). Senza genere dichiarato, maschile.
+    const _tpSalv = merged.tipoProdotto && typeof _tipiProdotto === 'function'
+      ? _tipiProdotto().find(x => x.id === merged.tipoProdotto) : null;
+    const savedLabel = (_tpSalv && _singolareTipo(_tpSalv)) || getSectionLabelSingular(merged.section || 'figurines');
+    const _salvF = ((_tpSalv && _tpSalv.genere) || (ARTICOLI[merged.section || 'figurines'] || {}).genere) === 'f';
     // v6.053 - se la modifica ha toccato dei collegati lo si DICE: un salvataggio che ne modifica
     // altri in silenzio e' il modo in cui ci si accorge dei danni tre giorni dopo.
     const _extra = _propagati
       ? (currentLang==='it' ? ` — aggiornati anche ${_propagati} collegat${_propagati===1?'o':'i'}` : ` — ${_propagati} linked item${_propagati===1?'':'s'} updated too`)
       : '';
-    toast((currentLang==='it'?`✅ ${savedLabel.charAt(0).toUpperCase()+savedLabel.slice(1)} salvat${savedLabel.endsWith('a')?'a':'o'}!`:`✅ ${savedLabel.charAt(0).toUpperCase()+savedLabel.slice(1)} saved !`) + _extra, 'success', 'alto', _propagati ? 6000 : 3500);   // v7.176 (Franco: «appare proprio al centro; sarebbe meglio averlo più in alto»): come la copia (v6.971)
+    toast((currentLang==='it'?`✅ ${savedLabel.charAt(0).toUpperCase()+savedLabel.slice(1)} salvat${_salvF?'a':'o'} !`:`✅ ${savedLabel.charAt(0).toUpperCase()+savedLabel.slice(1)} saved !`) + _extra, 'success', 'alto', _propagati ? 6000 : 3500);   // v7.176 (Franco: «appare proprio al centro; sarebbe meglio averlo più in alto»): come la copia (v6.971)
     // v6.104 (§12.1) - CREAZIONE: tre cose che la modifica non ha bisogno di fare.
     // La terza e' quella che conta. Con "Salva e resta" la scheda rimane aperta, e i due pulsanti
     // portano l'id in `data-fig-id`: se restassero sull'id vuoto della bozza, il secondo Salva
@@ -94340,6 +94666,12 @@ function toast(msg, type = 'success', anchorEl = null, duration = 3500) {
   if (anchorEl === 'alto') {
     // 🔄 v6.972 (Franco: «ancora un poco più in alto») - da 12vh a 5vh.
     t.style.cssText = 'position:fixed;z-index:9999;top:5vh;left:0;right:0;margin:0 auto;width:fit-content;pointer-events:none;';
+    // 🔄 v7.390 (Franco: «il messaggio che un articolo è appena stato salvato appare proprio sopra le due frecce per
+    //    cambiare scheda: spostarlo un poco più in basso») - con la scheda aperta, sotto le frecce (12px più giù del
+    //    loro fondo), se le frecce finiscono più in basso del 5vh; senza scheda resta dove era
+    const _frecce = document.getElementById('fig-detail-next-btn');
+    const _rf = _frecce && _frecce.offsetParent ? _frecce.getBoundingClientRect() : null;
+    if (_rf && _rf.bottom > 0 && _rf.bottom + 12 > window.innerHeight * 0.05) t.style.top = Math.round(_rf.bottom + 12) + 'px';
     document.body.appendChild(t);
   } else if (anchorEl) {
     // Position near the anchor element
