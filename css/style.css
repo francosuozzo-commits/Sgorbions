@@ -1207,8 +1207,11 @@ body {
    sovrapporsi ad un altro ma ad oggi questo caso non c'è») - TUTTI IN BASSO A DESTRA, appoggiati al fondo della foto,
    dove stava solo «Non standard». Era `top: 8px`. Nella scheda il badge sta in una riga sua (`position: static`) e
    sul telefono le figurine lo hanno nella fascia sopra la foto: lì non cambia niente. */
+/* 🔄 v7.389 (Franco: «ci sono degli articoli che hanno la loro caratteristica esattamente nel punto in cui abbiamo messo il
+   badge CHANGE; proviamo a mettere i badge al centro. lì non ci sono mai caratteristiche da preservare»; «in basso,
+   centrati»; anche «Non standard») - IN BASSO AL CENTRO, sempre appoggiati al fondo della foto. Era `right: 8px`. */
 .fig-owned-badge {
-  position: absolute; top: auto; bottom: 2px; right: 8px;
+  position: absolute; top: auto; bottom: 2px; right: auto; left: 50%; transform: translateX(-50%);
   color: #0e0a1a;
   font-size: 0.7rem; font-family: var(--font-ui); font-weight: 700;
   padding: 3px 8px;
@@ -1243,7 +1246,7 @@ body {
    dell'admin (Modifica, Clona). Sul telefono in basso a sinistra anche lui (più sotto). */
 /* 🔄 v7.370 (Franco: «il tag "non standard" mettilo più in basso e tutto a dx; non deve andare sopra al nome della card
    ma può uscire dalla foto della card, come già fa ora») - in basso a destra, appoggiato al fondo della foto. */
-.fig-badge-sottoserie { background: var(--sottoserie-badge); color: var(--sottoserie-badge-testo); top: auto; bottom: 2px; right: 8px; left: auto; }
+.fig-badge-sottoserie { background: var(--sottoserie-badge); color: var(--sottoserie-badge-testo); top: auto; bottom: 2px; right: auto; left: 50%; }   /* v7.389: al centro */
 /* 🔄 v7.370 (Franco: «il dorato non è ancora come vorrei; fallo dorato e brillantinato») - ORO METALLICO: un gradiente a
    bande chiare e scure come una lamina, il bordo d'oro scuro, e sopra due veli: un lampo di luce che attraversa il
    badge ogni tre secondi (`::after`) e una polvere di brillantini che scintilla (`::before`). Il colore pieno resta
@@ -2863,7 +2866,7 @@ footer {
     padding: 2px 3px 0 3px;
   }
   :is(#items-grid, .griglia-novita) .fig-badge-row .fig-owned-badge {
-    position: static !important;
+    position: static !important; transform: none;   /* v7.389: il centramento è per chi sta sulla foto */
     font-size: 0.62rem; padding: 1px 5px; line-height: 1.15;
   }
   /* 🆕 v7.367 - su una riga: alto come due righe da 0,62rem, carattere una volta e mezza */
@@ -3260,7 +3263,7 @@ body:not(.wz-visibile) .solo-wz { display: none !important; }
    in alto a destra sembrava in mezzo. */
 @media (max-width: 860px) {
   :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge {
-    top: auto; bottom: 1px; right: 3px;   /* v7.370: dove sta «Non standard» */
+    top: auto; bottom: 1px; right: auto; left: 50%;   /* v7.389: in basso al centro, come sul desktop */
     font-size: 0.55rem; padding: 1px 4px; line-height: 1.1; border-radius: 6px;
   }
   /* 🆕 v7.367 - su una riga: alto come due righe da 0,55rem, carattere una volta e mezza */
@@ -3273,7 +3276,7 @@ body:not(.wz-visibile) .solo-wz { display: none !important; }
   }
   /* v7.369 - il badge della sottoserie; 🔄 v7.370 (Franco) in basso a DESTRA, sul fondo. Qui anche quello della versione
      sta in basso a destra: quando ci sono tutti e due, la versione sale sopra la sottoserie. */
-  :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge.fig-badge-sottoserie { bottom: 1px; right: 3px; left: auto; }
+  :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge.fig-badge-sottoserie { bottom: 1px; right: auto; left: 50%; }   /* v7.389: al centro */
   :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge:has(~ .fig-badge-sottoserie) { bottom: 26px; }
 }
 /* 🆕 v7.149 (Franco: «nella versione mobile quando nella navbar viene visualizzato il logo, non è al centro») - SUL
@@ -3329,7 +3332,7 @@ body:not(.wz-visibile) .solo-wz { display: none !important; }
    dettaglio») - `relative` e non più `static`: il lampo (`::after`, assoluto) si misurava sul riquadro delle foto e lo
    attraversava tutto; ora resta dentro il badge, che lo ritaglia (`overflow: hidden`). Vale anche per Change, Omaggio
    e le variazioni, che hanno lo stesso lampo. */
-#fig-detail-photo .fd-badge-row .fig-owned-badge { position: relative; top: auto; bottom: auto; left: auto; right: auto; }
+#fig-detail-photo .fd-badge-row .fig-owned-badge { position: relative; top: auto; bottom: auto; left: auto; right: auto; transform: none; }
 /* 🆕 v7.330 (Franco: «nel mobile il bollino fallo un pochino più piccolo») - la stella «New» da 34 a 27px. Le misure sono
    scritte sull'elemento (`_badgeNuovo`), quindi qui servono gli !important. */
 /* 🆕 v7.370 (Franco: «il bollino NEW non è sempre nella stessa posizione; mettilo sempre tutto a dx») - sotto la foto
