@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.388">
+<link rel="stylesheet" href="css/style.css?v=7.389">
 
 
 <style>
@@ -4029,8 +4029,11 @@ di tutte le serie</button>
     <!-- 🔄 v7.260 (Franco: «li metterei sulla stessa riga della paginazione, tutto a sx: devono iniziare con l'inizio
          della griglia») - i tab e la paginazione in alto su una riga sola: i tab a sinistra, allineati alla prima card
          da `_allineaTabSottoserie`; la paginazione resta centrata nello spazio che avanza. -->
+    <!-- 🐛 v7.389 (Franco: «nella versione mobile, i tab "Figurine Metal", Metal e White, perdono la parola "Figurine"») -
+         la fila era larga quanto le linguette messe in riga, e su telefono usciva dallo schermo. Con `max-width:100%`
+         non supera la riga e le linguette vanno a capo intere. -->
     <div id="riga-tab-paginazione" style="display:flex;align-items:flex-end;gap:1rem;flex-wrap:wrap;">
-      <div id="sottoserie-tab" style="display:none;flex-wrap:wrap;align-items:flex-end;gap:0.25rem;margin:0 0 1rem;flex:0 0 auto;border-bottom:2px solid var(--accent);"></div>
+      <div id="sottoserie-tab" style="display:none;flex-wrap:wrap;align-items:flex-end;gap:0.25rem;margin:0 0 1rem;flex:0 0 auto;max-width:100%;border-bottom:2px solid var(--accent);"></div>
       <div id="items-pagination-top" style="flex:1 1 auto;min-width:0;"></div>
     </div>
     <!-- 🆕 v7.370 (Franco: «un piccolo box chiamato LEGENDA al cui interno metti una piccola barra del verde della card con
@@ -5627,7 +5630,7 @@ di tutte le serie</button>
          niente. Un pannello con quella classe diventerebbe la cosa che trova, e il tab intero
          sparirebbe. -->
     <div style="display:flex;gap:0.5rem;border-bottom:1px solid var(--border);margin:0.75rem 0 1rem;flex-wrap:wrap;">
-      <button type="button" class="series-tab-btn" data-tab="serie" onclick="switchSeriesTab('serie')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid var(--accent);background:transparent;color:var(--accent);font-weight:600;font-size:0.85rem;cursor:pointer;">📋 Generale</button>
+      <button type="button" class="series-tab-btn" data-tab="serie" onclick="switchSeriesTab('serie')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid var(--accent);background:transparent;color:var(--text);font-weight:600;font-size:0.85rem;cursor:pointer;">📋 Generale</button>
       <!-- 🆕 v6.817 (Franco) — IL TAB NUOVO, IN POSIZIONE 2. 🔴 La CHIAVE è nuova (`tipologie`);
            quella del primo tab NON è stata toccata: `'serie'` è nominata in tre punti
            (`switchSeriesTab('serie')` nell'`onclick`, e due volte in `app.js` per tornare al primo
@@ -7426,7 +7429,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.388"></script>
+<script src="js/app.js?v=7.389"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7450,7 +7453,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.388'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.389'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
