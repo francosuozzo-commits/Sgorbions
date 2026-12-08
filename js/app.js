@@ -1,6 +1,13 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.393 - Modificati index.html e js/app.js. LA CONSOLE IN DUE: barra «⚙️ Impostazioni» (il tab di prima
+//          «Impostazioni» ora «Impostazioni generali») e sotto «🗂️ Dati per amministratore» (Copie doppie e i tab di
+//          soli dati); via le rotelline di Copie doppie (Franco).
+//          🎭 «PARODIA DI» PASSA AL PERSONAGGIO (Franco): `pd` nel pacchetto, «Parodia di» nella pagina del personaggio
+//          (l'admin la scrive con Modifica/Salva, gli altri la leggono); la scheda di ogni articolo collegato la mostra di
+//          sola lettura (`_rigaParodiaHTML`/`_riempiRigaParodia`); `_parodiaDi` legge i personaggi dell'articolo per filtro
+//          «Parodia», ricerca e colonna VT (sola lettura). Via il campo dalla modifica, dalla VT e dai campi ereditati.
 // v7.392 - Modificati index.html (versione) e js/app.js. LE ROTELLINE DELLA CONSOLE: nel punto del sito dove agisce
 //          un'impostazione della console, una ⚙️ che vede solo l'admin e che dice in quale sezione si regola
 //          (`_VOCI_CONSOLE`, `_rotellinaConsoleHTML`). prova-v7392 si accende se nasce un'impostazione senza rotellina.
@@ -32944,7 +32951,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.392';
+const JS_VERSION = 'v7.393';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -34311,14 +34318,37 @@ function _sezOrientFoto(sez) { return !!(ARTICOLI[sez || 'figurines'] && ARTICOL
 //    `_campiEreditatiDaBase`); la slim lo legge dal padre come tutto il resto (non è fra `SLIM_CAMPI_PROPRI`).
 // 📌 Le tipologie col campo le dice il descrittore (`parodia: true` in `ARTICOLI`: fcr, fpa, retro), come `_sezOrientFoto`.
 function _sezParodia(sez) { return !!(ARTICOLI[sez || 'figurines'] && ARTICOLI[sez || 'figurines'].parodia); }
-// La parodia di un articolo: la sua; la fpa collegata che non l'ha scritta prende quella della sua fcr.
-// `idx` (facoltativo): una Map id → articolo, per chi la chiede per molti articoli di fila (i filtri).
-function _parodiaDi(f, idx) {
-  if (!f || !_sezParodia(f.section)) return '';
-  const t = String(f.parodia || '').trim();
-  if (t || f.section !== 'attaccare' || !f.baseFigurineId) return t;
-  const b = idx ? idx.get(f.baseFigurineId) : getData('figurines', []).find(x => x && x.id === f.baseFigurineId);
-  return b ? String(b.parodia || '').trim() : '';
+// 🔄 v7.393 (Franco: «Il campo "Parodia di" passa al Personaggio. Ed ogni articolo lo mostra sulla sua scheda, se è
+//    collegato ad un [personaggio]»; alla proposta: «ok su tutto») - LA PARODIA STA SUL PERSONAGGIO (`pd` nel pacchetto,
+//    `parodia` in `_personaggiDati.perId`). Quella di un articolo è quella dei suoi personaggi (`personaggiDiArticolo`:
+//    i suoi, non quelli del retro), senza doppi, unite da « · ». Vale per ogni tipologia. Il campo `parodia` sugli
+//    articoli non si legge più (i due scritti, MUGO L'ANGELO e RAMBO BAMBO, li riscrive Franco sui personaggi).
+// 📌 Senza personaggi caricati torna vuota: chi la usa li chiede (`caricaPersonaggi`) e ridisegna.
+// `ix` (facoltativo): l'indice di `_indiciPersonaggi()`, per chi la chiede per molti articoli di fila (filtri, VT, ricerca).
+function _parodiaDi(f, ix) {
+  if (!f || typeof _personaggiDati === 'undefined' || !_personaggiDati) return '';
+  const pids = personaggiDiArticolo(f, (ix && ix.figliDi) ? ix : undefined);
+  const out = [];
+  pids.forEach(id => { const p = _personaggiDati.perId.get(id), t = p ? String(p.parodia || '').trim() : ''; if (t && !out.includes(t)) out.push(t); });
+  return out.join(' · ');
+}
+// La riga «Parodia di» della scheda, in lettura e in modifica (sempre di sola lettura: si scrive sul personaggio).
+// Nasce spenta e la riempie `_riempiRigaParodia` quando i personaggi ci sono.
+function _rigaParodiaHTML(f) {
+  return '<div class="detail-row" id="fig-parodia-riga" data-fig-id="' + esc((f && f.id) || '') + '" style="display:none;"></div>';
+}
+function _riempiRigaParodia(f) {
+  const r = document.getElementById('fig-parodia-riga');
+  if (!r || !f || !f.id || r.dataset.figId !== f.id) return;
+  if (!_personaggiDati) { caricaPersonaggi().then(() => _riempiRigaParodia(f)).catch(() => {}); return; }
+  const t = _parodiaDi(f, _indiciPersonaggi());
+  r.innerHTML = '<span class="detail-label">' + (currentLang === 'it' ? 'Parodia di' : 'Parody of') + '</span><span class="detail-value">' + esc(t) + '</span>';
+  r.style.display = t ? '' : 'none';
+}
+// Accesi filtro o colonna, i personaggi si chiedono una volta e poi si ridisegna
+function _parodiaCaricaPoi(ridisegna) {
+  if (typeof _personaggiDati === 'undefined' || _personaggiDati) return;
+  caricaPersonaggi().then(d => { if (d) { try { ridisegna(); } catch (e) { console.error('parodia (ridisegno)', e); } } }).catch(e => console.error('caricaPersonaggi (parodia)', e));
 }
 const _orientamentoMisurato = new Map();   // indirizzo della foto → 'orizzontale' | 'verticale' (misurato, o scelto a mano)
 const _orientamentoRimisura = new Set();   // foto da rimisurare: nella scheda la tendina è stata svuotata a mano
@@ -35244,7 +35274,7 @@ const i18n = {
 'form.username':'Nickname','form.email':'Email','contact.title':'Contact <span class="hi">the administrator</span>',
 'contact.intro':'Found a rare piece not listed on the site?<br>Want more information about Sgorbions?<br>Want to report an error?<br>Or do you just want to compliment the administrator?<br><br>For any of these, send us a message !',
 "contact.privacy":"So that we can reply, we keep your e-mail address and the text of your message. If you do not have an account on the site, after 6 months the message is <strong>deleted entirely</strong>, address included. If you do have one, it stays until you delete your account.",'form.name':'Name','contact.email.ph':'your@email.com','contact.context':'Question context','contact.message':'Question (or message)','contact.send':'Send message 🚀',
-'contact.info':'Contact information','newsletter.title':'Send Newsletter','newsletter.subject':'Subject','newsletter.subject.ph':'e.g. New series added !','newsletter.body':'Message body','newsletter.body.ph':'Write the message for selected users...','newsletter.recipients':'Recipients','newsletter.selectAll':'Select all','newsletter.deselectAll':'Deselect all','newsletter.send':'📧 Send to selected users','newsletter.log':'Latest emails sent','classifica.best':'Whose list has the highest Rarity score?','classifica.levels':'figurinesgorbions.it Levels','admin.levels.addEdit':'Add / edit level','admin.levels.nameIt':'Name (IT)','admin.levels.nameEn':'Name (EN)','admin.levels.minScore':'Min. rarity score','admin.levels.save':'Save level','hero.introNumeri':'On this site you will find...','hero.tagline':'Made with 💚 for collectors.','admin.funzioni':'Functions','catalog.add':'+ Add','form.fig.number':'Number','form.fig.name':'Name','form.fig.subname':'Subname','form.fig.desc':'Description','catalog.stickers':'Stickers with backs','catalog.retros':'Retros','catalog.cards':'Cards','catalog.albums':'Albums','catalog.extras':'Other Items','catalog.spille':'Pins','catalog.attaccare':'Album stickers','catalog.packs':'Wrappers','catalog.loading':'Loading...','catalog.bulkscore':'Assign rarity to results','catalog.haveall':'Add results to your list','catalog.havenone':'Remove results from your list','catalog.sections':'Sections','catalog.backToSeries':'Series','form.series.firstNumber':'First sticker N.','form.series.lastNumber':'Last sticker N.','admin.foto':'📥 Data import','admin.errori':'⚠️ Errors','admin.importVar.tab':'📊 Import variations','admin.importVar.title':'📊 Import variations from XLS','admin.importVar.desc':'Import official/unofficial variations, Changes and print errors from an Excel file.','admin.importVar.series':'Series','admin.importVar.file':'XLS File','admin.importVar.fileHint':'Columns: Serie · Numero Figurina · Nome · Tipo (Ufficiale / Non ufficiale) · Tipo di change · Errore di stampa · Nome errore di stampa · Retro (Categoria) · Retro (Nome)','admin.importVar.start':'▶ Start import','admin.email.tab':'✉️ Communications','admin.settings.tab':'⚙️ Settings','admin.pwdReset.title':'🔑 E-mails sent with Firebase Authentication (password reset)','admin.pwdReset.thisMonth':'requests this month','admin.pwdReset.note':'Our own count, not the official Firebase one (not accessible from the site) — but reliable, since every request still passes through here.','admin.email.recalc':'🔄 Recalculate from log','admin.email.recalc.hint':'Counts this month\'s e-mails recorded in the log as "sent" and realigns the counter. The log keeps the 200 most recent entries: if any from this month were already trimmed, the count would be an underestimate.','admin.email.all':'Sent e-mails','admin.email.newsletterArchive':'Newsletter','admin.email.messagesArchive':'Sent messages','admin.risorse.emailjsTitle':'📧 E-mails sent with EmailJS','admin.email.outgoingTitle':'🔐 Outgoing mail credentials','admin.email.outgoingDesc':'The credentials of the service used to send emails (account, password) are not managed by this site for security reasons. They can be found in the dashboard of','catalog.searchglobal':'Search in Inventory...',
+'contact.info':'Contact information','newsletter.title':'Send Newsletter','newsletter.subject':'Subject','newsletter.subject.ph':'e.g. New series added !','newsletter.body':'Message body','newsletter.body.ph':'Write the message for selected users...','newsletter.recipients':'Recipients','newsletter.selectAll':'Select all','newsletter.deselectAll':'Deselect all','newsletter.send':'📧 Send to selected users','newsletter.log':'Latest emails sent','classifica.best':'Whose list has the highest Rarity score?','classifica.levels':'figurinesgorbions.it Levels','admin.levels.addEdit':'Add / edit level','admin.levels.nameIt':'Name (IT)','admin.levels.nameEn':'Name (EN)','admin.levels.minScore':'Min. rarity score','admin.levels.save':'Save level','hero.introNumeri':'On this site you will find...','hero.tagline':'Made with 💚 for collectors.','admin.funzioni':'Functions','catalog.add':'+ Add','form.fig.number':'Number','form.fig.name':'Name','form.fig.subname':'Subname','form.fig.desc':'Description','catalog.stickers':'Stickers with backs','catalog.retros':'Retros','catalog.cards':'Cards','catalog.albums':'Albums','catalog.extras':'Other Items','catalog.spille':'Pins','catalog.attaccare':'Album stickers','catalog.packs':'Wrappers','catalog.loading':'Loading...','catalog.bulkscore':'Assign rarity to results','catalog.haveall':'Add results to your list','catalog.havenone':'Remove results from your list','catalog.sections':'Sections','catalog.backToSeries':'Series','form.series.firstNumber':'First sticker N.','form.series.lastNumber':'Last sticker N.','admin.foto':'📥 Data import','admin.errori':'⚠️ Errors','admin.importVar.tab':'📊 Import variations','admin.importVar.title':'📊 Import variations from XLS','admin.importVar.desc':'Import official/unofficial variations, Changes and print errors from an Excel file.','admin.importVar.series':'Series','admin.importVar.file':'XLS File','admin.importVar.fileHint':'Columns: Serie · Numero Figurina · Nome · Tipo (Ufficiale / Non ufficiale) · Tipo di change · Errore di stampa · Nome errore di stampa · Retro (Categoria) · Retro (Nome)','admin.importVar.start':'▶ Start import','admin.email.tab':'✉️ Communications','admin.settings.tab':'⚙️ General settings','admin.pwdReset.title':'🔑 E-mails sent with Firebase Authentication (password reset)','admin.pwdReset.thisMonth':'requests this month','admin.pwdReset.note':'Our own count, not the official Firebase one (not accessible from the site) — but reliable, since every request still passes through here.','admin.email.recalc':'🔄 Recalculate from log','admin.email.recalc.hint':'Counts this month\'s e-mails recorded in the log as "sent" and realigns the counter. The log keeps the 200 most recent entries: if any from this month were already trimmed, the count would be an underestimate.','admin.email.all':'Sent e-mails','admin.email.newsletterArchive':'Newsletter','admin.email.messagesArchive':'Sent messages','admin.risorse.emailjsTitle':'📧 E-mails sent with EmailJS','admin.email.outgoingTitle':'🔐 Outgoing mail credentials','admin.email.outgoingDesc':'The credentials of the service used to send emails (account, password) are not managed by this site for security reasons. They can be found in the dashboard of','catalog.searchglobal':'Search in Inventory...',
 'nav.login':'Login','nav.register':'Sign up','nav.logout':'Logout','rc.title':'Reload the site bypassing the browser cache','nav.mialista':'My Sgorbions list',
 'hero.eyebrow':'🇮🇹 The Grossest Stickers of the \'90s',
 'hero.sub':'The Collectors\' Universe','hero.myvsTotal':'<em>My list</em> / Total Inventory',
@@ -35369,7 +35399,7 @@ const i18n = {
     'how.q.title':'Crea la tua lista personale col <span class="how-q-a-capo">Questionario Sgorbions</span>','how.q.desc':'Rispondi a poche domande, serie per serie: la tua lista Sgorbions sarà pronta in un attimo.','how.m.title':'La tua lista Sgorbions','how.m.desc':'Aggiungi manualmente gli articoli Sgorbions alla tua lista personale.','how.2.title':'Costruisci la Tua Lista','how.2.desc':'Aggiungi le figurine alla tua lista personale e traccia la percentuale di articoli nella tua lista rispetto all\'Inventario Sgorbions.',
     'how.3.title':'Connettiti e chiedi','how.3.desc':"Fai domande e ricevi risposte dall'amministratore e dagli altri collezionisti.",
     'how.4.title':'Il tuo profilo','how.4.desc':'Decidi quali informazioni del tuo profilo vuoi condividere con gli altri collezionisti.',
-    'catalog.add':'+ Aggiungi','catalog.title':'L\'Inventario','catalog.sub':'Tutte le serie Sgorbions mai pubblicate','catalog.subProducts':'Tutti gli articoli Sgorbions mai pubblicati','catalog.browseby':'Sfoglia per','catalog.byseries':'Serie','catalog.byproducts':'Tipologie di articoli','catalog.allSeriesInfo':'Mostra informazioni sommarie\ndi tutte le serie','catalog.allSeriesInfoShort':'Mostra numeriche delle serie','catalog.allSeriesInfoTitle':'Le serie Sgorbions','home.cosaFare':'Ecco cosa puoi fare in questo sito','wz.pulsante':'✨ Crea la tua lista col Questionario Sgorbions','nav.questionario':'Questionario Sgorbions','wz.riprendi':'✨ Riprendi il questionario','series.articoliTitolo':'GLI ARTICOLI DELLA SERIE','catalog.addseries':'+ Aggiungi Serie','catalog.search':'Cerca serie...','catalog.empty':'Nessuna serie ancora. L\'admin può aggiungerle !','catalog.stickers':'Figurine con retro','catalog.retros':'Retro','catalog.cards':'Carte','catalog.albums':'Album','catalog.extras':'Altri articoli','catalog.spille':'Spille','catalog.attaccare':'Figurine per album','catalog.packs':'Bustine','catalog.loading':'Caricamento...','catalog.bulkscore':'Assegna rarità ai risultati','catalog.haveall':'Aggiungi risultati alla tua lista','catalog.havenone':'Rimuovi risultati dalla tua lista','catalog.sections':'Sezioni','catalog.backToSeries':'Serie','form.series.firstNumber':'N. prima figurina','form.series.lastNumber':'N. ultima figurina','admin.foto':'📥 Data import','admin.errori':'⚠️ Errori','admin.importVar.tab':'📊 Importa variazioni','admin.importVar.title':'📊 Importa variazioni da XLS','admin.importVar.desc':'Importa variazioni ufficiali, non ufficiali, Change ed errori di stampa da un file Excel.','admin.importVar.series':'Serie','admin.importVar.file':'File XLS','admin.importVar.fileHint':'Colonne: Serie · Numero Figurina · Nome · Tipo (Ufficiale / Non ufficiale) · Tipo di change · Errore di stampa · Nome errore di stampa · Retro (Categoria) · Retro (Nome)','admin.importVar.start':'▶ Avvia importazione','admin.email.tab':'✉️ Comunicazioni','admin.settings.tab':'⚙️ Impostazioni','admin.pwdReset.title':'🔑 E-mail inviate con Firebase Authentication (reset password)','admin.pwdReset.thisMonth':'richieste questo mese','admin.pwdReset.note':'Conteggio nostro, non quello ufficiale di Firebase (non consultabile dal sito) — ma affidabile, dato che ogni richiesta passa comunque da qui.','admin.email.recalc':'🔄 Ricalcola dal log','admin.email.recalc.hint':'Conta le e-mail di questo mese registrate nel log come "inviate" e riallinea il contatore. Il log conserva le 200 voci più recenti: se ne fossero già state eliminate di questo mese, il conteggio sarebbe per difetto.','admin.email.all':'E-mail inviate','admin.email.newsletterArchive':'Newsletter','admin.email.messagesArchive':'Messaggi inviati','admin.risorse.emailjsTitle':'📧 E-mail inviate con EmailJS','admin.email.outgoingTitle':'🔐 Credenziali posta in uscita','admin.email.outgoingDesc':'Le credenziali del servizio usato per inviare le e-mail (account, password) non sono gestite da questo sito per ragioni di sicurezza. Si trovano nel pannello di','catalog.searchglobal':'Cerca nell\'Inventario...',
+    'catalog.add':'+ Aggiungi','catalog.title':'L\'Inventario','catalog.sub':'Tutte le serie Sgorbions mai pubblicate','catalog.subProducts':'Tutti gli articoli Sgorbions mai pubblicati','catalog.browseby':'Sfoglia per','catalog.byseries':'Serie','catalog.byproducts':'Tipologie di articoli','catalog.allSeriesInfo':'Mostra informazioni sommarie\ndi tutte le serie','catalog.allSeriesInfoShort':'Mostra numeriche delle serie','catalog.allSeriesInfoTitle':'Le serie Sgorbions','home.cosaFare':'Ecco cosa puoi fare in questo sito','wz.pulsante':'✨ Crea la tua lista col Questionario Sgorbions','nav.questionario':'Questionario Sgorbions','wz.riprendi':'✨ Riprendi il questionario','series.articoliTitolo':'GLI ARTICOLI DELLA SERIE','catalog.addseries':'+ Aggiungi Serie','catalog.search':'Cerca serie...','catalog.empty':'Nessuna serie ancora. L\'admin può aggiungerle !','catalog.stickers':'Figurine con retro','catalog.retros':'Retro','catalog.cards':'Carte','catalog.albums':'Album','catalog.extras':'Altri articoli','catalog.spille':'Spille','catalog.attaccare':'Figurine per album','catalog.packs':'Bustine','catalog.loading':'Caricamento...','catalog.bulkscore':'Assegna rarità ai risultati','catalog.haveall':'Aggiungi risultati alla tua lista','catalog.havenone':'Rimuovi risultati dalla tua lista','catalog.sections':'Sezioni','catalog.backToSeries':'Serie','form.series.firstNumber':'N. prima figurina','form.series.lastNumber':'N. ultima figurina','admin.foto':'📥 Data import','admin.errori':'⚠️ Errori','admin.importVar.tab':'📊 Importa variazioni','admin.importVar.title':'📊 Importa variazioni da XLS','admin.importVar.desc':'Importa variazioni ufficiali, non ufficiali, Change ed errori di stampa da un file Excel.','admin.importVar.series':'Serie','admin.importVar.file':'File XLS','admin.importVar.fileHint':'Colonne: Serie · Numero Figurina · Nome · Tipo (Ufficiale / Non ufficiale) · Tipo di change · Errore di stampa · Nome errore di stampa · Retro (Categoria) · Retro (Nome)','admin.importVar.start':'▶ Avvia importazione','admin.email.tab':'✉️ Comunicazioni','admin.settings.tab':'⚙️ Impostazioni generali','admin.pwdReset.title':'🔑 E-mail inviate con Firebase Authentication (reset password)','admin.pwdReset.thisMonth':'richieste questo mese','admin.pwdReset.note':'Conteggio nostro, non quello ufficiale di Firebase (non consultabile dal sito) — ma affidabile, dato che ogni richiesta passa comunque da qui.','admin.email.recalc':'🔄 Ricalcola dal log','admin.email.recalc.hint':'Conta le e-mail di questo mese registrate nel log come "inviate" e riallinea il contatore. Il log conserva le 200 voci più recenti: se ne fossero già state eliminate di questo mese, il conteggio sarebbe per difetto.','admin.email.all':'E-mail inviate','admin.email.newsletterArchive':'Newsletter','admin.email.messagesArchive':'Messaggi inviati','admin.risorse.emailjsTitle':'📧 E-mail inviate con EmailJS','admin.email.outgoingTitle':'🔐 Credenziali posta in uscita','admin.email.outgoingDesc':'Le credenziali del servizio usato per inviare le e-mail (account, password) non sono gestite da questo sito per ragioni di sicurezza. Si trovano nel pannello di','catalog.searchglobal':'Cerca nell\'Inventario...',
     'back':'Inventario','detail.addfig':'+ Aggiungi Figurina',
     'blog.title':'Blog / D&R','blog.sub':'Fai domande, condividi novità e scoperte','blog.post':'+ Nuova domanda / Notizia','blog.empty':'Nessun post ancora. Inizia la conversazione !',
     'contact.eyebrow':'Mettiti in Contatto','contact.title':"Contatta l'amministratore",'contact.sub':'Hai trovato un pezzo raro ? Vuoi contribuire ? Scrivici !',
@@ -37665,7 +37695,9 @@ function _rtFiltrati(esclusa) {
   // 🆕 v7.009 - la lista e ciò che cerchi si leggono una volta, e solo a filtro acceso
   const mia = (currentUser && x._ownedFilter !== 'all') ? getOwned() : null;
   const cerco = (currentUser && x._wishlistFilter) ? getWishlist() : null;
-  const idxPar = (x._parodiaFilter && _sezParodia(sec)) ? new Map(tutte.map(t => [t.id, t])) : null;   // v7.359
+  // v7.393 - la parodia sta sul personaggio: l'indice dei personaggi, e i personaggi chiesti se mancano
+  const idxPar = (x._parodiaFilter && _sezParodia(sec)) ? _indiciPersonaggi() : null;   // v7.359
+  if (idxPar) _parodiaCaricaPoi(renderRicercaTipologia);
   return tutte.filter(f => (f.section || 'figurines') === sec
     && (!idxPar || !!_parodiaDi(f, idxPar))   // v7.359 - «Parodia», per tutti
     && (!qn || _figMatchRicerca(f, qn))
@@ -51352,8 +51384,7 @@ const CAMPI_EREDITABILI = [
   // 🆕 v7.335 (Franco: «aggiungi alla lista dei campi ereditati dalla base, il campo "Nomi alternativi"») - in ogni
   //    tipologia; non spuntato di partenza: una versione senza i suoi continua a leggere quelli della base (`_nomiAlternativi`)
   { k: 'nomeAlternativo', it: 'Nomi alternativi', en: 'Alternative names', dove: () => true },
-  // 🆕 v7.359 (Franco: «la fpa lo eredita dalla fcr») - «Parodia di», spuntato di partenza sulle fpa
-  { k: 'parodia', it: 'Parodia di', en: 'Parody of', dove: sez => sez === 'attaccare' },
+  // 🗑️ v7.393 - qui c'era «Parodia di» (v7.359): è passato al personaggio, l'articolo non lo scrive più
 ];
 // Le colonne: le tipologie di serie (senza «Altri articoli») e poi le tipologie senza serie, come le altre tabelle
 function _colonneTDA() {
@@ -51906,7 +51937,6 @@ const _VOCI_CONSOLE = {
   personaggi:   { docs: ['scalaPersonaggi', 'ordinePersonaggio', 'limiteMultitabPers'], it: 'Personaggi', en: 'Characters' },
   protezione:   { docs: ['protezione'], it: 'Protezione foto', en: 'Photo protection' },
   questionario: { docs: ['questionario'], it: 'Questionario', en: 'Questionnaire' },
-  doppioni:     { docs: ['doppioni'], it: 'Copie doppie › Copie doppie elementi strutturati (la ⚙️ della sezione)', en: 'Duplicate copies › Structured duplicate copies' },
   brochure:     { docs: ['brochure'], it: 'Brochure', en: 'Brochure' },
 };
 const _SETTINGS_SENZA_ROTELLINA = {
@@ -51915,6 +51945,9 @@ const _SETTINGS_SENZA_ROTELLINA = {
   immagini_box:      'le foto dei box dell\'Inventario: si cambiano già sul posto, con la matita sul box',
   cercaVariazioni:   'Cerca variazioni: la tabella sta già sotto il suo tasto, nella console',
   annunci:           'i dati degli annunci (Copie doppie › Annunci): non sono un\'impostazione',
+  // 🔄 v7.393 (Franco: «sposta il tab "Copie doppie" … [in "Dati per amministratore"]; cancella ogni riferimento a questo
+  //    tab in giro per il sito (parlo delle nuove rotelline arancioni)») - era la voce `doppioni` di `_VOCI_CONSOLE`
+  doppioni:          'Copie doppie: sta in «Dati per amministratore», non fra le Impostazioni (Franco)',
   orfaniRichiesta:   'il promemoria delle foto orfane: un dato interno',
   versioni_articolo: 'seminato all\'avvio dall\'admin: non si regola',
 };
@@ -51970,7 +52003,7 @@ function _vociRotellinaScheda(f) {
   if (!f) return [];
   const v = ['caratteristiche', 'versioni', 'protezione'];
   if (f.baseFigurineId) v.push('eredita');
-  if (typeof _doppiTabC === 'function' && _doppiTabC(f)) v.push('doppioni');
+  // 🗑️ v7.393 - qui c'era la voce di Copie doppie: ora sta in «Dati per amministratore», senza rotelline (Franco)
   return v;
 }
 
@@ -54300,7 +54333,7 @@ let _personaggiCaricamento = null;
 //    era vuoto: niente cambia a schermo. Il sito non lo legge e non lo scrive più (resta sul server, vuoto).
 function _impostaPersonaggi(personaggi, associazioni) {
   const perId = new Map();
-  (personaggi || []).forEach(p => { if (p && p.id) perId.set(p.id, { id: p.id, nome: p.nome || p.id, serieNascita: p.serieNascita || '' }); });
+  (personaggi || []).forEach(p => { if (p && p.id) perId.set(p.id, { id: p.id, nome: p.nome || p.id, serieNascita: p.serieNascita || '', parodia: p.parodia || '' }); });   // v7.393: + parodia
   const dirPerArt = new Map(), artPerPers = new Map();
   (associazioni || []).forEach(a => {
     if (!a || !a.articoloId || !perId.has(a.personaggioId)) return;
@@ -54333,7 +54366,8 @@ const PERSONAGGI_PACCHETTO = { coll: 'personaggi', id: '_pacchetto' };
 function _elenchiDaPacchetto(d) {
   return {
     // v7.332: `s` = la serie in cui nasce (`_serieDiNascitaCalcolata`, la scrive la console → 🎭 Personaggi)
-    personaggi: ((d && d.personaggi) || []).map(x => ({ id: x.i, nome: x.n, serieNascita: x.s || '' })),
+    // v7.393: `pd` = «Parodia di» (Franco: «Il campo "Parodia di" passa al Personaggio»)
+    personaggi: ((d && d.personaggi) || []).map(x => ({ id: x.i, nome: x.n, serieNascita: x.s || '', parodia: x.pd || '' })),
     associazioni: ((d && d.associazioni) || []).map(x => ({ id: _idAssociazione(x.a, x.p), articoloId: x.a, personaggioId: x.p }))
   };
 }
@@ -54364,6 +54398,13 @@ function _rigaGestionePersonaggio(pid) {
     + '<input class="form-input" id="personaggio-rinomina" value="' + esc(p.nome) + '" readonly style="max-width:320px;padding:0.3rem 0.6rem;font-size:0.85rem;">'
     + '<button type="button" class="btn-primary btn-admin" style="padding:0.3rem 0.9rem;font-size:0.82rem;" onclick="_persNomeModifica(this, \'' + pid + '\')">' + (it ? 'Modifica' : 'Edit') + '</button>'
     + (eliminabile ? '<button type="button" class="btn-danger" style="padding:0.3rem 0.9rem;font-size:0.82rem;" onclick="_eliminaPersonaggio(\'' + pid + '\')">' + (it ? 'Elimina' : 'Delete') + '</button>' : '')
+    + '</div>'
+    // 🆕 v7.393 (Franco: «Il campo "Parodia di" passa al Personaggio») - come il Nome: sola lettura, «Modifica» la apre e
+    //    diventa «Salva» (`_persParodiaModifica`); vuota = nessuna parodia
+    + '<div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:0.5rem;font-size:0.85rem;color:var(--text);">'
+    + '<label for="personaggio-parodia">' + (it ? 'Parodia di:' : 'Parody of:') + '</label>'
+    + '<input class="form-input" id="personaggio-parodia" value="' + esc(p.parodia || '') + '" readonly style="max-width:320px;padding:0.3rem 0.6rem;font-size:0.85rem;">'
+    + '<button type="button" class="btn-primary btn-admin" style="padding:0.3rem 0.9rem;font-size:0.82rem;" onclick="_persParodiaModifica(this, \'' + pid + '\')">' + (it ? 'Modifica' : 'Edit') + '</button>'
     + '</div>';
 }
 // Gli indici degli articoli che servono a ricavare: figli per base, figurine per retro.
@@ -54756,6 +54797,31 @@ function _novitaHTML(larghezza) {
   }
   const larga = tel ? '' : 'width:var(--larghezza-centro);max-width:1800px;margin-left:50%;transform:translateX(-50%);';
   return (typeof _rigaRotellinaHTML === 'function' ? _rigaRotellinaHTML('novita') : '') + frase + '<div id="novita-elenco" style="' + larga + '">' + righe.join('') + '</div>';   // v7.392: la rotellina
+}
+// 🆕 v7.393 (Franco: «nella homepage riesci a mettere uno sticker luminoso che dice quanti articoli sono stati aggiunti negli N
+//    giorni? se ci clicco finisco nel tab Novità dell'Inventario»; il testo: «37 nuovi articoli Sgorbions aggiunti di
+//    recente!») - LO STICKER DELLE NOVITÀ. Il numero è quello delle card della pagina Novità (`_novitaGruppi`: niente
+//    invisibili, senza foto, serie in arrivo o nascoste; al massimo `_maxNovita` per serie), così coincide con quello che si
+//    vede cliccando. Zero novità: lo sticker non c'è. Lo ridisegna `renderHomeStats`, che gira a ogni cambio dei dati.
+function _aggiornaStickerNovita() {
+  const el = document.getElementById('home-sticker-novita');
+  if (!el) return;
+  let n = 0;
+  try { n = _novitaGruppi().reduce((t, g) => t + g.pezzi.length, 0); } catch (e) { console.error('_aggiornaStickerNovita', e); }
+  if (!n) { el.style.display = 'none'; return; }
+  const it = currentLang === 'it';
+  el.textContent = it ? (n === 1 ? '1 nuovo articolo Sgorbions aggiunto di recente !' : n + ' nuovi articoli Sgorbions aggiunti di recente !')
+    : (n === 1 ? '1 new Sgorbions item added recently !' : n + ' new Sgorbions items added recently !');
+  el.style.display = '';
+}
+function apriNovitaDaHome() {
+  _taglioInventario = 'novita';
+  try { localStorage.setItem('sgb_taglio', 'novita'); } catch (e) {}
+  const _casellaRG = document.getElementById('series-search'); if (_casellaRG) _casellaRG.value = '';
+  showPage('catalog');
+  try { _aggiornaBivioInventario(); } catch (e) {}
+  renderCatalog();
+  window.scrollTo(0, 0);
 }
 function renderCatalogNovita(grid) {
   grid.style.display = 'block';
@@ -55272,6 +55338,10 @@ function renderPaginaPersonaggio(grid, pid) {
     // 🆕 v7.332 (Franco: «nella scheda del personaggio gli lasci il suo nome») - «Serie in cui nasce», se scritta
     + ((sn => sn ? '<div id="pers-serie-nascita" style="color:var(--text);margin-top:0.2rem;font-size:0.9rem;">' + (it ? 'Serie in cui nasce: ' : 'Series of origin: ')
       + '<span style="color:var(--nome-entita);">' + esc(_nomeSerieCard(sn)) + '</span></div>' : '')(_serieDiNascita(p)))
+    // 🆕 v7.393 (Franco: «Il campo "Parodia di" passa al Personaggio») - per tutti, se scritta; l'admin la vede nella sua
+    //    riga da modificare, qui sotto
+    + ((pd => (pd && !currentUser?.isAdmin) ? '<div id="pers-parodia" style="color:var(--text);margin-top:0.2rem;font-size:0.9rem;">' + (it ? 'Parodia di: ' : 'Parody of: ')
+      + '<span style="color:var(--nome-entita);">' + esc(pd) + '</span></div>' : '')(String(p.parodia || '').trim()))
     + (currentUser?.isAdmin ? _rigaGestionePersonaggio(pid) : '')
     + '<div style="color:var(--accent);margin-top:0.3rem;">' + arts.length + ' ' + _paroleArticoli(arts.length).trim() + '</div></div>'
     + _persTabBarra(arts.length, collegati.length, it)
@@ -55899,6 +55969,31 @@ async function _rinominaPersonaggio(pid) {
     });
   } catch (e) { toast((it ? '⚠️ NON salvato: ' : '⚠️ NOT saved: ') + (e?.message || e), 'error'); return; }
   toast((it ? 'Rinominato: ' : 'Renamed: ') + N, 'success');
+  renderCatalog();
+}
+// 🆕 v7.393 - «Parodia di» del personaggio (`pd` nel pacchetto): il primo clic apre il campo, il secondo salva
+function _persParodiaModifica(btn, pid) {
+  const inp = document.getElementById('personaggio-parodia');
+  if (!inp) return;
+  if (inp.readOnly) {
+    inp.readOnly = false;
+    inp.focus(); inp.select();
+    btn.textContent = currentLang === 'it' ? 'Salva' : 'Save';
+    return;
+  }
+  _salvaParodiaPersonaggio(pid);
+}
+async function _salvaParodiaPersonaggio(pid) {
+  const it = currentLang === 'it';
+  const T = String(document.getElementById('personaggio-parodia')?.value || '').trim().replace(/\s+/g, ' ');
+  try {
+    await _scriviPacchetto(d => {
+      const p = d.personaggi.find(x => x.i === pid);
+      if (!p) throw new Error(it ? 'personaggio non trovato' : 'character not found');
+      if (T) p.pd = T; else delete p.pd;
+    });
+  } catch (e) { toast((it ? '⚠️ NON salvato: ' : '⚠️ NOT saved: ') + (e?.message || e), 'error'); return; }
+  toast(T ? ((it ? 'Parodia di: ' : 'Parody of: ') + T) : (it ? 'Parodia tolta.' : 'Parody removed.'), 'success');
   renderCatalog();
 }
 async function _eliminaPersonaggio(pid) {
@@ -58242,10 +58337,11 @@ function _campiRicercaFigurina(f) {
   campi.push(_parodiaDi(f, _ixParodiaRicerca()));
   return campi;
 }
+// 🔄 v7.393 - la parodia sta sul personaggio: l'indice è quello dei personaggi (`_indiciPersonaggi`), sempre uno per elenco
 let _memoIxParodia = { figs: null, ix: null };
 function _ixParodiaRicerca() {
   const figs = getData('figurines', []);
-  if (_memoIxParodia.figs !== figs) _memoIxParodia = { figs, ix: new Map(figs.map(x => [x && x.id, x])) };
+  if (_memoIxParodia.figs !== figs) _memoIxParodia = { figs, ix: _indiciPersonaggi() };
   return _memoIxParodia.ix;
 }
 // l'indice dei personaggi si fa una volta per elenco di articoli, non una per articolo: la ricerca gira su migliaia
@@ -68135,7 +68231,9 @@ function getCurrentlyFilteredItems(opts) {
                               _lettoreCommentoFiltro: _conCommentoFilter ? _lettoreCommentoAlbum(allFigs) : null,   // v7.179
                               _conDoppieFilter };   // v7.304
   // 🆕 v7.359 - «Parodia»: l'indice per leggere la fcr di una fpa, una volta sola e solo a filtro acceso
-  const _idxParodia = _parodiaFilter ? new Map(allFigs.map(x => [x.id, x])) : null;
+  // v7.393 - la parodia sta sul personaggio: l'indice dei personaggi, e i personaggi chiesti se mancano
+  const _idxParodia = _parodiaFilter ? _indiciPersonaggi() : null;
+  if (_idxParodia) _parodiaCaricaPoi(renderItems);
   return allFigs.filter(f => {
     if (f.seriesId !== currentSeriesId || f.section !== currentSection) return false;
     // 🆕 v6.651 - LA SOTTOSERIE CHE SI STA GUARDANDO. Sta qui e non in un secondo modo di
@@ -78472,10 +78570,8 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     if (_o) rows.push(`<div class="detail-row"><span class="detail-label">${currentLang === 'it' ? 'Orientamento foto' : 'Photo orientation'}</span><span class="detail-value">${_nomeOrientamento(_o)}</span></div>`);
   }
   // 🆕 v7.359 - «Parodia di», per tutti, come in modifica prima della Descrizione (la fpa mostra quella della sua fcr)
-  {
-    const _par = _parodiaDi(f);
-    if (_par) rows.push(`<div class="detail-row"><span class="detail-label">${currentLang === 'it' ? 'Parodia di' : 'Parody of'}</span><span class="detail-value">${esc(_par)}</span></div>`);
-  }
+  // 🔄 v7.393 - quella dei suoi personaggi, per ogni tipologia: la riga la riempie `_riempiRigaParodia` (sotto, con i personaggi)
+  rows.push(_rigaParodiaHTML(f));
   // Punteggio
   // 🔄 v7.387 (Franco: «il campo Rarità, nella form degli articoli, mettilo verso il fondo») - sul desktop prima della
   //    Descrizione, come in modifica. Sul telefono resta sotto le foto (v5.834, scelta di Franco di allora).
@@ -78863,6 +78959,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
   _collegatiInRiga(_collegatiLettura);   // v7.306 - per tutti e due i rami
   // 🆕 v6.966 - il markup c'e' (in tutti e due i rami): si riempie il campo Personaggio.
   try { _riempiRigaPersonaggi(f); } catch (e) { console.error('_riempiRigaPersonaggi', e); }
+  try { _riempiRigaParodia(f); } catch (e) { console.error('_riempiRigaParodia', e); }   // v7.393
   try { _riempiRigaPubblicita(f); } catch (e) { console.error('_riempiRigaPubblicita', e); }   // 🆕 v7.331
   // 🆕 v6.529 - il markup c'e': si caricano le foto grandi di lato e si scambiano quando
   // arrivano. Vale per TUTTE le `img[data-grande]` della scheda.
@@ -84105,11 +84202,9 @@ function switchToEditMode(figId) {
 
   // 🆕 v7.359 (Franco) - «Parodia di», testo libero, su fcr, fpa e retro, prima della Descrizione. Sulla fpa è in sola
   //    lettura e mostra quella della sua fcr (`_parodiaDi`); la slim la prende dal padre, quindi lì la riga non c'è.
-  if (_sezParodia(f.section) && !f.isSlim) {
-    const _pEred = _feEreditati.includes('parodia');
-    html += '<div class="detail-row"' + _eredAttr('parodia') + '><span class="detail-label">' + (currentLang==='it'?'Parodia di':'Parody of') + '</span>'
-      + '<span class="detail-value"><input class="form-input" type="text" id="fe-parodia"' + _eredRO('parodia') + ' value="' + esc(_pEred ? _parodiaDi(f) : (f.parodia || '')) + '" style="padding:0.3rem 0.5rem;font-size:0.9rem;"></span></div>';
-  }
+  // 🔄 v7.393 (Franco: «Il campo "Parodia di" passa al Personaggio») - qui non si scrive più: la riga di sola lettura
+  //    con quella dei suoi personaggi, come in lettura (`_riempiRigaParodia`); si cambia nella pagina del personaggio
+  html += _rigaParodiaHTML(f);
 
   // Punteggio
   // 🔄 v7.387 (Franco: «il campo Rarità, nella form degli articoli, mettilo verso il fondo») - era subito dopo il numero;
@@ -84341,6 +84436,7 @@ function switchToEditMode(figId) {
   _copieInRiga(_doppiTabC(f) ? _bloccoDoppiEdit(f) : '', 'fe-tab-doppi');   // v7.312
   // 🆕 v7.091 - il personaggio riparte dai dati a ogni apertura in modifica: una scelta non salvata non sopravvive
   try { _iniziaPersMod(f); } catch (e) { console.error('_iniziaPersMod', e); }
+  try { _riempiRigaParodia(f); } catch (e) { console.error('_riempiRigaParodia', e); }   // v7.393
   try { _iniziaPubMod(f); } catch (e) { console.error('_iniziaPubMod', e); }   // 🆕 v7.331
   // 🔄 v7.103 (Franco: «nella maschera della card, il campo Numero deve essere sopra al campo Nome») - nelle Carte
   //    le due righe del numero (la sua e quella del numero ereditato) salgono prima del Nome. Si spostano i nodi
@@ -87260,8 +87356,8 @@ function _campiEreditatiDaBase(section, tipo) {
   // 🔄 v6.964 (Franco: «teoricamente quello dovrebbe essere un campo ereditato dalla fcr
   //    associata») - e la SOTTOSERIE: nella scheda non si modifica, la comanda la figurina con retro.
   // 🔄 v7.333 (Franco) - e l'ORIENTAMENTO DELLA FOTO: la foto di una fpa collegata è quella della sua fcr
-  // 🔄 v7.359 (Franco) - e «Parodia di»: la fpa la eredita dalla fcr
-  if (section === 'attaccare') return ['name', 'number', 'famiglia', 'subseries', 'orientamentoFoto', 'parodia'];
+  // 🔄 v7.359 (Franco) - e «Parodia di»: la fpa la eredita dalla fcr. 🗑️ v7.393: tolta, è passata al personaggio
+  if (section === 'attaccare') return ['name', 'number', 'famiglia', 'subseries', 'orientamentoFoto'];
   // 🔄 v6.843 (Franco) - sulle figurine con retro anche la FAMIGLIA: «editabile solo nelle figurine base;
   //    le sue versioni la ereditano». Scritto per sezione e non con `TDA_CON_FAMIGLIA`: le prove estraggono
   //    questa funzione da sola.
@@ -87916,7 +88012,6 @@ async function saveFigFromDetail(figId, opzioni) {
       desc: document.getElementById('fe-desc')?.value.trim() || '',
       // 🆕 v7.359 - «Parodia di»: solo se la casella c'era (fcr, fpa, retro); sulla fpa che la eredita la scrive il
       //    blocco della base più sotto
-      ...(document.getElementById('fe-parodia') ? { parodia: document.getElementById('fe-parodia').value.trim() } : {}),
       // v6.096 - la nota si scrive SOLO da admin. Per chiunque altro il campo non e' nel DOM,
       // e leggerlo darebbe '' cancellando quello che c'e' scritto: si conserva il valore del
       // record. E' la stessa precauzione del `note` in saveFigurine.
@@ -88047,7 +88142,6 @@ async function saveFigFromDetail(figId, opzioni) {
     if (_baseScheda) {
       if (_campiDallaBase.includes('desc')) updates.desc = _baseScheda.desc || '';
       if (_campiDallaBase.includes('year')) updates.year = _baseScheda.year ?? null;
-      if (_campiDallaBase.includes('parodia')) updates.parodia = String(_baseScheda.parodia || '').trim();   // v7.359
     }
 
     // v6.235 - cinque, non quattro. ⚠️ Se l'omaggio non entrasse in questo controllo, si
@@ -88901,6 +88995,7 @@ function renderHomeStats() {
     const _cb = document.getElementById('home-carosello');
     if (_cb && !_cb.children.length) renderCarosello();
   } catch(e) { console.error('renderCarosello (da renderHomeStats)', e); }
+  try { _aggiornaStickerNovita(); } catch (e) { console.error('_aggiornaStickerNovita', e); }   // v7.393
   // 🆕 v6.811 (Franco) — I CINQUE CONTATORI GUARDANO LE STESSE SERIE DEL PRIMO, E LO STESSO
   //    NUMERO LO LEGGONO TUTTI. Chiude il punto 28, aperto dalla v6.797 che aveva sistemato il
   //    solo numero delle SERIE.
@@ -95682,8 +95777,11 @@ function renderBulkEditView() {
   // ⚠️ La posizione non si tocca: la colonna nasce gia' dopo il Nome (v6.844 la mise dopo l'Anno,
   //    e l'Anno c'e' solo sugli articoli senza serie), che e' dove Franco la chiede.
   // 🆕 v7.368 - «Parodia di»: l'indice per la fcr di una fpa, e la colonna (vedi la sua voce in `_vtColonne`)
-  const _ixParodiaVT = new Map(getData('figurines', []).map(x => [x && x.id, x]));
-  const _cParodia = _sezParodia(currentSection) && (isAdmin || allItems.some(f => _parodiaDi(f, _ixParodiaVT)));
+  // 🔄 v7.393 - la parodia sta sul personaggio: l'indice dei personaggi, i personaggi chiesti se mancano; la colonna è di
+  //    sola lettura anche per l'admin, quindi c'è solo se qualche riga ne ha una
+  const _ixParodiaVT = _sezParodia(currentSection) ? _indiciPersonaggi() : null;
+  if (_ixParodiaVT) _parodiaCaricaPoi(() => { if (bulkEditActive) renderBulkEditView(); });
+  const _cParodia = !!_ixParodiaVT && allItems.some(f => _parodiaDi(f, _ixParodiaVT));
   const _cFamiglia = TDA_CON_FAMIGLIA.includes(currentSection)
     && (_famiglieSerie(currentSeriesId).length > 0 || allItems.some(f => (f.famiglia || '').trim()));
   // 🆕 v6.657 (Franco: «la colonna N. non va mostrata se nella serie il flag "Senza
@@ -96031,9 +96129,8 @@ function renderBulkEditView() {
     //    solo se qualche riga ce l'ha. La fpa mostra quella della sua fcr (`_parodiaDi`).
     { k: 'parodia', c: _cParodia,
       th: `<th style="padding:8px;text-align:left;border-bottom:1px solid var(--border);color:var(--text);">${currentLang === 'it' ? 'Parodia di' : 'Parody of'}</th>`,
-      td: f => (isAdmin && !f.isSlim && !_campoComandatoDalGenitore(f, 'parodia'))
-        ? `<td style="padding:4px;"><input data-field="parodia" data-id="${f.id}" value="${esc(f.parodia || '')}" style="width:200px;background:var(--card);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:4px;font-size:0.8rem;" onchange="saveBulkCell(this)"></td>`
-        : readCell(esc(_parodiaDi(f, _ixParodiaVT)), 200) },
+      // 🔄 v7.393 - sola lettura per tutti: quella dei personaggi della riga (si scrive sul personaggio)
+      td: f => readCell(esc(_parodiaDi(f, _ixParodiaVT)), 200) },
     // Mia lista e Ciò che cerco: comandi, non dati, e solo per chi non è admin. Restano in fondo (Franco: «le due colonne
     // da te menzionate lasciale dove sono ora»)
     { k: '_miaLista', c: !isAdmin,
