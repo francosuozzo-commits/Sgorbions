@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.391">
+<link rel="stylesheet" href="css/style.css?v=7.392">
 
 
 <style>
@@ -797,11 +797,24 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
   border-radius: 0 12px 12px 0; background: var(--action); color: #fff; font-family: var(--font-ui); font-weight: 700;
   font-size: 0.9rem; white-space: nowrap; box-shadow: 3px 3px 12px rgba(0,0,0,0.45); pointer-events: auto; }
 .ver-linguetta .ver-ling-corta, .btn-mostra-eds .ver-ling-corta { display: none; }
+/* 🆕 v7.392 - ogni versione ha la sua icona (Franco): «Nascondi» (tutto già visibile) è a contorno, «Mostra» resta piena */
+.ver-linguetta.ver-linguetta-nascondi { background: var(--bg2); color: var(--text); box-shadow: inset 0 0 0 2px var(--action), 3px 3px 12px rgba(0,0,0,0.45); }
 @media (max-width: 860px) {
   #ver-linguette { gap: 6px; }
   .ver-linguetta { padding: 0.35rem 0.55rem 0.35rem 0.5rem; font-size: 0.72rem; border-radius: 0 9px 9px 0; }
   .ver-linguetta .ver-ling-lunga, .btn-mostra-eds .ver-ling-lunga { display: none; }
   .ver-linguetta .ver-ling-corta, .btn-mostra-eds .ver-ling-corta { display: inline; }
+}
+/* 🆕 v7.392 (Franco: «non solo le linguette vanno sopra alle card, ma abbiamo proprio un problema con la pagina … il discorso
+   [è] la percentuale di schermo usata dal sito a diverse risoluzioni, per sua parte centrale (carosello-griglia-VT-sezione di
+   ricerca)»; scelta B: «la B») - LA LARGHEZZA DEL CENTRO, UNA PER TUTTI: al più 1800px, e sempre 3,5rem liberi per lato.
+   Prima erano due: la griglia, la VT e la scelta delle tipologie a `min(1800px, 96vw)`, caroselli e vetrine a `min(1800px,
+   calc(100vw - 4rem))`. Sopra i ~2100px restano larghi margini (4K: 380px per lato) e le linguette chiuse mostrano icona e
+   parola; sotto, il margine è 3,5rem e le linguette chiuse mostrano solo l'icona: la scritta al passaggio del mouse. */
+:root { --larghezza-centro: min(1800px, calc(100vw - 7rem)); }
+@media (min-width: 861px) and (max-width: 2099px) {
+  #linguette .wz-ling-corta > span, #mcl-linguetta .wz-ling-corta > span { display: none; }
+  .ver-linguetta:not(:hover):not(:focus-visible) .ver-ling-testo { display: none; }
 }
 /* il tasto «Mostra errori di stampa» sulla card: 🔄 (Franco: «alla base della foto») in basso al centro, dentro la foto */
 .btn-mostra-eds { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); z-index: 4; white-space: nowrap;
@@ -889,10 +902,11 @@ details.br-passo[open] > summary.br-passo-tit { margin-bottom: 0.7rem; }
 @media (max-width: 860px) { #imp-linguetta, #imp-pannello { display: none !important; } }
 /* 🆕 v7.325 - «📮 Inviaci la tua mancolista»: speculare a «Impersona» (stessa altezza, stessa forma), sul bordo SINISTRO
    e blu dei comandi dell'utente; solo sul desktop, come le altre linguette. */
-#mcl-linguetta { display: none; position: fixed; left: 0; top: 80px; z-index: 900; align-items: center; gap: 0.5rem;
-  padding: 0.6rem 0.8rem 0.6rem 0.9rem; border: none; cursor: pointer; border-radius: 0 12px 12px 0;
+/* 🔄 v7.392 (Franco: «mettila a dx, sotto a Brochure») - sta nella colonna `#linguette`: posto, angoli, margini e ombra
+   glieli danno le regole di `#linguette > button` (a destra dalla v7.120); qui restano colore e scritta */
+#mcl-linguetta { display: none; align-items: center; gap: 0.5rem; border: none; cursor: pointer;
   background: var(--action); color: #fff; font-family: var(--font-ui); font-weight: 700; font-size: 0.9rem;
-  white-space: nowrap; box-shadow: 3px 3px 12px rgba(0,0,0,0.45); }
+  white-space: nowrap; box-sizing: border-box; }
 #mcl-linguetta:hover { filter: brightness(1.12); }
 /* 🔄 v7.370 (Franco) - chiusa «📮 Mancolista», al passaggio «📮 Inviaci la tua mancolista» (regole delle linguette blu) */
 #mcl-linguetta .wz-ling-lunga { display: inline-block; max-width: 0; overflow: hidden; opacity: 0; transition: opacity 0.2s ease; }
@@ -1886,7 +1900,7 @@ button.back-btn { color:#ffffff; }
    Se li' diventano troppo piccoli, si alza la soglia di questa media query — che e' lo stesso
    rimedio che la v5.975 aveva gia' indicato per cinque. */
 @media (min-width:861px) {
-  #section-selector { max-width:min(1800px, 96vw) !important; }
+  #section-selector { max-width:var(--larghezza-centro) !important; }   /* v7.392 - la larghezza unica del centro */
   #section-selector > .sec-grid {
     grid-template-columns:repeat(6,1fr) !important;
     gap:1rem !important; }
@@ -2404,7 +2418,7 @@ button.back-btn { color:#ffffff; }
    due larghezze restano uguali anche il giorno che quella cambia.
    📌 Sotto gli 861px non si applica, come per il carosello: là la fascia occupa già tutto. */
 @media (min-width:861px){
-  .vetrina-largo{width:min(1800px,calc(100vw - 4rem));max-width:1800px;
+  .vetrina-largo{width:var(--larghezza-centro);max-width:1800px;
     margin-left:50%;margin-right:0;transform:translateX(-50%);}
 }
 /* 📌 La card della serie è un <button>: si clicca con il dito e con la tastiera, e un lettore di
@@ -2698,14 +2712,18 @@ button.back-btn { color:#ffffff; }
   <span class="wz-ling-corta">📖 <span data-i18n="br.lingCorta">Brochure</span></span>
   <span class="wz-ling-lunga" data-i18n="br.linguetta">Crea la Brochure Sgorbions</span>
 </button>
+<!-- 🆕 v7.325 (Franco: «una linguetta, da mostrare sulla sinistra dello schermo, come quelle admin arancio che abbiamo sulla
+     destra, chiamata "Inviaci la tua mancolista"») - blu perché è dell'utente; la accende `_aggiornaLinguettaImpersona` -->
+<!-- 🔄 v7.392 (Franco: «la linguetta "Mancolista" mettila a dx, sotto a Brochure») - nella colonna `#linguette`, ultima:
+     forma e posto li prende dalle sorelle (regole di `#linguette > button`); stava da sola sul bordo sinistro -->
+<button type="button" id="mcl-linguetta" onclick="apriMancolistaUtente()" aria-label="Inviaci la tua mancolista" style="display:none;">📮 Inviaci la tua mancolista</button>
 </div>
 <!-- 🆕 v7.390 (Franco: «una linguetta blu sulla sx per mostrare gli elementi nascosti») - le versioni che «Filtra per
      versione» nasconde: le scrive `_disegnaLinguetteVersioni`, una per gruppo, solo dove ce n'è di nascoste. Una
      colonna sua sul bordo SINISTRO: quella di `#linguette` sta a destra dalla v7.120 -->
 <div id="ver-linguette"></div>
-<!-- 🆕 v7.325 (Franco: «una linguetta, da mostrare sulla sinistra dello schermo, come quelle admin arancio che abbiamo sulla
-     destra, chiamata "Inviaci la tua mancolista"») - blu perché è dell'utente; la accende `_aggiornaLinguettaImpersona` -->
-<button type="button" id="mcl-linguetta" onclick="apriMancolistaUtente()" aria-label="Inviaci la tua mancolista" style="display:none;">📮 Inviaci la tua mancolista</button>
+<!-- 🔄 v7.392 - qui stava «📮 Mancolista» (v7.325): ora è nella colonna `#linguette`, a destra sotto Brochure -->
+
 <!-- 🆕 v7.118 - la linguetta arancio a destra per impersonare un utente (solo admin, solo desktop). -->
 <button type="button" id="imp-linguetta" onclick="_cliccaLinguettaImpersona()">🎭 Impersona</button>
 <div id="imp-pannello" style="display:none;">
@@ -5011,7 +5029,7 @@ di tutte le serie</button>
                    di dove finiscono questi numeri, questa dice che su una sezione non arrivano proprio.
                    Franco: *"in primis vorrei spiegarlo / ricordarlo all'admin, in entrambi i punti di
                    configurazione"*. -->
-              <div class="form-hint" style="margin-top:0.6rem;">Su <strong>Figurine con retro</strong> questi numeri possono non arrivare a schermo: il comando «Modalit&agrave; visualizzazione», sopra la griglia, parte da «Fronte e retro sempre grandi», che dispone le card per larghezza e ignora del tutto le colonne. Non si ricorda fra una visita e l&rsquo;altra, quindi &egrave; il caso normale e non l&rsquo;eccezione. Sotto gli 860px, in quel modo, comanda la larghezza dello schermo.</div>
+              <div class="form-hint" style="margin-top:0.6rem;">Su <strong>Figurine con retro</strong> questi numeri possono non arrivare a schermo: il comando «Modalit&agrave; visualizzazione», sopra la griglia, parte da «Fronte e retro sempre grandi», che dispone le card per larghezza e ignora del tutto le colonne quando ci sono card col retro (senza, valgono). Non si ricorda fra una visita e l&rsquo;altra, quindi &egrave; il caso normale e non l&rsquo;eccezione. Sotto gli 860px, in quel modo, comanda la larghezza dello schermo.</div>
               <!-- 🔄 v6.453 — QUI C'ERA «Salva e aggiorna tutte le serie», ed è stato tolto.
                    Scriveva tutti e quattordici i valori del pannello su ogni serie: si cambiava un
                    numero e se ne applicavano quattordici. Ora il salvataggio sta accanto a ogni
@@ -6471,7 +6489,7 @@ di tutte le serie</button>
               numeri non arrivano a schermo.
            E non diceva la terza, che e' quella che fa perdere il lavoro: un salvataggio dal pannello
            globale li riscrive tutti. -->
-      <div style="font-size:0.78rem;color:var(--text);margin-top:0.35rem;">Da 1 a 12.<br><strong>NOTA IMPORTANTE:</strong> un salvataggio in <strong>Configurazioni &rarr; Griglie di visualizzazione</strong> riscrive questi numeri su tutte le serie, compresa questa: dopo, vanno rimessi qui a mano.<br>Su <strong>Figurine con retro</strong> il comando «Modalit&agrave; visualizzazione» dell&rsquo;utente parte da «Fronte e retro sempre grandi», che dispone le card per larghezza e ignora del tutto queste colonne. Sotto gli 860px, in quel modo, comanda la larghezza dello schermo.</div>
+      <div style="font-size:0.78rem;color:var(--text);margin-top:0.35rem;">Da 1 a 12.<br><strong>NOTA IMPORTANTE:</strong> un salvataggio in <strong>Configurazioni &rarr; Griglie di visualizzazione</strong> riscrive questi numeri su tutte le serie, compresa questa: dopo, vanno rimessi qui a mano.<br>Su <strong>Figurine con retro</strong> il comando «Modalit&agrave; visualizzazione» dell&rsquo;utente parte da «Fronte e retro sempre grandi», che dispone le card per larghezza e ignora del tutto queste colonne quando ci sono card col retro (v7.392: senza, valgono). Sotto gli 860px, in quel modo, comanda la larghezza dello schermo.</div>
     </div>
     </div><!-- chiude il tab Visualizzazione -->
 
@@ -7452,7 +7470,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.391"></script>
+<script src="js/app.js?v=7.392"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7476,7 +7494,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.391'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.392'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
