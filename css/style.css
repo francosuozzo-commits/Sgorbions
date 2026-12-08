@@ -846,7 +846,7 @@ body {
     /* la larghezza del carosello della home MOLTIPLICATA PER IL SUO ZOOM: e' cio' che si vede,
        non cio' che si chiede. Verificata a tre misure: a 1440 fanno 1238 tutti e due, a 1920
        1620 tutti e due, a 2554 1620 tutti e due. */
-    width: min(1620px, calc((100vw - 4rem) * 0.9)); max-width: 1620px;
+    width: min(1620px, calc((100vw - 7rem) * 0.9)); max-width: 1620px;   /* v7.392: 7rem come `--larghezza-centro` */
     margin-left: 50%; margin-right: 0; transform: translateX(-50%);
   }
   .carosello-largo {
@@ -858,7 +858,7 @@ body {
        destra. 📌 Il numero non era sbagliato: era copiato da un posto dove il contorno e' un altro.
        ✅ `calc(100vw - 4rem)` non e' una stima: e' la finestra MENO i margini che ci sono davvero,
        quindi non puo' sfondare ne' qui ne' nella home, che ha lo stesso 2rem per lato. */
-    width: min(1800px, calc(100vw - 4rem)); max-width: 1800px;
+    width: var(--larghezza-centro); max-width: 1800px;   /* v7.392: la larghezza unica del centro (index, Franco) */
     margin-left: 50%; margin-right: 0; transform: translateX(-50%);
   }
   /* 🔄 v6.726 (Franco: «sei andato oltre la larghezza del carosello della home») — E IL
@@ -876,10 +876,10 @@ body {
   #catalog-grid { padding-left: 0.4rem; padding-right: 0.4rem; }
   /* 🆕 v7.049 (Franco: «sfrutta la larghezza del carosello») - i box della home coi valori di `.carosello-largo`
      (qui sopra): stanno nello stesso zoom del carosello, e a 1920 misurano 1620 come la sua fila. */
-  #home-how-grid { width: min(1800px, calc(100vw - 4rem)); max-width: 1800px; margin-left: 50%; margin-right: 0; transform: translateX(-50%); }
+  #home-how-grid { width: var(--larghezza-centro); max-width: 1800px; margin-left: 50%; margin-right: 0; transform: translateX(-50%); }
   /* 🆕 v7.051 (Franco: «la nota mettila su una sola riga») - 📏 una riga non ci sta (2549px a 0,88rem): larga
      quanto il carosello e con «NOTA:» sulla stessa riga, scende da tre righe a due. */
-  #home-nota { max-width: none !important; padding: 0 !important; width: min(1800px, calc(100vw - 4rem)); margin-left: 50% !important; transform: translateX(-50%); }
+  #home-nota { max-width: none !important; padding: 0 !important; width: var(--larghezza-centro); margin-left: 50% !important; transform: translateX(-50%); }
   #home-nota br { display: none; }
   #home-nota strong { margin-right: 0.35rem; }
   /* 🆕 v7.051 (Franco: «il footer è troppo alto; alla fine ha una sola riga») - un padding solo, e piccolo */
