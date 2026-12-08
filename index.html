@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.392">
+<link rel="stylesheet" href="css/style.css?v=7.393">
 
 
 <style>
@@ -812,6 +812,20 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
    calc(100vw - 4rem))`. Sopra i ~2100px restano larghi margini (4K: 380px per lato) e le linguette chiuse mostrano icona e
    parola; sotto, il margine è 3,5rem e le linguette chiuse mostrano solo l'icona: la scritta al passaggio del mouse. */
 :root { --larghezza-centro: min(1800px, calc(100vw - 7rem)); }
+/* v7.393 - lo sticker delle Novità nella home: in alto a SINISTRA dell'hero (a destra, misurato a 2560px, finiva sotto la
+   freccia «Inizia a collezionare» e la linguetta Inventario), oltre l'RC dell'admin (fisso a 10px); inclinato, bordo e
+   alone lime che pulsano */
+.sticker-novita { position: absolute; top: 0.7rem; left: 3.6rem; z-index: 3; transform: rotate(-4deg); max-width: 15rem; cursor: pointer; font-family: var(--font-ui); font-size: 0.9rem; font-weight: 700; line-height: 1.25; color: var(--accent); background: rgba(181,255,46,0.10); border: 2px solid var(--accent); border-radius: 12px; padding: 0.45rem 0.8rem; animation: sticker-novita-luce 2.4s ease-in-out infinite; }
+.sticker-novita:hover, .sticker-novita:focus-visible { background: rgba(181,255,46,0.2); }
+@keyframes sticker-novita-luce { 0%, 100% { box-shadow: 0 0 6px rgba(181,255,46,0.35); } 50% { box-shadow: 0 0 18px rgba(181,255,46,0.85), 0 0 4px rgba(181,255,46,0.9) inset; } }
+@media (prefers-reduced-motion: reduce) { .sticker-novita { animation: none; box-shadow: 0 0 10px rgba(181,255,46,0.6); } }
+/* dal telefono non c'è un angolo libero: sta in cima, al centro, sopra le due righe che salgono con `order:-1` */
+@media (max-width: 860px) { .sticker-novita { position: static; order: -2; transform: rotate(-2deg); margin: 0 auto 0.8rem; font-size: 0.82rem; } }
+/* v7.393 - i titoli delle due barre della console: «Configurazioni» e «Dati per amministratore» */
+.admin-gruppo { font-family: var(--font-ui); font-size: 1.05rem; color: var(--info); margin: 0 0 0.6rem; }
+.admin-gruppo + .admin-tabs { margin-bottom: 1.4rem; }
+/* v7.393 - dal telefono la console mostra solo Copie doppie o Brochure: anche i due titoli restano spenti, come la barra */
+@media (max-width: 860px) { #admin-panel:has(#admin-doppioni.active) > .admin-gruppo, #admin-panel:has(#admin-brochure.active) > .admin-gruppo { display: none !important; } }
 @media (min-width: 861px) and (max-width: 2099px) {
   #linguette .wz-ling-corta > span, #mcl-linguetta .wz-ling-corta > span { display: none; }
   .ver-linguetta:not(:hover):not(:focus-visible) .ver-ling-testo { display: none; }
@@ -3008,6 +3022,9 @@ button.back-btn { color:#ffffff; }
           data-i18n-title="rc.title" title="Ricarica il sito saltando la cache del browser">RC</button>
   <!-- HERO -->
   <section id="hero">
+    <!-- 🆕 v7.393 (Franco: «uno sticker luminoso che dice quanti articoli sono stati aggiunti negli N giorni; se ci clicco
+         finisco nel tab Novità dell'Inventario») - lo riempie e lo accende `_aggiornaStickerNovita`; spento senza novità -->
+    <button type="button" id="home-sticker-novita" class="sticker-novita" onclick="apriNovitaDaHome()" style="display:none;"></button>
     <!-- v6.019 — i numeroni ATTORNO al logo, due per lato (Franco). Fino alla v6.018 stavano in
      due sole colonne: a sinistra le cose del sito (Lingue, Collezionisti, Serie), a destra
      l'Inventario (Figurine, Retro, Bustine, Album, Altri oggetti). Otto voci su quattro lati non
@@ -4530,8 +4547,15 @@ di tutte le serie</button>
       </div><!-- end profile-content -->
       <div id="admin-panel" style="display:none;max-width:1500px;width:94vw;margin-left:50%;transform:translateX(-50%);">
         <h2 style="font-family:var(--font-display);font-size:1.5rem;margin-bottom:1.5rem;">⚙️ <span data-i18n="admin.title">Admin Panel</span></h2>
+        <!-- 🆕 v7.393 (Franco: «non tutti i tab della admin console sono di configurazione. alcuni contengono dati puri …
+             divi in due la admin console. la sezion attuale la chiami "Configurazioni"; sotto metti una sezione chiamata
+             "Dati per amministratore"; sposta il tab "Copie doppie" lì») - due barre di tab, ognuna col suo titolo;
+             `adminTab` le tratta come una sola (cerca tutti i `.admin-tab`) -->
+        <!-- 🔄 v7.393 (Franco: «il titolo "Configurazioni" cambialo in "Impostazioni" ed il tab "Impostazioni" chiamalo
+             "Impostazioni generali"») -->
+        <h3 class="admin-gruppo">⚙️ Impostazioni</h3>
         <div class="admin-tabs">
-          <!-- 🔄 v7.121 (Franco: «i tab della admin console ordinali alfabeticamente») - in ordine di nome italiano, senza
+          <!-- 🔄 v7.121(Franco: «i tab della admin console ordinali alfabeticamente») - in ordine di nome italiano, senza
                contare le icone. Si apre ancora su «Utenti», che ora è l'ultimo.
                📌 Le ragioni di vicinanza scritte qui prima (v6.221 «accanto a Serie»; v6.633 Google Search Console
                fuori da «Funzioni») valgono per il CONTENUTO dei tab, non più per il loro ordine. -->
@@ -4542,7 +4566,6 @@ di tutte le serie</button>
           <button class="admin-tab" onclick="adminTab('aggiornamenti')">🔁 Aggiornamenti massivi</button>
           <!-- 🆕 v7.302 (Franco: «Vorrei un registro eventi, sulle attività svolte dagli utenti … Ne vorrei uno dedicato e
                strutturato») - lo disegna `renderAdminAttivita`; in ordine alfabetico viene dopo Aggiornamenti massivi -->
-          <button class="admin-tab" onclick="adminTab('attivita')">👣 Attività utenti</button>
           <!-- 🗑️ v7.347 - qui c'era il tab «📖 Brochure» (v7.340): è diventato la pagina «📖 Brochure Sgorbions» -->
           <!-- 🆕 v7.352 (Franco: «aggiungi una nuova sezione … nella admin console chiamata brochure») - la configurazione
                della brochure (`renderAdminBrochure`); in ordine alfabetico dopo Attività utenti -->
@@ -4556,26 +4579,21 @@ di tutte le serie</button>
           <button class="admin-tab" onclick="adminTab('variazioni')">🔍 Cerca variazioni</button>
           <!-- 🔄 v7.219 (Franco: «sposta la funzione Collage foto nella sezione "Annunci"») - qui c'era il tab «🖼️ Collage
                foto» della v7.209: ora è un tasto di Annunci che apre una finestra (`apriCollage`) -->
-          <button class="admin-tab" onclick="adminTab('email')" data-i18n="admin.email.tab">✉️ Comunicazioni</button>
+          <!-- 🔄 v7.393 (Franco: «Comunicazioni, va sotto») - spostato in «Dati per amministratore» -->
           <!-- 🆕 v7.262 (Franco: «crea una sezione, in admin console, chiamata "Doppioni"») - la disegna `renderAdminDoppioni`
                🔄 v7.264 (Franco: «in admin console, rinomina "Doppioni" in "Copie doppie"») - e col nome nuovo va al suo
-               posto nell'ordine alfabetico: dopo Comunicazioni, prima di Data import (la chiave resta `doppioni`) -->
-          <button class="admin-tab" onclick="adminTab('doppioni')">🧾 Copie doppie</button>
+               posto nell'ordine alfabetico: dopo Comunicazioni, prima di Data import (la chiave resta `doppioni`)
+               🔄 v7.393 - spostato in «Dati per amministratore», la seconda barra qui sotto -->
           <button class="admin-tab" onclick="adminTab('foto')" data-i18n="admin.foto">📥 Data import</button>
           <button class="admin-tab" onclick="adminTab('ebay')">🏷️ Ebay</button>
-          <button class="admin-tab" onclick="adminTab('errori')" data-i18n="admin.errori">⚠️ Errori</button>
-          <button class="admin-tab" onclick="adminTab('eventi')" data-i18n="admin.eventi"><span style="filter:hue-rotate(200deg);">🔔</span> Eventi</button>
           <!-- v6.080 (Franco) — sezione Figurine: l'elenco degli oggetti resi invisibili. Servono
                tenuti d'occhio: sono l'unica cosa nel sito che esiste ma non si vede, e senza un
                posto dove guardarli si dimenticano. -->
           <button class="admin-tab" onclick="adminTab('figurine')">🫥 Figurine</button>
-          <!-- 🆕 v7.294 (Franco) - la disegna renderAdminOrfani; il pallino rosso è il promemoria dopo 30 giorni -->
-          <button class="admin-tab" onclick="adminTab('orfani')">🗑️ Foto orfane<span id="orfani-punto" style="display:none;width:0.6rem;height:0.6rem;border-radius:50%;background:var(--danger);margin-left:0.35rem;"></span></button>
           <button class="admin-tab" onclick="adminTab('funzioni')" data-i18n="admin.funzioni">Funzioni</button>
           <button class="admin-tab" onclick="adminTab('gsc')">🔍 Google Search Console</button>
           <button class="admin-tab" onclick="adminTab('griglie')">&#128208; Griglie</button>
-          <button class="admin-tab" onclick="adminTab('settings')" data-i18n="admin.settings.tab">⚙️ Impostazioni</button>
-          <button class="admin-tab" onclick="adminTab('contacts')" data-i18n="admin.contacts">Messages</button>
+          <button class="admin-tab" onclick="adminTab('settings')" data-i18n="admin.settings.tab">⚙️ Impostazioni generali</button>
           <!-- 🆕 v7.331 (Franco: «vedi se in admin console c'è una sezione "personaggi" sennò creala») - la scala dei
                personaggi, la disegna `renderAdminPersonaggi`; in ordine alfabetico dopo Messaggi -->
           <!-- 🆕 v7.333 (Franco) - «Novità», in ordine alfabetico fra Messaggi e Personaggi -->
@@ -4585,12 +4603,25 @@ di tutte le serie</button>
           <!-- 🆕 v7.156 (Franco: «se vuoi possiamo gestire anche questa cosa in configurazione») - quali tipologie hanno le
                quattro carte nel questionario; in ordine alfabetico, dopo Protezione foto -->
           <button class="admin-tab" onclick="adminTab('questionario')">📝 Questionario</button>
-          <button class="admin-tab" onclick="adminTab('risorse')" data-i18n="admin.risorse">🗄️ Risorse</button>
-          <button class="admin-tab" onclick="adminTab('segnalazioni')" data-i18n="admin.segnalazioni">🔔 Segnalazioni</button>
           <button class="admin-tab" onclick="adminTab('series')" data-i18n="admin.series">Series</button>
           <!-- 🗑️ v7.267 (Franco: «la sezione "Set doppi" della admin console falla diventare un secondo tab della sezione
                "Copie doppie"») - qui stava il tab «🧾 Set doppi» (v7.254 «Mancoliste», v7.255 «Set doppi") -->
           <button class="admin-tab" onclick="adminTab('tipoarticolo')">🧩 Tipologie di articoli</button>
+        </div>
+        <!-- 🔄 v7.393 (Franco: «sì, spostali») - qui anche gli altri tab di soli dati, in ordine alfabetico: Attività utenti,
+             Errori, Eventi, Foto orfane, Messaggi, Risorse, Segnalazioni, Utenti. La console si apre ancora su «Utenti». -->
+        <h3 class="admin-gruppo">🗂️ Dati per amministratore</h3>
+        <div class="admin-tabs">
+          <button class="admin-tab" onclick="adminTab('attivita')">👣 Attività utenti</button>
+          <button class="admin-tab" onclick="adminTab('email')" data-i18n="admin.email.tab">✉️ Comunicazioni</button>
+          <button class="admin-tab" onclick="adminTab('doppioni')">🧾 Copie doppie</button>
+          <button class="admin-tab" onclick="adminTab('errori')" data-i18n="admin.errori">⚠️ Errori</button>
+          <button class="admin-tab" onclick="adminTab('eventi')" data-i18n="admin.eventi"><span style="filter:hue-rotate(200deg);">🔔</span> Eventi</button>
+          <!-- 🆕 v7.294 (Franco) - la disegna renderAdminOrfani; il pallino rosso è il promemoria dopo 30 giorni -->
+          <button class="admin-tab" onclick="adminTab('orfani')">🗑️ Foto orfane<span id="orfani-punto" style="display:none;width:0.6rem;height:0.6rem;border-radius:50%;background:var(--danger);margin-left:0.35rem;"></span></button>
+          <button class="admin-tab" onclick="adminTab('contacts')" data-i18n="admin.contacts">Messages</button>
+          <button class="admin-tab" onclick="adminTab('risorse')" data-i18n="admin.risorse">🗄️ Risorse</button>
+          <button class="admin-tab" onclick="adminTab('segnalazioni')" data-i18n="admin.segnalazioni">🔔 Segnalazioni</button>
           <button class="admin-tab active" onclick="adminTab('users')" data-i18n="admin.users">Users</button>
         </div>
         <!-- 🆕 v6.221 (Franco: "devi creare la tabella del tipo di articolo") — LA SEZIONE
@@ -6489,7 +6520,7 @@ di tutte le serie</button>
               numeri non arrivano a schermo.
            E non diceva la terza, che e' quella che fa perdere il lavoro: un salvataggio dal pannello
            globale li riscrive tutti. -->
-      <div style="font-size:0.78rem;color:var(--text);margin-top:0.35rem;">Da 1 a 12.<br><strong>NOTA IMPORTANTE:</strong> un salvataggio in <strong>Configurazioni &rarr; Griglie di visualizzazione</strong> riscrive questi numeri su tutte le serie, compresa questa: dopo, vanno rimessi qui a mano.<br>Su <strong>Figurine con retro</strong> il comando «Modalit&agrave; visualizzazione» dell&rsquo;utente parte da «Fronte e retro sempre grandi», che dispone le card per larghezza e ignora del tutto queste colonne quando ci sono card col retro (v7.392: senza, valgono). Sotto gli 860px, in quel modo, comanda la larghezza dello schermo.</div>
+      <div style="font-size:0.78rem;color:var(--text);margin-top:0.35rem;">Da 1 a 12.<br><strong>NOTA IMPORTANTE:</strong> un salvataggio in <strong>Impostazioni &rarr; Griglie</strong> riscrive questi numeri su tutte le serie, compresa questa: dopo, vanno rimessi qui a mano.<br>Su <strong>Figurine con retro</strong> il comando «Modalit&agrave; visualizzazione» dell&rsquo;utente parte da «Fronte e retro sempre grandi», che dispone le card per larghezza e ignora del tutto queste colonne quando ci sono card col retro (v7.392: senza, valgono). Sotto gli 860px, in quel modo, comanda la larghezza dello schermo.</div>
     </div>
     </div><!-- chiude il tab Visualizzazione -->
 
@@ -7470,7 +7501,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.392"></script>
+<script src="js/app.js?v=7.393"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7494,7 +7525,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.392'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.393'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
