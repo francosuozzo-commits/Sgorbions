@@ -1,6 +1,10 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.392 - Modificati index.html (versione) e js/app.js. LE ROTELLINE DELLA CONSOLE: nel punto del sito dove agisce
+//          un'impostazione della console, una ⚙️ che vede solo l'admin e che dice in quale sezione si regola
+//          (`_VOCI_CONSOLE`, `_rotellinaConsoleHTML`). prova-v7392 si accende se nasce un'impostazione senza rotellina.
+//          Vedi progetto-sgorbions.md, blocco v7.392.
 // v7.391 - Modificati index.html (versione) e js/app.js. MANCOLISTE: tasto «📥 Esporta in Excel» (`_mlEsportaExcel`),
 //          un foglio per serie con N., Mancanti, Tipologia; solo gli articoli a cui manca almeno una copia.
 //          Vedi progetto-sgorbions.md, blocco v7.391.
@@ -31242,6 +31246,14 @@ async function salvaUnaGriglia(sez, chiave) {
     const proprio = _colClamp(s.colonne && s.colonne[sez] && s.colonne[sez][chiave]);
     return proprio && proprio !== v;
   });
+  // 🐛 v7.392 (Franco: «la maschera pre-salvataggio … mi indica anche serie che non hanno quella tda») - IN ELENCO SOLO
+  //    LE SERIE CHE HANNO ARTICOLI DI QUELLA TIPOLOGIA. Le altre portano un valore proprio rimasto dal vecchio «Salva e
+  //    aggiorna tutte le serie» (v6.447, che lo scriveva su tutte): non vale da nessuna parte, quindi non perdono niente
+  //    di visibile. Si riallineano lo stesso, senza nominarle: così una tipologia che un giorno arriva in quella serie
+  //    non si porta dietro un numero vecchio.
+  const _conTda = new Set(getData('figurines', []).filter(f => (f.section || 'figurines') === sez).map(f => f.seriesId));
+  // 🔄 v7.392 (Franco: «le serie devono seguire l'ordine imposto in cfg») - nell'ordine delle serie (`order`)
+  const daMostrare = _serieOrdinate(daToccare.filter(s => _conTda.has(s.id)));
 
   // 🔄 v6.454 (Franco, davanti alla finestra) - RISCRITTA PAROLA PER PAROLA.
   // 📌 «Cambia solo questa casella. Tutte le altre restano come sono» e' stata TOLTA: rassicurava
@@ -31251,16 +31263,16 @@ async function salvaUnaGriglia(sez, chiave) {
     (it ? '\u00AB' + getSectionLabel(sez) + '\u00BB, per ' + dove + ': passa da ' + prima + ' a ' + v
         : '\u00AB' + getSectionLabel(sez) + '\u00BB, for ' + dove + ': from ' + prima + ' to ' + v)
     + '\n\n'
-    + (daToccare.length === 0
+    + (daMostrare.length === 0
         ? (it ? 'Nessuna serie ha un valore proprio diverso: si scrive solo il valore generale, e le serie lo seguono.'
               : 'No series has its own different value: only the general value is written, and the series follow it.')
-        : daToccare.length === 1
+        : daMostrare.length === 1
           ? (it ? 'ATTENZIONE: una serie ha un valore diverso, e lo perder\u00E0.'
                 : 'WARNING: one series has a different value, and will lose it.')
-          : (it ? 'ATTENZIONE: ' + daToccare.length + ' serie hanno un valore diverso, e lo perderanno.'
-                : 'WARNING: ' + daToccare.length + ' series have a different value, and will lose it.'));
+          : (it ? 'ATTENZIONE: ' + daMostrare.length + ' serie hanno un valore diverso, e lo perderanno.'
+                : 'WARNING: ' + daMostrare.length + ' series have a different value, and will lose it.'));
 
-  const righe = daToccare.map(s => [
+  const righe = daMostrare.map(s => [
     _nomeSerieCard(s, true),
     [{ t: '\u26A0\uFE0F ' + dove + ': ' + _colClamp(s.colonne[sez][chiave]), warn: true }]
   ]);
@@ -32932,7 +32944,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.391';
+const JS_VERSION = 'v7.392';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -35859,12 +35871,15 @@ function toggleMostraRetroSoloBase() {
 //    sovrappongono; fai lo stesso per le altre linguette») - OGNI LINGUETTA È UN INTERRUTTORE: c'è per ogni gruppo che
 //    nella pagina esiste, sempre nello stesso posto della colonna; dice «Mostra …» se il filtro ne nasconde almeno uno,
 //    «Nascondi …» se si vedono tutti. `nasc` è la scritta del secondo stato.
+// 🔄 v7.392 (Franco: «sì, dai un'icona diversa a ogni versione») - `ico`: da chiuse, sotto i 2100px, resta solo l'icona, e
+//    con 👁️/🙈 per tutte non si capiva quale versione. Lo stato («Mostra» o «Nascondi») lo dice la forma: piena o a contorno
+//    (`.ver-linguetta-nascondi`, regola nell'index)
 const _LING_VERSIONI = [
-  { g: 'printError', chiavi: ['printError'],                       it: 'Mostra errori di stampa', en: 'Show print errors', nascIt: 'Nascondi errori di stampa', nascEn: 'Hide print errors', corta: 'Errori',     cortaEn: 'Errors' },
-  { g: 'variazioni', chiavi: ['variation', 'unofficialVariation'], it: 'Mostra variazioni',       en: 'Show variations',   nascIt: 'Nascondi variazioni',       nascEn: 'Hide variations',   corta: 'Variazioni', cortaEn: 'Variations' },
-  { g: 'change',     chiavi: ['change'],                           it: 'Mostra change',           en: 'Show changes',      nascIt: 'Nascondi change',           nascEn: 'Hide changes',      corta: 'Change',     cortaEn: 'Changes' },
-  { g: 'free',       chiavi: ['free'],                             it: 'Mostra omaggio',          en: 'Show free items',   nascIt: 'Nascondi omaggio',          nascEn: 'Hide free items',   corta: 'Omaggio',    cortaEn: 'Free' },
-  { g: 'slim',       chiavi: ['slim'],                             it: 'Mostra SLIM',             en: 'Show SLIM',         nascIt: 'Nascondi SLIM',             nascEn: 'Hide SLIM',         corta: 'SLIM',       cortaEn: 'SLIM' },
+  { g: 'printError', ico: '🖨️', chiavi: ['printError'],                       it: 'Mostra errori di stampa', en: 'Show print errors', nascIt: 'Nascondi errori di stampa', nascEn: 'Hide print errors', corta: 'Errori',     cortaEn: 'Errors' },
+  { g: 'variazioni', ico: '🎨', chiavi: ['variation', 'unofficialVariation'], it: 'Mostra variazioni',       en: 'Show variations',   nascIt: 'Nascondi variazioni',       nascEn: 'Hide variations',   corta: 'Variazioni', cortaEn: 'Variations' },
+  { g: 'change',     ico: '🔁', chiavi: ['change'],                           it: 'Mostra change',           en: 'Show changes',      nascIt: 'Nascondi change',           nascEn: 'Hide changes',      corta: 'Change',     cortaEn: 'Changes' },
+  { g: 'free',       ico: '🎁', chiavi: ['free'],                             it: 'Mostra omaggio',          en: 'Show free items',   nascIt: 'Nascondi omaggio',          nascEn: 'Hide free items',   corta: 'Omaggio',    cortaEn: 'Free' },
+  { g: 'slim',       ico: '📏', chiavi: ['slim'],                             it: 'Mostra SLIM',             en: 'Show SLIM',         nascIt: 'Nascondi SLIM',             nascEn: 'Hide SLIM',         corta: 'SLIM',       cortaEn: 'SLIM' },
 ];
 let _lvStato = null;     // { dove: 'serie' | 'rt', nascosti: Map gruppo → articoli, presenti: Set gruppi, chiavi: Set versioni, ancora }
 let _lvPortaA = null;    // l'articolo della card premuta: `renderItems` apre la sua pagina
@@ -35905,17 +35920,21 @@ function _disegnaLinguetteVersioni(dove, stato, ancora) {
   const box = document.getElementById('ver-linguette');
   if (!box) return;
   // un ridisegno fatto mentre si guarda un'altra pagina (i dati arrivano dal server) non accende niente
-  const _aSchermo = !ancora || ancora.style.display !== 'none';
+  // 🔄 v7.392 (Franco: «le linguette Mostra/Nascondi, devono apparire solo quanto c'è la griglia; non anche quando c'è la
+  //    VT») - nella serie, con la vista tabellare aperta, niente linguette
+  const _vtAperta = dove === 'serie' && typeof bulkEditActive !== 'undefined' && bulkEditActive;
+  const _aSchermo = (!ancora || ancora.style.display !== 'none') && !_vtAperta;
   _lvStato = (_aSchermo && stato && stato.presenti.size) ? Object.assign({ dove, ancora }, stato) : null;
   const it = currentLang === 'it';
   box.innerHTML = !_lvStato ? '' : _LING_VERSIONI.filter(l => stato.presenti.has(l.g)).map(l => {
     const nasc = stato.nascosti.get(l.g), n = nasc ? nasc.length : 0;
     const mostra = n > 0;
     const scritta = mostra ? (it ? l.it : l.en) : (it ? l.nascIt : l.nascEn);
-    const icona = mostra ? '👁️' : '🙈';
+    const icona = l.ico || (mostra ? '👁️' : '🙈');   // v7.392 - l'icona della versione
     const tit = mostra ? (it ? scritta + ' (' + n + ' nascost' + (n === 1 ? 'o' : 'i') + ' dal filtro)' : scritta + ' (' + n + ' hidden by the filter)') : scritta;
     return '<button type="button" class="ver-linguetta' + (mostra ? '' : ' ver-linguetta-nascondi') + '" onclick="linguettaVersioni(\'' + l.g + '\')" title="' + esc(tit) + '">'
-      + '<span class="ver-ling-lunga">' + icona + ' ' + esc(scritta) + '</span>'
+      // v7.392 - la scritta in uno span suo: sotto i 2100px da chiusa resta la sola icona (regola nell'index)
+      + '<span class="ver-ling-lunga">' + icona + '<span class="ver-ling-testo"> ' + esc(scritta) + '</span></span>'
       + '<span class="ver-ling-corta">' + icona + ' ' + esc(it ? l.corta : l.cortaEn) + '</span></button>';
   }).join('');
   // all'altezza della cima della griglia: subito, e di nuovo a disegno finito (sopra la griglia possono cambiare i filtri)
@@ -37433,6 +37452,7 @@ function renderCarosello() {
   box.innerHTML = inFila.map(f => _caroselloCard(f, nomeSerie, _caroselloAltezzaFotoDi(inFila, CAROSELLO_ALTEZZA), _caroselloLarghezzaCard(), mostraSerie, _figs, _caroselloConSottoserie(inFila), _caroselloConNumero(inFila), Object.assign(_caroselloRetroOpz(inFila, CAROSELLO_ALTEZZA), { posto: 'caroHome' }))).join('');   // v7.150: il posto dei campi ridotti
   sez.style.display = '';
   _allineaRigheCarosello(box);   // v7.133
+  if (typeof _rotellinaAngolo === 'function') _rotellinaAngolo(sez, 'caroselli');   // v7.392 (il typeof per i banchi)
   const prec = document.getElementById('carosello-prec');
   const succ = document.getElementById('carosello-succ');
   if (prec) prec.onclick = () => _caroselloScorriBox(box, -1);
@@ -37484,6 +37504,7 @@ function renderCaroselloSerie() {
   box.innerHTML = base.map(f => _caroselloCard(f, nomeSerie, _caroselloAltezzaFotoDi(base, CAROSELLO_ALTEZZA_RIDOTTA), _isMobileViewport() ? _caroselloLarghezzaCard() : CAROSELLO_LARGHEZZA_RIDOTTA, mostraSerie, _figs, _caroselloConSottoserie(base, serieQui), _caroselloConNumero(base, serieQui), Object.assign(_caroselloRetroOpz(base, CAROSELLO_ALTEZZA_RIDOTTA), { posto: 'caroSerie' }))).join('');   // v7.150: il posto dei campi ridotti
   sez.style.display = '';
   _allineaRigheCarosello(box);   // v7.133
+  if (typeof _rotellinaAngolo === 'function') _rotellinaAngolo(sez, 'caroselli');   // v7.392 (il typeof per i banchi)
   const prec = document.getElementById('serie-carosello-prec');
   const succ = document.getElementById('serie-carosello-succ');
   if (prec) prec.onclick = () => _caroselloScorriBox(box, -1);
@@ -37563,6 +37584,7 @@ function renderCaroselloSezione() {
   box.scrollLeft = 0;
   sez.style.display = '';
   _allineaRigheCarosello(box);   // v7.133
+  if (typeof _rotellinaAngolo === 'function') _rotellinaAngolo(sez, 'caroselli');   // v7.392 (il typeof per i banchi)
   const prec = document.getElementById('sezione-carosello-prec');
   const succ = document.getElementById('sezione-carosello-succ');
   if (prec) prec.onclick = () => _caroselloScorriBox(box, -1);
@@ -37852,7 +37874,7 @@ function renderRicercaTipologia() {
     + (pCat ? chiudibile('categorie', it ? 'Filtra per categoria' : 'Filter by category', x.categorie.size,
         '<div id="rt-categorie" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;">' + pCat + '</div>') : '')
     + chiudibile('versioni', it ? 'Filtra per versione' : 'Filter by version', x.versioni.size,
-        '<div id="rt-versioni" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;">' + pVer + '</div>')   // v7.000: id per le due colonne
+        '<div id="rt-versioni" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;">' + pVer + (typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('versioni') : '') + '</div>')   // v7.000: id per le due colonne; v7.392: la rotellina
     // 🆕 v7.009 (Franco: «lo chiamerei "Filtra per appartenenza alla tua lista"») - solo per chi ha
     //    fatto l'accesso: senza una lista questi filtri non vogliono dire niente (v5.910)
     + (currentUser ? chiudibile('lista', it ? 'Filtra per appartenenza alla tua lista' : 'Filter by your list',
@@ -37953,6 +37975,7 @@ function renderCaroselloProdotto() {
   box.innerHTML = mazzo.map(f => _caroselloCard(f, nomeSerie, _caroselloAltezzaFotoDi(mazzo, CAROSELLO_ALTEZZA_RIDOTTA), _isMobileViewport() ? _caroselloLarghezzaCard() : CAROSELLO_LARGHEZZA_RIDOTTA, mostraSerie, _figs, _caroselloConSottoserie(mazzo), _caroselloConNumero(mazzo), _caroselloRetroOpz(mazzo, CAROSELLO_ALTEZZA_RIDOTTA))).join('');
   sez.style.display = '';
   _allineaRigheCarosello(box);   // v7.133
+  if (typeof _rotellinaAngolo === 'function') _rotellinaAngolo(sez, 'caroselli');   // v7.392 (il typeof per i banchi)
   const prec = document.getElementById('prodotto-carosello-prec');
   const succ = document.getElementById('prodotto-carosello-succ');
   if (prec) prec.onclick = () => _caroselloScorriBox(box, -1);
@@ -38042,6 +38065,7 @@ function renderCaroselloEntita(quale, nuova, scorri) {
     + (tel ? '' : 'height:' + (righeNome * 1.25) + 'em;overflow:hidden;') + '">' + esc(x.name) + '</div>'
     + '</div>').join('');
   sez.style.display = '';
+  if (typeof _rotellinaAngolo === 'function') _rotellinaAngolo(sez, 'caroselli');   // v7.392 (il typeof per i banchi)
   if (scorri) { box.style.scrollBehavior = 'auto'; box.scrollLeft = scorri; box.style.scrollBehavior = ''; }
   _allineaRigheCarosello(box);
   const prec = document.getElementById(id + '-carosello-prec'), succ = document.getElementById(id + '-carosello-succ');
@@ -41467,7 +41491,15 @@ function _tabellaColonneSerie() {
         '<td style="' + cella + '"><input class="form-input" type="number" min="1" max="12" ' +
         'id="series-col-' + sez + '-' + q + '" ' +
         'style="width:70px;padding:0.25rem 0.4rem;font-size:0.85rem;"></td>').join('') +
-      '</tr>').join('') +
+      '</tr>' +
+      // 🆕 v7.392 (Franco: «a me sta bene che quando la impostazione "fronte e retro sempre grandi" è attiva, non sia
+      //    rispettato il numero settato nella serie; però vorrei che nella serie, sotto a questa impostazione, ci sia un
+      //    rimando a questa regola») - sotto la riga delle fcr, la regola in breve
+      (sez === 'figurines'
+        ? '<tr><td colspan="3" style="padding:0 6px 6px 0;font-size:0.76rem;color:var(--text);max-width:22rem;">'
+          + '↳ Con «Fronte e retro sempre grandi» (la modalità di partenza) questi numeri non valgono se ci sono card col retro: '
+          + 'le card hanno una larghezza fissa e per riga ne entrano quante ce ne stanno. Senza card col retro vale il numero.</td></tr>'
+        : '')).join('') +
     '</table>';
 }
 
@@ -51848,6 +51880,100 @@ function _versioneEsistePerTDA(chiave, sezione) {
 
 const ARTICOLI_ORDINE_DICHIARATO = Object.keys(ARTICOLI);
 
+// 🆕 v7.392 (Franco: «per ogni impostazione che abbiamo in admin console, vorrei che ci sia un rimando alla stessa nel posto
+//    nel quale questa impostazione si applica … mettimi un segno evidente (solo admin) … l'icona della rotellina e facendo
+//    mouse over mi dici che c'è una opzione relativa … in admin console»; sulla mappa proposta: «per ora va bene così,
+//    procedi») - LE ROTELLINE DELLA CONSOLE. Nel punto del sito dove agisce un'impostazione, una ⚙️ che vede solo l'admin:
+//    col mouse sopra dice in quale sezione della console si regola; toccata (il telefono non ha il mouse sopra) lo dice in
+//    un messaggio. Non porta in console: dentro una scheda aperta andarsene perderebbe quello che si sta scrivendo.
+// 📌 L'ELENCO È UNO SOLO: `_VOCI_CONSOLE`, una voce per sezione della console, con i documenti di `settings` che la
+//    sezione scrive (`docs`). Chi disegna una rotellina nomina la voce, non il documento.
+// 🔴 OGNI DOCUMENTO DI `settings` SCRITTO DAL SITO STA IN UNA VOCE O IN `_SETTINGS_SENZA_ROTELLINA`, con la ragione.
+//    Lo controlla prova-v7392: un'impostazione nuova senza rotellina la fa diventare rossa.
+// 📌 `generali` ha anche l'attesa del caricamento (Impostazioni), che non ha un posto nel sito: la sua rotellina è quella
+//    delle Novità, che sta nello stesso documento.
+const _VOCI_CONSOLE = {
+  caratteristiche: { docs: ['nFotoTDA', 'altreFotoTDA', 'tipi_prodotto', 'articoli'], it: 'Tipologie di articoli › Caratteristiche tipologie di articoli', en: 'Item types › Item type features' },
+  versioni:     { docs: ['versioniTDA'], it: 'Tipologie di articoli › Versioni', en: 'Item types › Versions' },
+  eredita:      { docs: ['ereditaBase'], it: 'Tipologie di articoli › Informazioni ereditate dalla base', en: 'Item types › Information inherited from the base' },
+  colonneVT:    { docs: ['colonneVT'], it: 'Tipologie di articoli › Colonne vista tabellare', en: 'Item types › Table view columns' },
+  legende:      { docs: ['legende'], it: 'Tipologie di articoli › Definizioni delle legende', en: 'Item types › Legend definitions' },
+  massivo:      { docs: ['campi_massivi'], it: 'Tipologie di articoli › Campi aggiornamento massivo', en: 'Item types › Bulk update fields' },
+  ordinamento:  { docs: ['ordinamenti'], it: 'Tipologie di articoli › Ordinamento in griglia', en: 'Item types › Grid order' },
+  caroselli:    { docs: ['caroselli', 'caroselliModo', 'posizioniCampi', 'campiRidotti'], it: 'Caroselli', en: 'Carousels' },
+  griglie:      { docs: ['griglie', 'sottoserieGriglia', 'commentoCard'], it: 'Griglie (colonne per riga, sottoserie nella griglia, commento album sulle card)', en: 'Grids (columns per row, subseries in the grid, album comment on cards)' },
+  novita:       { docs: ['generali'], it: 'Novità', en: 'News' },
+  personaggi:   { docs: ['scalaPersonaggi', 'ordinePersonaggio', 'limiteMultitabPers'], it: 'Personaggi', en: 'Characters' },
+  protezione:   { docs: ['protezione'], it: 'Protezione foto', en: 'Photo protection' },
+  questionario: { docs: ['questionario'], it: 'Questionario', en: 'Questionnaire' },
+  doppioni:     { docs: ['doppioni'], it: 'Copie doppie › Copie doppie elementi strutturati (la ⚙️ della sezione)', en: 'Duplicate copies › Structured duplicate copies' },
+  brochure:     { docs: ['brochure'], it: 'Brochure', en: 'Brochure' },
+};
+const _SETTINGS_SENZA_ROTELLINA = {
+  email:             'l\'indirizzo per le risposte delle e-mail: non agisce su una pagina del sito',
+  ebay_export:       'le impostazioni eBay: agiscono sugli annunci su eBay, non sul sito',
+  immagini_box:      'le foto dei box dell\'Inventario: si cambiano già sul posto, con la matita sul box',
+  cercaVariazioni:   'Cerca variazioni: la tabella sta già sotto il suo tasto, nella console',
+  annunci:           'i dati degli annunci (Copie doppie › Annunci): non sono un\'impostazione',
+  orfaniRichiesta:   'il promemoria delle foto orfane: un dato interno',
+  versioni_articolo: 'seminato all\'avvio dall\'admin: non si regola',
+};
+// La rotellina: `voci` = una chiave di `_VOCI_CONSOLE` o un elenco. Vuota per chi non è admin.
+function _rotellinaConsoleHTML(voci, stile) {
+  if (!currentUser || !currentUser.isAdmin) return '';
+  const it = currentLang === 'it';
+  const el = [].concat(voci || []).filter((k, i, a) => _VOCI_CONSOLE[k] && a.indexOf(k) === i).map(k => it ? _VOCI_CONSOLE[k].it : _VOCI_CONSOLE[k].en);
+  if (!el.length) return '';
+  const titolo = (it ? 'C\'è un\'impostazione in admin console:' : 'There is a setting in the admin console:') + '\n' + el.map(x => '· ' + x).join('\n');
+  return '<button type="button" class="rotellina-console" data-voci="' + esc([].concat(voci).join(' ')) + '" title="' + esc(titolo) + '"'
+    + ' onclick="event.stopPropagation();event.preventDefault();_rotellinaConsoleClic(this)"'
+    + ' style="display:inline-flex;align-items:center;justify-content:center;width:1.5rem;height:1.5rem;padding:0;margin:0 0 0 0.4rem;'
+    + 'border-radius:50%;border:1.5px solid var(--action-admin);background:transparent;color:var(--text);font-size:0.85rem;line-height:1;'
+    + 'font-family:system-ui,sans-serif;font-weight:400;letter-spacing:0;text-transform:none;vertical-align:middle;cursor:help;flex:0 0 auto;' + (stile || '') + '">⚙️</button>';
+}
+// la stessa, su una riga sua a destra (in cima a un blocco); `grid-column` la tiene su tutta la riga dentro una griglia
+function _rigaRotellinaHTML(voci) {
+  const r = _rotellinaConsoleHTML(voci);
+  return r ? '<div class="rotellina-console-riga" style="grid-column:1 / -1;display:flex;justify-content:flex-end;margin:0 0 0.3rem;">' + r + '</div>' : '';
+}
+// toccata: lo stesso testo in un messaggio, che resta un po' di più
+function _rotellinaConsoleClic(btn) {
+  const righe = String(btn.getAttribute('title') || '').split('\n');
+  toast(righe.map(esc).join('<br>'), 'info', null, 6000);
+}
+// la rotellina nell'angolo in alto a destra di un contenitore (i caroselli): una sola, rifatta a ogni disegno
+function _rotellinaAngolo(cont, voci) {
+  if (!cont) return;
+  cont = cont.querySelector(':scope > .section-inner') || cont;   // la home: la colonna della pagina, non la fascia intera
+  const c = cont.querySelector(':scope > .rotellina-console-angolo');
+  if (c) c.remove();
+  const r = _rotellinaConsoleHTML(voci, 'background:var(--bg);');
+  if (!r) return;
+  if (getComputedStyle(cont).position === 'static') cont.style.position = 'relative';
+  // 📏 v7.392 - appena SOPRA il contenitore, non dentro: in preview, sulla serie 1, dentro copriva l'angolo dell'ultima card
+  cont.insertAdjacentHTML('afterbegin', '<span class="rotellina-console-angolo" style="position:absolute;top:-1.75rem;right:0.2rem;z-index:3;">' + r + '</span>');
+}
+// Accanto al tasto «Vista tabellare / Vista griglia» di una sezione: in griglia le impostazioni della griglia, in vista
+// tabellare quelle della tabella. La chiama `_applicaVistaCorrente`, che gira in tutte e due le viste.
+function _aggiornaRotellinaGriglia() {
+  const riga = document.getElementById('user-table-view-btn');
+  if (!riga) return;
+  let posto = document.getElementById('rotellina-griglia');
+  if (!posto) { posto = document.createElement('span'); posto.id = 'rotellina-griglia'; posto.style.cssText = 'display:inline-flex;align-items:center;'; riga.appendChild(posto); }
+  const vt = typeof bulkEditActive !== 'undefined' && bulkEditActive;
+  // 🔄 v7.392 (Franco: «per la cfg di "Aggiornamento massivo", la rotellina mettila affianco al bottone "Aggiornamento
+  //    massivo"») - in vista tabellare qui restano le sole Colonne; quella del massivo sta accanto al suo bottone
+  posto.innerHTML = _rotellinaConsoleHTML(vt ? ['colonneVT'] : ['griglie', 'ordinamento']);
+}
+// Le impostazioni che agiscono sulla scheda di un articolo, per la rotellina in cima alla scheda (lettura e modifica)
+function _vociRotellinaScheda(f) {
+  if (!f) return [];
+  const v = ['caratteristiche', 'versioni', 'protezione'];
+  if (f.baseFigurineId) v.push('eredita');
+  if (typeof _doppiTabC === 'function' && _doppiTabC(f)) v.push('doppioni');
+  return v;
+}
+
 // 🆕 v6.812 - LE ETICHETTE DELLE CELLE DEL PROFILO NASCONO DAL DESCRITTORE, NON A MANO.
 // 🔴 SENZA QUESTO, LA v6.812 METTEREBBE A SCHERMO SETTE VOLTE «profile.sec.spille». Le celle
 // portano un `data-i18n` (v5.974, e serve: `renderAll` non ridisegna il profilo, quindi senza
@@ -54139,10 +54265,11 @@ function prodottoCardHTML(sec, tutti, serieOrdinate) {
 // ⚠️ SCARTATA LA FASCIA PIENA (fondo lime all'8% e bordo tondo): a schermo compete con le card,
 //    che sono anche loro riquadri - due file di rettangoli, uno dei quali dovrebbe essere un
 //    titolo. Una riga con un filo sotto resta un titolo.
-function _rigaTitoloHub(testo) {
+// v7.392 - `coda`: HTML da mettere dopo il testo (la rotellina della console), già pronto e non da proteggere
+function _rigaTitoloHub(testo, coda) {
   return '<div style="grid-column:1 / -1;margin:1rem 0 -0.3rem;padding-bottom:0.6rem;'
     + 'border-bottom:2px solid var(--accent);font-family:var(--font-display);font-size:1.15rem;'
-    + 'font-weight:800;letter-spacing:0.1em;color:var(--accent);">' + esc(testo) + '</div>';
+    + 'font-weight:800;letter-spacing:0.1em;color:var(--accent);">' + esc(testo) + (coda || '') + '</div>';
 }
 
 // ============================================================
@@ -54627,8 +54754,8 @@ function _novitaHTML(larghezza) {
   } finally {
     currentSeriesId = prima.s; currentSection = prima.sez; _tipoProdottoCorrente = prima.tipo;
   }
-  const larga = tel ? '' : 'width:min(1800px, 96vw);max-width:1800px;margin-left:50%;transform:translateX(-50%);';
-  return frase + '<div id="novita-elenco" style="' + larga + '">' + righe.join('') + '</div>';
+  const larga = tel ? '' : 'width:var(--larghezza-centro);max-width:1800px;margin-left:50%;transform:translateX(-50%);';
+  return (typeof _rigaRotellinaHTML === 'function' ? _rigaRotellinaHTML('novita') : '') + frase + '<div id="novita-elenco" style="' + larga + '">' + righe.join('') + '</div>';   // v7.392: la rotellina
 }
 function renderCatalogNovita(grid) {
   grid.style.display = 'block';
@@ -54796,7 +54923,8 @@ function renderCatalogPersonaggi(grid) {
   const card = p => _cardPersonaggioHTML(p, ix);
   // 🆕 v7.332 - il carosello dei personaggi sotto la barra gialla (`renderCaroselloEntita`); la fila tiene il suo punto
   const _carPrima = document.getElementById('pers-carosello'), _carScorri = _carPrima ? _carPrima.scrollLeft : null;
-  grid.innerHTML = _rigaTitoloHub(it ? 'I PERSONAGGI SGORBIONS' : 'THE SGORBIONS CHARACTERS') + _caroselloEntitaHTML('personaggi') + cerca + _paginazionePersonaggi(pagine) + (pagina.length ? pagina.map(card).join('')
+  const _rotP = typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('personaggi') : '';   // v7.392 - la rotellina, dopo il titolo
+  grid.innerHTML = _rigaTitoloHub(it ? 'I PERSONAGGI SGORBIONS' : 'THE SGORBIONS CHARACTERS', _rotP) + _caroselloEntitaHTML('personaggi') + cerca + _paginazionePersonaggi(pagine) + (pagina.length ? pagina.map(card).join('')
       : '<div class="empty-state" style="grid-column:1/-1;"><p class="empty-title">' + (it ? 'Nessun personaggio con questo nome.' : 'No character with this name.') + '</p></div>')
     + _paginazionePersonaggi(pagine);
   _caroselloEntitaDopo('personaggi', _carScorri);
@@ -55009,7 +55137,7 @@ function renderPaginaPersonaggio(grid, pid) {
     //    di `#catalog-grid`; sul telefono niente, come per `#items-grid`. `renderCatalog` la toglie.
     //    ⚠️ Le colonne si contano PRIMA di allargare: «pur tenendo lo stesso numero di card per riga».
     const n = _isMobileViewport() ? 0 : getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
-    if (!_isMobileViewport()) { grid.style.width = 'min(1800px, 96vw)'; grid.style.maxWidth = '1800px'; }
+    if (!_isMobileViewport()) { grid.style.width = 'var(--larghezza-centro)'; grid.style.maxWidth = '1800px'; }
     // 🔄 v6.972 (Franco: «diminuirei un 20% la dimensione delle card degli articoli») - un quarto di
     //    colonne in più (4 → 5): ogni card larga l'80%. 📱 Sul telefono restano due: tre sarebbe -33%.
     grid.style.gridTemplateColumns = 'repeat(' + (n ? Math.round(n * 1.25) : 2) + ', minmax(0, 1fr))';
@@ -55139,7 +55267,7 @@ function renderPaginaPersonaggio(grid, pid) {
     + '<span style="font-size:0.8rem;color:var(--muted);font-family:var(--font-ui);white-space:nowrap;min-width:4rem;text-align:center;">' + (_iSeq + 1) + (it ? ' di ' : ' of ') + _sequenzaPersonaggi.length + '</span>'
     + _freccia(1, '▶', _iSeq === _sequenzaPersonaggi.length - 1) + '</div>';
   grid.innerHTML = '<div style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;"><button class="back-btn" onclick="chiudiPersonaggio()">&#8592; ' + (it ? 'Personaggi' : 'Characters') + '</button>' + _frecce + '</div>'
-    + '<div style="grid-column:1/-1;"><div style="font-family:var(--font-display);font-size:1.8rem;color:var(--nome-entita);">' + esc(p.nome) + '</div>'
+    + '<div style="grid-column:1/-1;"><div style="font-family:var(--font-display);font-size:1.8rem;color:var(--nome-entita);">' + esc(p.nome) + (typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('personaggi') : '') + '</div>'   // v7.392: la rotellina
     // 🗑️ v7.332 - qui c'erano gli alter ego sotto il nome e la riga admin «È alter ego di:» (v6.972)
     // 🆕 v7.332 (Franco: «nella scheda del personaggio gli lasci il suo nome») - «Serie in cui nasce», se scritta
     + ((sn => sn ? '<div id="pers-serie-nascita" style="color:var(--text);margin-top:0.2rem;font-size:0.9rem;">' + (it ? 'Serie in cui nasce: ' : 'Series of origin: ')
@@ -56060,7 +56188,7 @@ function renderPaginaPubblicita(grid, id) {
   _elencoPersonaggio = arts.map(f => f.id);   // le frecce della scheda dell'articolo, come nella pagina del personaggio
   if (grid) {
     const n = _isMobileViewport() ? 0 : getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
-    if (!_isMobileViewport()) { grid.style.width = 'min(1800px, 96vw)'; grid.style.maxWidth = '1800px'; }
+    if (!_isMobileViewport()) { grid.style.width = 'var(--larghezza-centro)'; grid.style.maxWidth = '1800px'; }
     grid.style.gridTemplateColumns = 'repeat(' + (n ? Math.round(n * 1.25) : 2) + ', minmax(0, 1fr))';
     grid.style.gap = '0.75rem';
   }
@@ -56353,9 +56481,11 @@ function renderCatalogProdotti(grid) {
   const it = currentLang === 'it';
   const conSerie   = _tdaDellHub().map(sec => prodottoCardHTML(sec, tutti, serieOrdinate)).join('');   // v7.212
   const senzaSerie = _tipiProdotto().map(t => tipoProdottoCardHTML(t, tutti)).join('');
+  const _rotCar = typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('caratteristiche') : '';   // v7.392 (typeof per i banchi)
   grid.innerHTML =
-      (conSerie   ? _rigaTitoloHub(it ? 'ARTICOLI CORRELATI A SERIE'   : 'ITEMS LINKED TO A SERIES')       + conSerie   : '')
-    + (senzaSerie ? _rigaTitoloHub(it ? 'ARTICOLI SENZA SERIE DEDICATA' : 'ITEMS WITHOUT A DEDICATED SERIES') + senzaSerie : '');
+      // v7.392 - la rotellina delle Caratteristiche (l'ordine delle tipologie e i tipi senza serie), dopo i due titoli
+      (conSerie   ? _rigaTitoloHub(it ? 'ARTICOLI CORRELATI A SERIE'   : 'ITEMS LINKED TO A SERIES', _rotCar)       + conSerie   : '')
+    + (senzaSerie ? _rigaTitoloHub(it ? 'ARTICOLI SENZA SERIE DEDICATA' : 'ITEMS WITHOUT A DEDICATED SERIES', _rotCar) + senzaSerie : '');
 }
 
 // ============================================================
@@ -60383,7 +60513,7 @@ function _gridGeometry() {
   // Griglia in flex (modalita' 'destra-piena'): le card hanno due larghezze, quindi il numero di
   // card per riga NON e' costante e va simulato riga per riga. Se la sezione e' nascosta
   // clientWidth vale 0: si ripiega sulla stessa formula che renderItems scrive su grid.style.width.
-  const width = grid.clientWidth || Math.min(1800, Math.round(window.innerWidth * 0.96));
+  const width = grid.clientWidth || Math.min(1800, Math.round(window.innerWidth - 112));   // v7.392: come `--larghezza-centro` (100vw - 7rem)
   const gap = parseFloat(cs.columnGap) || parseFloat(cs.gap) || 12;
   return { kind: 'flex', width, gap };
 }
@@ -64524,9 +64654,18 @@ function _vestiTestataPerSezione(s) {
     //    sottotitolo della ricerca di sezione, che quella coda la vuole attaccata alla tipologia.
     if (typeof _sottoserieDiPagina === 'function' ? _sottoserieDiPagina() : _sottoserieAttiva) {   // v7.195: il tab dei retro non cambia la testata
       const etichetta = _parolaSottoserie();   // v6.781 - la parola sta in un posto solo
+      // 🔄 v7.392 (Franco: «"Sottoserie Figurine con retro Figurine" -> Togliamo parola "Figurine"; è una ripetizione») -
+      //    nel caso b) la sottoserie perde la sua prima parola se è anche la prima della tipologia: «Figurine con retro
+      //    Metal», non «Figurine con retro Figurine Metal». Il nome della sottoserie (il dato) non cambia.
+      const _tipo = getSectionLabel(currentSection);
+      const _p1 = s => String(s || '').trim().split(/\s+/)[0].toLowerCase();
+      const _ssSenzaRipetizione = (() => {
+        const ss = String(_sottoserieAttiva || '').trim(), resto = ss.split(/\s+/).slice(1).join(' ');
+        return resto && _p1(ss) === _p1(_tipo) ? resto : ss;
+      })();
       const coda = _sottoserieInUnaSolaTDA(currentSeriesId)
         ? _sottoserieAttiva
-        : getSectionLabel(currentSection) + ' ' + _sottoserieAttiva;
+        : _tipo + ' ' + _ssSenzaRipetizione;
       // 🔄 v6.905 (Franco: «il sottotitolo lo abbiamo fatto azzurro per le sottoserie e lime per
       //    le TDA → usiamo sempre il lime») — VIA L'AZZURRO SULLA PAROLA «Sottoserie».
       // 🔴 L'AZZURRO ERA STATO CHIESTO DA FRANCO STESSO nella v6.774 («lo scriverei nello stesso
@@ -65973,7 +66112,7 @@ function _wzDisegna(tieni) {
   let corpo = '', piede = '';
   let titoloAlto = '';   // 🧪 v7.132: il titolo da mettere fra i due tasti della riga in alto (album da sfogliare)
   if (w.passo === 'intro') {
-    corpo = '<div class="wz-titolo wz-titolo-intro">' + (it ? 'Il Questionario Sgorbions' : 'The Sgorbions questionnaire') + '</div>'
+    corpo = '<div class="wz-titolo wz-titolo-intro">' + (it ? 'Il Questionario Sgorbions' : 'The Sgorbions questionnaire') + (typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('questionario') : '') + '</div>'   // v7.392: la rotellina
       + '<p class="wz-testo">' + (it
         ? '<span class="wz-riga-sola">Col <strong style="color:#ffd84d;">Questionario Sgorbions</strong> costruisci in pochi minuti una tua lista degli articoli della collezione.</span><br>'   // v7.025: la riga vuota voluta da Franco; v7.056: la frase riscritta da Franco; v7.129: via la riga vuota (Franco: «togli spazio tra le prime due frasi»)
         // v7.129 (Franco: «affiancale una coppa»)
@@ -67506,6 +67645,8 @@ function openFilterLegendModal() {
   const chiaveTitolo = (sez === 'retros') ? 'items.filterLegend.titleRetros' : 'items.filterLegend.title';
   const h = document.querySelector('#filter-legend-modal .modal-title');
   if (h) { h.dataset.i18n = chiaveTitolo; h.textContent = t(chiaveTitolo); }
+  // 🆕 v7.392 - la rotellina delle definizioni, dopo il titolo (il titolo si riscrive a ogni apertura: ne resta una)
+  if (h && typeof _rotellinaConsoleHTML === 'function') h.insertAdjacentHTML('beforeend', _rotellinaConsoleHTML('legende'));
   const ul = document.getElementById('filter-legend-list');
   if (ul) ul.innerHTML = _VOCI_LEGENDA[sez].filter(k => typeof _voceLegendaServe !== 'function' || _voceLegendaServe(k, currentSection || 'figurines')).map(k => {
     const chiave = 'items.filterLegend.' + k;
@@ -69729,7 +69870,11 @@ function renderRaggrSummaries() {
     // elenco viene vuoto e il riquadro sparisce — contro la regola di Franco.
     // 📌 I CONTEGGI (sopra) non cambiano: restano zero, ed e' lo zero che rende la pillola
     // non premibile. Non si nasconde niente, si spegne.
-    const elenco = _raggrCounts(getCurrentlyFilteredItems({ skipRaggr: true, skipLato: true, tuttiITab: true }), v);   // v7.260: + tuttiITab
+    // 🐛 v7.392 (Franco: «nella serie 4, quando premo … "Retro non standard" il filtro di ricerca per tipologia di versione
+    //    sparisce … quella pillola si comporta diversamente dalle altre 3 della stessa sezione») - + `skipNonStd`: la pillola
+    //    «Non standard» sta dentro «Filtra per versione» (v7.369) ma non era fra i filtri ignorati qui; accesa, l'elenco
+    //    restava ai soli retro non standard, il riquadro si svuotava e spariva con la pillola per spegnerla.
+    const elenco = _raggrCounts(getCurrentlyFilteredItems({ skipRaggr: true, skipLato: true, tuttiITab: true, skipNonStd: true }), v);   // v7.260: + tuttiITab
     return elenco.map(([val]) => [val, numeri.get(val) || 0]);
   };
   // 🆕 v6.268 (Franco) - UNO PER RIGA. Erano elastici e affiancati (`flex: 1 1 320px`, v6.079,
@@ -69807,6 +69952,13 @@ function renderRaggrSummaries() {
     const _pillVer = _unaPill ? [..._unaPill.parentElement.children].filter(c => /border-radius:\s*999px/.test(c.getAttribute('style') || '')) : [];
     if (_pillVer.length) _pillVer[_pillVer.length - 1].insertAdjacentHTML('afterend', _ssPill);
   } catch (e) { console.error('_pilloleSottoserieBadgeHTML', e); }
+  // 🆕 v7.392 - la rotellina delle versioni possibili, in coda alle pillole di «Filtra per versione» (solo admin)
+  try {
+    const _rotV = _rotellinaConsoleHTML('versioni');
+    const _boxV = _rotV && el.querySelector(':scope > div[data-bm="versione"]');
+    const _pillV = _boxV ? [..._boxV.querySelectorAll('span')].filter(c => /border-radius:\s*999px/.test(c.getAttribute('style') || '')) : [];
+    if (_pillV.length) _pillV[_pillV.length - 1].insertAdjacentHTML('afterend', _rotV);
+  } catch (e) { console.error('rotellina versioni', e); }
   // 🆕 v7.000 - ogni riquadro diventa una barra da toccare
   el.querySelectorAll(':scope > div[data-bm]').forEach(w => _bmApplica(w.firstElementChild, 'raggr-' + w.dataset.bm));
   // v6.268/v6.329 - in colonna, e la distanza fra i riquadri e' un `gap` solo.
@@ -69962,7 +70114,7 @@ function _corpoErroriPerLatoHTML(C) {
   const it = currentLang === 'it';
   const figs = getData('figurines', []);
   const idx = new Map(figs.map(x => [x.id, x]));
-  const items = getCurrentlyFilteredItems({ skipRaggr: true, skipLato: true });
+  const items = getCurrentlyFilteredItems({ skipRaggr: true, skipLato: true, skipNonStd: true });   // v7.392: + la pillola «Non standard», che è un pezzo di «Filtra per versione»
   // 🆕 v6.547 (Franco: *"se non ci sono errori posteriori non mostrare affatto la relativa
   // pillola"*) - QUANTI CE NE SONO NELLA SEZIONE, filtri esclusi.
   // 🔴 E' un conteggio DIVERSO da quello delle pillole, apposta. Se decidessimo con i
@@ -71539,7 +71691,17 @@ function renderItems() {
   if (currentSection === 'retros' || currentSection === 'figurines') {
     // v6.020 — !_soloFronteMobile(): senza retro in griglia nessuna card e' larga, quindi il
     // passaggio a flex non serviva a niente e cambiava comunque la disposizione delle card.
-    const useFlexForWideMode = currentSection === 'figurines' && _retroViewMode === 'destra-piena' && !_soloFronteMobile();
+    // 🐛 v7.392 (Franco: «per fcr della sh sono di fatto senza retro, eppure anche qui non stiamo rispettando la
+    //    impostazione della serie; ne mostra 5 quando nella serie c'è scritto 7») - + `_conCoppie`: la disposizione a
+    //    larghezza serve solo se qualche card della sezione è larga (fronte e retro affiancati). Senza nessuna (Holidays:
+    //    100 fcr, 0 larghe, misurato in preview) la griglia torna a colonne, e vale il numero della serie. Si guardano
+    //    tutti gli articoli della sezione, non la pagina: la disposizione non cambia girando pagina.
+    //    📌 Le card portano `flex:0 0 247px` anche così (`_cardArticoloHTML`): in una griglia a colonne non conta.
+    const _conCoppie = currentSection === 'figurines' && (() => {
+      try { const _af = getData('figurines', []), _ix = _figIndex(_af); return allItems.some(f => _itemHasWidePair(f, _af, _ix)); }
+      catch (e) { return true; }
+    })();
+    const useFlexForWideMode = currentSection === 'figurines' && _retroViewMode === 'destra-piena' && !_soloFronteMobile() && _conCoppie;
     // 🔴 v6.418 - QUI LA v6.416 ACCENDEVA `griglia-allineata`, la classe che serviva al `subgrid`.
     // Il subgrid non ha funzionato (Franco l'ha visto nell'anteprima) ed e' stato tolto dall'index:
     // la classe se ne va con lui. Una classe che nessun foglio di stile guarda e' un appiglio che
@@ -71582,7 +71744,7 @@ function renderItems() {
   // ⚠️ Album, Bustine e Altri oggetti dichiarano 4 colonne: in 1800px diventano card da ~441px
   // invece di ~250. Franco ha scelto la larghezza unica sapendolo; le loro colonne vanno riviste
   // guardando, non calcolando.
-  grid.style.width = 'min(1800px, 96vw)';
+  grid.style.width = 'var(--larghezza-centro)';
   grid.style.maxWidth = '1800px';
   grid.style.marginLeft = '50%';
   grid.style.marginRight = '0';
@@ -71809,6 +71971,10 @@ function _applicaVistaCorrente() {
       : (currentLang === 'it' ? '📱 Vista campi mobile' : '📱 Mobile fields view');
   }
   try { _rigaLegendaMiaLista(); } catch (e) { console.error('_rigaLegendaMiaLista', e); }   // v7.381: in vista tabellare niente legenda
+  try { _aggiornaRotellinaGriglia(); } catch (e) { console.error('_aggiornaRotellinaGriglia', e); }   // v7.392
+  // v7.392 (Franco) - le linguette Mostra/Nascondi solo con la griglia: passando alla vista tabellare si spengono (tornando
+  //    alla griglia le riaccende `renderItems`)
+  if (bulkEditActive) { try { _spegniLinguetteVersioni(); } catch (e) { console.error('_spegniLinguetteVersioni', e); } }
   if (bulkEditActive) {
     if (grid) grid.style.display = 'none';
     if (pagination) pagination.style.display = 'none';
@@ -72651,16 +72817,22 @@ async function saveAnonSetting() {
 let _lingLarghe = {};
 function _pareggiaLinguette() {
   try {
-    const ll = ['wz-linguetta', 'inv-linguetta', 'cc-linguetta', 'br-linguetta'].map(id => document.getElementById(id)).filter(Boolean);
+    // v7.392 - + «Mancolista», ora nella stessa colonna, sotto Brochure (Franco)
+    const ll = ['wz-linguetta', 'inv-linguetta', 'cc-linguetta', 'br-linguetta', 'mcl-linguetta'].map(id => document.getElementById(id)).filter(Boolean);
     ll.forEach(l => { l.style.minWidth = ''; });
     const viste = ll.filter(l => l.offsetWidth > 0 && !l.matches(':hover'));
-    const w = Math.max(_lingLarghe[currentLang] || 0, ...viste.map(l => l.offsetWidth));
+    // v7.392 - sotto i 2100px le linguette chiuse sono la sola icona: la larghezza si ricorda a parte (chiave `:icona`)
+    const _icona = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(min-width: 861px) and (max-width: 2099px)').matches;
+    const chiave = currentLang + (_icona ? ':icona' : '');
+    const w = Math.max(_lingLarghe[chiave] || 0, ...viste.map(l => l.offsetWidth));
     if (!w) return;
-    _lingLarghe[currentLang] = w;
+    _lingLarghe[chiave] = w;
     ll.forEach(l => { l.style.minWidth = w + 'px'; });
   } catch (e) {}
 }
 try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => _pareggiaLinguette()); } catch (e) {}
+// v7.392 - passando sopra o sotto i 2100px (finestra allargata o stretta) le linguette cambiano forma: si rimisurano
+try { if (window.matchMedia) window.matchMedia('(min-width: 861px) and (max-width: 2099px)').addEventListener('change', () => _pareggiaLinguette()); } catch (e) {}
 
 // 🆕 v7.370 - «Visualizzazione esperta»: salvata sull'utente (`vistaEsperta`), la legge `_semeVersione`. Vale dalla
 //    prossima sezione aperta (o da «Azzera filtri»): la griglia già aperta resta com'è, coi filtri che l'utente ha scelto.
@@ -72841,7 +73013,7 @@ function _aggiornaLinguettaImpersona() {
   if (ml) ml.style.display = admin ? 'flex' : 'none';
   const ann = document.getElementById('ann-linguetta');
   if (ann) ann.style.display = _puoAnnunci() ? 'flex' : 'none';
-  // v7.325 - «Inviaci la tua mancolista», a sinistra: a chi ha fatto l'accesso e non è admin (anche a chi impersona, per provarla)
+  // v7.325 - «Inviaci la tua mancolista» (dalla v7.392 a destra, sotto Brochure): a chi ha fatto l'accesso e non è admin (anche a chi impersona, per provarla)
   const mcl = document.getElementById('mcl-linguetta');
   if (mcl) mcl.style.display = (currentUser && !admin) ? 'flex' : 'none';
   // 🐛 v7.328 (Franco: «"Inviaci la tua mancolista" non è stato tradotto») - la scritta stava fissa nell'index;
@@ -72850,7 +73022,8 @@ function _aggiornaLinguettaImpersona() {
     const scrittaMcl = currentLang === 'it' ? 'Inviaci la tua mancolista' : 'Send us your want list';
     // 🔄 v7.370 (Franco: «la etichetta da chiusa deve essere solo "Mancolista"») - a scomparsa come le sorelle: chiusa
     //    «📮 Mancolista», al passaggio del mouse la scritta intera
-    mcl.innerHTML = '<span class="wz-ling-corta">📮 ' + (currentLang === 'it' ? 'Mancolista' : 'Want list') + '</span>'
+    // v7.392 - la parola in uno span: sotto i 2100px da chiusa resta la sola icona, come le sorelle
+    mcl.innerHTML = '<span class="wz-ling-corta">📮 <span>' + (currentLang === 'it' ? 'Mancolista' : 'Want list') + '</span></span>'
       + '<span class="wz-ling-lunga">📮 ' + esc(scrittaMcl) + '</span>';
     mcl.setAttribute('aria-label', scrittaMcl);
   }
@@ -73996,26 +74169,88 @@ const _brRigheLargo = (n, c, R) => Math.min(R, Math.ceil(n / (3 * c)));
 // I PEZZI DI UNA TIPOLOGIA A FOGLI, per righe: le caselle normali riempiono la riga (`c` per riga), una larga comincia
 //    una riga nuova e ne prende `k`. Torna i pezzi di ogni foglio e quante righe usa.
 // 🔄 v7.340 - `R0`: le righe del primo foglio (meno, se in cima c'è la foto della serie); `larghi`: no con le card
-function _brTagli(pezzi, c, R, tutti, R0, larghi) {
+// 🔄 v7.392 - `retro`: con «Stampa categorie e sottocategorie dei retro» (`_br.catRetro`) gli a capo dei retro seguono la
+//    griglia (`_brACapoRetro`), e fra le righe di caselle entrano le righe col nome (`{ _brTitolo }` fra i pezzi). Una
+//    riga di titolo vale `_BR_RIGA_TITOLO` righe di caselle; `file` dice al disegno l'altezza di ogni riga ('c' caselle,
+//    't' titolo), e i pezzi di un foglio contano le righe arrotondate in su (il resto resta in fondo, vuoto).
+const _BR_RIGA_TITOLO = 0.4;
+function _brTagli(pezzi, c, R, tutti, R0, larghi, retro) {
   const out = [];
   const cap = () => out.length ? R : (R0 ?? R);
-  let cur = { pezzi: [], righe: 0 }, inRiga = 0;
-  const chiudi = () => { if (cur.pezzi.length) out.push(cur); cur = { pezzi: [], righe: 0 }; };
-  for (const f of pezzi) {
+  const T = typeof _BR_RIGA_TITOLO !== 'undefined' ? _BR_RIGA_TITOLO : 0.4;   // il `typeof`: i banchi la fanno girare da sola
+  let cur = { pezzi: [], righe: 0, tit: 0, file: [] }, inRiga = 0;
+  const usate = () => cur.righe + cur.tit * T;
+  const chiudi = () => {
+    if (cur.pezzi.length) {
+      if (cur.tit) { const vere = usate(); cur.righe = Math.ceil(vere - 1e-9); cur.resto = cur.righe - vere; }
+      out.push(cur);
+    }
+    cur = { pezzi: [], righe: 0, tit: 0, file: [] };
+  };
+  let _idx = null;
+  pezzi.forEach((f, p) => {
+    // v7.392 - i retro: a capo e titoli come nella griglia
+    if (retro && (f.section || '') === 'retros' && typeof _brACapoRetro === 'function') {
+      if (!_idx) _idx = _figIndex(tutti);
+      const a = _brACapoRetro(pezzi, p, inRiga, c, _idx);
+      if (a) {
+        if (a.chiude && inRiga) { cur.righe++; inRiga = 0; }
+        if (a.titolo) {
+          if (usate() + T + 1 > cap()) chiudi();
+          cur.pezzi.push({ _brTitolo: a.titolo }); cur.tit++; cur.file.push('t');
+        }
+      }
+    }
     if (larghi !== false && _brLargo(f, tutti)) {
       if (inRiga) { cur.righe++; inRiga = 0; }
       const k = _brRigheLargo(_brFotoDi(f, tutti).filter(Boolean).length, c, R);
-      if (cur.righe + k > cap()) chiudi();
+      if (usate() + k > cap()) chiudi();
       cur.pezzi.push(f); cur.righe += k;
-      continue;
+      for (let q = 0; q < k; q++) cur.file.push('c');
+      return;
     }
-    if (!inRiga && cur.righe + 1 > cap()) chiudi();
+    if (!inRiga && usate() + 1 > cap()) chiudi();
+    if (!inRiga) cur.file.push('c');
     cur.pezzi.push(f);
     if (++inRiga === c) { cur.righe++; inRiga = 0; }
-  }
+  });
   if (inRiga) cur.righe++;
   chiudi();
   return out;
+}
+// 🆕 v7.392 - DOVE VA A CAPO UN RETRO NELLA BROCHURE: la regola di `_aCapoCategoriaRetro` (la griglia) contata in caselle.
+//    Una categoria vera comincia sempre da capo col suo nome; una sottocategoria va a capo, col nome «Categoria -
+//    Sottocategoria», se non ci sta nel resto della riga (se ci sta, resta lì: il titoletto sopra la card la griglia lo
+//    scrive dopo il disegno, la carta non ce l'ha). Torna { chiude, titolo } o null.
+// le righe di un blocco per `grid-template-rows`: tutte uguali, o (v7.392, coi titoli dei retro) caselle e titoli ognuna
+// alla sua altezza, più il resto vuoto in fondo
+function _brFileRighe(b) {
+  if (!b.file || !b.file.includes('t')) return 'repeat(' + b.righe + ',minmax(0,1fr))';
+  return b.file.map(x => x === 't' ? 'minmax(0,' + _BR_RIGA_TITOLO + 'fr)' : 'minmax(0,1fr)').join(' ')
+    + (b.resto > 0.001 ? ' minmax(0,' + Math.round(b.resto * 1000) / 1000 + 'fr)' : '');
+}
+function _brACapoRetro(pezzi, i, inRiga, c, idx) {
+  const f = pezzi[i], prec = i > 0 ? pezzi[i - 1] : null;
+  if (!f || (f.section || '') !== 'retros') return null;
+  const k = _categoriaRetroDi(f, idx);
+  const nuovaCat = !(prec && _categoriaRetroDi(prec, idx) === k);
+  const s = _sottocategoriaRetroDi(f, idx);
+  const nuovaSub = !nuovaCat && s !== _sottocategoriaRetroDi(prec, idx);
+  if (!nuovaCat && !nuovaSub) return null;
+  const capo = x => _capoFamiglia(x, idx) || x;
+  const catVera = x => !!String((capo(x) && capo(x).category) || '').trim();
+  const cat = _catNome(String((capo(f) && capo(f).category) || '').trim());
+  const sub = _subNome(String((capo(f) && capo(f).subcategory) || '').trim());
+  const nome = [cat, sub].filter(Boolean).join(' - ');
+  const titolo = (nuovaCat && catVera(f)) ? nome : (nuovaSub && sub ? nome : '');
+  const sempre = nuovaCat && (catVera(f) || (!!prec && catVera(prec)));
+  if (nuovaSub && inRiga <= 0) return titolo ? { chiude: false, titolo } : null;
+  if (sempre) return inRiga <= 0 ? (titolo ? { chiude: false, titolo } : null) : { chiude: true, titolo };
+  if (inRiga <= 0) return null;
+  let j = i + 1;
+  while (j < pezzi.length && _categoriaRetroDi(pezzi[j], idx) === k && (nuovaCat || _sottocategoriaRetroDi(pezzi[j], idx) === s)) j++;
+  if (inRiga + (j - i) <= c) return null;
+  return { chiude: true, titolo };
 }
 const _brNomeGruppo = (v, it) => v.serie ? _nomeSerie(v.serie) : (it ? 'Articoli senza serie' : 'Items without series');
 const _brPubblicata = v => !v.serie || !['in-arrivo', 'nascosta'].includes(_statoSerie(v.serie));   // in completamento: si vede già
@@ -74036,6 +74271,7 @@ function renderBrochure() {
   const it = currentLang === 'it', adm = !!currentUser.isAdmin;
   if (!_br) _br = { modo: null, scelte: null, formato: 'A4', lingua: currentLang === 'en' ? 'en' : 'it', schede: 'nomi', foto: null, versioni: new Map(), tipiSi: new Map(), ssVia: new Map(), ssPagina: 'si', macchie: 'con', tutte: 'due', piuUno: new Set(), copertina: 'logo' };
   if (!_br.ssPagina) _br.ssPagina = 'si';   // v7.361 - «Inizia ogni sottoserie da pagina bianca», di partenza «Sì»
+  if (!_br.catRetro) _br.catRetro = 'si';   // v7.392 - «Stampa categorie e sottocategorie dei retro», di partenza «Sì»
   // v7.346 - aperta dalla pagina di una serie (`apriBrochureSerie`): l'Inventario, accesa solo lei, tutta, e il suo ramo aperto
   const daSerie = _brSerieDaAprire;
   _brSerieDaAprire = null;
@@ -74046,7 +74282,7 @@ function renderBrochure() {
     + '<span class="br-modo-ico">' + ico + '</span><span class="br-modo-tit">' + tit + '</span><span class="br-modo-sub">' + sub + '</span></button>';
   const passo = (n, tit, dentro) => '<div class="br-passo"><div class="br-passo-tit"><span class="br-passo-n">' + n + '</span>' + tit + '</div>' + dentro + '</div>';
   // 🔄 v7.357 (Franco: «rimpicciolisci un minimo il font del titolo») - 2.2 → 1.9rem
-  const h1 = '<h1 class="titolo-pagina" style="font-family:var(--font-ui);font-size:1.9rem;margin-bottom:0.6rem;">📖 ' + (it ? 'La Brochure Sgorbions' : 'The Sgorbions Brochure') + '</h1>';   // v7.358 (Franco)
+  const h1 = '<h1 class="titolo-pagina" style="font-family:var(--font-ui);font-size:1.9rem;margin-bottom:0.6rem;">📖 ' + (it ? 'La Brochure Sgorbions' : 'The Sgorbions Brochure') + (typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('brochure') : '') + '</h1>';   // v7.358 (Franco); v7.392: la rotellina
   const testa = h1
     + '<div class="br-intro">' + (it
       // 🔄 v7.358 (Franco) - la frase di benvenuto riscritta, su due righe
@@ -74230,7 +74466,14 @@ function renderBrochure() {
     //    'si'/'no', letto da `_brPiano`
     + passo(++n, it ? 'Layout di stampa' : 'Print layout',
       '<div style="margin-bottom:0.4rem;">' + (it ? 'Inizia ogni sottoserie da pagina bianca' : 'Start each subseries on a blank page') + '</div>'
-      + '<div class="br-scelte">' + radio('ssPagina', 'si', it ? 'Sì' : 'Yes') + radio('ssPagina', 'no', 'No') + '</div>')
+      + '<div class="br-scelte">' + radio('ssPagina', 'si', it ? 'Sì' : 'Yes') + radio('ssPagina', 'no', 'No') + '</div>'
+      // 🆕 v7.392 (Franco: «metti una opzione, nella brochure, per stampare le categorie e sottocategorie dei retro; default
+      //    value: true; se true, la stampa dei retro deve seguire la stessa logica degli accapo usata dalla griglia») -
+      //    `_br.catRetro` 'si'/'no', letto da `_brTagli`; solo se fra le scelte ci sono dei retro
+      + (albero.some(v => v.tda.some(t => t.k === 'retros' && _brScelti(v, t).length))
+        ? '<div style="margin:0.7rem 0 0.4rem;">' + (it ? 'Stampa categorie e sottocategorie dei retro' : 'Print the categories and subcategories of the backs') + '</div>'
+          + '<div class="br-scelte">' + radio('catRetro', 'si', it ? 'Sì' : 'Yes') + radio('catRetro', 'no', 'No') + '</div>'
+        : ''))
     + '<div class="br-crea-riga">'
       + '<button type="button" class="btn-secondary" onclick="_brPasso(1)" style="font-size:1.05rem;padding:0.7rem 1.6rem;">← ' + (it ? 'Torna indietro' : 'Go back') + '</button>'
       + '<button type="button" class="btn-primary" id="br-crea" onclick="_brConferma()" style="font-size:1.05rem;padding:0.7rem 1.6rem;">📖 ' + (it ? 'Crea brochure' : 'Create brochure') + '</button>'
@@ -74452,19 +74695,27 @@ function _brMisura(F, k, doppia) {
 }
 // 🆕 v7.362 (Franco: «fammi arrivare a 5 articoli per riga anche nel formato a5») - quante colonne in più si possono
 //    chiedere: in A5 fino ad arrivare a 5 per riga (almeno una), in A4 una come prima
-const _brPiuMax = (F, c) => F === _BR_FORMATI.A5 ? Math.max(1, 5 - c) : 1;
-// le colonne in più chieste per una tipologia: `_br.piuN` (v7.362, il numero), se no `_br.piuUno` (una); mai oltre il massimo
+// 🔄 v7.392 (Franco: «nella domanda "Quanti articoli per riga", vorrei che come opzioni vi fosse + e - 2 rispetto al valore
+//    di default») - in A4 e in A5: da due in meno (mai sotto 1 per riga, `_brPiuMin`) a due in più
+const _brPiuMax = (F, c) => 2;
+const _brPiuMin = c => Math.max(-2, 1 - c);
+// le colonne in più (o in meno, v7.392) chieste per una tipologia: `_br.piuN` (v7.362, il numero), se no `_br.piuUno` (una);
+// mai oltre i limiti
 function _brPiuDi(F, k, c) {
   const n = _br.piuN instanceof Map && _br.piuN.has(k) ? _br.piuN.get(k) : (_br.piuUno && _br.piuUno.has(k) ? 1 : 0);
-  return Math.max(0, Math.min(n, _brPiuMax(F, c)));
+  const min = typeof _brPiuMin === 'function' ? _brPiuMin(c) : 0;
+  return Math.max(min, Math.min(n, _brPiuMax(F, c)));
 }
 function _brMisuraTda(F, k, doppia) {
   let m = _brMisura(F, k, doppia);
   // 📌 il `typeof` come per `_brDimensione`: i banchi di prova girano questa funzione da sola
   const piu = typeof _brPiuDi === 'function' ? _brPiuDi(F, k, m[0]) : (_br.piuUno && _br.piuUno.has(k) ? 1 : 0);
-  if (piu) {
+  if (piu > 0) {
     const m0 = _brBase(F, k, doppia, (typeof _brCard === 'function' ? _brCard(k) : _br.schede === 'card') ? 'card' : 'nomi');
     m = [m[0] + piu, _brRighe(m0, m[0] + piu, m[1])];
+  } else if (piu < 0) {
+    // v7.392 - meno colonne: le righe restano quelle (come con meno colonne in console, `_brMisura`)
+    m = [m[0] + piu, m[1]];
   }
   // 🆕 v7.356 - la dimensione delle foto: righe alte il suo percento (almeno una riga per pagina)
   const p = typeof _brDimensione === 'function' ? _brDimensione(k) : 100;
@@ -74483,9 +74734,10 @@ function _brColonneHTML() {
   //    tipologia con due caselle: una pillola per tipologia (nome e tendina col numero), tutte di fila
   return '<div class="br-scelte">' + [...doppie].map(([k, doppia]) => {
     // 🔄 v7.362 - da c a c + `_brPiuMax` (in A5 fino a 5 per riga)
-    const c = _brMisura(F, k, doppia)[0], piu = _brPiuDi(F, k, c), max = _brPiuMax(F, c);
+    // 🔄 v7.392 - da c − 2 (almeno 1) a c + 2 (Franco)
+    const c = _brMisura(F, k, doppia)[0], piu = _brPiuDi(F, k, c), max = _brPiuMax(F, c), min = _brPiuMin(c);
     let opz = '';
-    for (let i = 0; i <= max; i++) opz += '<option value="' + i + '"' + (piu === i ? ' selected' : '') + '>' + (c + i) + '</option>';
+    for (let i = min; i <= max; i++) opz += '<option value="' + i + '"' + (piu === i ? ' selected' : '') + '>' + (c + i) + '</option>';
     return '<label class="br-col-voce">' + esc(_nomeSezioneCard(k, 2))
       + '<select data-br-col="' + esc(k) + '" onchange="_brColonnePiu(\'' + esc(k) + '\', this.value === \'1\', +this.value)">'
       + opz + '</select></label>';
@@ -74657,6 +74909,7 @@ function _brFoto(inp) {
 
 // IL PIANO DELLE PAGINE: per ogni tipologia scelta i suoi articoli nell'ordine della griglia, a pagine piene; poi il
 //    sommario (una riga per serie e una per tipologia) e i numeri di pagina. Copertina = 1, sommario = 2 (e seguenti).
+const _BR_FOTO_DA_SOLA = false;   // v7.392 - la foto della serie con la prima sottoserie (Franco)
 function _brPiano() {
   const F = _BR_FORMATI[_br.formato] || _BR_FORMATI.A4;
   // 🆕 v7.340 (Franco: «nelle figurine con retro, serve la foto del retro, affianco al fronte») - con nome e numero le fcr
@@ -74719,7 +74972,10 @@ function _brPiano() {
     // 🔄 v7.361 (Franco: «non funziona; la prima sottoserie inizia nella pagina della foto della serie») - con «Inizia ogni
     //    sottoserie da pagina bianca» anche la prima: la foto della serie prende un foglio da sola (`soloFoto`, senza
     //    blocchi), e la sottoserie comincia in quello dopo. Il sommario manda la serie al foglio della foto (`daSerie`)
-    if (fotoSerie && s.ss !== undefined && _br.ssPagina !== 'no') {
+    // 🔄 v7.392 (Franco, alla domanda «la locandina sta con la prima sottoserie, e da pagina bianca solo dalla seconda?»:
+    //    «ok per me») - non più: la prima sottoserie comincia sotto la foto della serie (col suo titolo, `titoloSs`), le
+    //    altre da pagina bianca come prima. Il foglio della sola foto (`soloFoto`) resta per chi lo chiedesse di nuovo.
+    if (fotoSerie && s.ss !== undefined && _br.ssPagina !== 'no' && _BR_FOTO_DA_SOLA) {
       const n = 2 + pagSommario + fogli.length;
       fogli.push({ n, serie: s.v.chiave, R: s.righe, usate: s.righe, fotoSerie, blocchi: [], soloFoto: true });
       s.daSerie = n;
@@ -74730,7 +74986,8 @@ function _brPiano() {
     //    titolo della prima sottoserie») - sul primo foglio di una serie, se la prima tappa è una sottoserie, in testa resta
     //    la sola tipologia e il titolo della sottoserie scende sotto la foto (`titoloSs`: una riga in più del foglio)
     const titoloSs = !!fotoSerie && s.ss !== undefined;
-    const tagli = _brTagli(s.pezzi, s.col, s.righe, allFigs, fotoSerie ? s.righe - _BR_RIGHE_FOTO - (titoloSs ? 1 : 0) : s.righe, !(typeof _brCard === 'function' ? _brCard(s.k) : _br.schede === 'card'));   // v7.362 - per tipologia
+    const tagli = _brTagli(s.pezzi, s.col, s.righe, allFigs, fotoSerie ? s.righe - _BR_RIGHE_FOTO - (titoloSs ? 1 : 0) : s.righe, !(typeof _brCard === 'function' ? _brCard(s.k) : _br.schede === 'card'),   // v7.362 - per tipologia
+      s.k === 'retros' && _br.catRetro !== 'no');   // v7.392 - categorie e sottocategorie dei retro
     const servono = tagli.length === 1 ? tagli[0].righe : Infinity;
     // 🔄 v7.356 - le tipologie possono avere righe di altezza diversa (articoli per riga, dimensione delle foto): una che
     //    prosegue il foglio prima occupa le righe del FOGLIO in proporzione alle sue (`span`: le sue righe × R del foglio ÷
@@ -74742,7 +74999,7 @@ function _brPiano() {
     // 🔄 v7.361 - solo se «Inizia ogni sottoserie da pagina bianca» è «No» (di partenza «Sì»: ogni sottoserie a foglio nuovo)
     const ssDopo = _br.ssPagina === 'no' && s.ss !== undefined && ultimo && ultimo.serie === s.v.chiave && ultimo.blocchi.length > 0 && ultimo.blocchi[ultimo.blocchi.length - 1].s.k === s.k;
     if ((_BR_ACCODA.includes(s.k) || ssDopo) && ultimo && ultimo.serie === s.v.chiave && ultimo.R - ultimo.usate >= 1 + span) {
-      ultimo.blocchi.push({ s, pezzi: s.pezzi, righe: servono, span, titolo: true });
+      ultimo.blocchi.push({ s, pezzi: tagli[0].pezzi, righe: servono, span, titolo: true, file: tagli[0].file, resto: tagli[0].resto });   // v7.392: i pezzi del taglio (con i titoli dei retro)
       ultimo.usate += 1 + span;
       s.da = ultimo.n;
       continue;
@@ -74752,7 +75009,7 @@ function _brPiano() {
       if (!i) s.da = n;
       const foto = i ? null : fotoSerie;
       const tit = !i && titoloSs;   // v7.361 - il titolo della sottoserie sotto la foto della serie
-      fogli.push({ n, serie: s.v.chiave, R: s.righe, usate: tg.righe + (foto ? _BR_RIGHE_FOTO : 0) + (tit ? 1 : 0), fotoSerie: foto, blocchi: [{ s, pezzi: tg.pezzi, righe: tg.righe, segue: i > 0, titolo: tit }] });
+      fogli.push({ n, serie: s.v.chiave, R: s.righe, usate: tg.righe + (foto ? _BR_RIGHE_FOTO : 0) + (tit ? 1 : 0), fotoSerie: foto, blocchi: [{ s, pezzi: tg.pezzi, righe: tg.righe, segue: i > 0, titolo: tit, file: tg.file, resto: tg.resto }] });
     });
   }
   return { F, col, righe, sezioni: tappe, fogli, pagSommario, inPrima, totale: 1 + pagSommario + fogli.length };
@@ -74956,6 +75213,8 @@ function _brHTML(P) {
   //    rimane su carta o file» (Franco)
   const spunta = '<div class="br-spunta"><span class="br-quadro"></span>' + (it ? 'Ce l\'ho' : 'I have it') + '</div>';
   const cella = f => {
+      // 🆕 v7.392 - la riga col nome della categoria (o «Categoria - Sottocategoria») dei retro, larga quanto la griglia
+      if (f && f._brTitolo) return '<div class="br-cat-retro" style="grid-column:1/-1;">' + esc(f._brTitolo) + '</div>';
       // ⚠️ senza gli `onload` delle foto: nella griglia girano la coppia fronte-retro quando arrivano le misure
       //    (`_checkBothOrientationForStack`), e ognuno rimisura la pagina; con centinaia di card la scheda si bloccava
       //    (misurato in preview). E cercano la card per id, che nella brochure è lo stesso della griglia.
@@ -75011,7 +75270,7 @@ function _brHTML(P) {
       sottoOra = _brSottoFoto(b.s.k); card = sottoOra === 'card';   // v7.362
       return (b.titolo ? '<div class="br-sottotda">' + titoloTda(b.s, false) + '</div>' : '')
         // 🔄 v7.356 - `span`: le righe del foglio che il blocco occupa (diverse dalle sue quando prosegue un foglio con altre R)
-        + '<div class="br-griglia" style="grid-row:span ' + (b.span || b.righe) + ';grid-template-columns:repeat(' + b.s.col + ',minmax(0,1fr));grid-template-rows:repeat(' + b.righe + ',minmax(0,1fr));">'
+        + '<div class="br-griglia" style="grid-row:span ' + (b.span || b.righe) + ';grid-template-columns:repeat(' + b.s.col + ',minmax(0,1fr));grid-template-rows:' + _brFileRighe(b) + ';">'
         + b.pezzi.map(cella).join('') + '</div>';
     }).join('');
     // 🆕 v7.356 (Franco: «All'interno di ogni pagina, il nome della serie scrivilo con lo stesso font così come il nome della
@@ -75077,6 +75336,8 @@ function _brCSS(F) {
     + '.br-segue{font-size:' + mm(3.6) + ';font-weight:400;color:#666;}'
     + '.br-corpo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:' + mm(3) + ';}'
     + '.br-griglia{min-height:0;display:grid;gap:' + mm(3) + ';}'
+    // 🆕 v7.392 - il nome della categoria dei retro, in fondo alla sua riga (sopra le card che introduce)
+    + '.br-cat-retro{align-self:end;min-height:0;overflow:hidden;font-size:' + mm(4.5) + ';font-weight:800;letter-spacing:0.04em;line-height:1.2;}'
     + '.br-sottotda{align-self:end;font-size:' + mm(6.5) + ';font-weight:800;line-height:1.15;border-bottom:0.5mm solid #111;padding-bottom:' + mm(2) + ';}'
     + '.br-cella{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;border:0.2mm solid #ddd;border-radius:1.5mm;padding:' + mm(1.5) + ';}'
     + '.br-foto{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;}'
@@ -78570,7 +78831,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     const tabNav = _tabNavLettura(_voci);
     // v6.529 - lo scambio si lancia dopo, quando questo markup e' nel DOM (in fondo alla funzione).
   document.getElementById('fig-detail-content').innerHTML = _barraAzioniDetail(bottomButtons) + tabNav +
-      '<div id="figdetail-tab-generale">' + rows.join('') + '</div>' +
+      '<div id="figdetail-tab-generale">' + (typeof _rigaRotellinaHTML === 'function' ? _rigaRotellinaHTML(_vociRotellinaScheda(f)) : '') + rows.join('') + '</div>' +   // v7.392: la rotellina
       (_pagLett ? '<div id="figdetail-tab-pagine" style="display:none;">' + _pagLett + '</div>' : '') +
       '<div id="figdetail-tab-ebay" style="display:none;">' + ebayRows.join('') + '</div>' +
       '<div id="figdetail-tab-vendita" style="display:none;">' + venditaRows.join('') + '</div>' +   // v7.322
@@ -78594,7 +78855,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     // 🗑️ v7.312 - qui il tab «🧾 Copie» entrava nella barra: adesso ha la sua sezione sotto le foto (`_copieInRiga`)
     const _tabLett2 = _tabNavLettura(_voci2);
     document.getElementById('fig-detail-content').innerHTML = _barraAzioniDetail(bottomButtons) + _tabLett2
-      + '<div id="figdetail-tab-generale">' + rows.join('') + '</div>'
+      + '<div id="figdetail-tab-generale">' + (typeof _rigaRotellinaHTML === 'function' ? _rigaRotellinaHTML(_vociRotellinaScheda(f)) : '') + rows.join('') + '</div>'   // v7.392: la rotellina
       + (_pagLett2 ? '<div id="figdetail-tab-pagine" style="display:none;">' + _pagLett2 + '</div>' : '')
       + _sfogliaCodaDetail() + _codaAzioniDetail(bottomButtons);
     _copieInRiga(_doppi2 ? _bloccoDoppiLettura(f) : '', 'figdetail-tab-doppi');   // v7.312
@@ -80548,6 +80809,8 @@ function buildLinkedFiguresTabsHTML(baseId) {
     html += `<div class="linked-fig-tab-panel" data-tab="${g.key}" style="${i===0?'':'display:none;'}">`;
     // v7.385 - il tab «Nella Mia lista di» elenca persone, non articoli: il suo contenuto lo scrive `_pannelloChiCeLHa`
     if (g.key === 'chiCeLHa') { html += _pannelloChiCeLHa(baseId, null, true) + '</div>'; return; }
+    // 🆕 v7.392 - la rotellina dei Personaggi (il limite del multitab e l'ordine): in cima al pannello
+    if (g.key === 'stessoPersonaggio' && typeof _rigaRotellinaHTML === 'function') html += _rigaRotellinaHTML('personaggi');
     // 🔄 v7.306 - la classe `linked-fig-elenco`: sul desktop le righe in colonne, su tutta la larghezza (style.css)
     const _ELENCO = '<div class="linked-fig-elenco" style="display:flex;flex-direction:column;gap:0.4rem;">';
     const _GRIGLIA = '<div class="linked-fig-due" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.4rem 1rem;align-items:start;">';
@@ -83212,6 +83475,8 @@ function switchToEditMode(figId) {
     '<button type="button" id="fe-tab-btn-vendita" onclick="switchFeTab(\'vendita\')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🛒 Ebay</button>' +
     // 🆕 v7.258 - il tab «Doppi», su ogni tipologia; v7.262: se la matrice dei Doppioni accende almeno un campo
     // 🗑️ v7.312 - qui c'era il tab «🧾 Copie» (v7.258, v7.263): adesso ha la sua sezione sotto le foto (`_copieInRiga`)
+    // 🆕 v7.392 - la rotellina delle impostazioni della scheda, in fondo a destra della fila dei tab
+    ((typeof _rotellinaConsoleHTML === 'function' && _rotellinaConsoleHTML(_vociRotellinaScheda(f))) ? '<span style="margin-left:auto;align-self:center;">' + _rotellinaConsoleHTML(_vociRotellinaScheda(f)) + '</span>' : '') +
     '</div>';
   // 🔄 v7.082 (Franco: «da quando le due foto dell'album, nella sua form, sono andate in basso a
   //    tutto? mettile in alto a dx, come per le altre tda») - con le foto dentro il tab, il tab si
@@ -95305,7 +95570,7 @@ function _ETICHETTA_AGGIORNA() {
 function renderBulkEditView() {
   const bulkView = document.getElementById('bulk-edit-view');
   if (!bulkView) return;
-  bulkView.style.width = 'min(1800px, 96vw)';
+  bulkView.style.width = 'var(--larghezza-centro)';
   bulkView.style.maxWidth = '1800px';
   bulkView.style.marginLeft = '50%';
   bulkView.style.marginRight = '0';
@@ -95789,7 +96054,7 @@ function renderBulkEditView() {
     <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.75rem;">
       <button class="btn-danger" id="bulk-delete-btn" onclick="deleteBulkSelected()" disabled style="opacity:0.5;font-size:0.9rem;padding:0.5rem 1rem;">🗑️ ${(currentLang === 'it') ? 'Elimina selezionati' : 'Delete selected'} (<span id="bulk-delete-count">0</span>)</button>
       <button class="btn-primary btn-admin" onclick="toggleOrdinaPerCreazione()" title="${_ordinaPerCreazione ? (currentLang === 'it' ? 'Torna all\'ordine normale' : 'Back to the normal order') : (currentLang === 'it' ? 'Dal piu’ recente. Gli articoli senza data leggibile restano in fondo.' : 'Most recent first. Items without a readable date stay at the bottom.')}" style="font-size:0.9rem;padding:0.4rem 1.1rem;">🕒 ${currentLang === 'it' ? 'Ordina per creazione' : 'Sort by creation'}</button>
-      <button class="btn-primary btn-admin" onclick="toggleAggiornamentoMassivo()" style="font-size:0.9rem;padding:0.4rem 1.1rem;">✏️ ${currentLang === 'it' ? 'Aggiornamento massivo' : 'Bulk update'}</button>
+      <button class="btn-primary btn-admin" onclick="toggleAggiornamentoMassivo()" style="font-size:0.9rem;padding:0.4rem 1.1rem;">✏️ ${currentLang === 'it' ? 'Aggiornamento massivo' : 'Bulk update'}</button>${typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('massivo', 'margin-left:-0.35rem;') : ''}
     </div>
     <!-- v6.080 (Franco) — il pannello nasce chiuso: e' una procedura che scrive, non un comando da
          sfiorare. I due ambiti dicono il numero di righe che toccherebbero, e la conferma lo ripete. -->
