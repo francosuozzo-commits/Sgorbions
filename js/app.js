@@ -1,7 +1,11 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
-// v7.395 - Modificati index.html, css/style.css e js/app.js. 🎯 IL QUIZ SGORBIONS (Franco, risposte e testi del 9/12):
+// v7.396 - Modificati index.html (versione) e js/app.js. 🔄 Il commento album sulle card (fpa e fcr) segue la spunta
+//          «Ha commento album» della serie, come la scheda (`_lettoreCommentoAlbum` con `_commentoAlbumVisibile`).
+//          🏷️ Lo sticker delle Novità della home sotto i contatori (index.html). 📖 Brochure, passo 2: «Hai scelto:» con
+//          l'elenco dei gruppi e delle loro tipologie, al posto di «N tipologie in M gruppi».
+// v7.395 -Modificati index.html, css/style.css e js/app.js. 🎯 IL QUIZ SGORBIONS (Franco, risposte e testi del 9/12):
 //          pagina `#page-quiz` per tutti (`renderQuiz`), linguetta `#qz-linguetta` e voce del panino `#nav-quiz`; partita
 //          di `_QZ_CFG.domande` domande (30), risposta aperta (+3) o fra 5 nomi (+1 / −2), «Domanda successiva» −1,
 //          «Intendevi …?» a 1-2 caratteri; record in `public_profiles` (`quizRecord`, `quizRecordData`), classifica una
@@ -32963,7 +32967,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.395';
+const JS_VERSION = 'v7.396';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -74922,15 +74926,16 @@ function renderBrochure() {
   }
   // il passo 2: in cima cosa si è scelto, e la strada per tornare
   // 🔄 v7.360 - si contano le tipologie con qualcosa da stampare (anche spente, con versioni spuntate)
-  const conScelti = albero.map(v => v.tda.filter(t => _brScelti(v, t).length).length);
-  const scelteN = conScelti.reduce((a, x) => a + x, 0);
-  const serieN = conScelti.filter(x => x).length;
+  // 🔄 v7.396 (Franco: «Andiamo con la C») - al posto di «Hai scelto N tipologie in M gruppi» l'elenco: «Hai scelto:
+  //    Sgorbions serie 1 (Retro, Figurine con retro), Spille (Spille).» Il gruppo col suo nome (`_brNomeGruppo`), le
+  //    tipologie col nome delle linguette dell'albero (`_nomeSezioneCard(k, 2)`), solo quelle con qualcosa da stampare
+  const elencoScelte = albero.map(v => ({ v, tda: v.tda.filter(t => _brScelti(v, t).length) })).filter(x => x.tda.length)
+    .map(x => '<b>' + esc(_brNomeGruppo(x.v, it)) + '</b> (' + x.tda.map(t => esc(_nomeSezioneCard(t.k, 2))).join(', ') + ')').join(', ');
   n = 2;   // v7.357 - il passo 1 ha due domande (le versioni sono passate dentro la 2)
   box.innerHTML = h1 + barraPasso(2, it ? 'le opzioni del PDF' : 'the PDF options')
     // 🔄 v7.363 (Franco: «"Modifica le scelte" … sempre centrati rispetto alla pagina») - la riga al centro
     + '<div class="br-passo" style="display:flex;align-items:center;justify-content:center;text-align:center;gap:0.8rem;flex-wrap:wrap;">'
-      + '<span>' + (it ? 'Hai scelto <b>' + scelteN + '</b> ' + (scelteN === 1 ? 'tipologia' : 'tipologie') + ' in <b>' + serieN + '</b> ' + (serieN === 1 ? 'gruppo' : 'gruppi')
-        : 'You chose <b>' + scelteN + '</b> item types in <b>' + serieN + '</b> groups') + '.</span>'
+      + '<span>' + (it ? 'Hai scelto: ' : 'You chose: ') + elencoScelte + '.</span>'
       + '<button type="button" class="btn-secondary" onclick="_brPasso(1)">← ' + (it ? 'Modifica le scelte' : 'Change the choices') + '</button></div>'
     // 🔄 v7.356 (Franco: «La domanda numero 4 diventa "in che formato stampiamo?"») - era «Formato»
     + passo(++n, it ? 'In che formato stampiamo ?' : 'Which size do we print?', '<div class="br-scelte">' + radio('formato', 'A4', 'A4') + radio('formato', 'A5', 'A5')
@@ -77938,19 +77943,24 @@ async function salvaCommentoCard() {
     _riempiCommentoCard();
   }
 }
+// 🔄 v7.396 (Franco: «secondo me è sbagliato che sulle card non venga letta [la spunta Ha commento album]. Correggi») -
+//    il commento della fpa conta solo nelle serie con «Ha commento album» (`_commentoAlbumVisibile`), come nella scheda:
+//    sulla card della fpa e su quella della sua fcr.
 function _lettoreCommentoAlbum(allFigs) {
   const perFcr = new Map(), perId = new Map(), quanteFpa = new Map();
+  const conCommento = new Map();
+  const commentoDi = x => { if (!conCommento.has(x.seriesId)) conCommento.set(x.seriesId, _commentoAlbumVisibile(x)); return conCommento.get(x.seriesId) ? (x.commentoAlbum || '').trim() : ''; };
   allFigs.forEach(x => {
     perId.set(x.id, x);
     if (x.section === 'attaccare' && x.baseFigurineId) quanteFpa.set(x.baseFigurineId, (quanteFpa.get(x.baseFigurineId) || 0) + 1);
-    if (x.section === 'attaccare' && x.baseFigurineId && (x.commentoAlbum || '').trim()) perFcr.set(x.baseFigurineId, x.commentoAlbum.trim());
+    if (x.section === 'attaccare' && x.baseFigurineId && commentoDi(x)) perFcr.set(x.baseFigurineId, commentoDi(x));
   });
   // 🆕 v7.198 (Franco: «possiamo metterlo solo sulle figurine singole … su quelle doppie e quadruple prenderebbe troppo
   //    spazio») - una fcr con 2 o 4 fpa non mostra nessun commento
   quanteFpa.forEach((n, id) => { if (n > 1) perFcr.delete(id); });
   return f => {
     if (!f) return '';
-    if (f.section === 'attaccare') return (f.commentoAlbum || '').trim();
+    if (f.section === 'attaccare') return commentoDi(f);
     if ((f.section || 'figurines') !== 'figurines') return '';
     let x = f;
     for (let i = 0; i < 10 && x; i++) {
