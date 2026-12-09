@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.394">
+<link rel="stylesheet" href="css/style.css?v=7.395">
 
 
 <style>
@@ -440,6 +440,8 @@
 @media (min-width:861px) { .nav-links #nav-cerca-var { display:none !important; } }
 /* 🆕 v7.341 - «Brochure» solo nel panino: sul desktop c'è il tab della console */
 @media (min-width:861px) { .nav-links #nav-brochure { display:none !important; } }
+/* v7.395 - «🎯 Quiz Sgorbions» nel panino del telefono; sul computer c'è la linguetta */
+@media (min-width:861px) { .nav-links #nav-quiz { display:none !important; } }
 /* v7.343 - Franco: «da mobile, il triangolino per esplodere le sezioni delle serie è un po' troppo piccolo» (albero della brochure) */
 @media (max-width:860px) { #br-albero .br-ramo > summary { padding:0.6rem 0.75rem !important; } #br-albero .br-ramo > summary::marker { font-size:1.7em; } }
 /* 🆕 v7.312 - «Copie doppie» solo nel panino: sul desktop c'è la linguetta `#ml-linguetta` */
@@ -789,6 +791,39 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
    uguali ma più del necessario; lo spazio azzurro dopo "ciò che cerco" riducilo al minimo») - niente misura scritta a
    mano: le misura `_pareggiaLinguette` da chiuse e dà a tutte e due la larghezza della più lunga, al pixel */
 #cc-linguetta, #br-linguetta, #wz-linguetta, #inv-linguetta { box-sizing: border-box; }   /* v7.384: tutte e quattro le blu */
+/* 🆕 v7.395 - la linguetta «🎯 Quiz»: come quella della Brochure, ma per tutti (anche senza accesso) */
+#qz-linguetta { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.8rem 0.6rem 0.9rem; border: none; cursor: pointer;
+  border-radius: 0 12px 12px 0; background: var(--action); color: #fff; font-family: var(--font-ui); font-weight: 700;
+  font-size: 0.9rem; white-space: nowrap; box-shadow: 3px 3px 12px rgba(0,0,0,0.45); box-sizing: border-box; }
+#qz-linguetta .wz-ling-lunga { display: inline-block; max-width: 0; overflow: hidden; opacity: 0; transition: opacity 0.2s ease; }
+#qz-linguetta:not(:hover):not(:focus-visible) .wz-ling-lunga { position: absolute; }
+#qz-linguetta:hover .wz-ling-corta, #qz-linguetta:focus-visible .wz-ling-corta { display: none; }
+#qz-linguetta:hover .wz-ling-lunga, #qz-linguetta:focus-visible .wz-ling-lunga { max-width: 26rem; opacity: 1; }
+@media (max-width: 860px) { #qz-linguetta { display: none !important; } }
+/* 🆕 v7.395 - la pagina del Quiz */
+.qz-intro, .qz-scheda, .qz-classifica { max-width: 640px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.2rem 1.4rem; margin-bottom: 1.4rem; color: var(--text); line-height: 1.6; }
+.qz-intro ul { margin: 0.6rem 0 1rem 1.2rem; }
+.qz-btn-grande { font-size: 1.05rem; padding: 0.6rem 2rem; }
+.qz-testa { font-family: var(--font-ui); font-size: 0.95rem; color: var(--info); margin-bottom: 0.8rem; }
+.qz-foto { display: flex; justify-content: center; margin-bottom: 0.9rem; }
+.qz-foto img { max-width: 300px; max-height: 300px; width: auto; height: auto; border-radius: 8px; }
+.qz-domanda { font-family: var(--font-ui); font-size: 1.15rem; text-align: center; margin-bottom: 0.8rem; }
+.qz-casella { width: 100%; font-size: 1.05rem; margin-bottom: 0.8rem; }
+.qz-tasti { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 0.6rem; }
+.qz-msg { text-align: center; font-size: 1.05rem; margin: 0.4rem 0 0.6rem; }
+.qz-si { color: var(--success); }
+.qz-no { color: var(--danger); }
+.qz-delta { font-family: var(--font-ui); margin-left: 0.4rem; }
+.qz-opzioni { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.4rem 0 0.6rem; }
+.qz-opzione { padding: 0.6rem 1rem; border-radius: 10px; border: 1px solid var(--border2); background: var(--bg2); color: var(--text); font-family: var(--font-ui); font-size: 1rem; cursor: pointer; }
+.qz-opzione:hover { border-color: var(--action); }
+.qz-fine-tit, .qz-cl-tit { font-family: var(--font-ui); font-size: 1.3rem; margin-bottom: 0.6rem; }
+.qz-cl-riga { display: flex; align-items: center; gap: 0.8rem; padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--border); }
+.qz-cl-riga.qz-io { background: rgba(181,255,46,0.06); }
+.qz-cl-pos { width: 2.6rem; font-family: var(--font-ui); }
+.qz-cl-nome { flex: 1; color: var(--nome-entita); }
+.qz-cl-data { font-size: 0.82rem; }
+.qz-cl-punti { min-width: 3rem; text-align: right; font-family: var(--font-ui); }
 /* 🆕 v7.390 - le linguette delle versioni nascoste dal filtro: in fondo alla colonna, blu come le sorelle; sul computer
    la scritta intera, sul telefono quella corta e più piccole (lo schermo è stretto e coprono le card) */
 #ver-linguette { position: fixed; left: 0; top: 80px;   /* 🔄 il `top` vero lo mette `_posizionaLinguetteVersioni`: la cima della griglia, poi ferma sotto la barra */ z-index: 900; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; pointer-events: none; }
@@ -2726,6 +2761,12 @@ button.back-btn { color:#ffffff; }
   <span class="wz-ling-corta">📖 <span data-i18n="br.lingCorta">Brochure</span></span>
   <span class="wz-ling-lunga" data-i18n="br.linguetta">Crea la Brochure Sgorbions</span>
 </button>
+<!-- 🆕 v7.395 (Franco: il Quiz Sgorbions, «una voce nel menu e una linguetta a sinistra sul computer, come per la Brochure») -
+     per tutti, anche senza accesso; sul telefono c'è la voce del panino `#nav-quiz` -->
+<button type="button" id="qz-linguetta" onclick="showPage('quiz')" aria-label="Gioca al Quiz Sgorbions">
+  <span class="wz-ling-corta">🎯 <span>Quiz</span></span>
+  <span class="wz-ling-lunga">Gioca al Quiz Sgorbions</span>
+</button>
 <!-- 🆕 v7.325 (Franco: «una linguetta, da mostrare sulla sinistra dello schermo, come quelle admin arancio che abbiamo sulla
      destra, chiamata "Inviaci la tua mancolista"») - blu perché è dell'utente; la accende `_aggiornaLinguettaImpersona` -->
 <!-- 🔄 v7.392 (Franco: «la linguetta "Mancolista" mettila a dx, sotto a Brochure») - nella colonna `#linguette`, ultima:
@@ -2843,6 +2884,8 @@ button.back-btn { color:#ffffff; }
     <!-- 🔄 v7.347 (Franco: «la fondi con questa nuova, semplicemente l'admin ha più funzionalità») - «📖 Brochure Sgorbions»,
          a tutti quelli che hanno fatto l'accesso; apre la pagina `#page-brochure`. Sul desktop c'è la linguetta. -->
     <a onclick="apriBrochureNav()" id="nav-brochure" style="display:none;">📖 Brochure Sgorbions</a>
+    <!-- 🆕 v7.395 - «🎯 Quiz Sgorbions» nel panino del telefono, per tutti; nel panino sotto Brochure (`order` 14) -->
+    <a onclick="showPage('quiz')" id="nav-quiz">🎯 Quiz Sgorbions</a>
     <!-- 🆕 v7.312 (Franco: «da mobile vorrei l'accesso alle copie; aggiungi una voce di menu sotto annunci, che riprende la
          linguetta admin») - la linguetta `#ml-linguetta` nel panino del telefono, solo all'admin (`apriCopieNav`). Nel
          markup sta prima di Annunci, che deve restare attaccato alla casella di ricerca: sotto Annunci la mette `order` -->
@@ -4603,6 +4646,8 @@ di tutte le serie</button>
           <!-- 🆕 v7.156 (Franco: «se vuoi possiamo gestire anche questa cosa in configurazione») - quali tipologie hanno le
                quattro carte nel questionario; in ordine alfabetico, dopo Protezione foto -->
           <button class="admin-tab" onclick="adminTab('questionario')">📝 Questionario</button>
+          <!-- 🆕 v7.395 (Franco: il Quiz, «tabella in una sezione nuova della console») - in ordine alfabetico dopo Questionario -->
+          <button class="admin-tab" onclick="adminTab('quiz')">🎯 Quiz Sgorbions</button>
           <button class="admin-tab" onclick="adminTab('series')" data-i18n="admin.series">Series</button>
           <!-- 🗑️ v7.267 (Franco: «la sezione "Set doppi" della admin console falla diventare un secondo tab della sezione
                "Copie doppie"») - qui stava il tab «🧾 Set doppi» (v7.254 «Mancoliste», v7.255 «Set doppi") -->
@@ -4976,6 +5021,10 @@ di tutte le serie</button>
         <div id="admin-brochure" class="admin-section">
           <div><div id="admin-brochure-box"></div></div>
         </div>
+        <!-- 🆕 v7.395 - il Quiz Sgorbions: la disegna `renderAdminQuiz` -->
+        <div id="admin-quiz" class="admin-section">
+          <div><div id="admin-quiz-box"></div></div>
+        </div>
         <div id="admin-caroselli" class="admin-section">
           <div><div id="admin-caroselli-tda"></div></div>
         </div>
@@ -5250,6 +5299,16 @@ di tutte le serie</button>
   </section>
 </div>
 
+
+<!-- ==================== QUIZ ==================== -->
+<!-- 🆕 v7.395 (Franco) - LA PAGINA «🎯 QUIZ SGORBIONS», per tutti: la disegna tutta `renderQuiz` -->
+<div id="page-quiz" class="page">
+  <section class="section">
+    <div class="section-inner">
+      <div id="quiz-pagina"></div>
+    </div>
+  </section>
+</div>
 
 <!-- ==================== BROCHURE ==================== -->
 <!-- 🆕 v7.347 (Franco) - LA PAGINA «📖 BROCHURE SGORBIONS»: la disegna tutta `renderBrochure` -->
@@ -7501,7 +7560,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.394"></script>
+<script src="js/app.js?v=7.395"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7525,7 +7584,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.394'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.395'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
