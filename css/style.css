@@ -2010,8 +2010,9 @@ footer {
   .nav-links #nav-copie          { order: 11; }   /* v7.312 - «Copie doppie», solo admin, sotto Annunci */
   .nav-links #nav-cerca-var      { order: 12; }   /* v7.304 - «Cerca variazioni», solo admin */
   .nav-links #nav-brochure       { order: 13; }   /* v7.341 - «Brochure», solo admin */
-  .nav-links a[data-page="contact"] { order: 14; }
-  .nav-links #nav-logout-link    { order: 15; }
+  .nav-links #nav-quiz           { order: 14; }   /* v7.395 - «🎯 Quiz Sgorbions», per tutti, sotto Brochure */
+  .nav-links a[data-page="contact"] { order: 15; }
+  .nav-links #nav-logout-link    { order: 16; }
 
   #navbar .nav-logo img { height: 30px; }
 }
