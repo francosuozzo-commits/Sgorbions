@@ -1,6 +1,12 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.395 - Modificati index.html, css/style.css e js/app.js. 🎯 IL QUIZ SGORBIONS (Franco, risposte e testi del 9/12):
+//          pagina `#page-quiz` per tutti (`renderQuiz`), linguetta `#qz-linguetta` e voce del panino `#nav-quiz`; partita
+//          di `_QZ_CFG.domande` domande (30), risposta aperta (+3) o fra 5 nomi (+1 / −2), «Domanda successiva» −1,
+//          «Intendevi …?» a 1-2 caratteri; record in `public_profiles` (`quizRecord`, `quizRecordData`), classifica una
+//          riga per utente; il visitatore vede il punteggio dopo l'accesso (`_QZ_SOSPESO`, `_quizDopoAccesso`). Console
+//          «🎯 Quiz Sgorbions» (`renderAdminQuiz`, `settings/quiz`).
 // v7.394 - Modificati index.html (versione) e js/app.js. 🎭 «PARODIA DI» ANCHE SULL'ARTICOLO (Franco: «a parità di
 //          personaggio vi siano due articoli con diversa Parodia di»): la catena è la sua, poi (fpa che eredita, non
 //          nelle serie con «fpa diverse») quella della sua fcr, poi quella dei personaggi (`_parodiaDi`,
@@ -32957,7 +32963,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.394';
+const JS_VERSION = 'v7.395';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -38242,6 +38248,7 @@ function showPage(page) {
   if (page === 'wantlist') renderWantlist();
   if (page === 'lamialista') renderMiaLista();   // v7.160
   if (page === 'brochure') renderBrochure();   // v7.347
+  if (page === 'quiz') renderQuiz();   // v7.395 - per tutti, anche senza accesso (Franco: «tutti i visitatori»)
   if (page === 'newsletter') { renderNewsletterUsers(); renderEmailLog(); }
   if (page === 'wishlist') renderWishlist();
   if (page === 'unsubscribe') renderUnsubscribePage();
@@ -39450,6 +39457,8 @@ function updateNavUser() {
     // 🆕 v7.347 - la linguetta «📖 Brochure Sgorbions», a tutti (admin compreso), sotto le altre di sinistra
     const brl = document.getElementById('br-linguetta'); if (brl) brl.style.display = '';
     if (typeof _pareggiaLinguette === 'function') _pareggiaLinguette();   // v7.370
+    // 🆕 v7.395 - il visitatore che aveva finito una partita del Quiz ha appena fatto l'accesso: il punteggio e la classifica
+    try { if (typeof _quizDopoAccesso === 'function') _quizDopoAccesso(); } catch (e) { console.error('_quizDopoAccesso', e); }
     const nlBtn = document.getElementById('nav-newsletter-btn');
     if (nlBtn) nlBtn.style.display = currentUser.isAdmin ? '' : 'none';
     // v7.186 (Franco) - la voce «Annunci», solo all'admin
@@ -43486,6 +43495,7 @@ async function _caricaLegendeDefinizioni() {
     _impostaAltreFoto(docs.find(x => x.id === 'altreFotoTDA'));   // v7.384 - idem
     _impostaOrdinePersonaggio(docs.find(x => x.id === 'ordinePersonaggio'));   // v7.334 - idem
     _impostaBrochure(docs.find(x => x.id === 'brochure'));   // v7.352 - idem
+    _impostaQuiz(docs.find(x => x.id === 'quiz'));   // v7.395 - idem
     _impostaSottoserieGriglia(docs.find(x => x.id === 'sottoserieGriglia'));   // v7.368 - idem
   } catch (e) { /* silenzio voluto: senza, la legenda usa i testi del dizionario */ }
 }
@@ -51983,6 +51993,7 @@ const _VOCI_CONSOLE = {
   protezione:   { docs: ['protezione'], it: 'Protezione foto', en: 'Photo protection' },
   questionario: { docs: ['questionario'], it: 'Questionario', en: 'Questionnaire' },
   brochure:     { docs: ['brochure'], it: 'Brochure', en: 'Brochure' },
+  quiz:         { docs: ['quiz'], it: 'Quiz Sgorbions', en: 'Sgorbions Quiz' },   // v7.395
 };
 const _SETTINGS_SENZA_ROTELLINA = {
   email:             'l\'indirizzo per le risposte delle e-mail: non agisce su una pagina del sito',
@@ -72961,7 +72972,8 @@ let _lingLarghe = {};
 function _pareggiaLinguette() {
   try {
     // v7.392 - + «Mancolista», ora nella stessa colonna, sotto Brochure (Franco)
-    const ll = ['wz-linguetta', 'inv-linguetta', 'cc-linguetta', 'br-linguetta', 'mcl-linguetta'].map(id => document.getElementById(id)).filter(Boolean);
+    // v7.395 - + «🎯 Quiz», sotto Brochure
+    const ll = ['wz-linguetta', 'inv-linguetta', 'cc-linguetta', 'br-linguetta', 'qz-linguetta', 'mcl-linguetta'].map(id => document.getElementById(id)).filter(Boolean);
     ll.forEach(l => { l.style.minWidth = ''; });
     const viste = ll.filter(l => l.offsetWidth > 0 && !l.matches(':hover'));
     // v7.392 - sotto i 2100px le linguette chiuse sono la sola icona: la larghezza si ricorda a parte (chiave `:icona`)
@@ -74398,6 +74410,358 @@ function _brACapoRetro(pezzi, i, inRiga, c, idx) {
 const _brNomeGruppo = (v, it) => v.serie ? _nomeSerie(v.serie) : (it ? 'Articoli senza serie' : 'Items without series');
 const _brPubblicata = v => !v.serie || !['in-arrivo', 'nascosta'].includes(_statoSerie(v.serie));   // in completamento: si vede già
 
+// ============================================================
+// 🆕 v7.395 — IL QUIZ SGORBIONS (Franco: «procedura guidata che mostra, una alla volta, foto di articoli collegati a
+//    personaggi, solo delle tda attive»; «Di quale personaggio si tratta?»; risposte del 9/12, una per una, e i cinque
+//    testi approvati: vedi progetto-sgorbions.md, blocco del Quiz).
+// 📌 LE REGOLE, come le ha dette Franco:
+//    · una partita = `_QZ_CFG.domande` domande (30 di partenza, «un parametro di configurazione»), mai di più; in
+//      classifica entra la partita finita, col suo punteggio;
+//    · risposta aperta di partenza: giusta se il nome coincide al netto di maiuscole, accenti, spazi e segni
+//      (`_qzNorm`); sbagliato di 1-2 caratteri → «Intendevi …?» col personaggio più vicino (sì = vale quel nome);
+//    · aperta giusta +3; aperta sbagliata → la stessa domanda chiusa (5 nomi, i 4 sbagliati a caso fra tutti i
+//      personaggi), nessun punto tolto; chiusa giusta +1, sbagliata −2; «Domanda successiva» senza rispondere −1;
+//    · fuori le fcr White (due personaggi); delle fpa White solo quelle di Tipologia figurina «Personaggio»;
+//    · in una partita ogni personaggio al massimo una volta;
+//    · gioca chiunque; il visitatore a fine partita deve fare l'accesso per vedere il punteggio («un'ottima esca»): la
+//      partita resta nel browser (`_QZ_SOSPESO`) e all'accesso entra in classifica col suo nome;
+//    · classifica: una riga per utente, la partita migliore con la data; l'anonimato è quello della Mia lista.
+// 📌 IL PUNTEGGIO STA IN `public_profiles` (`quizRecord`, `quizRecordData`): la collezione che la classifica della Mia
+//    lista già legge e che ognuno scrive solo per sé (regola `isOwner`). Nessuna regola nuova del database. Un punteggio
+//    scritto dal browser si può truccare: detto a Franco, accettato.
+// 📌 Le foto sono quelle della griglia (`cloudinaryUrl` di sempre): nessuna trasformazione Cloudinary nuova.
+const _QZ_CFG_DI_SEMPRE = { domande: 30, aperta: 3, chiusa: 1, sbagliata: -2, saltata: -1 };
+let _QZ_CFG = Object.assign({}, _QZ_CFG_DI_SEMPRE, { tda: null });   // tda null = tutte le tipologie di serie
+const _QZ_SOSPESO = 'sgorbionsQuizSospeso';
+let _qz = null;
+function _impostaQuiz(d) {
+  const n = (v, def) => (v === '' || v == null || isNaN(+v)) ? def : Math.round(+v);
+  _QZ_CFG = {
+    domande: Math.max(1, n(d && d.domande, _QZ_CFG_DI_SEMPRE.domande)),
+    aperta: n(d && d.aperta, _QZ_CFG_DI_SEMPRE.aperta), chiusa: n(d && d.chiusa, _QZ_CFG_DI_SEMPRE.chiusa),
+    sbagliata: n(d && d.sbagliata, _QZ_CFG_DI_SEMPRE.sbagliata), saltata: n(d && d.saltata, _QZ_CFG_DI_SEMPRE.saltata),
+    tda: (d && Array.isArray(d.tda)) ? d.tda.slice() : null
+  };
+}
+// le tipologie che possono entrare nel quiz: quelle di serie dell'Inventario
+function _qzTdaPossibili() { return PRODOTTI_INVENTARIO.filter(sez => ARTICOLI[sez]); }
+function _qzTdaAttiva(sez) { return Array.isArray(_QZ_CFG.tda) ? _QZ_CFG.tda.includes(sez) : true; }
+// Il nome come si confronta: niente maiuscole, accenti, apostrofi, trattini, punti, spazi né altri segni
+function _qzNorm(s) { return _perRicerca(s).replace(/[^a-z0-9]/g, ''); }
+// quanti caratteri separano due nomi (inserire, togliere, cambiare)
+function _qzDistanza(a, b) {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > 2) return 99;
+  let prima = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const ora = [i];
+    for (let j = 1; j <= b.length; j++) ora[j] = Math.min(prima[j] + 1, ora[j - 1] + 1, prima[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prima = ora;
+  }
+  return prima[b.length];
+}
+// Un articolo può essere una domanda? Torna il suo personaggio (l'id) o null.
+function _qzPersonaggioDi(f, ix, serieDi) {
+  if (!f || !f.img || f.fotoNonDisponibile || f.invisibile || f.isSlim) return null;
+  const sez = f.section || 'figurines';
+  if (!_qzTdaAttiva(sez)) return null;
+  const s = serieDi(f.seriesId);
+  if (!s || !_serieStatoContabile(s)) return null;
+  const white = _eSottoserieWhite(f.subseries);
+  if (white && sez === 'figurines') return null;                          // le fcr White hanno due personaggi
+  if (white && sez === 'attaccare' && _rangoFpaWhite(f) !== 0) return null; // delle fpa White solo «Personaggio»
+  const pids = personaggiDiArticolo(f, ix);
+  return pids.length === 1 ? pids[0] : null;
+}
+// I candidati: personaggio → articoli che lo mostrano
+function _qzCandidati() {
+  const ix = _indiciPersonaggi();
+  const serie = new Map(getData('series', []).map(s => [s.id, s]));
+  const perPers = new Map();
+  getData('figurines', []).forEach(f => {
+    const pid = _qzPersonaggioDi(f, ix, id => serie.get(id));
+    if (!pid) return;
+    if (!perPers.has(pid)) perPers.set(pid, []);
+    perPers.get(pid).push(f);
+  });
+  return perPers;
+}
+const _qzCaso = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+function _qzNomePers(pid) { const p = _personaggiDati && _personaggiDati.perId.get(pid); return p ? p.nome : ''; }
+// I 5 nomi della risposta chiusa: il giusto e 4 a caso fra tutti i personaggi (Franco: «più difficile la A»), senza doppi
+function _qzOpzioni(pid) {
+  const giusto = _qzNomePers(pid), visti = new Set([_qzNorm(giusto)]), altri = [];
+  for (const p of _qzCaso([..._personaggiDati.perId.values()])) {
+    const k = _qzNorm(p.nome);
+    if (!k || visti.has(k)) continue;
+    visti.add(k); altri.push(p.id);
+    if (altri.length === 4) break;
+  }
+  return _qzCaso([pid, ...altri]);
+}
+// Il personaggio più vicino a quello scritto, a 1 o 2 caratteri (null se nessuno, o se il nome è proprio di un altro)
+function _qzPiuVicino(scritto) {
+  const k = _qzNorm(scritto);
+  if (k.length < 3) return null;
+  let meglio = null, dMeglio = 3;
+  for (const p of _personaggiDati.perId.values()) {
+    const d = _qzDistanza(k, _qzNorm(p.nome));
+    if (d === 0) return null;
+    if (d < dMeglio || (d === dMeglio && meglio && p.nome.localeCompare(meglio.nome, 'it') < 0)) { meglio = p; dMeglio = d; }
+  }
+  return meglio ? meglio.id : null;
+}
+// I punti si vedono solo a chi ha fatto l'accesso (Franco: al visitatore il punteggio si mostra dopo l'accesso)
+const _qzPunti = (n, it) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n) + ' ' + (Math.abs(n) === 1 ? (it ? 'punto' : 'point') : (it ? 'punti' : 'points'));
+async function avviaQuiz() {
+  const it = currentLang === 'it';
+  const box = document.getElementById('quiz-pagina');
+  if (box) box.innerHTML = '<p style="color:var(--text);">⏳ ' + (it ? 'Caricamento…' : 'Loading…') + '</p>';
+  try { await caricaPersonaggi(); } catch (e) { console.error('caricaPersonaggi (quiz)', e); }
+  if (!_personaggiDati) { toast(it ? 'Non riesco a caricare i personaggi. Riprova.' : 'Could not load the characters. Try again.', 'error'); _qz = null; renderQuiz(); return; }
+  const cand = _qzCandidati();
+  const pids = _qzCaso([...cand.keys()]).slice(0, _QZ_CFG.domande);
+  if (!pids.length) { toast(it ? 'Nessun articolo adatto al quiz.' : 'No item suitable for the quiz.', 'error'); _qz = null; renderQuiz(); return; }
+  _qz = { fase: 'domanda', i: 0, punti: 0, domande: pids.map(pid => ({ pid, fig: _qzCaso(cand.get(pid))[0] })), stato: 'aperta', opzioni: null, esito: null, proposto: null, scritto: '' };
+  renderQuiz();
+}
+function _qzDomanda() { return _qz && _qz.domande[_qz.i]; }
+function _qzEsito(tipo, delta) {
+  _qz.punti += delta;
+  _qz.esito = { tipo, delta, nome: _qzNomePers(_qzDomanda().pid) };
+  _qz.stato = 'esito';
+  renderQuiz();
+}
+function _qzPassaAChiusa(sbagliata) {
+  _qz.stato = 'chiusa';
+  _qz.opzioni = _qzOpzioni(_qzDomanda().pid);
+  _qz.sbagliataAperta = !!sbagliata;
+  renderQuiz();
+}
+// La risposta aperta di un nome: giusta, o sbagliata (si passa ai 5 nomi)
+function _qzValutaAperta(pidScelto) {
+  if (pidScelto === _qzDomanda().pid) _qzEsito('giusta', _QZ_CFG.aperta);
+  else _qzPassaAChiusa(true);
+}
+function quizConferma() {
+  if (!_qz || _qz.stato !== 'aperta') return;
+  const inp = document.getElementById('qz-risposta');
+  const scritto = String(inp ? inp.value : '').trim();
+  if (!scritto) return;
+  _qz.scritto = scritto;
+  const k = _qzNorm(scritto), giusto = _qzDomanda().pid;
+  if (k && k === _qzNorm(_qzNomePers(giusto))) return _qzEsito('giusta', _QZ_CFG.aperta);
+  const vicino = _qzPiuVicino(scritto);
+  if (vicino) { _qz.stato = 'intendevi'; _qz.proposto = vicino; renderQuiz(); return; }
+  _qzPassaAChiusa(true);
+}
+function quizIntendevi(si) {
+  if (!_qz || _qz.stato !== 'intendevi') return;
+  if (si) _qzValutaAperta(_qz.proposto);
+  else _qzPassaAChiusa(true);
+}
+function quizScegliNome(pid) {
+  if (!_qz || _qz.stato !== 'chiusa') return;
+  if (pid === _qzDomanda().pid) _qzEsito('giusta-chiusa', _QZ_CFG.chiusa);
+  else _qzEsito('sbagliata', _QZ_CFG.sbagliata);
+}
+function quizCinqueNomi() { if (_qz && _qz.stato === 'aperta') _qzPassaAChiusa(false); }
+// «Domanda successiva →»: dopo un esito si va avanti; senza aver risposto vale «saltata»
+function quizSuccessiva() {
+  if (!_qz || _qz.fase !== 'domanda') return;
+  if (_qz.stato !== 'esito') return _qzEsito('saltata', _QZ_CFG.saltata);
+  _qz.i++;
+  Object.assign(_qz, { stato: 'aperta', opzioni: null, esito: null, proposto: null, scritto: '', sbagliataAperta: false });
+  if (_qz.i >= _qz.domande.length) return _qzFine();
+  renderQuiz();
+}
+function quizEsci() { _qz = null; renderQuiz(); }
+async function _qzFine() {
+  _qz.fase = 'fine';
+  if (!currentUser) {
+    try { localStorage.setItem(_QZ_SOSPESO, JSON.stringify({ punti: _qz.punti, data: new Date().toISOString() })); } catch (e) {}
+    renderQuiz();
+    return;
+  }
+  await _qzRegistra(_qz.punti, new Date().toISOString());
+  renderQuiz();
+}
+// La partita finita entra in classifica se batte il record (una riga per utente, la migliore)
+async function _qzRegistra(punti, data) {
+  const prof = _qzProfili().find(p => p.id === currentUser.id);
+  const prima = prof && typeof prof.quizRecord === 'number' ? prof.quizRecord : null;
+  _qz.record = prima;
+  _qz.nuovoRecord = prima === null || punti > prima;
+  if (!_qz.nuovoRecord) return;
+  try {
+    const { doc, setDoc } = window._fb;
+    await setDoc(doc(db, 'public_profiles', currentUser.id), { id: currentUser.id, authUid: currentUser.authUid || null, quizRecord: punti, quizRecordData: data }, { merge: true });
+    if (prof) Object.assign(prof, { quizRecord: punti, quizRecordData: data });
+    else if (Array.isArray(_cache.public_profiles)) _cache.public_profiles.push({ id: currentUser.id, authUid: currentUser.authUid || null, isAnonymous: !!currentUser.isAnonymous, quizRecord: punti, quizRecordData: data });
+    _qz.record = punti;
+  } catch (e) {
+    console.error('quiz: salvataggio del record', e);
+    toast(currentLang === 'it' ? 'Non sono riuscito a salvare il punteggio in classifica.' : 'Could not save the score to the leaderboard.', 'error');
+  }
+}
+function _qzProfili() { return Array.isArray(_cache.public_profiles) ? _cache.public_profiles : []; }
+// La classifica: chi ha un record, dal più alto; a parità, chi l'ha fatto prima
+function _qzClassifica() {
+  return _qzProfili().filter(p => p && p.id && typeof p.quizRecord === 'number')
+    .sort((a, b) => (b.quizRecord - a.quizRecord) || String(a.quizRecordData || '').localeCompare(String(b.quizRecordData || '')));
+}
+// Chiamata da `updateNavUser`: il visitatore che aveva finito una partita ha appena fatto l'accesso
+function _quizDopoAccesso() {
+  if (!currentUser) return;
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(_QZ_SOSPESO) || 'null'); localStorage.removeItem(_QZ_SOSPESO); } catch (e) {}
+  if (!s || typeof s.punti !== 'number') return;
+  setTimeout(async () => {
+    _qz = { fase: 'fine', punti: s.punti, domande: [], i: 0 };
+    await _qzRegistra(s.punti, s.data || new Date().toISOString());
+    showPage('quiz');
+  }, 0);
+}
+function _qzClassificaHTML() {
+  const it = currentLang === 'it', righe = _qzClassifica();
+  let anon = 0;
+  const corpo = righe.length ? righe.map((p, i) => {
+    const io = currentUser && p.id === currentUser.id;
+    if (p.isAnonymous && !io) anon++;
+    const nascosto = p.isAnonymous && !io && !currentUser?.isAdmin;
+    let nome = p.username || (io ? currentUser.username : '');
+    if (!nome && currentUser?.isAdmin) { const v = getData('users', []).find(x => x && x.id === p.id); if (v) nome = v.username; }
+    if (nascosto || !nome) nome = (it ? 'Collezionista Anonimo ' : 'Anonymous Collector ') + anon;
+    const data = p.quizRecordData ? new Date(p.quizRecordData).toLocaleDateString(it ? 'it-IT' : 'en-GB') : '';
+    return '<div class="qz-cl-riga' + (io ? ' qz-io' : '') + '"><span class="qz-cl-pos">#' + (i + 1) + '</span>'
+      + '<span class="qz-cl-nome">' + esc(nome) + (io ? ' <span style="color:var(--accent);font-size:0.8rem;">' + (it ? '(tu)' : '(you)') + '</span>' : '') + '</span>'
+      + '<span class="qz-cl-data">' + esc(data) + '</span><span class="qz-cl-punti">' + p.quizRecord + '</span></div>';
+  }).join('') : '<p style="color:var(--text);">' + (it ? 'Ancora nessuna partita in classifica.' : 'No games in the leaderboard yet.') + '</p>';
+  return '<div id="qz-classifica" class="qz-classifica"><h2 class="qz-cl-tit">🏆 ' + (it ? 'Classifica del Quiz' : 'Quiz leaderboard') + '</h2>' + corpo + '</div>';
+}
+function quizVediClassifica() { _qz = null; renderQuiz(); setTimeout(() => document.getElementById('qz-classifica')?.scrollIntoView({ behavior: 'smooth' }), 50); }
+function renderQuiz() {
+  const box = document.getElementById('quiz-pagina');
+  if (!box) return;
+  const it = currentLang === 'it', C = _QZ_CFG;
+  const h1 = '<h1 class="titolo-pagina" style="font-family:var(--font-ui);font-size:1.9rem;margin-bottom:0.6rem;">🎯 Quiz Sgorbions' + (typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('quiz') : '') + '</h1>';
+  // 1. il benvenuto (testo 1, approvato da Franco) e la classifica
+  if (!_qz) {
+    box.innerHTML = h1 + '<div class="qz-intro">'
+      + (it ? '<p><strong>Riconosci gli Sgorbions ?</strong></p><p>Ti mostriamo ' + C.domande + ' foto di articoli Sgorbions: per ognuna, scrivi il nome del personaggio.</p>'
+          + '<ul><li>Nome giusto al primo colpo: <strong>' + _qzPunti(C.aperta, it) + '</strong>.</li>'
+          + '<li>Se sbagli, o se preferisci, puoi scegliere fra 5 nomi: giusto <strong>' + _qzPunti(C.chiusa, it).replace(/ punt[io]$/, '') + '</strong>, sbagliato <strong>' + _qzPunti(C.sbagliata, it).replace(/ punt[io]$/, '') + '</strong>.</li>'
+          + '<li>Passi alla domanda successiva senza rispondere: <strong>' + _qzPunti(C.saltata, it).replace(/ punt[io]$/, '') + '</strong>.</li></ul>'
+        : '<p><strong>Do you recognise the Sgorbions?</strong></p><p>We show you ' + C.domande + ' photos of Sgorbions items: for each one, write the character\'s name.</p>'
+          + '<ul><li>Right name at the first try: <strong>' + _qzPunti(C.aperta, it) + '</strong>.</li>'
+          + '<li>If you get it wrong, or if you prefer, you can choose among 5 names: right <strong>' + _qzPunti(C.chiusa, it).replace(/ points?$/, '') + '</strong>, wrong <strong>' + _qzPunti(C.sbagliata, it).replace(/ points?$/, '') + '</strong>.</li>'
+          + '<li>You move on to the next question without answering: <strong>' + _qzPunti(C.saltata, it).replace(/ points?$/, '') + '</strong>.</li></ul>')
+      + '<button type="button" class="btn-primary qz-btn-grande" onclick="avviaQuiz()">' + (it ? 'Inizia' : 'Start') + '</button></div>'
+      + _qzClassificaHTML();
+    return;
+  }
+  // 3. la fine (testo 5)
+  if (_qz.fase === 'fine') {
+    let corpo;
+    if (!currentUser) {
+      corpo = '<p>' + (it ? 'Per scoprire il tuo punteggio, accedi o registrati: la partita entrerà anche in classifica.' : 'To find out your score, log in or sign up: the game will also enter the leaderboard.') + '</p>'
+        + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="openAuth(\'login\')">' + (it ? 'Accedi' : 'Log in') + '</button>'
+        + '<button type="button" class="btn-secondary" onclick="openAuth(\'register\')">' + (it ? 'Registrati' : 'Sign up') + '</button></div>';
+    } else {
+      const pos = _qzClassifica().findIndex(p => p.id === currentUser.id) + 1;
+      corpo = '<p>' + (it ? 'Il tuo punteggio: ' : 'Your score: ') + '<strong>' + _qzPunti(_qz.punti, it).replace(/^\+/, '') + '</strong>.</p>'
+        + (pos ? '<p>' + (_qz.nuovoRecord
+          ? (it ? 'Sei al <strong>' + pos + '° posto</strong> della classifica.' : 'You are <strong>#' + pos + '</strong> in the leaderboard.')
+          : (it ? 'Il tuo record resta ' + _qzPunti(_qz.record, it).replace(/^\+/, '') + ', ' + pos + '° posto.' : 'Your record stays ' + _qzPunti(_qz.record, it).replace(/^\+/, '') + ', #' + pos + '.')) + '</p>' : '')
+        + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="avviaQuiz()">' + (it ? 'Gioca ancora' : 'Play again') + '</button>'
+        + '<button type="button" class="btn-secondary" onclick="quizVediClassifica()">' + (it ? 'Vedi la classifica' : 'See the leaderboard') + '</button></div>';
+    }
+    box.innerHTML = h1 + '<div class="qz-scheda"><h2 class="qz-fine-tit">🏁 ' + (it ? 'Quiz finito !' : 'Quiz over !') + '</h2>' + corpo + '</div>';
+    return;
+  }
+  // 2. la domanda (testi 2, 3 e 4)
+  const q = _qzDomanda(), f = q.fig, tot = _qz.domande.length;
+  const testa = '<div class="qz-testa">' + (it ? 'Domanda ' : 'Question ') + (_qz.i + 1) + (it ? ' di ' : ' of ') + tot
+    + (currentUser ? ' · ' + (it ? 'Punti: ' : 'Points: ') + _qz.punti : '') + '</div>';
+  const foto = '<div class="qz-foto"><img src="' + esc(cloudinaryUrl(f.img)) + '" alt=""></div>';
+  const domanda = '<div class="qz-domanda">' + (it ? 'Di quale personaggio si tratta ?' : 'Which character is it?') + '</div>';
+  let sotto = '';
+  if (_qz.stato === 'aperta') {
+    sotto = '<input type="text" id="qz-risposta" class="form-input qz-casella" autocomplete="off" placeholder="' + (it ? 'scrivi il nome…' : 'write the name…') + '" value="' + esc(_qz.scritto || '') + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();quizConferma();}">'
+      + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizConferma()">' + (it ? 'Conferma' : 'Confirm') + '</button>'
+      + '<button type="button" class="btn-secondary" onclick="quizCinqueNomi()">' + (it ? 'Scegli fra 5 nomi' : 'Choose among 5 names') + '</button>'
+      + '<button type="button" class="btn-secondary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
+      + '<button type="button" class="btn-secondary" onclick="quizEsci()">' + (it ? 'Esci dal quiz' : 'Leave the quiz') + '</button></div>';
+  } else if (_qz.stato === 'intendevi') {
+    sotto = '<div class="qz-msg">' + (it ? 'Intendevi ' : 'Did you mean ') + '<strong>' + esc(_qzNomePers(_qz.proposto)) + '</strong>' + (it ? ' ?' : '?') + '</div>'
+      + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizIntendevi(true)">' + (it ? 'Sì' : 'Yes') + '</button>'
+      + '<button type="button" class="btn-secondary" onclick="quizIntendevi(false)">No</button></div>';
+  } else if (_qz.stato === 'chiusa') {
+    sotto = (_qz.sbagliataAperta ? '<div class="qz-msg qz-no">👎 ' + (it ? 'Non è questo il nome. Riprova scegliendo fra questi 5:' : 'That is not the name. Try again choosing among these 5:') + '</div>' : '')
+      + '<div class="qz-opzioni">' + _qz.opzioni.map(pid => '<button type="button" class="qz-opzione" onclick="quizScegliNome(\'' + esc(pid) + '\')">' + esc(_qzNomePers(pid)) + '</button>').join('') + '</div>'
+      + '<div class="qz-tasti"><button type="button" class="btn-secondary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
+      + '<button type="button" class="btn-secondary" onclick="quizEsci()">' + (it ? 'Esci dal quiz' : 'Leave the quiz') + '</button></div>';
+  } else {
+    const e = _qz.esito, nome = '<strong>' + esc(e.nome) + '</strong>';
+    const coda = currentUser ? ' <span class="qz-delta">' + _qzPunti(e.delta, it) + '</span>' : '';
+    const msg = (e.tipo === 'giusta' || e.tipo === 'giusta-chiusa')
+      ? '<div class="qz-msg qz-si">👏 ' + (it ? 'Esatto ! È proprio ' : 'Right ! It is ') + nome + '.' + coda + '</div>'
+      : e.tipo === 'sbagliata'
+        ? '<div class="qz-msg qz-no">👎 ' + (it ? 'Peccato: era ' : 'Too bad: it was ') + nome + '.' + coda + '</div>'
+        : '<div class="qz-msg">' + (it ? 'Era ' : 'It was ') + nome + '.' + coda + '</div>';
+    sotto = msg + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button></div>';
+  }
+  box.innerHTML = h1 + '<div class="qz-scheda">' + testa + foto + domanda + sotto + '</div>';
+  const inp = document.getElementById('qz-risposta');
+  if (inp && window.matchMedia && window.matchMedia('(min-width: 861px)').matches) inp.focus();
+}
+// La console: «🎯 Quiz Sgorbions» (Impostazioni) - i numeri della partita e le tipologie che entrano
+function renderAdminQuiz() {
+  const box = document.getElementById('admin-quiz-box');
+  if (!box) return;
+  const it = currentLang === 'it', C = _QZ_CFG;
+  let cand = null;
+  try { if (_personaggiDati) { const tutte = _QZ_CFG.tda; _QZ_CFG.tda = null; cand = _qzCandidati(); _QZ_CFG.tda = tutte; } } catch (e) { cand = null; }
+  if (!_personaggiDati) caricaPersonaggi().then(d => { if (d) renderAdminQuiz(); }).catch(() => {});
+  const perTda = {};
+  if (cand) cand.forEach(arts => arts.forEach(f => { const s = f.section || 'figurines'; perTda[s] = (perTda[s] || 0) + 1; }));
+  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--info);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
+  const td = 'padding:5px 8px;font-size:0.82rem;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--border);';
+  const st = 'width:5em;text-align:center;padding:2px 4px;background:var(--bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;';
+  const num = (k, tit) => '<tr><td style="' + td + '">' + tit + '</td><td style="' + td + '"><input type="number" step="1" data-qz-cfg="' + k + '" value="' + C[k] + '" style="' + st + '"></td></tr>';
+  box.innerHTML = '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;color:var(--info);">🎯 ' + (it ? 'La partita' : 'The game') + '</h4>'
+    + '<table style="border-collapse:collapse;">'
+    + num('domande', it ? 'Domande per partita' : 'Questions per game')
+    + num('aperta', it ? 'Punti: risposta aperta giusta' : 'Points: right open answer')
+    + num('chiusa', it ? 'Punti: risposta fra 5 nomi giusta' : 'Points: right answer among 5 names')
+    + num('sbagliata', it ? 'Punti: risposta fra 5 nomi sbagliata' : 'Points: wrong answer among 5 names')
+    + num('saltata', it ? 'Punti: domanda saltata' : 'Points: skipped question')
+    + '</table>'
+    + '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;color:var(--info);">🧩 ' + (it ? 'Tipologie che entrano nel quiz' : 'Item types in the quiz') + '</h4>'
+    + '<p style="font-size:0.85rem;color:var(--info);margin-bottom:0.7rem;line-height:1.5;max-width:900px;">' + (it
+      ? 'Entrano gli articoli con la foto e con un personaggio solo, delle serie pubblicate. Fuori le figurine con retro White; delle figurine per album White solo quelle di Tipologia figurina «Personaggio». «Articoli adatti»: quanti ce ne sono oggi.'
+      : 'Items with a photo and exactly one character, in published series. White stickers with back are out; of the White album stickers only those with sticker type «Character». «Suitable items»: how many there are today.') + '</p>'
+    + '<table style="border-collapse:collapse;"><tr><th style="' + th + '">' + (it ? 'Tipologia di articolo' : 'Item type') + '</th><th style="' + th + 'text-align:center;">' + (it ? 'Nel quiz' : 'In the quiz') + '</th><th style="' + th + 'text-align:center;">' + (it ? 'Articoli adatti' : 'Suitable items') + '</th></tr>'
+    + _qzTdaPossibili().map(sez => '<tr><td style="' + td + '">' + esc(getSectionLabel(sez)) + '</td><td style="' + td + 'text-align:center;"><input type="checkbox" data-qz-tda="' + esc(sez) + '"' + (_qzTdaAttiva(sez) ? ' checked' : '') + ' style="width:16px;height:16px;cursor:pointer;"></td>'
+      + '<td style="' + td + 'text-align:center;">' + (cand ? (perTda[sez] || 0) : '…') + '</td></tr>').join('')
+    + '</table>'
+    + '<div style="display:flex;align-items:center;gap:0.9rem;margin-top:0.9rem;"><button class="btn-primary btn-admin" onclick="salvaQuizCfg()">' + (it ? 'Salva' : 'Save') + '</button><span id="admin-quiz-esito" style="font-size:0.85rem;"></span></div>';
+}
+async function salvaQuizCfg() {
+  const it = currentLang === 'it', esito = document.getElementById('admin-quiz-esito');
+  const d = { id: 'quiz' };
+  document.querySelectorAll('[data-qz-cfg]').forEach(i => { const v = String(i.value).trim(); d[i.dataset.qzCfg] = v === '' ? _QZ_CFG_DI_SEMPRE[i.dataset.qzCfg] : Math.round(+v); });
+  if (!(d.domande >= 1)) { if (esito) { esito.style.color = 'var(--danger)'; esito.textContent = it ? '❌ Le domande per partita devono essere almeno 1.' : '❌ At least 1 question per game.'; } return; }
+  d.tda = [...document.querySelectorAll('[data-qz-tda]')].filter(i => i.checked).map(i => i.dataset.qzTda);
+  try {
+    await fsSave('settings', { id: 'quiz', ...d });
+    _impostaQuiz(d);
+    if (esito) { esito.style.color = 'var(--success)'; esito.textContent = it ? '✅ Salvato' : '✅ Saved'; }
+  } catch (e) {
+    if (esito) { esito.style.color = 'var(--danger)'; esito.textContent = (it ? '❌ Salvataggio fallito: ' : '❌ Save failed: ') + (e?.code || e?.message || ''); }
+  }
+}
+
 // 🔄 v7.347 (Franco: «vorrei dare anche agli utenti normali la possibilità di crearsi una brochure … nel menù laterale con la
 //    linguetta solita … brochure sgorbions … una frase di benvenuto … una sorta di inventario stampabile … due modalità: …
 //    inventario sgorbions … la propria lista … la stessa struttura ad albero … un po' più carino»; «la linguetta … nel menù
@@ -75567,6 +75931,7 @@ function adminTab(tab) {
   // 🗑️ v7.347 - qui c'era il ramo `brochure`: la brochure è diventata la pagina «📖 Brochure Sgorbions» (`renderBrochure`)
   // 🆕 v7.352 - e torna, per un'altra cosa: la configurazione (gli articoli per riga di partenza, `renderAdminBrochure`)
   if (tab === 'brochure') renderAdminBrochure();
+  if (tab === 'quiz') renderAdminQuiz();   // v7.395 (Franco: il Quiz Sgorbions)
   // 🗑️ v7.276 - qui c'era il ramo `fotoannuncio`: «📢 Annunci» è diventato il tab ANNUNCI di «Copie doppie» (`_cdVista('ann')`)
   // 🗑️ v7.267 - qui c'era il ramo `mancoliste`: Set doppi è diventato il secondo tab di «Copie doppie», e quello che
   //    faceva entrando (ordine per Quantità, riapertura del suo tab) lo fa `_cdVista('set')`
