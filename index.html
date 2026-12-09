@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.395">
+<link rel="stylesheet" href="css/style.css?v=7.396">
 
 
 <style>
@@ -850,12 +850,13 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 /* v7.393 - lo sticker delle Novità nella home: in alto a SINISTRA dell'hero (a destra, misurato a 2560px, finiva sotto la
    freccia «Inizia a collezionare» e la linguetta Inventario), oltre l'RC dell'admin (fisso a 10px); inclinato, bordo e
    alone lime che pulsano */
-.sticker-novita { position: absolute; top: 0.7rem; left: 3.6rem; z-index: 3; transform: rotate(-4deg); max-width: 15rem; cursor: pointer; font-family: var(--font-ui); font-size: 0.9rem; font-weight: 700; line-height: 1.25; color: var(--accent); background: rgba(181,255,46,0.10); border: 2px solid var(--accent); border-radius: 12px; padding: 0.45rem 0.8rem; animation: sticker-novita-luce 2.4s ease-in-out infinite; }
+/* 🔄 v7.396 (Franco) - sotto i contatori, al centro, nel flusso dell'hero: niente più posizione assoluta */
+.sticker-novita { position: static; margin: 1rem auto 0.4rem; transform: rotate(-2deg); max-width: 24rem; cursor: pointer; font-family: var(--font-ui); font-size: 0.9rem; font-weight: 700; line-height: 1.25; color: var(--accent); background: rgba(181,255,46,0.10); border: 2px solid var(--accent); border-radius: 12px; padding: 0.45rem 0.8rem; animation: sticker-novita-luce 2.4s ease-in-out infinite; }
 .sticker-novita:hover, .sticker-novita:focus-visible { background: rgba(181,255,46,0.2); }
 @keyframes sticker-novita-luce { 0%, 100% { box-shadow: 0 0 6px rgba(181,255,46,0.35); } 50% { box-shadow: 0 0 18px rgba(181,255,46,0.85), 0 0 4px rgba(181,255,46,0.9) inset; } }
 @media (prefers-reduced-motion: reduce) { .sticker-novita { animation: none; box-shadow: 0 0 10px rgba(181,255,46,0.6); } }
-/* dal telefono non c'è un angolo libero: sta in cima, al centro, sopra le due righe che salgono con `order:-1` */
-@media (max-width: 860px) { .sticker-novita { position: static; order: -2; transform: rotate(-2deg); margin: 0 auto 0.8rem; font-size: 0.82rem; } }
+/* dal telefono: stesso posto, carattere un po' più piccolo (v7.396: via `order:-2`, che lo portava in cima) */
+@media (max-width: 860px) { .sticker-novita { margin: 0.8rem auto 0.4rem; font-size: 0.82rem; } }
 /* v7.393 - i titoli delle due barre della console: «Configurazioni» e «Dati per amministratore» */
 .admin-gruppo { font-family: var(--font-ui); font-size: 1.05rem; color: var(--info); margin: 0 0 0.6rem; }
 .admin-gruppo + .admin-tabs { margin-bottom: 1.4rem; }
@@ -3065,9 +3066,7 @@ button.back-btn { color:#ffffff; }
           data-i18n-title="rc.title" title="Ricarica il sito saltando la cache del browser">RC</button>
   <!-- HERO -->
   <section id="hero">
-    <!-- 🆕 v7.393 (Franco: «uno sticker luminoso che dice quanti articoli sono stati aggiunti negli N giorni; se ci clicco
-         finisco nel tab Novità dell'Inventario») - lo riempie e lo accende `_aggiornaStickerNovita`; spento senza novità -->
-    <button type="button" id="home-sticker-novita" class="sticker-novita" onclick="apriNovitaDaHome()" style="display:none;"></button>
+    <!-- 🔄 v7.396 - lo sticker delle Novità (v7.393) è sceso sotto i contatori: vedi dopo `.hero-top` -->
     <!-- v6.019 — i numeroni ATTORNO al logo, due per lato (Franco). Fino alla v6.018 stavano in
      due sole colonne: a sinistra le cose del sito (Lingue, Collezionisti, Serie), a destra
      l'Inventario (Figurine, Retro, Bustine, Album, Altri oggetti). Otto voci su quattro lati non
@@ -3143,6 +3142,11 @@ button.back-btn { color:#ffffff; }
          nemmeno li': la riga della griglia e' stata tolta, non lasciata vuota. -->
   </div>
 </div>
+    <!-- 🆕 v7.393 (Franco: «uno sticker luminoso che dice quanti articoli sono stati aggiunti negli N giorni; se ci clicco
+         finisco nel tab Novità dell'Inventario») - lo riempie e lo accende `_aggiornaStickerNovita`; spento senza novità.
+         🔄 v7.396 (Franco: «il messaggio in homepage col numero di nuovi articoli mettilo sotto le numeriche dei contatori») -
+         subito dopo la griglia dei contatori, al centro, su ogni schermo (prima: angolo in alto a sinistra / in cima sul telefono) -->
+    <button type="button" id="home-sticker-novita" class="sticker-novita" onclick="apriNovitaDaHome()" style="display:none;"></button>
     <!-- 🔄 v6.910 - QUESTE DUE RIGHE SI LEGGONO SOPRA IL LOGO, ma nel markup stanno ancora QUI,
          sotto la griglia dei numeroni. Non e' una svista: le alza `order:-1` nel CSS in cima al
          file, e da questa release vale a tutte le larghezze (prima era solo sotto gli 860px).
@@ -7560,7 +7564,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.395"></script>
+<script src="js/app.js?v=7.396"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7584,7 +7588,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.395'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.396'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
