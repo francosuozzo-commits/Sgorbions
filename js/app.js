@@ -1,7 +1,23 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
-// v7.396 - Modificati index.html (versione) e js/app.js. 🔄 Il commento album sulle card (fpa e fcr) segue la spunta
+// v7.397 - Modificati index.html (versione) e js/app.js. 🗄️ Archiviata la funzione 8 della console «Crea le slim»
+//          (Franco: «Archivia»): via il pannello e `_pianoSlim`, `_pianoSlimDi`, `anteprimaSlim`, `applicaSlim`.
+//          🏠 La vetrina «Le Serie Sgorbions» (visitatori): tutte le tipologie della serie, solo basi, un blocco per
+//          tipologia (`_vetrinaBlocchi`), e una card nitida su tre (`_vetrinaSfumata`), non più una su due; fuori le
+//          serie in arrivo (`_serieDellaVetrina`, e quindi anche il numerone «Serie» della home).
+//          Vetrina, solo index.html: numero di articoli in fondo alla card della serie, copertine tutte 3:4, foto degli
+//          articoli in riquadro quadrato (le orizzontali grandi come le verticali, come nella griglia).
+//          🗑️ Funzione 10 della console «Cancella la vecchia raccolta degli articoli» (`anteprimaVecchiaRaccolta`,
+//          `applicaVecchiaRaccolta`): legge la raccolta `figurines` del vecchio formato, scarica la copia JSON e la cancella.
+//          📷 Serie 4: la fpa unica della sua fcr (fcr singola) prende dalla fcr la foto (`_fotoFigurina`) e nome, numero,
+//          famiglia e sottoserie (`_eFiglioCollegato`, con la propagazione al salvataggio); doppie e quadruple no, come prima.
+//          🔢 IL CAMPO VIGNETTE delle fcr (`vignette`: 1, 2, 4), acceso dalla spunta di serie «Figurine con retro con
+//          diverso numero di vignette» (`haVignette`; serie 4 e Stamps): scheda (lettura e modifica), colonna in
+//          fondo alla VT, filtro «Vignette» nella ricerca (`_RAGGR_VIGNETTE`), ordinamento (`_quanteFpaDellaFcr` lo legge,
+//          il conteggio resta il ripiego) e regola della fcr singola (`_fpaDiFcrSingola`). Funzione 11 della console
+//          «Compila le Vignette dalle figurine per album collegate» (`anteprimaVignette`, `applicaVignette`).
+// v7.396 -Modificati index.html (versione) e js/app.js. 🔄 Il commento album sulle card (fpa e fcr) segue la spunta
 //          «Ha commento album» della serie, come la scheda (`_lettoreCommentoAlbum` con `_commentoAlbumVisibile`).
 //          🏷️ Lo sticker delle Novità della home sotto i contatori (index.html). 📖 Brochure, passo 2: «Hai scelto:» con
 //          l'elenco dei gruppi e delle loro tipologie, al posto di «N tipologie in M gruppi».
@@ -32967,7 +32983,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.396';
+const JS_VERSION = 'v7.397';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -35369,7 +35385,7 @@ const i18n = {
 'modal.series.title':'Add new series','modal.series.edit':'Edit series','modal.series.save':'Save series','modal.series.delete':'Delete series',
 'modal.fig.title':'Add Sticker','modal.fig.save':'Save sticker',
 'modal.post.title':'New Post','modal.post.save':'Publish Post','modal.post.titlePh':'What\u2019s your question or news?',
-'form.series.hasSizes':'Album stickers differ from the ones with backs','form.series.abilitaModifica':'Enable editing of album stickers','form.series.haRistampe':'Has reprints','form.series.pesoRilevante':'Relevant weight','form.series.haCommentoAlbum':'Has album note','form.series.usaSottonome':'Uses the subname','form.series.haTipoFpa':'Has sticker type','form.series.persDaFpa':'Characters of stickers with back taken from album stickers','form.series.haTaglie':'Manages sizes','form.series.hasSubseries':'Has subseries',
+'form.series.hasSizes':'Album stickers differ from the ones with backs','form.series.abilitaModifica':'Enable editing of album stickers','form.series.haRistampe':'Has reprints','form.series.pesoRilevante':'Relevant weight','form.series.haCommentoAlbum':'Has album note','form.series.usaSottonome':'Uses the subname','form.series.haTipoFpa':'Has sticker type','form.series.haVignette':'Stickers with back with a different number of panels','form.series.persDaFpa':'Characters of stickers with back taken from album stickers','form.series.haTaglie':'Manages sizes','form.series.hasSubseries':'Has subseries',
 'form.series.hasVariations':'Official variations','form.series.hasUnofficialVariations':'Unofficial variations','form.series.hasChange':'Change','form.series.hasRetroChange':'Change','form.series.noNumbers':'No numbers/letters','form.series.noRetro':'Stickers without a back','form.series.retroNameHasCategory':'Retro names already include the category','form.fig.isVariation':'Official variation','form.fig.isUnofficialVariation':'Unofficial variation','form.fig.isPrintError':'Print error','form.fig.isChange':'Change','form.fig.baseFigurine':'Base sticker (the one this is a variant of)','form.fig.baseFigurineHint':'Select the original sticker this is a variation or change of','form.fig.retroChangeType':'Change type','form.fig.retroChangeTypeHint':'The list is configured in the series form','form.fig.printErrorType':'Print error type','form.fig.retro':'Associated retro','form.fig.retroHint':'Select the Retro that represents the back of this variation','form.fig.retroBianco':'Blank back (this sticker has no real back)','form.fig.retroBiancoHint':'Different from not having linked a back yet: here the back does not exist, the reverse of the sticker is blank.','form.fig.category':'Category','form.fig.series':'Series','form.fig.subcategory':'Subcategory','form.series.countVariations':'N. official variations','form.series.countUnofficialVariations':'N. unofficial variations','form.series.countChange':'No. of Change','form.series.countRetroChange':'No. of Change','form.series.descPlaceholder':'Describe this series...','form.series.sottoserie':'Subseries','form.series.sottoserieHint':'One row per subseries, with its photo. The ORDER matters: it is the order the subseries will appear in. A subseries written on an item but not listed here does not disappear: it shows up last.',
 'form.fig.subseries':'Subseries',
 'form.fig.size':'Size','form.fig.variations':'Number of existing variations',
@@ -35467,7 +35483,7 @@ const i18n = {
     'form.reply.placeholder':'Scrivi una risposta...','comment.admin':'Amministratore','comment.login':'Accedi per rispondere',
     'auth.title':'Bentornato','auth.login':'Accedi','auth.register':'Registrati','auth.login.btn':'Entra','auth.reg.btn':'Conferma registrazione','auth.reg.wait':'La registrazione può richiedere fino a un minuto: non chiudere questa finestra.',
     'modal.bulkscore.title':'⭐ Assegna rarità ai risultati','modal.bulkscore.desc':'Assegna la stessa rarità a tutti gli articoli restituiti dalla ricerca.','modal.bulkscore.label':'Rarità da assegnare','modal.bulkscore.apply':'Applica rarità ai risultati','contact.q1':'Vuoi avere altre informazioni sugli Sgorbions ?','contact.q2':'Vuoi segnalare un errore ?','contact.q3':'O vuoi semplicemente fare i complimenti all\'amministratore ?','contact.cta':'Per una qualsiasi di queste cose, inviaci un messaggio !','contact.context':'Contesto della domanda','contact.message':'Domanda (o messaggio)','contact.send':'Invia messaggio 🚀','wantlist.desc':'Qui trovi l\'elenco delle serie per le quali la tua lista è completa o incompleta, rispetto all\'Inventario.<br><br>Puoi esportare in Excel i seguenti elenchi:<br>1) Articoli non presenti nella tua lista (figurine, card, retro, album, bustine, altro...)<br>2) Articoli presenti nella tua lista (serie non complete)<br>3) figurine (con retro) e card presenti nella tua lista (serie complete)','wantlist.pageTitle':'Export liste','wantlist.hook':'Vuoi costruire in pochi click liste di articoli Sgorbions, sulla base di una TUA lista costruita sfogliando l\'Inventario ?<br>Se la risposta è sì, sei nel posto giusto!!<br><br>','wantlist.missingTitle':'EXPORT 1: OGGETTI NON PRESENTI NELLA TUA LISTA','wantlist.hintMissing':'Clicca su "Escludi da mancolista" sulle serie per cui non ti interessa la mancolista.','wantlist.hintExportMissing':'<span style="color:var(--text);">ISTRUZIONI:</span> Seleziona le serie per cui esportare l\'elenco degli articoli non presenti nella tua lista.<br>Poi premi il tasto <i style="color:var(--text);">Esporta lista articoli non nella tua lista</i>.','wantlist.hintExportIncomplete':'<span style="color:var(--text);">ISTRUZIONI:</span> Seleziona le serie per cui esportare l\'elenco delle figurine nella tua lista.<br>Poi premi il tasto <i style="color:var(--text);">Esporta lista figurine presenti nella tua lista (solo serie incomplete)</i>.','wantlist.exportIncomplete':'Esporta lista figurine presenti nella tua lista (solo serie incomplete)','wantlist.hint':'Clicca su "Escludi da mancolista" sulle serie per cui non ti interessa la mancolista.','wantlist.exportMissing':'Esporta lista articoli non nella tua lista','wantlist.export':'Esporta lista figurine mie serie complete','modal.figdetail.title':'Dettaglio figurina','modal.segnala.send':'Invia segnalazione','modal.segnala.title':'🚩 Segnala errore','modal.segnala.desc':'Descrivi l\'errore che hai trovato su questa figurina. La segnalazione sarà visibile solo all\'amministratore.','modal.segnala.comment':'Commento','modal.segnala.placeholder':'Descrivi l\'errore...','pwd.current':'Password attuale','pwd.resetDesc':'Inserisci il tuo indirizzo e-mail.<br>Se è registrato, riceverai un link per reimpostare la password.',
-'modal.resetPwd.title':'🔑 Resetta la password','modal.resetPwd.emailLabel':'Indirizzo E-mail','modal.resetPwd.emailPh':'la-tua@e-mail.com','modal.resetPwd.send':'Inviami e-mail con link per reset password','modal.resetPwd.forgotEmail':'Hai dimenticato anche l\'e-mail con cui ti sei registrato ? <a href="#" onclick="closeModal(\'reset-pwd-modal\');showPage(\'contact\');return false;" style="color:var(--accent);">Contatta l\'amministratore</a>.','modal.series.title':'Aggiungi nuova serie','modal.series.edit':'Modifica serie','modal.series.save':'Salva serie','modal.series.delete':'Elimina serie','form.series.hasSizes':'Figurine per album diverse da figurine con retro','form.series.abilitaModifica':'Abilita modifica figurine per album','form.series.haRistampe':'Ha ristampe','form.series.pesoRilevante':'Peso rilevante','form.series.haCommentoAlbum':'Ha commento album','form.series.usaSottonome':'Usa il sottonome','form.series.haTipoFpa':'Ha Tipologia figurina','form.series.persDaFpa':'Personaggi delle figurine con retro presi dalle figurine per album','form.series.haTaglie':'Gestisce le taglie','form.series.hasSubseries':'Ha sottoserie','form.series.hasVariations':'Variazioni ufficiali','form.series.hasUnofficialVariations':'Variazioni non ufficiali','form.series.hasChange':'Change','form.series.hasRetroChange':'Change','form.series.noNumbers':'Senza numeri/lettere','form.series.noRetro':'Figurine senza retro','form.series.retroNameHasCategory':'Il nome dei retro ne contiene la categoria','form.fig.isVariation':'Variazione ufficiale','form.fig.isUnofficialVariation':'Variazione non ufficiale','form.fig.isPrintError':'Errore di stampa','form.fig.isChange':'Change','form.fig.baseFigurine':'Figurina base (di cui questa è una variante)','form.fig.baseFigurineHint':'Indica la figurina originale di cui questa è una variazione o un change','form.fig.retroChangeType':'Tipo di change','form.fig.retroChangeTypeHint':'L\'elenco si configura nella scheda della serie','form.fig.printErrorType':'Tipo di errore di stampa','form.fig.retro':'Retro associato','form.fig.retroHint':'Indica il Retro che rappresenta il retro di questa variazione','form.fig.retroBianco':'Retro bianco (la figurina non ha un vero retro)','form.fig.retroBiancoHint':'Diverso dal non aver ancora collegato un retro: qui il retro non esiste, il dietro della figurina è bianco.','form.fig.category':'Categoria','form.fig.series':'Serie','form.fig.subcategory':'Sottocategoria','form.series.countVariations':'N. variazioni ufficiali','form.series.countUnofficialVariations':'N. variazioni non ufficiali','form.series.countChange':'N. change','form.series.countRetroChange':'N. change','form.series.descPlaceholder':'Descrivi questa serie...','form.series.sottoserie':'Sottoserie','form.series.sottoserieHint':'Una riga per sottoserie, con la sua foto. L\'ORDINE conta: è l\'ordine con cui le sottoserie si vedranno. Una sottoserie scritta su un articolo ma non elencata qui non sparisce: si vede in fondo.','form.fig.subseries':'Sottoserie','form.fig.size':'Taglia','form.fig.variations':'Numero di variazioni esistenti','form.fig.variationsHint':'Numero stampato sul retro della figurina (default: 1)','form.fig.score':'Rarità','form.fig.scoreHint':'Quanto è raro. Fa Punteggio rarità a chi ce l\'ha in lista','form.fig.descPlaceholder':'Descrivi questa figurina...','form.fig.forSale':'🏷️ Ebay','form.fig.price':'Prezzo (€)','form.fig.priceUsd':'Prezzo ($)','form.fig.daPubblicare':'📤 In coda per eBay','form.fig.daPubblicareHint':'Si alza da sé quando cambi prezzo, quantità, condizione, titolo, descrizione o foto. Al prossimo lancio del programma l\'annuncio viene creato o aggiornato.','form.fig.quantity':'Quantità','form.fig.condition':'Condizione','form.fig.conditionNew':'Nuovo','form.fig.conditionUsed':'Usato','admin.refresh':'Aggiorna dati','items.adminFilters':'Filtri aggiuntivi','items.searchBox':'La tua ricerca','items.filterIntro':'Aggiungi dei filtri di ricerca preimpostati','items.resetFilters':'Azzera filtri','items.searchHint':'Ricerca per parola chiave','items.searchPlaceholder':'Cerca...','admin.classifica':'Classifica','items.retroViewMode.label':'Modalità visualizzazione:','items.retroViewMode.destraPiena':'Fronte e retro sempre grandi','items.retroViewMode.sotto':'Retro sempre sotto','items.retroViewMode.destra':'Retro sempre a destra','items.retroViewMode.dinamico':'Retro sempre grande','items.retroViewMode.fronteGrande':'Fronte sempre grande','items.filterLegend.title':'📖 Legenda delle versioni delle figurine','items.filterLegend.colorCode':'🎨 <strong style="color:var(--text);">Ogni versione ha il suo colore</strong>, ed è sempre lo stesso in tutto il sito: sulle card, nei filtri di ricerca e nei titoli dei riquadri della ricerca.','items.filterLegend.base':'<strong>Versione base</strong>: figurina appartenente al set base della serie','items.filterLegend.variation':'<strong>Variazione ufficiale</strong>: variante di retro documentata e ad alta tiratura (non rara)','items.filterLegend.unofficialVariation':'<strong>Variazione non ufficiale</strong>: variante di retro non documentata e a bassa tiratura (rara)','items.filterLegend.change':'<strong>Change</strong>: variante voluta dal produttore.<br>Si distinguono due casi:<ul style="margin:0.3rem 0 0 0;padding-left:0;list-style:none;"><li>1) stesso fronte ma con elemento grafico differente nella stampa (il retro coincide con quello della figurina base)</li><li>2) stesso fronte; è il retro a dare vita alla variante</li></ul>','items.filterLegend.free':'<strong>Omaggio</strong>: figurina offerta in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero) sul retro','items.filterLegend.printError':'<strong>Errore di stampa</strong>: variante (frontale o posteriore) mero frutto del processo di stampa','items.filterLegend.titleRetros':'📖 Legenda delle versioni dei retro','items.filterLegend.retroBase':'<strong>Versione base</strong>: retro appartenente al set base della serie','items.filterLegend.retroChange':'<strong>Change</strong>: variante voluta dal produttore; differisce dalla versione base per un elemento grafico differente nella stampa','items.filterLegend.retroFree':'<strong>Omaggio</strong>: retro offerto in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero)','items.filterLegend.retroPrintError':'<strong>Errore di stampa</strong>: variante mero frutto del processo di stampa','items.filterLegend.retroSlim':'<strong>Slim</strong>: versione più sottile del retro, stampata su cartoncino più sottile','items.filterLegend.retroNonStandard':'<strong>Versione non standard</strong>: retro che non appartiene al set standard della serie','detail.myListTitle':'La tua lista','catalog.haveall.hint':'Inserisce nella tua lista ogni risultato della ricerca in corso, su tutte le pagine','catalog.havenone.hint':'Rimuove dalla tua lista ogni risultato della ricerca in corso, su tutte le pagine',
+'modal.resetPwd.title':'🔑 Resetta la password','modal.resetPwd.emailLabel':'Indirizzo E-mail','modal.resetPwd.emailPh':'la-tua@e-mail.com','modal.resetPwd.send':'Inviami e-mail con link per reset password','modal.resetPwd.forgotEmail':'Hai dimenticato anche l\'e-mail con cui ti sei registrato ? <a href="#" onclick="closeModal(\'reset-pwd-modal\');showPage(\'contact\');return false;" style="color:var(--accent);">Contatta l\'amministratore</a>.','modal.series.title':'Aggiungi nuova serie','modal.series.edit':'Modifica serie','modal.series.save':'Salva serie','modal.series.delete':'Elimina serie','form.series.hasSizes':'Figurine per album diverse da figurine con retro','form.series.abilitaModifica':'Abilita modifica figurine per album','form.series.haRistampe':'Ha ristampe','form.series.pesoRilevante':'Peso rilevante','form.series.haCommentoAlbum':'Ha commento album','form.series.usaSottonome':'Usa il sottonome','form.series.haTipoFpa':'Ha Tipologia figurina','form.series.haVignette':'Figurine con retro con diverso numero di vignette','form.series.persDaFpa':'Personaggi delle figurine con retro presi dalle figurine per album','form.series.haTaglie':'Gestisce le taglie','form.series.hasSubseries':'Ha sottoserie','form.series.hasVariations':'Variazioni ufficiali','form.series.hasUnofficialVariations':'Variazioni non ufficiali','form.series.hasChange':'Change','form.series.hasRetroChange':'Change','form.series.noNumbers':'Senza numeri/lettere','form.series.noRetro':'Figurine senza retro','form.series.retroNameHasCategory':'Il nome dei retro ne contiene la categoria','form.fig.isVariation':'Variazione ufficiale','form.fig.isUnofficialVariation':'Variazione non ufficiale','form.fig.isPrintError':'Errore di stampa','form.fig.isChange':'Change','form.fig.baseFigurine':'Figurina base (di cui questa è una variante)','form.fig.baseFigurineHint':'Indica la figurina originale di cui questa è una variazione o un change','form.fig.retroChangeType':'Tipo di change','form.fig.retroChangeTypeHint':'L\'elenco si configura nella scheda della serie','form.fig.printErrorType':'Tipo di errore di stampa','form.fig.retro':'Retro associato','form.fig.retroHint':'Indica il Retro che rappresenta il retro di questa variazione','form.fig.retroBianco':'Retro bianco (la figurina non ha un vero retro)','form.fig.retroBiancoHint':'Diverso dal non aver ancora collegato un retro: qui il retro non esiste, il dietro della figurina è bianco.','form.fig.category':'Categoria','form.fig.series':'Serie','form.fig.subcategory':'Sottocategoria','form.series.countVariations':'N. variazioni ufficiali','form.series.countUnofficialVariations':'N. variazioni non ufficiali','form.series.countChange':'N. change','form.series.countRetroChange':'N. change','form.series.descPlaceholder':'Descrivi questa serie...','form.series.sottoserie':'Sottoserie','form.series.sottoserieHint':'Una riga per sottoserie, con la sua foto. L\'ORDINE conta: è l\'ordine con cui le sottoserie si vedranno. Una sottoserie scritta su un articolo ma non elencata qui non sparisce: si vede in fondo.','form.fig.subseries':'Sottoserie','form.fig.size':'Taglia','form.fig.variations':'Numero di variazioni esistenti','form.fig.variationsHint':'Numero stampato sul retro della figurina (default: 1)','form.fig.score':'Rarità','form.fig.scoreHint':'Quanto è raro. Fa Punteggio rarità a chi ce l\'ha in lista','form.fig.descPlaceholder':'Descrivi questa figurina...','form.fig.forSale':'🏷️ Ebay','form.fig.price':'Prezzo (€)','form.fig.priceUsd':'Prezzo ($)','form.fig.daPubblicare':'📤 In coda per eBay','form.fig.daPubblicareHint':'Si alza da sé quando cambi prezzo, quantità, condizione, titolo, descrizione o foto. Al prossimo lancio del programma l\'annuncio viene creato o aggiornato.','form.fig.quantity':'Quantità','form.fig.condition':'Condizione','form.fig.conditionNew':'Nuovo','form.fig.conditionUsed':'Usato','admin.refresh':'Aggiorna dati','items.adminFilters':'Filtri aggiuntivi','items.searchBox':'La tua ricerca','items.filterIntro':'Aggiungi dei filtri di ricerca preimpostati','items.resetFilters':'Azzera filtri','items.searchHint':'Ricerca per parola chiave','items.searchPlaceholder':'Cerca...','admin.classifica':'Classifica','items.retroViewMode.label':'Modalità visualizzazione:','items.retroViewMode.destraPiena':'Fronte e retro sempre grandi','items.retroViewMode.sotto':'Retro sempre sotto','items.retroViewMode.destra':'Retro sempre a destra','items.retroViewMode.dinamico':'Retro sempre grande','items.retroViewMode.fronteGrande':'Fronte sempre grande','items.filterLegend.title':'📖 Legenda delle versioni delle figurine','items.filterLegend.colorCode':'🎨 <strong style="color:var(--text);">Ogni versione ha il suo colore</strong>, ed è sempre lo stesso in tutto il sito: sulle card, nei filtri di ricerca e nei titoli dei riquadri della ricerca.','items.filterLegend.base':'<strong>Versione base</strong>: figurina appartenente al set base della serie','items.filterLegend.variation':'<strong>Variazione ufficiale</strong>: variante di retro documentata e ad alta tiratura (non rara)','items.filterLegend.unofficialVariation':'<strong>Variazione non ufficiale</strong>: variante di retro non documentata e a bassa tiratura (rara)','items.filterLegend.change':'<strong>Change</strong>: variante voluta dal produttore.<br>Si distinguono due casi:<ul style="margin:0.3rem 0 0 0;padding-left:0;list-style:none;"><li>1) stesso fronte ma con elemento grafico differente nella stampa (il retro coincide con quello della figurina base)</li><li>2) stesso fronte; è il retro a dare vita alla variante</li></ul>','items.filterLegend.free':'<strong>Omaggio</strong>: figurina offerta in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero) sul retro','items.filterLegend.printError':'<strong>Errore di stampa</strong>: variante (frontale o posteriore) mero frutto del processo di stampa','items.filterLegend.titleRetros':'📖 Legenda delle versioni dei retro','items.filterLegend.retroBase':'<strong>Versione base</strong>: retro appartenente al set base della serie','items.filterLegend.retroChange':'<strong>Change</strong>: variante voluta dal produttore; differisce dalla versione base per un elemento grafico differente nella stampa','items.filterLegend.retroFree':'<strong>Omaggio</strong>: retro offerto in versione promo (tipicamente fuori dalle scuole). Riporta un timbro OMAGGIO (rosso o nero)','items.filterLegend.retroPrintError':'<strong>Errore di stampa</strong>: variante mero frutto del processo di stampa','items.filterLegend.retroSlim':'<strong>Slim</strong>: versione più sottile del retro, stampata su cartoncino più sottile','items.filterLegend.retroNonStandard':'<strong>Versione non standard</strong>: retro che non appartiene al set standard della serie','detail.myListTitle':'La tua lista','catalog.haveall.hint':'Inserisce nella tua lista ogni risultato della ricerca in corso, su tutte le pagine','catalog.havenone.hint':'Rimuove dalla tua lista ogni risultato della ricerca in corso, su tutte le pagine',
     'modal.fig.title':'Aggiungi Figurina','modal.fig.save':'Salva figurina',
     'modal.post.title':'Nuovo Post','modal.post.save':'Pubblica Post','modal.post.titlePh':'Qual è la tua domanda o novità ?',
     'profile.title':'Il Mio Profilo','profile.owned':'Nella Mia Lista','profile.total':'Totale','profile.series':'Serie Tracciate','profile.collection':'La Mia Collezione','profile.myListHint':'La tua lista personale: cosa significhi per te lo decidi solo tu — non è visibile né interpretabile da altri utenti.',
@@ -41315,6 +41331,7 @@ function _ripristinaFlagSerie(s) {
   spunta('series-peso-rilevante-input',            s && s.pesoRilevante);   // v7.384
   spunta('series-commento-album-input',            s && s.haCommentoAlbum);   // v7.385
   spunta('series-tipo-fpa-input',                  s && s.haTipoFpa);   // v7.385
+  spunta('series-vignette-input',                  s && s.haVignette);   // v7.397
   spunta('series-usa-sottonome-input',             s && s.usaSottonome);   // v7.386
   { const ta = document.getElementById('series-tipi-fpa-input'); if (ta) ta.value = (s && Array.isArray(s.tipiFpa)) ? s.tipiFpa.join('\n') : ''; }   // v7.386
   spunta('series-pers-da-fpa-input',               s && s.persDaFpa);   // v7.385
@@ -41969,6 +41986,7 @@ async function saveSeries() {
   const pesoRilevante = !!document.getElementById('series-peso-rilevante-input')?.checked; // v7.384
   const haCommentoAlbum = !!document.getElementById('series-commento-album-input')?.checked; // v7.385
   const haTipoFpa = !!document.getElementById('series-tipo-fpa-input')?.checked; // v7.385
+  const haVignette = !!document.getElementById('series-vignette-input')?.checked; // v7.397
   const usaSottonome = !!document.getElementById('series-usa-sottonome-input')?.checked; // v7.386
   // v7.386 - la lista delle tipologie: una per riga, senza vuoti né doppi (maiuscole e minuscole contano come la stessa)
   const tipiFpa = String(document.getElementById('series-tipi-fpa-input')?.value || '').split('\n').map(x => x.trim()).filter(Boolean)
@@ -42224,7 +42242,7 @@ async function saveSeries() {
     if (editId) {
       const idx = series.findIndex(x => x.id === editId);
       if (idx >= 0) {
-        series[idx] = { ...series[idx], colonne, name, year: +year, count: +count, desc, descIt, img: imgUrl || series[idx].img, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */, haCommentoAlbum /* v7.385 */, usaSottonome /* v7.386 */, haTipoFpa /* v7.385 */, tipiFpa /* v7.386 */, persDaFpa /* v7.385 */, haTaglie /* v7.385 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(series[idx].perTDA) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? series[idx].countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? series[idx].countUnofficialVariations ?? null, countChange: countChange ?? series[idx].countChange ?? null, countRetroChange: countRetroChange ?? series[idx].countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? series[idx].countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? series[idx].countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? series[idx].countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? series[idx].countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */ };
+        series[idx] = { ...series[idx], colonne, name, year: +year, count: +count, desc, descIt, img: imgUrl || series[idx].img, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */, haCommentoAlbum /* v7.385 */, usaSottonome /* v7.386 */, haTipoFpa /* v7.385 */, haVignette /* v7.397 */, tipiFpa /* v7.386 */, persDaFpa /* v7.385 */, haTaglie /* v7.385 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(series[idx].perTDA) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? series[idx].countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? series[idx].countUnofficialVariations ?? null, countChange: countChange ?? series[idx].countChange ?? null, countRetroChange: countRetroChange ?? series[idx].countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? series[idx].countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? series[idx].countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? series[idx].countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? series[idx].countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */ };
         // 🔴 v6.172 - IL PAYLOAD NON PORTA PIU' `items`. Vedi `_serieSenzaItems`: qui cambiano
         // nome, anno, spunte e conteggi — campi di livello serie — e il documento intero partiva
         // lo stesso, 521 KB per Serie 3, perche' lo spread qui sopra si porta dietro gli oggetti.
@@ -42246,7 +42264,7 @@ async function saveSeries() {
         }
       }
     } else {
-      const newS = { colonne, name, year: +year, count: +count||0, desc, descIt, img: imgUrl, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */, haCommentoAlbum /* v7.385 */, usaSottonome /* v7.386 */, haTipoFpa /* v7.385 */, tipiFpa /* v7.386 */, persDaFpa /* v7.385 */, haTaglie /* v7.385 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(null) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? null, countChange: countChange ?? null, countRetroChange: countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */, created: new Date().toISOString() };
+      const newS = { colonne, name, year: +year, count: +count||0, desc, descIt, img: imgUrl, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */, haCommentoAlbum /* v7.385 */, usaSottonome /* v7.386 */, haTipoFpa /* v7.385 */, haVignette /* v7.397 */, tipiFpa /* v7.386 */, persDaFpa /* v7.385 */, haTaglie /* v7.385 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(null) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? null, countChange: countChange ?? null, countRetroChange: countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */, created: new Date().toISOString() };
       const saved = await fsSave('series', newS);
       _cache.series.push(saved);
     }
@@ -51604,6 +51622,7 @@ const VT_COLONNE_CONFIGURABILI = [
   { k: '_dataCreazione',  it: 'Data creazione (con «Ordina per creazione»)', en: 'Created on (with «Sort by creation»)', dove: () => true, oggi: () => '' },
   { k: '_personaggio',    it: 'Personaggio',           en: 'Character',         dove: () => true,                                  oggi: () => 160 },   // v7.386: anche fcr e fpa (Franco)
   { k: 'parodia',         it: 'Parodia di',            en: 'Parody of',         dove: sez => _sezParodia(sez),                     oggi: () => 200 },   // v7.368
+  { k: 'vignette',        it: 'Vignette',              en: 'Panels',            dove: sez => sez === 'figurines',                  oggi: () => 80 },    // v7.397
 ];
 const _vtSezioneDiChiave = chiave => String(chiave || '').startsWith('tipo:') ? 'extras' : chiave;
 // La posizione di oggi di ogni colonna spostabile in quella tipologia: 1 = la prima dopo la Foto. Una colonna che lì non
@@ -53102,7 +53121,23 @@ const _RAGGR_TAGLIA = {
   ordina: (a, b) => _TAGLIE_FPA.indexOf(b[0]) - _TAGLIE_FPA.indexOf(a[0]),   // Grandi, Medie, Piccole
   indipendente: true,   // come la famiglia: un dato in più, trasversale alle versioni
 };
-const _RAGGRUPPAMENTI = [_RAGGR_VERSIONE, _RAGGR_FAMIGLIA, _RAGGR_TAGLIA, ..._VERSIONI_CON_TIPO];
+// 🆕 v7.397 (Franco: «un campo … con relativo filtro»; «Vignette. Valori: 1,2,4») - LE VIGNETTE DELLE FCR, un raggruppamento
+//    come la Taglia: il valore è il campo Vignette (`_vignetteDi`, quello della base per le versioni), in stringa come le
+//    chiavi delle pillole. Solo fcr delle serie `hasSizes` con il campo scritto: altrove `undefined`, e il riquadro non c'è.
+const _RAGGR_VIGNETTE = {
+  chiave: 'vignette',
+  it: 'Vignette', en: 'Panels',
+  codaRaggrIt: 'vignette', codaRaggrEn: 'panels',
+  titoloFissoIt: 'Articoli per vignette', titoloFissoEn: 'Items by panels',
+  chipMinIt: 'vignette', chipMinEn: 'panels',
+  colore: 'var(--nome-entita)',
+  raggrParolaIt: 'vignette', raggrParolaEn: 'panels',
+  valoreDi: f => (_vignetteVisibili(f) && _vignetteDi(f)) ? String(_vignetteDi(f)) : undefined,
+  etichettaDi: v => _etichettaVignette(v) || v,
+  ordina: (a, b) => (+a[0]) - (+b[0]),   // 1, 2, 4
+  indipendente: true,   // come la Taglia: un dato in più, trasversale alle versioni
+};
+const _RAGGRUPPAMENTI = [_RAGGR_VERSIONE, _RAGGR_FAMIGLIA, _RAGGR_TAGLIA, _RAGGR_VIGNETTE, ..._VERSIONI_CON_TIPO];
 
 // 🆕 v6.329 (Franco) - L'ORDINE DEI RIQUADRI DEI RISULTATI, dichiarato in un posto solo:
 // versioni, categorie, change, omaggio, errori di stampa.
@@ -53119,7 +53154,7 @@ const _RAGGRUPPAMENTI = [_RAGGR_VERSIONE, _RAGGR_FAMIGLIA, _RAGGR_TAGLIA, ..._VE
 //    articoli («di che famiglia sono»), come la versione, mentre i tre riquadri che seguono
 //    tagliano dentro una versione sola. Sta prima della categoria perché quella vive nei soli
 //    Retro, dove famiglie non ce ne sono: i due non si incontrano mai.
-const _ORDINE_RIQUADRI = ['versione', 'famiglia', 'taglia', 'categoria', ..._VERSIONI_CON_TIPO.map(v => v.chiave)];   // v7.200: + taglia
+const _ORDINE_RIQUADRI = ['versione', 'famiglia', 'taglia', 'vignette', 'categoria', ..._VERSIONI_CON_TIPO.map(v => v.chiave)];   // v7.200: + taglia; v7.397: + vignette
 
 // 🆕 v6.234 — I DUE LIVELLI DELL'ORDINAMENTO DELLE FIGURINE, ricavati dall'elenco.
 //
@@ -60221,11 +60256,23 @@ function _vetrinaSerieCard(s) {
 //    spille — si prende il PRIMO blocco della sua pagina per Google. Senza questa riga la
 //    vetrina delle Spille si aprirebbe vuota: un clic che non mostra niente è peggio di una
 //    copertina che non si clicca.
-function _vetrinaPezzi(s) {
-  const g = tipiPresenti(s.id, 'figurines');
-  const base = g.base.length ? g.base : ((_gscBlocchi(s, currentLang === 'it' ? 'it' : 'en')[0] || {}).pezzi || []);
-  return base.slice().sort((a, b) => (+a.number || 0) - (+b.number || 0));
+// 🔄 v7.397 (Franco: «Non ha senso. Estendiamo a tutte le tda ma solo elementi base») - TUTTE LE TIPOLOGIE DELLA SERIE,
+//    una per blocco col suo nome, nell'ordine dell'Inventario (`PRODOTTI_INVENTARIO`, `_tipologiaAmmessa`); in ogni blocco
+//    solo le basi (`_eBase`: niente versioni né slim), in ordine di numero. Prima: solo le figurine con retro (o, se la
+//    serie non ne aveva, il primo blocco della pagina per Google).
+function _vetrinaBlocchi(s) {
+  const fuori = [];
+  for (const sez of PRODOTTI_INVENTARIO) {
+    if (!_tipologiaAmmessa(sez, s.id)) continue;
+    const pezzi = tipiPresenti(s.id, sez).base.filter(f => !f.isSlim).sort((a, b) => (+a.number || 0) - (+b.number || 0));
+    if (pezzi.length) fuori.push({ sez, etichetta: getSectionLabel(sez), pezzi });
+  }
+  return fuori;
 }
+// 🔄 v7.397 (Franco: «passiamo dal 50% degli articoli al 33% (in pratica una card su tre)») - nitida la 1ª, la 4ª, la
+//    7ª… di ogni blocco; le altre sfumate. Sempre sull'indice, mai a caso (vedi sotto).
+const _VETRINA_OGNI = 3;
+const _vetrinaSfumata = i => i % _VETRINA_OGNI !== 0;
 
 // 🔴 UNA SÌ UNA NO, E L'ALTERNANZA È SULL'INDICE, non a caso: a caso cambierebbe a ogni
 //    ridisegno, e la stessa figurina sarebbe nitida e sfumata a turno — che a chi guarda sembra
@@ -60285,7 +60332,7 @@ function vetrinaApriSerie(id) {
   if (!grid || !s) return;
   const it = currentLang === 'it';
   const figs = getData('figurines', []);
-  const pezzi = _vetrinaPezzi(s);
+  const blocchi = _vetrinaBlocchi(s);
   grid.classList.add('aperta');
   _caroselloDietroVetrina(true);   // 🆕 v6.970
   grid.innerHTML =
@@ -60302,9 +60349,11 @@ function vetrinaApriSerie(id) {
     //    dall'alto no. L'invito serve dove si comincia a guardare, non solo dove si smette.
     + '<button type="button" class="vetrina-invito" onclick="vetrinaChiediAccesso()">'
     + esc(VETRINA_INVITO_GRIGLIA[it ? 'it' : 'en']) + '</button>'
-    + '<ul class="vetrina-griglia">'
-    + pezzi.map((f, i) => _vetrinaFigCard(f, i % 2 === 1, figs)).join('')
-    + '</ul>';
+    // v7.397 - un blocco per tipologia, col suo nome; il nome solo se i blocchi sono più di uno
+    + blocchi.map(b => (blocchi.length > 1 ? '<h3 class="vetrina-tda" style="font-family:var(--font-ui);font-size:1.05rem;color:var(--text);margin:1rem 0 0.5rem;text-align:left;">' + esc(b.etichetta) + '</h3>' : '')
+      + '<ul class="vetrina-griglia">'
+      + b.pezzi.map((f, i) => _vetrinaFigCard(f, _vetrinaSfumata(i), figs)).join('')
+      + '</ul>').join('');
   grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -78006,10 +78055,47 @@ function _fcrDiPartenza(f) {
 }
 // 🆕 v7.198 (Franco: «prima da 1 fpa, poi da 2, poi da 4, ognuna per numero più basso») - il primo criterio della
 //    griglia e della vista tabellare delle fcr. Senza fpa vale 1: nelle serie 1:1 non cambia niente.
+// 🔄 v7.397 - comanda il campo Vignette (`_vignetteDi`), se scritto; se no, come prima, il conteggio delle fpa
 function _quanteFpaDellaFcr(f) {
   if (!f || (f.section || 'figurines') !== 'figurines') return 1;
+  const v = _vignetteDi(f);
+  if (v) return v;
   const base = _fcrDiPartenza(f);
   return Math.max(1, base ? (_indiceFpaPerFcr().get(base.id) || []).length : 0);
+}
+// 🆕 v7.397 (Franco: «volevo un campo, cosi è piu comodo (veloce) trovarle e cosi possono essere ordinate per quel campo
+//    nella VT; ma anche la visualizzazione in griglia ne beneficia»; «lo potremmo chiamare Vignette. Valori: 1,2,4») - IL
+//    CAMPO VIGNETTE delle fcr (`vignette`, numero), dove le fpa sono diverse dalle fcr (`hasSizes`, la serie 4): quante
+//    figure stanno sulla figurina. Si scrive sulla base; le sue versioni leggono quello della base. Prima lo si deduceva
+//    solo contando le fpa collegate, che resta il ripiego dove il campo è vuoto (e la funzione 11 lo compila da lì).
+const VIGNETTE_VALORI = [1, 2, 4];
+function _vignetteVisibili(f) {
+  if (!f || (f.section || 'figurines') !== 'figurines') return false;
+  return _serieHaVignette(f.seriesId);
+}
+// 🔄 v7.397 (Franco: «le SH white hanno quella caratteristica [fpa diverse] ma non hanno le vignette»; «questo campo mi serve
+//    solo in 2 serie: serie 4 e serie Stamps; … metti un campo nella serie … "Figurine con retro con diverso numero di
+//    vignette"») - la spunta della serie `haVignette`, non `hasSizes`
+function _serieHaVignette(seriesId) {
+  const s = seriesId ? getData('series', []).find(x => x.id === seriesId) : null;
+  return !!(s && s.haVignette);
+}
+function _vignetteDi(f) {
+  if (!f || (f.section || 'figurines') !== 'figurines') return null;
+  const base = _fcrDiPartenza(f);
+  const v = base ? +base.vignette : NaN;
+  return VIGNETTE_VALORI.includes(v) ? v : null;
+}
+function _etichettaVignette(v) {
+  const n = +v;
+  return n ? n + (currentLang === 'it' ? (n === 1 ? ' vignetta' : ' vignette') : (n === 1 ? ' panel' : ' panels')) : '';
+}
+// La fpa della fcr singola (1 vignetta): eredita dalla fcr foto e campi (`_fotoFigurina`, `_eFiglioCollegato`). Lo dice il
+// campo Vignette della fcr; dove è vuoto, il conteggio (una fpa sola collegata).
+function _fpaDiFcrSingola(f) {
+  if (!f || f.section !== 'attaccare' || !f.baseFigurineId) return false;
+  const v = _vignetteDi(_indiceArticoli().get(f.baseFigurineId));
+  return v ? v === 1 : _fpaDellaFcr(f.baseFigurineId).length === 1;
 }
 // 🆕 v7.211 (Franco: «le olo hanno sia la lettera che il nome»; «mi serve che si veda al posto del numero; non ci sono
 //    mai entrambi»; «al momento le lettere le hanno solo le olografiche») - LA LETTERA AL POSTO DEL NUMERO.
@@ -78750,6 +78836,9 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
   //    schermo: i personaggi si leggono solo quando servono.
   (_mobileDetail ? rowsTop : rows).push(_rigaPersonaggiHTML(f));
   (_mobileDetail ? rowsTop : rows).push(_righeFpaLettura(f));   // 🆕 v7.385 - fpa: Figurina con retro (White) e Carta d'identità
+  // 🆕 v7.397 - le Vignette della fcr (serie `hasSizes`), quando scritte; le versioni mostrano quelle della base
+  if (_vignetteVisibili(f) && _vignetteDi(f)) (_mobileDetail ? rowsTop : rows).push('<div class="detail-row"><span class="detail-label">'
+    + (currentLang === 'it' ? 'Vignette' : 'Panels') + '</span><span class="detail-value">' + esc(String(_vignetteDi(f))) + '</span></div>');
   (_mobileDetail ? rowsTop : rows).push(_rigaPubblicitaHTML(f));   // 🆕 v7.331 - e la pubblicità, sotto
   // 🆕 v7.331 - «Da trovare» anche in lettura (la modifica lo scrive), solo admin e solo se acceso
   if (currentUser?.isAdmin && f.daTrovare && (f.section || 'figurines') === 'figurines') rows.push('<div class="detail-row"><span class="detail-label">' + (currentLang === 'it' ? 'Da trovare' : 'To be found') + '</span><span class="detail-value" style="color:var(--warn);">' + (currentLang === 'it' ? 'Sì' : 'Yes') + '</span></div>');
@@ -80652,8 +80741,12 @@ function _fotoFigurina(f, allFigs, _salti) {
   // v7.198 (Franco: «per questa serie le regole di ereditarietà da fcr a fpa ovviamente non vanno utilizzate») - dove le
   //    fpa sono diverse dalle fcr (`hasSizes`) la foto non si prende dalla fcr
   // v7.387: la serie o la sottoserie (`_fpaDiverse`; il `typeof` per i banchi: lì la sola serie, come prima)
+  // 🔄 v7.397 (Franco: «la regola che la fpa non eredita nulla, foto compresa, dalla fcr, va cambiata: per le sg4 singole si
+  //    puo' applicare. per quelle a 2 e 4 vignette ovviamente hai ragione tu») - la fpa UNICA della sua fcr (la fcr singola)
+  //    prende la foto della fcr anche dove le fpa sono diverse: la figura è la stessa. Doppie e quadruple no.
   const _daAttaccare = f.section === 'attaccare' && !!f.baseFigurineId
-    && !(typeof _fpaDiverse === 'function' ? _fpaDiverse(f) : (getData('series', []).find(x => x.id === f.seriesId) || {}).hasSizes);
+    && (!(typeof _fpaDiverse === 'function' ? _fpaDiverse(f) : (getData('series', []).find(x => x.id === f.seriesId) || {}).hasSizes)
+      || (typeof _fpaDiFcrSingola === 'function' && _fpaDiFcrSingola(f)));   // v7.397: il campo Vignette, o il conteggio
   // 🆕 v7.192 - LA VARIAZIONE DI UN RETRO HA LA FOTO DELLA SUA BASE: è lo stesso retro su un cartoncino diverso (serie 4,
   //    due spessori; Franco). Una copia su Cloudinary sarebbe la stessa immagine pagata due volte.
   const _retroVariazione = f.section === 'retros' && !!f.isVariation;
@@ -84193,6 +84286,14 @@ function switchToEditMode(figId) {
   html += _rigaPersDopoNomi;
   html += _righeFpaEdit(f);   // 🆕 v7.385 - fpa: Figurina con retro (White) e Carta d'identità, sotto il Personaggio
   html += _righeFcrWhiteEdit(f);   // 🆕 v7.385 - fcr White: le sue Figurine per album, scelte da qui
+  // 🆕 v7.397 - le Vignette, sulla fcr base delle serie `hasSizes` (le versioni leggono quelle della base)
+  if (_vignetteVisibili(f) && _eBase(f)) {
+    html += '<div class="detail-row" id="fe-vignette-group"><span class="detail-label">' + (currentLang === 'it' ? 'Vignette' : 'Panels') + '</span>'
+      + '<span class="detail-value"><select class="form-input" id="fe-vignette" style="padding:0.3rem 0.5rem;font-size:0.9rem;max-width:100%;">'
+      + '<option value="">—</option>'
+      + VIGNETTE_VALORI.map(v => '<option value="' + v + '"' + (+f.vignette === v ? ' selected' : '') + '>' + v + '</option>').join('')
+      + '</select></span></div>';
+  }
   html += _rigaPubblicitaEditHTML(f);   // 🆕 v7.331 - sui retro, sotto il personaggio
 
   // 🔄 v6.797 (Franco) - L'ORDINAMENTO SCENDE, E SI FERMA PRIMA DELLA RARITÀ. Parole sue:
@@ -87858,7 +87959,11 @@ function _eFiglioCollegato(f) {
   //    una fcr «2 - 16» diventerebbe la 2, e al salvataggio della fcr la propagazione glielo riscriverebbe.
   if (!!f && f.section === 'attaccare' && f.baseFigurineId
       // v7.387: la serie o la sottoserie (il `typeof` per i banchi: lì la sola serie, come prima)
-      && (typeof _fpaDiverse === 'function' ? _fpaDiverse(f) : (getData('series', []).find(x => x.id === f.seriesId) || {}).hasSizes)) return false;
+      && (typeof _fpaDiverse === 'function' ? _fpaDiverse(f) : (getData('series', []).find(x => x.id === f.seriesId) || {}).hasSizes)
+      // 🔄 v7.397 (Franco: «estendi subito la ereditarietà fcr -> fpa agli altri campi»; nelle 128 fpa singole «non ci sono
+      //    dati e se anche ci fossero non mi interessano minimamente») - la fpa UNICA della sua fcr (fcr singola) è un figlio:
+      //    prende nome, numero, famiglia e sottoserie dalla fcr, come la foto (`_fotoFigurina`). Doppie e quadruple no.
+      && !(typeof _fpaDiFcrSingola === 'function' && _fpaDiFcrSingola(f))) return false;   // v7.397: Vignette, o il conteggio
   // 🆕 v7.376 (Franco, sulle White di Holidays: «non ci sono informazioni che la figurina per album White eredita dalle
   //    figurine con retro, e nemmeno dalla carta d'identità»; e le Figurine con retro White «non hanno nome») - LA STESSA
   //    REGOLA FUORI DA `hasSizes`, decisa dai dati: non eredita la fpa che ha una Carta d'identità, né quella la cui fcr ha
@@ -88602,6 +88707,9 @@ async function saveFigFromDetail(figId, opzioni) {
     // 🆕 v7.385 - la «Tipologia» della fpa, solo se il campo c'era (serie con la spunta)
     if (existingForCheck?.section === 'attaccare' && document.getElementById('fe-tipo-fpa'))
       updates.tipoFpa = document.getElementById('fe-tipo-fpa').value || null;
+    // 🆕 v7.397 - le Vignette della fcr, solo se il campo c'era (fcr base di una serie `hasSizes`); «—» è null
+    if (document.getElementById('fe-vignette'))
+      updates.vignette = parseInt(document.getElementById('fe-vignette').value, 10) || null;
     if (existingForCheck?.section === 'attaccare' && document.getElementById('fe-fcr-white'))
       updates.baseFigurineId = document.getElementById('fe-fcr-white').value || null;
 
@@ -92793,8 +92901,9 @@ function _serieDellaVetrina() {
   //    si legge in UN posto solo, perché lo stato di una serie è una cosa sola e `statoSerie`
   //    scritto a mano vince sul flag. Due letture divergono il giorno che una delle due impara
   //    qualcosa — ed è esattamente ciò che stava per succedere qui.
+  // 🔄 v7.397 (Franco: «Si toglile») - fuori anche le IN ARRIVO, come da tutti i contatori del sito (la v6.947 le mostrava)
   return _serieOrdinate(getData('series', []).filter(s =>
-    _statoSerie(s) !== 'nascosta' && !s.serieContenitore && _quantiArticoli(s) > 0));
+    !['nascosta', 'in-arrivo'].includes(_statoSerie(s)) && !s.serieContenitore && _quantiArticoli(s) > 0));
 }
 
 // 📌 Il nome resta `_gscSerie` perché è così che la chiamano la scheda GSC, `_gscPiano` e le
@@ -94011,31 +94120,9 @@ function renderAdminFunzioni() {
         '</div>' +
         '<div id="varretro-esito" style="margin-top:1rem;"></div>' +
       '</div>' +
-      // 🆕 v7.263 (Franco: «per quanto riguarda la creazione delle figurine della serie 4 e dei retro in versione slim ti
-      //    direi di procedere»; «abbiamo solo da gestire come slim le figurine con retro, che sono 256, e il retro base, che
-      //    dovrebbero essere 181») - LA FUNZIONE 8.
-      '<div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem;margin-top:1.25rem;">' +
-        '<h4 style="font-family:var(--font-ui);margin:0 0 0.4rem;color:var(--info);">' + (it ? '8. Crea le slim' : '8. Create the slim versions') + '</h4>' +
-        '<p style="color:var(--text);font-size:0.85rem;margin-bottom:0.9rem;">' +
-          (it ? 'Crea una <b>Slim</b> per ogni <b>Figurina con retro base</b> e per ogni <b>Retro base standard</b> (Sottoserie vuota) della serie scelta che ancora non ne ha una.<br><br>' +
-                '<b>Cosa si scrive:</b> solo il legame alla parent. Nome, numero, categoria, foto e tutto il resto la slim li legge dalla parent; suoi sono solo Disponibilità e Peso.<br><br>' +
-                '<b>NOTE:</b><br>' +
-                'Si può <b>rilanciare</b>: un articolo che ha già una slim viene saltato.<br>' +
-                'Mostra l’anteprima e chiede conferma.'
-              : 'Creates a <b>Slim</b> version for every <b>base Figurine with back</b> and every <b>standard base Retro</b> (empty Subseries) of the chosen series that does not have one yet.<br><br>' +
-                '<b>Written:</b> only the link to the parent. Everything else is read from the parent; only Availability and Weight are its own.<br><br>' +
-                '<b>NOTES:</b><br>It can be <b>re-run</b>: an item that already has a slim is skipped.<br>It previews and asks for confirmation.') + '</p>' +
-        '<label class="form-label">' + (it ? 'Serie' : 'Series') + '</label>' +
-        '<select id="slim-serie" class="form-select" style="margin-bottom:0.75rem;"><option value="">—</option>' +
-          serie.filter(x => getData('figurines', []).some(f => f.seriesId === x.id && (f.section === 'retros' || f.section === 'figurines')))
-            .map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') +
-        '</select>' +
-        '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
-          '<button class="btn-primary btn-admin" onclick="anteprimaSlim()">&#128269; ' + (it ? 'Anteprima' : 'Preview') + '</button>' +
-          '<button class="btn-primary btn-admin" id="slim-applica-btn" onclick="applicaSlim()" style="display:none;">&#9989; ' + (it ? 'Crea' : 'Create') + '</button>' +
-        '</div>' +
-        '<div id="slim-esito" style="margin-top:1rem;"></div>' +
-      '</div>' +
+      // 🗄️ v7.397 - ARCHIVIATA LA FUNZIONE 8 «Crea le slim» (Franco, 9/12: «Archivia»; era rimandata dal 5/11). Nata
+      //    nella v7.263, lanciata da Franco: le slim della serie 4 ci sono. Il codice (`_pianoSlim`, `_pianoSlimDi`,
+      //    `anteprimaSlim`, `applicaSlim`) sta nelle cartelle archiviate (v7.263 → v7.396).
       // 🆕 v7.364 (Franco: «ho aggiunto 2 sottoserie alla serie delle spille … vorrei riempirle con una copia esatta delle
       //    spille presenti nelle rispettive serie … solo le spille in versione base … Per le foto, crea una copia della
       //    foto, non un collegamento»; «copia anche le 2 foto di copertina delle sottoserie di partenza») - LA FUNZIONE 9.
@@ -94069,6 +94156,51 @@ function renderAdminFunzioni() {
         '</div>' +
         '<div id="copiass-esito" style="margin-top:1rem;"></div>' +
       '</div>' +
+      // 🆕 v7.397 (Franco, 9/12: «togliamo la vecchia raccolta … preparala e mettimela a disposizione nelle funzioni») -
+      //    LA FUNZIONE 10: cancella la raccolta `figurines` del vecchio formato (un documento per articolo), che il sito non
+      //    legge più dalla migrazione degli articoli dentro le schede delle serie. Era rimasta lì, e chi la leggeva per
+      //    intero pagava una lettura per documento. Il numero 10 torna libero dalla v7.389 (archiviate 10 e 11).
+      '<div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem;margin-top:1.25rem;">' +
+        '<h4 style="font-family:var(--font-ui);margin:0 0 0.4rem;color:var(--info);">' + (it ? '10. Cancella la vecchia raccolta degli articoli' : '10. Delete the old items collection') + '</h4>' +
+        '<p style="color:var(--text);font-size:0.85rem;margin-bottom:0.9rem;">' +
+          (it ? 'Cancella da Firebase la vecchia raccolta <b>figurines</b>, quella con un documento per articolo, che il sito non legge più da quando gli articoli stanno dentro le schede delle serie.<br><br>' +
+                '<b>Gli articoli del sito non vengono toccati</b>: stanno nelle serie, non in quella raccolta.<br><br>' +
+                '<b>NOTE:</b><br>' +
+                'L’anteprima legge la raccolta (una lettura per documento) e dice quanti documenti contiene, serie per serie.<br>' +
+                'Prima di cancellare scarica sul PC una <b>copia di sicurezza</b> (file JSON).<br>' +
+                'Non è annullabile, se non ricaricando la copia.'
+              : 'Deletes from Firebase the old <b>figurines</b> collection (one document per item), which the site no longer reads since items live inside the series documents.<br><br>' +
+                '<b>The site items are not touched</b>.<br><br>' +
+                '<b>NOTES:</b><br>The preview reads the collection (one read per document) and counts it.<br>Before deleting it downloads a <b>backup copy</b> (JSON file).<br>It cannot be undone, except by reloading the copy.') + '</p>' +
+        '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
+          '<button class="btn-primary btn-admin" onclick="anteprimaVecchiaRaccolta()">&#128269; ' + (it ? 'Anteprima' : 'Preview') + '</button>' +
+          '<button class="btn-primary btn-admin" id="vecchia-applica-btn" onclick="applicaVecchiaRaccolta()" style="display:none;">&#128465; ' + (it ? 'Scarica la copia e cancella' : 'Download the copy and delete') + '</button>' +
+        '</div>' +
+        '<div id="vecchia-esito" style="margin-top:1rem;"></div>' +
+      '</div>' +
+      // 🆕 v7.397 (Franco: il campo Vignette delle fcr, «Valori: 1,2,4») - LA FUNZIONE 11: lo compila dalle fpa collegate
+      '<div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem;margin-top:1.25rem;">' +
+        '<h4 style="font-family:var(--font-ui);margin:0 0 0.4rem;color:var(--info);">' + (it ? '11. Compila le Vignette dalle figurine per album collegate' : '11. Fill the Panels from the linked album stickers') + '</h4>' +
+        '<p style="color:var(--text);font-size:0.85rem;margin-bottom:0.9rem;">' +
+          (it ? 'Scrive il campo <b>Vignette</b> delle figurine con retro <b>base</b> della serie scelta contando le figurine per album collegate: 1, 2 o 4.<br><br>' +
+                '<b>NOTE:</b><br>' +
+                'Le serie sono quelle con la spunta «Figurine con retro con diverso numero di vignette».<br>' +
+                'Non tocca le figurine con retro che hanno già il valore giusto, né quelle senza figurine per album collegate.<br>' +
+                'Quelle con un numero di figurine per album diverso da 1, 2 o 4 vengono elencate e saltate: la scelta è tua.<br>' +
+                'Mostra l’anteprima e chiede conferma; scrive una volta sola per serie.'
+              : 'Writes the <b>Panels</b> field of the <b>base</b> stickers with back of the chosen series, counting the linked album stickers: 1, 2 or 4.<br><br>' +
+                '<b>NOTES:</b><br>Items already right, or without linked album stickers, are not touched.<br>Counts other than 1, 2 or 4 are listed and skipped.<br>It previews and asks for confirmation.') + '</p>' +
+        '<label class="form-label">' + (it ? 'Serie' : 'Series') + '</label>' +
+        '<select id="vignette-serie" class="form-select" style="margin-bottom:0.75rem;">' +
+          '<option value="">' + (it ? '— scegli una serie —' : '— choose a series —') + '</option>' +
+          serie.filter(x => x.haVignette).map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') +
+        '</select>' +
+        '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
+          '<button class="btn-primary btn-admin" onclick="anteprimaVignette()">&#128269; ' + (it ? 'Anteprima' : 'Preview') + '</button>' +
+          '<button class="btn-primary btn-admin" id="vignette-applica-btn" onclick="applicaVignette()" style="display:none;">&#9989; ' + (it ? 'Applica' : 'Apply') + '</button>' +
+        '</div>' +
+        '<div id="vignette-esito" style="margin-top:1rem;"></div>' +
+      '</div>' +
       // 🗄️ v7.389 - ARCHIVIATE LE FUNZIONI 10 E 11 (Franco: «questa procedura era usa e getta, infatti le funzioni 10 e 11
       //    tra poco le archiviamo»; poi «archivia funzioni 10 ed 11»). La 10 «Crea le White dalle Carte d’identità» (v7.376)
       //    ha creato le fpa White di Holidays; la 11 «Carica le foto delle White» (v7.389) ha messo le foto ritagliate sul PC
@@ -94089,70 +94221,138 @@ function renderAdminFunzioni() {
   _pianoAttacca = null;  // v6.358 - un piano calcolato su un elenco vecchio non si applica
   _pianoCopia = null;    // v7.087
   _pianoVarRetro = null; // v7.192
-  _pianoSlim = null;     // v7.263
   _pianoCopiaSs = null;  // v7.364
   _pianoWhite = null;    // v7.376
+  _pianoVecchia = null;  // v7.397
+  _pianoVignette = null; // v7.397
 }
 
-// 🆕 v7.263 - LA FUNZIONE 8: una slim per ogni fcr base e ogni retro base standard (Sottoserie vuota, «Retro standard»).
-// 📌 «Ce l'ha già» = esiste una slim col `baseFigurineId` che punta a lui, come la funzione 7.
-// 📌 Il record è il minimo (`SLIM_CAMPI_PROPRI`): id, serie, tipologia, `isSlim`, legame. Il resto lo dà la parent.
-let _pianoSlim = null;
-function _pianoSlimDi(seriesId) {
-  const tutte = getData('figurines', []);
-  const gia = new Set(tutte.filter(f => f.seriesId === seriesId && f.isSlim && f.baseFigurineId).map(f => f.baseFigurineId));
-  return tutte.filter(f => f.seriesId === seriesId && _eBase(f) && !gia.has(f.id)
-      && ((f.section || 'figurines') === 'figurines' || (f.section === 'retros' && !String(f.subseries || '').trim())))
-    .sort((x, y) => String(x.section || '').localeCompare(String(y.section || '')) || ((+x.number || 1e9) - (+y.number || 1e9)))
-    .map(f => ({ id: _generateFigurineId(), seriesId, section: f.section || 'figurines', isSlim: true, baseFigurineId: f.id }));
-}
-function anteprimaSlim() {
+// 🆕 v7.397 - LA FUNZIONE 11: il campo Vignette dalle fpa collegate (`_fpaDellaFcr`, cioè le fpa col `baseFigurineId`
+//    della fcr). Solo le fcr base: le versioni leggono quello della base (`_vignetteDi`).
+let _pianoVignette = null;
+function anteprimaVignette() {
   const it = currentLang === 'it';
-  const esito = document.getElementById('slim-esito'), btn = document.getElementById('slim-applica-btn');
-  const sid = document.getElementById('slim-serie')?.value || '';
-  _pianoSlim = null; if (btn) btn.style.display = 'none';
-  if (!esito) return;
-  if (!sid) { esito.innerHTML = '<div style="color:var(--warn);font-size:0.9rem;">' + (it ? 'Scegli la serie.' : 'Choose the series.') + '</div>'; return; }
-  const s = getData('series', []).find(x => x.id === sid);
-  const nuovi = _pianoSlimDi(sid);
-  const idx = new Map(getData('figurines', []).map(f => [f.id, f]));
-  const nFcr = nuovi.filter(n => n.section === 'figurines').length, nRetro = nuovi.length - nFcr;
-  esito.innerHTML = '<div style="font-size:0.9rem;margin-bottom:0.6rem;">'
-    + (it ? '<b>' + nuovi.length + '</b> slim da creare in <b>' + esc(s?.name || '') + '</b>: <b>' + nFcr + '</b> ' + esc(getSectionLabel('figurines')) + ' e <b>' + nRetro + '</b> ' + esc(getSectionLabel('retros')) + '.'
-          : '<b>' + nuovi.length + '</b> slim versions to create in <b>' + esc(s?.name || '') + '</b>: <b>' + nFcr + '</b> ' + esc(getSectionLabel('figurines')) + ' and <b>' + nRetro + '</b> ' + esc(getSectionLabel('retros')) + '.')
-    + '</div>'
-    + (nuovi.length ? '<div style="max-height:320px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:0.5rem;font-size:0.8rem;line-height:1.5;">'
-      + nuovi.map(n => { const p = idx.get(n.baseFigurineId) || {};
-          return esc(getSectionLabel(n.section) + ' · ' + (p.number != null && p.number !== '' ? p.number + ' ' : '— ') + (p.name || '')); }).join('<br>') + '</div>' : '');
-  if (nuovi.length) { _pianoSlim = { sid, nuovi }; if (btn) btn.style.display = ''; }
+  const out = document.getElementById('vignette-esito');
+  const btn = document.getElementById('vignette-applica-btn');
+  const sid = (document.getElementById('vignette-serie') || {}).value || '';
+  _pianoVignette = null;
+  if (btn) btn.style.display = 'none';
+  if (!out) return;
+  if (!sid) { out.textContent = it ? 'Scegli una serie.' : 'Choose a series.'; return; }
+  const fcr = getData('figurines', []).filter(f => f.seriesId === sid && (f.section || 'figurines') === 'figurines' && _eBase(f));
+  const cambi = [], strane = [], conti = { 1: 0, 2: 0, 4: 0 };
+  let gia = 0, senza = 0;
+  fcr.forEach(f => {
+    const n = _fpaDellaFcr(f.id).length;
+    if (!n) { senza++; return; }
+    if (!VIGNETTE_VALORI.includes(n)) { strane.push({ f, n }); return; }
+    if (+f.vignette === n) { gia++; return; }
+    cambi.push({ f, n }); conti[n]++;
+  });
+  const riga = (t, n) => '<tr><td style="padding:2px 12px 2px 0;">' + t + '</td><td style="text-align:right;color:var(--info);">' + n + '</td></tr>';
+  out.innerHTML = '<table style="font-size:0.85rem;border-collapse:collapse;">'
+    + VIGNETTE_VALORI.map(v => riga((it ? 'Da scrivere a ' : 'To write as ') + v, conti[v])).join('')
+    + riga(it ? 'Già col valore giusto' : 'Already right', gia)
+    + riga(it ? 'Senza figurine per album collegate' : 'Without linked album stickers', senza)
+    + riga(it ? 'Con un numero diverso da 1, 2 o 4 (saltate)' : 'Other counts (skipped)', strane.length)
+    + '</table>'
+    + (strane.length ? '<p style="margin:0.5rem 0 0;font-size:0.82rem;color:var(--warn);">' + strane.map(x => esc(String(x.f.number || '') + ' ' + (x.f.name || '')) + ' (' + x.n + ')').join('<br>') + '</p>' : '');
+  if (cambi.length) { _pianoVignette = { sid, cambi }; if (btn) btn.style.display = ''; }
 }
-async function applicaSlim() {
+async function applicaVignette() {
   const it = currentLang === 'it';
-  const esito = document.getElementById('slim-esito'), btn = document.getElementById('slim-applica-btn');
-  if (!_pianoSlim || !_pianoSlim.nuovi.length) { toast(it ? 'Fai prima l’anteprima' : 'Run the preview first', 'error'); return; }
-  const { sid, nuovi } = _pianoSlim;
-  const s = getData('series', []).find(x => x.id === sid);
-  if (!s) return;
-  if (!confirm(it ? `Creare ${nuovi.length} slim in ${s.name} ?` : `Create ${nuovi.length} slim versions in ${s.name}?`)) return;
+  const out = document.getElementById('vignette-esito');
+  const btn = document.getElementById('vignette-applica-btn');
+  const p = _pianoVignette;
+  if (!p || !p.cambi.length || !out) return;
+  if (!confirm(it ? 'Scrivere le Vignette su ' + p.cambi.length + ' figurine con retro ?' : 'Write the Panels on ' + p.cambi.length + ' stickers ?')) return;
   if (btn) btn.disabled = true;
-  // UNA scrittura per la serie, come le funzioni 5, 6 e 7
-  s.items = s.items || [];
-  const prima = s.items.slice();
-  s.items = s.items.concat(nuovi);
-  let errore = '';
+  const recs = p.cambi.map(c => ({ ...c.f, vignette: c.n }));
   try {
-    await fsSave('series', s);
-    const figs = getData('figurines', []); nuovi.forEach(n => figs.push(n)); _cache.figurines = figs;
-    _collegaSlim(_cache.figurines);
-  } catch (e) { s.items = prima; errore = e.message; }
+    await _salvaFigurineInBlocco(recs);
+    const figs = getData('figurines', []);
+    recs.forEach(r => { const i = figs.findIndex(x => x.id === r.id); if (i >= 0) figs[i] = r; });
+    out.innerHTML = '&#9989; ' + (it ? 'Scritte le Vignette su ' + recs.length + ' figurine con retro.' : 'Panels written on ' + recs.length + ' stickers.');
+  } catch (e) {
+    console.error('applicaVignette', e);
+    out.innerHTML = '&#10060; ' + (it ? 'Scrittura fallita: ' : 'Write failed: ') + esc(e?.code || e?.message || String(e));
+  }
+  _pianoVignette = null;
   if (btn) { btn.disabled = false; btn.style.display = 'none'; }
-  const restanti = errore ? nuovi.length : _pianoSlimDi(sid).length;
-  _pianoSlim = null;
-  if (esito) esito.innerHTML = '<div style="font-size:0.9rem;color:' + (errore || restanti ? 'var(--warn)' : 'var(--success)') + ';">'
-    + (errore ? '❌ ' + esc(errore) : (it ? '✅ Create <b>' + nuovi.length + '</b> slim in ' + esc(s.name) + '.' : '✅ Created <b>' + nuovi.length + '</b> slim versions in ' + esc(s.name) + '.'))
-    + '<br>' + (it ? 'Ricontate dopo la scrittura: ' : 'Recounted after writing: ') + '<b>' + restanti + '</b> ' + (it ? 'ancora da creare.' : 'still to create.') + '</div>';
-  if (!errore) toast(it ? `✅ ${nuovi.length} slim create in ${s.name}` : `✅ ${nuovi.length} slim versions created`, 'success');
-  try { updateSectionCounts(); } catch (e) {}
+}
+
+// 🆕 v7.397 - LA FUNZIONE 10: la vecchia raccolta `figurines`.
+// 🔴 SI CANCELLA CON `deleteDoc`/`writeBatch` SULLA RACCOLTA, MAI CON `fsDelete('figurines', id)`: quella intercetta
+//    'figurines' e toglie l'articolo dalla sua SERIE (`_deleteFigurineItem`), cioè cancellerebbe gli articoli veri del sito.
+// 📌 L'elenco si legge dal server (`getDocsFromServer`), non dalla copia locale: la copia locale degli articoli
+//    (`_cache.figurines`) viene dalle serie, e non dice niente di questa raccolta.
+let _pianoVecchia = null;
+async function anteprimaVecchiaRaccolta() {
+  const it = currentLang === 'it';
+  const out = document.getElementById('vecchia-esito');
+  const btn = document.getElementById('vecchia-applica-btn');
+  _pianoVecchia = null;
+  if (btn) btn.style.display = 'none';
+  if (!out) return;
+  if (!db) { out.textContent = it ? 'Database non disponibile.' : 'Database not available.'; return; }
+  out.textContent = it ? 'Leggo la vecchia raccolta…' : 'Reading the old collection…';
+  try {
+    const { collection, getDocsFromServer } = window._fb;
+    const snap = await getDocsFromServer(collection(db, 'figurines'));
+    _trackReads(snap.size);
+    const docs = snap.docs.map(d => ({ id: d.id, dati: d.data() }));
+    if (!docs.length) { out.innerHTML = '&#9989; ' + (it ? 'La vecchia raccolta è già vuota: non c’è niente da cancellare.' : 'The old collection is already empty.'); return; }
+    const nomi = new Map(getData('series', []).map(s => [s.id, s.name]));
+    const perSerie = new Map();
+    docs.forEach(d => { const k = (d.dati && d.dati.seriesId) || ''; perSerie.set(k, (perSerie.get(k) || 0) + 1); });
+    const righe = [...perSerie.entries()].sort((a, b) => b[1] - a[1])
+      .map(([k, n]) => '<tr><td style="padding:2px 10px 2px 0;">' + esc(nomi.get(k) || (k ? k + (it ? ' (serie che non esiste più)' : ' (series no longer existing)') : (it ? '(senza serie)' : '(no series)')))
+        + '</td><td style="text-align:right;color:var(--info);">' + n.toLocaleString('it-IT') + '</td></tr>').join('');
+    out.innerHTML = '<p style="margin:0 0 0.5rem;">' + (it ? 'La vecchia raccolta contiene <b>' : 'The old collection holds <b>') + docs.length.toLocaleString('it-IT')
+      + (it ? '</b> documenti.' : '</b> documents.') + '</p>'
+      + '<table style="font-size:0.85rem;border-collapse:collapse;">' + righe + '</table>';
+    _pianoVecchia = docs;
+    if (btn) btn.style.display = '';
+  } catch (e) {
+    console.error('anteprimaVecchiaRaccolta', e);
+    out.innerHTML = '&#10060; ' + (it ? 'Lettura non riuscita: ' : 'Read failed: ') + esc(e?.message || String(e))
+      + (/quota|exhausted/i.test(String(e?.message || e)) ? (it ? '<br>La quota delle letture di oggi è esaurita: si riprova dopo le 9.' : '<br>Today’s read quota is exhausted.') : '');
+  }
+}
+async function applicaVecchiaRaccolta() {
+  const it = currentLang === 'it';
+  const out = document.getElementById('vecchia-esito');
+  const btn = document.getElementById('vecchia-applica-btn');
+  const docs = _pianoVecchia;
+  if (!docs || !docs.length || !out) return;
+  if (!confirm(it ? 'Cancellare i ' + docs.length + ' documenti della vecchia raccolta figurines ? Prima scarico la copia sul PC.'
+                  : 'Delete the ' + docs.length + ' documents of the old figurines collection ? The copy is downloaded first.')) return;
+  if (btn) btn.disabled = true;
+  // la copia di sicurezza, PRIMA di toccare qualunque cosa
+  const giorno = new Date().toISOString().slice(0, 10);
+  const blob = new Blob([JSON.stringify(docs, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'vecchia-raccolta-figurines-' + giorno + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  // la cancellazione, a gruppi di 400 (il limite di un writeBatch è 500)
+  const { doc, writeBatch } = window._fb;
+  let fatti = 0, falliti = 0;
+  for (let i = 0; i < docs.length; i += 400) {
+    const pezzo = docs.slice(i, i + 400);
+    const b = writeBatch(db);
+    pezzo.forEach(d => b.delete(doc(db, 'figurines', d.id)));
+    try { await b.commit(); fatti += pezzo.length; }
+    catch (e) { console.error('applicaVecchiaRaccolta', e); falliti += pezzo.length; }
+    out.textContent = (it ? 'Cancellati ' : 'Deleted ') + fatti + ' / ' + docs.length + '…';
+  }
+  _pianoVecchia = null;
+  if (btn) { btn.disabled = false; btn.style.display = 'none'; }
+  out.innerHTML = falliti
+    ? '&#9888;&#65039; ' + (it ? 'Cancellati ' + fatti + ', non riusciti ' + falliti + '. Rilancia l’anteprima: ripartirà da quelli rimasti.' : 'Deleted ' + fatti + ', failed ' + falliti + '. Run the preview again.')
+    : '&#9989; ' + (it ? 'Cancellati tutti i ' + fatti + ' documenti. La copia è nei download: ' : 'All ' + fatti + ' documents deleted. The copy is in your downloads: ') + esc(a.download)
+      + (it ? '<br>Per controllo, rilancia l’Anteprima: deve dire che la raccolta è vuota.' : '<br>Run the preview again: it must say the collection is empty.');
 }
 
 // v7.263 - l'id stabile di una copia nuova (nato con la funzione 9, archiviata nella v7.276: resta per il clone)
@@ -96279,6 +96479,10 @@ function renderBulkEditView() {
   const _cSerieTipoFpa = currentSeriesId   // v7.385 - la colonna «Tipologia» delle fpa, stessa regola
     ? !!(getData('series', []).find(x => x.id === currentSeriesId) || {}).haTipoFpa
     : getData('series', []).some(x => x.haTipoFpa);
+  // 🆕 v7.397 - la colonna Vignette delle fcr: nella serie `hasSizes`, o fuori da una serie se almeno una lo è
+  const _cVignette = currentSection === 'figurines' && (currentSeriesId
+    ? _serieHaVignette(currentSeriesId)
+    : getData('series', []).some(x => x.haVignette));
   const _cCommentoFcr = currentSection === 'figurines' && _cSerieCommento;
   const _commentoFcr = _cCommentoFcr ? _lettoreCommentoAlbum(getData('figurines', [])) : null;
   // 🗑️ v6.909 (Franco: «nella VT della pagina delle FPA ... togliere la colonna "Figurina per album
@@ -96569,6 +96773,16 @@ function renderBulkEditView() {
       td: f => (isAdmin && !f.isSlim && !_campoComandatoDalGenitore(f, 'parodia'))
         ? `<td style="padding:4px;"><input data-field="parodia" data-id="${f.id}" value="${esc(f.parodia || '')}" placeholder="${esc(_parodiaEreditata(f, _ixParodiaVT))}" style="width:200px;background:var(--card);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:4px;font-size:0.8rem;" onchange="saveBulkCell(this)"></td>`
         : readCell(esc(_parodiaDi(f, _ixParodiaVT)), 200) },
+    // 🆕 v7.397 (Franco: «possono essere ordinate per quel campo nella VT») - Vignette, in fondo (colonna nuova). L'admin la
+    //    sceglie sulla fcr base; le versioni mostrano quella della base, in sola lettura.
+    { k: 'vignette', c: _cVignette,
+      th: `<th style="padding:8px;text-align:center;border-bottom:1px solid var(--border);color:var(--text);">${currentLang === 'it' ? 'Vignette' : 'Panels'}</th>`,
+      td: f => (isAdmin && _vignetteVisibili(f) && _eBase(f))
+        ? '<td style="padding:4px;text-align:center;"><select data-field="vignette" data-id="' + f.id + '" onchange="saveBulkCell(this)" style="background:var(--card);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:4px;font-size:0.8rem;">'
+          + '<option value="">—</option>'
+          + VIGNETTE_VALORI.map(v => '<option value="' + v + '"' + (+f.vignette === v ? ' selected' : '') + '>' + v + '</option>').join('')
+          + '</select></td>'
+        : readCell(_vignetteVisibili(f) && _vignetteDi(f) ? String(_vignetteDi(f)) : '', 80, 'center') },
     // Mia lista e Ciò che cerco: comandi, non dati, e solo per chi non è admin. Restano in fondo (Franco: «le due colonne
     // da te menzionate lasciale dove sono ora»)
     { k: '_miaLista', c: !isAdmin,
@@ -97399,6 +97613,7 @@ async function saveBulkCell(input) {
   if (field === 'year') value = value ? parseInt(value) : null;
   if (field === 'lettera') value = value.toUpperCase() || null;   // v7.211 - come nella scheda
   if (field === 'tipoFpa') value = value || null;   // v7.385 - come nella scheda: «—» è null
+  if (field === 'vignette') value = parseInt(value, 10) || null;   // v7.397 - un numero; «—» è null
 
   const figs = getData('figurines', []);
   const idx = figs.findIndex(f => f.id === figId);
