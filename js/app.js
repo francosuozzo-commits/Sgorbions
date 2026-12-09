@@ -1,6 +1,12 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.394 - Modificati index.html (versione) e js/app.js. 🎭 «PARODIA DI» ANCHE SULL'ARTICOLO (Franco: «a parità di
+//          personaggio vi siano due articoli con diversa Parodia di»): la catena è la sua, poi (fpa che eredita, non
+//          nelle serie con «fpa diverse») quella della sua fcr, poi quella dei personaggi (`_parodiaDi`,
+//          `_parodiaEreditata`, `_parodiaDaiPersonaggi`). Tornano la casella `fe-parodia` (vuota: in grigio quella del
+//          personaggio, `_riempiCasellaParodia`), la cella scrivibile della VT, «Parodia di» fra i campi ereditati
+//          delle fpa e nella tabella della console. Sul personaggio la riga resta.
 // v7.393 - Modificati index.html e js/app.js. LA CONSOLE IN DUE: barra «⚙️ Impostazioni» (il tab di prima
 //          «Impostazioni» ora «Impostazioni generali») e sotto «🗂️ Dati per amministratore» (Copie doppie e i tab di
 //          soli dati); via le rotelline di Copie doppie (Franco).
@@ -32951,7 +32957,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.393';
+const JS_VERSION = 'v7.394';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -34325,25 +34331,62 @@ function _sezParodia(sez) { return !!(ARTICOLI[sez || 'figurines'] && ARTICOLI[s
 //    articoli non si legge più (i due scritti, MUGO L'ANGELO e RAMBO BAMBO, li riscrive Franco sui personaggi).
 // 📌 Senza personaggi caricati torna vuota: chi la usa li chiede (`caricaPersonaggi`) e ridisegna.
 // `ix` (facoltativo): l'indice di `_indiciPersonaggi()`, per chi la chiede per molti articoli di fila (filtri, VT, ricerca).
+// 🔄 v7.394 (Franco: «a parità di personaggio vi siano due articoli con diversa Parodia di … il campo rimane sul
+//    personaggio, ereditato dai suoi Articoli che non lo hanno popolato ma deve stare anche sull'articolo»; «è la FPA che
+//    eredita i valori dalla fcr a meno delle serie dove abbiamo la spunta FPA diverso da fcr»; un articolo che deve dire
+//    «nessuna» mentre il personaggio ce l'ha: «questa casistica non esiste») - LA CATENA: 1. la sua (`parodia`, su fcr,
+//    fpa e retro: `_sezParodia`); 2. la fpa che eredita (`_campoComandatoDalGenitore`, che già salta le fpa diverse da
+//    fcr) quella scritta sulla sua fcr; 3. quella dei suoi personaggi (`_parodiaDaiPersonaggi`).
+// 📌 I personaggi non caricati danno vuoto solo al passo 3: i primi due si leggono sempre.
 function _parodiaDi(f, ix) {
+  if (!f) return '';
+  const t = _sezParodia(f.section) ? String(f.parodia || '').trim() : '';
+  return t || _parodiaEreditata(f, ix);
+}
+// Quella che l'articolo mostrerebbe senza la sua: la usano anche la scheda e la VT, in grigio, sotto la casella vuota
+function _parodiaEreditata(f, ix) {
+  if (!f) return '';
+  if (f.section === 'attaccare' && f.baseFigurineId && _sezParodia('attaccare') && _campoComandatoDalGenitore(f, 'parodia')) {
+    const b = (ix && ix.perId) ? ix.perId.get(f.baseFigurineId) : (getData('figurines', []) || []).find(x => x && x.id === f.baseFigurineId);
+    const tb = b ? String(b.parodia || '').trim() : '';
+    if (tb) return tb;
+  }
+  return _parodiaDaiPersonaggi(f, ix);
+}
+function _parodiaDaiPersonaggi(f, ix) {
   if (!f || typeof _personaggiDati === 'undefined' || !_personaggiDati) return '';
   const pids = personaggiDiArticolo(f, (ix && ix.figliDi) ? ix : undefined);
   const out = [];
   pids.forEach(id => { const p = _personaggiDati.perId.get(id), t = p ? String(p.parodia || '').trim() : ''; if (t && !out.includes(t)) out.push(t); });
   return out.join(' · ');
 }
-// La riga «Parodia di» della scheda, in lettura e in modifica (sempre di sola lettura: si scrive sul personaggio).
-// Nasce spenta e la riempie `_riempiRigaParodia` quando i personaggi ci sono.
+// La riga «Parodia di» della scheda in lettura, e in modifica dove l'articolo non ha la casella (le tipologie senza
+// il campo, la slim). Nasce spenta e la riempie `_riempiRigaParodia` quando i personaggi ci sono.
 function _rigaParodiaHTML(f) {
   return '<div class="detail-row" id="fig-parodia-riga" data-fig-id="' + esc((f && f.id) || '') + '" style="display:none;"></div>';
 }
 function _riempiRigaParodia(f) {
   const r = document.getElementById('fig-parodia-riga');
   if (!r || !f || !f.id || r.dataset.figId !== f.id) return;
-  if (!_personaggiDati) { caricaPersonaggi().then(() => _riempiRigaParodia(f)).catch(() => {}); return; }
   const t = _parodiaDi(f, _indiciPersonaggi());
   r.innerHTML = '<span class="detail-label">' + (currentLang === 'it' ? 'Parodia di' : 'Parody of') + '</span><span class="detail-value">' + esc(t) + '</span>';
   r.style.display = t ? '' : 'none';
+  if (!_personaggiDati) caricaPersonaggi().then(() => _riempiRigaParodia(f)).catch(() => {});   // v7.394: e intanto la sua
+}
+// 🆕 v7.394 - la casella della scheda in modifica: vuota, mostra in grigio quella dei personaggi. La fpa che eredita ha
+//    nella casella (di sola lettura) quella scritta sulla sua fcr: il grigio si vede solo se anche la fcr non l'ha.
+function _riempiCasellaParodia(f) {
+  const inp = document.getElementById('fe-parodia');
+  if (!inp || !f) return;
+  const t = _parodiaDaiPersonaggi(f, _indiciPersonaggi());
+  inp.placeholder = t ? t + (currentLang === 'it' ? ' (dal personaggio)' : ' (from the character)') : '';
+  if (!_personaggiDati) caricaPersonaggi().then(d => { if (d) _riempiCasellaParodia(f); }).catch(() => {});
+}
+// Il valore nella casella: la sua; sulla fpa che eredita, quello scritto sulla sua fcr (mai quello del personaggio)
+function _parodiaNellaCasella(f, ereditata) {
+  if (!ereditata) return String(f.parodia || '').trim();
+  const b = f.baseFigurineId ? (getData('figurines', []) || []).find(x => x && x.id === f.baseFigurineId) : null;
+  return b ? String(b.parodia || '').trim() : String(f.parodia || '').trim();
 }
 // Accesi filtro o colonna, i personaggi si chiedono una volta e poi si ridisegna
 function _parodiaCaricaPoi(ridisegna) {
@@ -51385,6 +51428,8 @@ const CAMPI_EREDITABILI = [
   //    tipologia; non spuntato di partenza: una versione senza i suoi continua a leggere quelli della base (`_nomiAlternativi`)
   { k: 'nomeAlternativo', it: 'Nomi alternativi', en: 'Alternative names', dove: () => true },
   // 🗑️ v7.393 - qui c'era «Parodia di» (v7.359): è passato al personaggio, l'articolo non lo scrive più
+  // 🔄 v7.394 (Franco: «deve stare anche sull'articolo») - di nuovo, spuntato di partenza sulle fpa
+  { k: 'parodia', it: 'Parodia di', en: 'Parody of', dove: sez => sez === 'attaccare' },
 ];
 // Le colonne: le tipologie di serie (senza «Altri articoli») e poi le tipologie senza serie, come le altre tabelle
 function _colonneTDA() {
@@ -84204,7 +84249,16 @@ function switchToEditMode(figId) {
   //    lettura e mostra quella della sua fcr (`_parodiaDi`); la slim la prende dal padre, quindi lì la riga non c'è.
   // 🔄 v7.393 (Franco: «Il campo "Parodia di" passa al Personaggio») - qui non si scrive più: la riga di sola lettura
   //    con quella dei suoi personaggi, come in lettura (`_riempiRigaParodia`); si cambia nella pagina del personaggio
-  html += _rigaParodiaHTML(f);
+  // 🔄 v7.394 (Franco: «deve stare anche sull'articolo, di modo da poterlo valorizzare ove deve essere diverso») - torna la
+  //    casella della v7.359 su fcr, fpa e retro (non sulla slim): vuota, mostra in grigio quella del personaggio
+  //    (`_riempiCasellaParodia`); sulla fpa che eredita è di sola lettura con quella della sua fcr. Altrove la riga di prima.
+  if (_sezParodia(f.section) && !f.isSlim) {
+    const _pEred = _feEreditati.includes('parodia');
+    html += '<div class="detail-row"' + _eredAttr('parodia') + '><span class="detail-label">' + (currentLang==='it'?'Parodia di':'Parody of') + '</span>'
+      + '<span class="detail-value"><input class="form-input" type="text" id="fe-parodia"' + _eredRO('parodia') + ' value="' + esc(_parodiaNellaCasella(f, _pEred)) + '" style="padding:0.3rem 0.5rem;font-size:0.9rem;"></span></div>';
+  } else {
+    html += _rigaParodiaHTML(f);
+  }
 
   // Punteggio
   // 🔄 v7.387 (Franco: «il campo Rarità, nella form degli articoli, mettilo verso il fondo») - era subito dopo il numero;
@@ -84437,6 +84491,7 @@ function switchToEditMode(figId) {
   // 🆕 v7.091 - il personaggio riparte dai dati a ogni apertura in modifica: una scelta non salvata non sopravvive
   try { _iniziaPersMod(f); } catch (e) { console.error('_iniziaPersMod', e); }
   try { _riempiRigaParodia(f); } catch (e) { console.error('_riempiRigaParodia', e); }   // v7.393
+  try { _riempiCasellaParodia(f); } catch (e) { console.error('_riempiCasellaParodia', e); }   // v7.394
   try { _iniziaPubMod(f); } catch (e) { console.error('_iniziaPubMod', e); }   // 🆕 v7.331
   // 🔄 v7.103 (Franco: «nella maschera della card, il campo Numero deve essere sopra al campo Nome») - nelle Carte
   //    le due righe del numero (la sua e quella del numero ereditato) salgono prima del Nome. Si spostano i nodi
@@ -87357,7 +87412,9 @@ function _campiEreditatiDaBase(section, tipo) {
   //    associata») - e la SOTTOSERIE: nella scheda non si modifica, la comanda la figurina con retro.
   // 🔄 v7.333 (Franco) - e l'ORIENTAMENTO DELLA FOTO: la foto di una fpa collegata è quella della sua fcr
   // 🔄 v7.359 (Franco) - e «Parodia di»: la fpa la eredita dalla fcr. 🗑️ v7.393: tolta, è passata al personaggio
-  if (section === 'attaccare') return ['name', 'number', 'famiglia', 'subseries', 'orientamentoFoto'];
+  // 🔄 v7.394 (Franco: «è la FPA che eredita i valori dalla fcr a meno delle serie dove abbiamo la spunta FPA diverso da
+  //    fcr») - di nuovo: la spunta la salta già `_eFiglioCollegato`
+  if (section === 'attaccare') return ['name', 'number', 'famiglia', 'subseries', 'orientamentoFoto', 'parodia'];
   // 🔄 v6.843 (Franco) - sulle figurine con retro anche la FAMIGLIA: «editabile solo nelle figurine base;
   //    le sue versioni la ereditano». Scritto per sezione e non con `TDA_CON_FAMIGLIA`: le prove estraggono
   //    questa funzione da sola.
@@ -88011,7 +88068,8 @@ async function saveFigFromDetail(figId, opzioni) {
       subseries: document.getElementById('fe-subseries')?.value.trim() || '',
       desc: document.getElementById('fe-desc')?.value.trim() || '',
       // 🆕 v7.359 - «Parodia di»: solo se la casella c'era (fcr, fpa, retro); sulla fpa che la eredita la scrive il
-      //    blocco della base più sotto
+      //    blocco della base più sotto. 🔄 v7.394: tornata (era stata tolta nella v7.393)
+      ...(document.getElementById('fe-parodia') ? { parodia: document.getElementById('fe-parodia').value.trim() } : {}),
       // v6.096 - la nota si scrive SOLO da admin. Per chiunque altro il campo non e' nel DOM,
       // e leggerlo darebbe '' cancellando quello che c'e' scritto: si conserva il valore del
       // record. E' la stessa precauzione del `note` in saveFigurine.
@@ -88142,6 +88200,7 @@ async function saveFigFromDetail(figId, opzioni) {
     if (_baseScheda) {
       if (_campiDallaBase.includes('desc')) updates.desc = _baseScheda.desc || '';
       if (_campiDallaBase.includes('year')) updates.year = _baseScheda.year ?? null;
+      if (_campiDallaBase.includes('parodia')) updates.parodia = String(_baseScheda.parodia || '').trim();   // v7.359, di nuovo nella v7.394
     }
 
     // v6.235 - cinque, non quattro. ⚠️ Se l'omaggio non entrasse in questo controllo, si
@@ -95781,7 +95840,8 @@ function renderBulkEditView() {
   //    sola lettura anche per l'admin, quindi c'è solo se qualche riga ne ha una
   const _ixParodiaVT = _sezParodia(currentSection) ? _indiciPersonaggi() : null;
   if (_ixParodiaVT) _parodiaCaricaPoi(() => { if (bulkEditActive) renderBulkEditView(); });
-  const _cParodia = !!_ixParodiaVT && allItems.some(f => _parodiaDi(f, _ixParodiaVT));
+  // 🔄 v7.394 - di nuovo scrivibile dall'admin, che la vede sempre (come nella v7.368)
+  const _cParodia = !!_ixParodiaVT && (isAdmin || allItems.some(f => _parodiaDi(f, _ixParodiaVT)));
   const _cFamiglia = TDA_CON_FAMIGLIA.includes(currentSection)
     && (_famiglieSerie(currentSeriesId).length > 0 || allItems.some(f => (f.famiglia || '').trim()));
   // 🆕 v6.657 (Franco: «la colonna N. non va mostrata se nella serie il flag "Senza
@@ -96130,7 +96190,10 @@ function renderBulkEditView() {
     { k: 'parodia', c: _cParodia,
       th: `<th style="padding:8px;text-align:left;border-bottom:1px solid var(--border);color:var(--text);">${currentLang === 'it' ? 'Parodia di' : 'Parody of'}</th>`,
       // 🔄 v7.393 - sola lettura per tutti: quella dei personaggi della riga (si scrive sul personaggio)
-      td: f => readCell(esc(_parodiaDi(f, _ixParodiaVT)), 200) },
+      // 🔄 v7.394 - l'admin la scrive di nuovo dove la scheda la fa scrivere; vuota, in grigio quella ereditata
+      td: f => (isAdmin && !f.isSlim && !_campoComandatoDalGenitore(f, 'parodia'))
+        ? `<td style="padding:4px;"><input data-field="parodia" data-id="${f.id}" value="${esc(f.parodia || '')}" placeholder="${esc(_parodiaEreditata(f, _ixParodiaVT))}" style="width:200px;background:var(--card);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:4px;font-size:0.8rem;" onchange="saveBulkCell(this)"></td>`
+        : readCell(esc(_parodiaDi(f, _ixParodiaVT)), 200) },
     // Mia lista e Ciò che cerco: comandi, non dati, e solo per chi non è admin. Restano in fondo (Franco: «le due colonne
     // da te menzionate lasciale dove sono ora»)
     { k: '_miaLista', c: !isAdmin,
