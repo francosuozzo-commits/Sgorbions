@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.396">
+<link rel="stylesheet" href="css/style.css?v=7.397">
 
 
 <style>
@@ -2480,12 +2480,18 @@ button.back-btn { color:#ffffff; }
 .vetrina-card:hover{transform:translateY(-3px);border-color:var(--accent);}
 .vetrina-nome{font-family:var(--font-ui);font-weight:800;font-size:.92rem;line-height:1.2;
   color:var(--nome-entita);text-align:center;}
-.vetrina-card img{width:100%;height:auto;display:block;border-radius:8px;}
+.vetrina-card img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;display:block;border-radius:8px;}
+/* 🔄 v7.397 (Franco: «le foto delle copertine delle serie tutte della stessa grandezza»). Stessa
+   proporzione 3:4 del riquadro vuoto `.vetrina-nocop` qui sotto: con o senza copertina, le card
+   della striscia sono uguali. `cover` riempie il riquadro e taglia i bordi che avanzano. */
 .vetrina-nocop{display:block;width:100%;aspect-ratio:3/4;border-radius:8px;background:var(--card2);}
 /* 🔄 v6.947 (Franco: «la scritta col numero di articoli della serie, nella sua card, in
    bianco»). Era `--muted`, cioè il grigio di ciò che conta poco: quel numero invece è
    l'argomento — dice quanta roba c'è dietro quella copertina. */
-.vetrina-conta{font-size:.82rem;color:var(--text);}
+.vetrina-conta{font-size:.82rem;color:var(--text);margin-top:auto;}
+/* 🔄 v7.397 (Franco: «il numero di articoli allinealo verso il basso, alla stessa altezza per
+   tutte le card»). Le card della fila sono già alte uguali (flex in riga, `stretch`): il
+   `margin-top:auto` spinge la scritta in fondo, qualunque sia l'altezza di nome e copertina. */
 
 /* la griglia che si apre dentro la fascia */
 .vetrina-serie.aperta{display:block;}
@@ -2521,8 +2527,12 @@ button.back-btn { color:#ffffff; }
    📌 Il 3/4 non e' scelto qui: e' quello che `.vetrina-nofoto` usa gia' per il buco della foto
    mancante, due righe piu' sotto. Le card con foto e quelle senza restano alte uguali. */
 .vetrina-fig img{width:100%;height:auto;display:block;margin-top:auto;
-  aspect-ratio:3/4;object-fit:contain;}
-.vetrina-fig .vetrina-nofoto{display:block;width:100%;aspect-ratio:3/4;background:var(--card2);}
+  aspect-ratio:1;object-fit:contain;}
+.vetrina-fig .vetrina-nofoto{display:block;width:100%;aspect-ratio:1;background:var(--card2);}
+/* 🔄 v7.397 (Franco: «le foto degli articoli orizzontali grandi come quelle verticali … nella griglia lo facciamo») -
+   DA 3/4 A QUADRATO, come `.fig-img` della griglia (`aspect-ratio: 1`). Nel 3/4 un'orizzontale (1,38) restava alta
+   poco più di metà riquadro; nel quadrato il vincolo è il lato, e verticale (0,72) e orizzontale occupano la stessa
+   area. Lo stesso 1 sta nel riquadro senza foto e in `.vetrina-velo-t`, che deve restare alto quanto la foto. */
 .vetrina-fig .vetrina-n{display:block;padding:.4rem .5rem 0;font-size:.72rem;font-weight:800;
   color:var(--accent);margin-top:auto;}
 .vetrina-fig img + .vetrina-nm{margin-top:auto;}
@@ -2544,7 +2554,7 @@ button.back-btn { color:#ffffff; }
    `.vetrina-fig img`: è alto quanto la foto per costruzione, e la scritta si centra lì dentro.
    Il velo scuro resta su tutta la card. */
 .vetrina-velo{align-items:flex-start;padding:0;}
-.vetrina-velo-t{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:3/4;
+.vetrina-velo-t{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;
   padding:.5rem;text-transform:uppercase;font-size:.8rem;letter-spacing:.04em;}
 /* 🔄 v6.947 (Franco: «la scritta "registrati o accedi per vedere" sulle card delle figurine
    non si legge molto in viola») — SUL VELO LA FRASE È BIANCA, E IL VELO È PIÙ FITTO (.55 → .66).
@@ -6090,6 +6100,12 @@ di tutte le serie</button>
             <input type="checkbox" id="series-tipo-fpa-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
             <span data-i18n="form.series.haTipoFpa">Ha Tipologia figurina</span>
           </label>
+          <!-- 🆕 v7.397 (Franco: «questo campo mi serve solo in 2 serie: serie 4 e serie Stamps; … metti un campo nella serie»)
+               - accende il campo «Vignette» (1, 2, 4) sulle figurine con retro della serie (`haVignette`). Nasce spenta. -->
+          <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;" class="form-label">
+            <input type="checkbox" id="series-vignette-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
+            <span data-i18n="form.series.haVignette">Figurine con retro con diverso numero di vignette</span>
+          </label>
           <!-- 🆕 v7.386 (Franco: «servirebbe una lista per serie») - le tipologie di questa serie, una per riga; vuoto = le tre
                di partenza (Personaggio, Etichetta nome, Scritta Sgorbions). Si legge e si scrive con la serie (`tipiFpa`). -->
           <div style="margin:0.2rem 0 0.4rem 1.6rem;">
@@ -7564,7 +7580,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.396"></script>
+<script src="js/app.js?v=7.397"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7588,7 +7604,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.396'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.397'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
