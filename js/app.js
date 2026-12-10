@@ -1,6 +1,10 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.398 - Modificati index.html (versione), css/style.css e js/app.js (versione). 📱 Sul telefono la scheda
+//          dell'articolo torna a dire in alto la sua tipologia (Franco: «da mobile quando apro un articolo, nella sua
+//          scheda non ci sia scritto in alto la sua tda?»): la v5.849 spegneva tutto il titolo, che dalla v6.080 porta
+//          anche tipologia e versione. Ora il titolo resta con la misura a 0 e si vede solo il suo primo span.
 // v7.397 - Modificati index.html (versione) e js/app.js. 🗄️ Archiviata la funzione 8 della console «Crea le slim»
 //          (Franco: «Archivia»): via il pannello e `_pianoSlim`, `_pianoSlimDi`, `anteprimaSlim`, `applicaSlim`.
 //          🏠 La vetrina «Le Serie Sgorbions» (visitatori): tutte le tipologie della serie, solo basi, un blocco per
@@ -32983,7 +32987,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.397';
+const JS_VERSION = 'v7.398';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
