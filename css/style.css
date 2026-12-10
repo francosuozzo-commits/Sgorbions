@@ -2917,7 +2917,12 @@ footer {
 
   /* v5.849 — via il titolo del modale: ripete Numero e Nome, che sono le prime due righe
      della scheda. Resta nel DOM per i lettori di schermo. */
-  #fig-detail-modal .modal-title { display: none; }
+  /* 🔄 v7.398 (Franco: «da mobile quando apro un articolo, nella sua scheda non ci sia scritto in alto la sua tda?»)
+     - IL TITOLO TORNA, MA SOLO CON LA TIPOLOGIA. Dalla v6.080 la tipologia (e la versione) sta nella prima riga del
+     titolo, uno span con la sua misura scritta; numero e nome sono testo sciolto dopo lo span. Con la misura del
+     titolo a 0 il nome sparisce (sul telefono e' gia' nelle prime righe della scheda) e lo span resta. */
+  #fig-detail-modal .modal-title { font-size: 0 !important; line-height: 1.25; }
+  #fig-detail-modal .modal-title > span:first-child { margin-bottom: 0 !important; }
 
   /* v5.849 — "Mia lista" e "Ciò che cerco" affiancate: sono due interruttori corti, una riga
      ciascuno era spazio sprecato. Il contenitore diventa una griglia a due colonne solo per
