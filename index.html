@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.399">
+<link rel="stylesheet" href="css/style.css?v=7.400">
 
 
 <style>
@@ -799,16 +799,48 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 #qz-linguetta:hover .wz-ling-corta, #qz-linguetta:focus-visible .wz-ling-corta { display: none; }
 #qz-linguetta:hover .wz-ling-lunga, #qz-linguetta:focus-visible .wz-ling-lunga { max-width: 26rem; opacity: 1; }
 @media (max-width: 860px) { #qz-linguetta { display: none !important; } }
+/* 🆕 v7.400 (Franco) - sotto «serie precedente/prossima serie», la freccia della sezione e accanto, verso l'esterno,
+   «stessa sezione serie precedente/prossima serie» (`_disegnaNavSezione`); la scritta lunga va su due righe. Sul
+   telefono le frecce delle sezioni sono spente (style.css), e con loro la coppia */
+.sez-nav-coppia { display: flex; gap: 6px; align-items: stretch; }
+.sez-nav-coppia > .serie-nav-btn { flex: 1 1 0; margin: 0 !important; }
+.sez-nav-coppia .sez-nav-serie .serie-nav-scritta { white-space: normal; max-width: 6.5rem; }
+@media (max-width: 860px) { .sez-nav-coppia { display: none !important; } }
+/* 🆕 v7.400 (Franco: sfondo animato in tutto il Quiz, tono vivace da show) - raggi che girano, simboli da quiz che salgono,
+   miniature degli articoli che attraversano lo schermo (`_qzSfondoImmagine`). Tutto sotto il contenuto (`.qz-sopra`) */
+#qz-sfondo { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 40%, #3a1d78 0%, #1f0f45 45%, #0d0620 100%); }
+#qz-sfondo::before { content: ''; position: absolute; left: 50%; top: 45%; width: 260vmax; height: 260vmax; margin: -130vmax 0 0 -130vmax;
+  background: repeating-conic-gradient(rgba(255,209,102,0.07) 0deg 9deg, rgba(120,80,255,0.04) 9deg 18deg); animation: qz-raggi 70s linear infinite; }
+#qz-sfondo::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(5,2,15,0.75) 100%); }
+@keyframes qz-raggi { to { transform: rotate(360deg); } }
+.qz-sopra { position: relative; z-index: 1; }
+.qz-simbolo { position: absolute; bottom: -12vh; line-height: 1; opacity: 0.45; z-index: 1; animation: qz-sale linear infinite; filter: drop-shadow(0 0 8px rgba(255,209,102,0.35)); }
+@keyframes qz-sale { 0% { transform: translateY(0) rotate(-15deg) scale(0.9); } 50% { transform: translateY(-62vh) rotate(15deg) scale(1.1); } 100% { transform: translateY(-125vh) rotate(-15deg) scale(0.9); } }
+.qz-volo { position: absolute; left: 0; z-index: 1; height: auto; opacity: 0.5; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.5); display: block; line-height: 0; }
+.qz-volo > img { width: 100%; height: auto; display: block; border-radius: 8px; }   /* v7.400: la miniatura dentro il riquadro, col nome coperto */
+#qz-audio { position: fixed; right: 16px; bottom: 16px; z-index: 2; width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--invito);
+  background: rgba(20,10,45,0.85); font-size: 1.4rem; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.5); }
+#qz-audio:hover { background: rgba(255,209,102,0.18); }
+@media (max-width: 860px) { #qz-audio { width: 42px; height: 42px; font-size: 1.2rem; right: 10px; bottom: 10px; } }
+@media (prefers-reduced-motion: reduce) { #qz-sfondo::before { animation: none; } .qz-simbolo { display: none; } }
 /* 🆕 v7.395 - la pagina del Quiz */
 .qz-intro, .qz-scheda, .qz-classifica { max-width: 640px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.2rem 1.4rem; margin-bottom: 1.4rem; color: var(--text); line-height: 1.6; }
 .qz-intro ul { margin: 0.6rem 0 1rem 1.2rem; }
 /* 🆕 v7.399 (Franco: «il riquadro iniziale deve essere centrato rispetto allo schermo; sia orizzontalmente che
    verticalmente; e fallo iniziare un po' dopo, rispetto al titolo») - `.qz-centro` è alto quanto lo schermo meno navbar
    e titolo, e mette il benvenuto in mezzo; la classifica resta sotto, si raggiunge scorrendo. 📏 14rem a occhio */
-.qz-centro { min-height: calc(100vh - 14rem); display: flex; align-items: center; justify-content: center; padding-top: 1.5rem; }
-.qz-centro .qz-intro { margin: 0 auto 1.4rem; width: 100%; }
+/* 🔄 v7.400 (Franco: «tutto il blocco tiralo un po' su») - meno alto e senza lo spazio sopra: sale di circa 4rem */
+.qz-centro { min-height: calc(100vh - 19rem); display: flex; align-items: center; justify-content: center; padding-top: 0; }
+.qz-centro .qz-intro, .qz-centro .qz-scheda { margin: 0 auto 1.4rem; width: 100%; }   /* v7.400: anche la domanda e la fine */
+.qz-classifica { margin-left: auto; margin-right: auto; }   /* v7.400 (Franco): la classifica, sotto il benvenuto, al centro come gli altri riquadri */
+/* 🆕 v7.400 (Franco) - il benvenuto: sottotitolo, poi «Istruzioni del gioco» in grande; le righe vuote sono margini */
+.qz-sottotitolo { font-family: var(--font-ui); font-size: 1.2rem; color: var(--invito); margin-top: 0.2rem; }
+.qz-istruzioni { font-family: var(--font-ui); font-size: 1.6rem; margin: 1.6em 0 1.2em; }
+.qz-vuota { margin-top: 1.6em; }
+.qz-inizia { margin-top: 3.2em; }
 .qz-btn-grande { font-size: 1.05rem; padding: 0.6rem 2rem; }
-.qz-testa { font-family: var(--font-ui); font-size: 0.95rem; color: var(--info); margin-bottom: 0.8rem; }
+.qz-testa { font-family: var(--font-ui); font-size: 0.95rem; color: var(--info); margin-bottom: 0.8rem; text-align: center; }   /* v7.400 (Franco): al centro */
 .qz-foto { display: flex; justify-content: center; margin-bottom: 0.9rem; }
 .qz-foto img { max-width: 300px; max-height: 300px; width: auto; height: auto; border-radius: 8px; }
 /* 🆕 v7.399 - la fascia che copre il nome stampato sulla figurina (`_nomeSullaFigurina`); 📏 18% dell'altezza, a occhio */
@@ -817,6 +849,7 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
   justify-content: center; font: 800 1.3rem/1 var(--font-ui); }
 .qz-copri-alto { top: 0; border-radius: 8px 8px 0 0; }
 .qz-copri-basso { bottom: 0; border-radius: 0 0 8px 8px; }
+.qz-copri-centro { top: 41%; }   /* v7.400 (Franco): il nome al centro */
 /* 🆕 v7.399 - solo la targhetta del nome (`_qzTarga`): posizione e misure in % dalla console */
 .qz-copri-targa { right: auto; border-radius: 6px; font-size: 1rem; }
 .qz-domanda { font-family: var(--font-ui); font-size: 1.15rem; text-align: center; margin-bottom: 0.8rem; }
@@ -853,7 +886,9 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
   font-size: 0.9rem; white-space: nowrap; box-shadow: 3px 3px 12px rgba(0,0,0,0.45); pointer-events: auto; }
 .ver-linguetta .ver-ling-corta, .btn-mostra-eds .ver-ling-corta { display: none; }
 /* 🆕 v7.392 - ogni versione ha la sua icona (Franco): «Nascondi» (tutto già visibile) è a contorno, «Mostra» resta piena */
-.ver-linguetta.ver-linguetta-nascondi { background: var(--bg2); color: var(--text); box-shadow: inset 0 0 0 2px var(--action), 3px 3px 12px rgba(0,0,0,0.45); }
+/* 🗑️ v7.400 (Franco: «il tasto "Nascondi slim" deve essere tutto blu, come il tasto "Mostra slim"; lo stesso per gli altri
+   tasti mostra/nascondi, blu, sulla parte sx») - via la regola a contorno di `.ver-linguetta-nascondi`: pieno blu come
+   «Mostra»; la classe resta, la distingue l'icona */
 @media (max-width: 860px) {
   #ver-linguette { gap: 6px; }
   .ver-linguetta { padding: 0.35rem 0.55rem 0.35rem 0.5rem; font-size: 0.72rem; border-radius: 0 9px 9px 0; }
@@ -2107,6 +2142,11 @@ button.back-btn { color:#ffffff; }
    non conosce `:has()` la regola viene ignorata e si torna a com'e' oggi, senza rompere niente. E'
    accettabile QUI perche' la scheda in modifica la vede il solo admin, non i visitatori. */
 .detail-row > .detail-value:has(> .form-input) { flex: 1 1 auto; min-width: 0; text-align: right; }
+/* 🆕 v7.400 (Franco) - due o tre spunte delle versioni sulla stessa riga (`_vcGruppo`): ogni casella occupa una parte
+   uguale, con la sua etichetta accanto; la riga porta il filo sotto al posto delle caselle; sul telefono vanno a capo */
+.fe-versioni-riga { display: flex; flex-wrap: wrap; column-gap: 1.6rem; border-bottom: 1px solid var(--border); }
+.fe-versioni-riga > .detail-row { flex: 1 1 0; min-width: 150px; border-bottom: none; justify-content: flex-start; gap: 0.6rem; }
+.fe-versioni-riga > .detail-row > .detail-label { min-width: 0; }
 @media (max-width:860px) {
   /* In colonna il flex governa l'altezza, non la larghezza: senza questa riga il campo resterebbe
      stretto come prima. `stretch` gli fa prendere tutta la riga, che sul telefono e' cio' che
@@ -5388,7 +5428,11 @@ di tutte le serie</button>
 <!-- ==================== QUIZ ==================== -->
 <!-- 🆕 v7.395 (Franco) - LA PAGINA «🎯 QUIZ SGORBIONS», per tutti: la disegna tutta `renderQuiz` -->
 <div id="page-quiz" class="page">
-  <section class="section">
+  <!-- 🆕 v7.400 (Franco: «in tutto il Quiz, vorrei che lo sfondo fosse animato … e magari con una musichetta») - lo sfondo
+       e il tasto della musica: li accende `_qzSfondoAccendi`, li spegne `_qzSfondoSpegni` uscendo dalla pagina -->
+  <div id="qz-sfondo" aria-hidden="true"></div>
+  <button type="button" id="qz-audio" onclick="quizAudioCambia()" aria-label="Musica del Quiz">🔊</button>
+  <section class="section qz-sopra">
     <div class="section-inner">
       <div id="quiz-pagina"></div>
     </div>
@@ -5847,20 +5891,24 @@ di tutte le serie</button>
          sparirebbe. -->
     <div style="display:flex;gap:0.5rem;border-bottom:1px solid var(--border);margin:0.75rem 0 1rem;flex-wrap:wrap;">
       <button type="button" class="series-tab-btn" data-tab="serie" onclick="switchSeriesTab('serie')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid var(--accent);background:transparent;color:var(--text);font-weight:600;font-size:0.85rem;cursor:pointer;">📋 Generale</button>
+      <!-- 🆕 v6.681 - IL TAB DELLE SOTTOSERIE. 🔴 Si mostra solo se la serie dice di avere
+           sottoserie: lo accende `_aggiornaCasellaSottoserie`, lo stesso punto che accendeva
+           il riquadro. Un tab sempre presente si aprirebbe sul vuoto per quattordici serie
+           su quindici.
+           🔄 v7.400 (Franco: «Il tab Sottoserie della form della serie mettilo come tab n.2») - subito dopo Generale -->
+      <button type="button" class="series-tab-btn" id="series-tab-btn-sottoserie" data-tab="sottoserie" onclick="switchSeriesTab('sottoserie')" style="display:none;padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🏷️ Sottoserie</button>
+      <!-- 🆕 v7.400 (Franco) - il tab delle famiglie, dopo Sottoserie; sempre visibile (le famiglie non dipendono dalle sottoserie) -->
+      <button type="button" class="series-tab-btn" data-tab="famiglie" onclick="switchSeriesTab('famiglie')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">👪 Famiglie</button>
       <!-- 🆕 v6.817 (Franco) — IL TAB NUOVO, IN POSIZIONE 2. 🔴 La CHIAVE è nuova (`tipologie`);
            quella del primo tab NON è stata toccata: `'serie'` è nominata in tre punti
            (`switchSeriesTab('serie')` nell'`onclick`, e due volte in `app.js` per tornare al primo
            tab dopo il salvataggio). Rinominarla insieme all'etichetta avrebbe rotto quel ritorno
            **in silenzio**: è cambiata la PAROLA, non la chiave. -->
       <button type="button" class="series-tab-btn" data-tab="tipologie" onclick="switchSeriesTab('tipologie')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🧩 Tipologie di articoli</button>
-      <button type="button" class="series-tab-btn" data-tab="descrizioni" onclick="switchSeriesTab('descrizioni')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">📝 Descrizioni</button>
+      <button type="button" class="series-tab-btn" data-tab="descrizioni" onclick="switchSeriesTab('descrizioni')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">📝 Nomi e descrizioni</button><!-- 🔄 v7.400 (Franco: «Il tab Descrizioni diventa "Nomi e descrizioni"»); la chiave `descrizioni` resta -->
       <button type="button" class="series-tab-btn" data-tab="nonbase" onclick="switchSeriesTab('nonbase')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🔀 Versioni non base</button>
       <button type="button" class="series-tab-btn" data-tab="visualizzazione" onclick="switchSeriesTab('visualizzazione')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🗂️ Visualizzazione</button>
-      <!-- 🆕 v6.681 - IL QUINTO TAB. 🔴 Si mostra solo se la serie dice di avere
-           sottoserie: lo accende `_aggiornaCasellaSottoserie`, lo stesso punto che accendeva
-           il riquadro. Un tab sempre presente si aprirebbe sul vuoto per quattordici serie
-           su quindici. -->
-      <button type="button" class="series-tab-btn" id="series-tab-btn-sottoserie" data-tab="sottoserie" onclick="switchSeriesTab('sottoserie')" style="display:none;padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🏷️ Sottoserie</button>
+      <!-- 🔄 v7.400 (Franco) - qui stava il tab Sottoserie: ora è il secondo, subito dopo Generale -->
       <button type="button" class="series-tab-btn" data-tab="avanzate" onclick="switchSeriesTab('avanzate')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">⚙️ Avanzate</button>
       <!-- 🆕 v7.385 (Franco: «mi piace ma metti quella informazione in un tab dedicato») - «👥 Nella Mia lista di», ultimo;
            lo accende `openAddSeriesModal` solo su una serie già salvata (una serie nuova non è nella lista di nessuno) -->
@@ -5900,42 +5948,39 @@ di tutte le serie</button>
                  per cui non e' obbligatorio e non da' nessun avviso. -->
             <input class="form-input" type="text" id="series-name-en-input" placeholder="English name (optional)" style="margin-top:0.35rem;">
           </div>
-          <div>
-            <label class="form-label">Nome breve</label>
-            <input class="form-input" type="text" id="series-nome-corto-input" placeholder="es. S1">
-            <!-- 🆕 v6.645 — la forma corta in inglese. Si vede sulle card su telefono e
-                 in vista compatta, cioe' proprio dove lo spazio e' poco e la parola
-                 conta di piu'. Facoltativo come quello sopra. -->
-            <input class="form-input" type="text" id="series-nome-corto-en-input" placeholder="short English name (optional)" style="margin-top:0.35rem;">
-            <!-- 🗑️ v6.480 (Franco) — QUI STAVA «Obbligatorio. Si usa sulle card su telefono,
-                 dove il nome per esteso non ci sta.» Diceva due cose: dove si usa il campo, che
-                 e' informazione, e che e' obbligatorio — che il campo fa gia' rispettare da se'.
-                 `saveSeries` si ferma e lo dice, con un messaggio, nel momento in cui serve
-                 saperlo; scritto qui occupava spazio in tutti gli altri momenti. -->
+          <!-- 🔄 v7.400 (Franco: «i campi Anno; N. di figurine; N. prima figurina; N. ultima figurina vanno messi sotto al
+               campo Nome ma alla sx della foto della serie, 2 per ogni riga») - la griglia era a 4 colonne sotto il
+               riquadro nome+copertina; ora è a 2, nella colonna del nome -->
+          <!-- v6.218 (Franco) — le due DESCRIZIONI sono andate in un tab loro: "non cambieranno mai e
+               sono poco interessanti". Erano i due campi più alti del primo tab, e stavano fra il nome e
+               l'anno, cioè fra le due cose che invece si guardano sempre. -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem 0.75rem;margin-top:0.6rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" data-i18n="form.series.year">Year</label>
+              <input class="form-input" type="number" id="series-year-input" min="1985" max="2010">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" data-i18n="form.series.count">N. di Figurine</label>
+              <input class="form-input" type="number" id="series-count-input" placeholder="0" min="0" readonly style="opacity:0.7;cursor:not-allowed;" title="Calcolato dall'Inventario: le figurine senza alcun contrassegno (né variazione, né change)">
+            </div>
+            <!-- 🔄 v6.818 (Franco) — I DUE CAMPI SONO CALCOLATI E DI SOLA LETTURA, e il contenitore ha
+                 un id perché va NASCOSTO quando la serie dichiara «Senza numeri».
+                 🔴 Sono di SOLA LETTURA, non spariti: parole di Franco, «se un giorno esce storto, dalla
+                 form non si vede più niente». Le misure e il `title` seguono `series-count-input`, che è
+                 calcolato dalla v6.129 e dice già com'è fatto un campo derivato in questa finestra: non
+                 è stata inventata nessuna forma nuova.
+                 🔄 v6.826: il `title` «Lascia vuoto se non numerata» delle due etichette è uscito. -->
+            <div class="form-group" id="series-first-number-group" style="margin-bottom:0;">
+              <label class="form-label" data-i18n="form.series.firstNumber">N. prima figurina</label>
+              <input class="form-input" type="number" id="series-first-number-input" min="1" readonly style="opacity:0.7;cursor:not-allowed;" title="Calcolato: il primo numero delle figurine per album della serie; in loro assenza delle figurine con retro, poi delle carte">
+            </div>
+            <div class="form-group" id="series-last-number-group" style="margin-bottom:0;">
+              <label class="form-label" data-i18n="form.series.lastNumber">N. ultima figurina</label>
+              <input class="form-input" type="number" id="series-last-number-input" min="1" readonly style="opacity:0.7;cursor:not-allowed;" title="Calcolato: l'ultimo numero delle figurine per album della serie; in loro assenza delle figurine con retro, poi delle carte">
+            </div>
           </div>
-          <!-- 🆕 v6.480 (Franco: *"mi serve un campo sulle serie, che si chiama «Nome album»;
-               mettilo sotto a «Nome breve»"*) — IL TERZO NOME DELLA SERIE.
-               ⚠️ FACOLTATIVO, e non per dimenticanza: «Nome breve» e' obbligatorio dalla v6.188,
-               e imporre lo stesso a un campo che nasce oggi vorrebbe dire che nessuna serie gia'
-               esistente si salva piu' finche' non le si apre tutte per riempirlo — bloccando chi
-               sta cambiando tutt'altro. Se deve diventarlo, e' una riga in `saveSeries` piu' il
-               giro di riempimento, e va deciso sapendo quel prezzo.
-               ⚠️ L'etichetta e' scritta a mano e non tradotta ESATTAMENTE come quella sopra: due
-               campi impilati con due comportamenti diversi sarebbero peggio del difetto. Il
-               difetto pero' adesso vale per due, ed e' scritto in chiaro nel commento della
-               release: si chiude con due chiavi nel dizionario, per tutti e due insieme.
-               📌 Su Firestore il campo si chiama `nomeAlbum`: la forma la detta il vicino
-               (`nomeCorto`), non l'inglese. -->
-          <div style="margin-top:0.6rem;">
-            <label class="form-label">Nome album</label>
-            <input class="form-input" type="text" id="series-nome-album-input" placeholder="es. Sgorbions Album 1990">
-          </div>
-          <!-- 🆕 v7.200 (Franco: «aggiungi un campo, da mettere sotto ai vari campi nome, chiamato "Acronimo nome"») -
-               FACOLTATIVO come «Nome album». Su Firestore `acronimo`. Lo usa la colonna Serie degli Annunci. -->
-          <div style="margin-top:0.6rem;">
-            <label class="form-label">Acronimo nome</label>
-            <input class="form-input" type="text" id="series-acronimo-input" placeholder="es. S1">
-          </div>
+          <!-- 🔄 v7.400 (Franco: «I campi "Nome breve", "Nome album", "Acronimo nome" vanno nel tab "Nomi e Descrizioni"») -
+               i tre campi sono traslocati là, in cima, con i loro commenti; qui resta il Nome -->
         </div>
         <!-- LA COPERTINA, arrivata qui dal fondo del tab. I due pulsanti sono `display:block` e
              larghi uguali: la label del caricamento era `inline-block`, cioe' larga quanto il suo
@@ -5953,34 +5998,6 @@ di tutte le serie</button>
                stringhe uguali si confrontano a occhio, due simili no (lezione v6.164). -->
           <button id="series-remove-bg-btn" type="button" onclick="removeBgFromSeries()" class="btn-foto" style="width:100%;margin-top:0.4rem;">&#10024; Rimuovi sfondo</button>
         </div>
-      </div>
-    </div>
-    <!-- v6.218 (Franco) — le due DESCRIZIONI sono andate in un tab loro: "non cambieranno mai e
-         sono poco interessanti". Erano i due campi più alti del primo tab, e stavano fra il nome e
-         l'anno, cioè fra le due cose che invece si guardano sempre. -->
-    <div style="display:grid;grid-template-columns:0.7fr 1fr 1fr 1fr;gap:0.75rem;margin-bottom:0.5rem;">
-      <div class="form-group" style="margin-bottom:0;">
-        <label class="form-label" data-i18n="form.series.year">Year</label>
-        <input class="form-input" type="number" id="series-year-input" min="1985" max="2010">
-      </div>
-      <div class="form-group" style="margin-bottom:0;">
-        <label class="form-label" data-i18n="form.series.count">N. di Figurine</label>
-        <input class="form-input" type="number" id="series-count-input" placeholder="0" min="0" readonly style="opacity:0.7;cursor:not-allowed;" title="Calcolato dall'Inventario: le figurine senza alcun contrassegno (né variazione, né change)">
-      </div>
-      <!-- 🔄 v6.818 (Franco) — I DUE CAMPI SONO CALCOLATI E DI SOLA LETTURA, e il contenitore ha
-           un id perché va NASCOSTO quando la serie dichiara «Senza numeri».
-           🔴 Sono di SOLA LETTURA, non spariti: parole di Franco, «se un giorno esce storto, dalla
-           form non si vede più niente». Le misure e il `title` seguono `series-count-input`, che è
-           calcolato dalla v6.129 e dice già com'è fatto un campo derivato in questa finestra: non
-           è stata inventata nessuna forma nuova.
-           🔄 v6.826: il `title` «Lascia vuoto se non numerata» delle due etichette è uscito. -->
-      <div class="form-group" id="series-first-number-group" style="margin-bottom:0;">
-        <label class="form-label" data-i18n="form.series.firstNumber">N. prima figurina</label>
-        <input class="form-input" type="number" id="series-first-number-input" min="1" readonly style="opacity:0.7;cursor:not-allowed;" title="Calcolato: il primo numero delle figurine per album della serie; in loro assenza delle figurine con retro, poi delle carte">
-      </div>
-      <div class="form-group" id="series-last-number-group" style="margin-bottom:0;">
-        <label class="form-label" data-i18n="form.series.lastNumber">N. ultima figurina</label>
-        <input class="form-input" type="number" id="series-last-number-input" min="1" readonly style="opacity:0.7;cursor:not-allowed;" title="Calcolato: l'ultimo numero delle figurine per album della serie; in loro assenza delle figurine con retro, poi delle carte">
       </div>
     </div>
     <!-- 🗑️ v6.495 (Franco: *"il campo «N. figurine album» non ci serve piu'. Eliminalo"*)
@@ -6058,6 +6075,17 @@ di tutte le serie</button>
           <!-- 🔄 v7.175 (Franco: «difficoltà a selezionare la serie … da telefonino usando la versione desktop»; «quello che
                usiamo nelle finestre di import dati») - la tendina come quella dell'import: `form-select` a tutta
                larghezza, su una riga sua, e il tasto sotto -->
+          <!-- 🆕 v7.399 (Franco: «mettimi un campo sulla serie, uno a livello di sottoserie ed uno a livello di famiglia») -
+               dove sta il nome stampato sugli articoli della serie (`nomeFig`); il Quiz lo copre.
+               La sottoserie (tabellina) e la famiglia (la sua finestra) possono dire altro, e vincono.
+               🔄 v7.400 (Franco: «il campo "Nome sulla figurina" rinominalo in "Posizione nome sull'articolo" e quello della
+               form della serie mettilo sopra "Serie gemella"») -->
+          <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.88rem;margin-top:0.6rem;" class="form-label">
+            <span>Posizione nome sull'articolo</span>
+            <select id="series-nome-fig-input" class="form-input" style="width:auto;font-size:0.85rem;padding:0.2rem 0.4rem;">
+              <option value="no">Nessun nome</option><option value="alto">Nome in alto</option><option value="basso">Nome in basso</option><option value="centro">Nome al centro</option>
+            </select>
+          </label>
           <!-- 🆕 v7.385 (Franco: «I campi "Serie gemella" e "Retro in comune con" mettili sulla stessa riga») - affiancati,
                metà ciascuno; dove non ci stanno (telefono) vanno a capo da soli (`flex-wrap`, larghezza minima 240px) -->
           <div style="display:flex;flex-wrap:wrap;gap:0 1rem;">
@@ -6175,15 +6203,7 @@ di tutte le serie</button>
             <input type="checkbox" id="series-vignette-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
             <span data-i18n="form.series.haVignette">Figurine con retro con diverso numero di vignette</span>
           </label>
-          <!-- 🆕 v7.399 (Franco: «mettimi un campo sulla serie, uno a livello di sottoserie ed uno a livello di famiglia») -
-               dove sta il nome stampato sulle figurine con retro e per album della serie (`nomeFig`); il Quiz lo copre.
-               La sottoserie (tabellina) e la famiglia (la sua finestra) possono dire altro, e vincono. -->
-          <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.88rem;" class="form-label">
-            <span>Nome sulla figurina</span>
-            <select id="series-nome-fig-input" class="form-input" style="width:auto;font-size:0.85rem;padding:0.2rem 0.4rem;">
-              <option value="no">Nessun nome</option><option value="alto">Nome in alto</option><option value="basso">Nome in basso</option>
-            </select>
-          </label>
+          <!-- 🔄 v7.400 (Franco) - qui stava «Nome sulla figurina»: ora «Posizione nome sull'articolo», sopra «Serie gemella» -->
           <!-- 🆕 v7.386 (Franco: «servirebbe una lista per serie») - le tipologie di questa serie, una per riga; vuoto = le tre
                di partenza (Personaggio, Etichetta nome, Scritta Sgorbions). Si legge e si scrive con la serie (`tipiFpa`). -->
           <div style="margin:0.2rem 0 0.4rem 1.6rem;">
@@ -6207,14 +6227,7 @@ di tutte le serie</button>
             <input type="checkbox" id="series-taglie-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
             <span data-i18n="form.series.haTaglie">Gestisce le taglie</span>
           </label>
-            <!-- 🆕 v6.837 (Franco) - LE FAMIGLIE DELLA SERIE, una per riga. Sono i valori fra cui si sceglie la
-               «Famiglia» delle figurine con retro e per album. Sta nel tab Generale e non in Sottoserie
-               (Franco: «quel tab si vede solo se la serie ha sottoserie, e le famiglie non sono sottoserie»). -->
-          <div class="form-group" id="series-famiglie-group" style="margin-top:0.9rem;">
-            <label class="form-label">Famiglie</label>
-            <textarea class="form-input" id="series-famiglie-input" rows="3" style="resize:vertical;font-family:inherit;"></textarea>
-            <div class="form-hint">Una per riga. Sono i valori fra cui scegliere la Famiglia delle figurine con retro e delle figurine per album.</div>
-          </div>
+          <!-- 🔄 v7.400 (Franco) - qui stava l'elenco «Famiglie»: ora è nel tab 👪 Famiglie, dopo Sottoserie -->
     </div>
 
     <!-- v6.220 — DI QUI LA COPERTINA E' SALITA accanto ai due nomi, in cima al tab. Era arrivata
@@ -6363,9 +6376,61 @@ di tutte le serie</button>
           </div>
     </div><!-- chiude il tab Sottoserie -->
 
+    <!-- 🆕 v7.400 (Franco: «nella form della serie, dopo il tab "Sottoserie" aggiungi un tab chiamato "Famiglie" e spostaci
+         dentro i campi legati alle famiglie») - l'elenco, spostato dal tab Generale con lo stesso id: `saveSeries` e
+         `openAddSeriesModal` lo trovano per id. Gli altri dati di ogni famiglia restano nella sua finestra. -->
+    <div class="series-tab-panel" data-tab="famiglie" style="display:none;">
+            <!-- 🆕 v6.837 (Franco) - LE FAMIGLIE DELLA SERIE, una per riga. Sono i valori fra cui si sceglie la
+               «Famiglia» delle figurine con retro e per album. -->
+          <div class="form-group" id="series-famiglie-group" style="margin-top:0.4rem;">
+            <label class="form-label">Famiglie</label>
+            <textarea class="form-input" id="series-famiglie-input" rows="6" style="resize:vertical;font-family:inherit;"></textarea>
+            <div class="form-hint">Una per riga. Sono i valori fra cui scegliere la Famiglia delle figurine con retro e delle figurine per album. Gli altri dati di ogni famiglia (ordine, posizione del nome, FCR diverse da FPA, pagine, foto, Ebay) si scrivono nella sua finestra, dalla pagina della serie.</div>
+          </div>
+    </div>
+
     <!-- v6.218 — IL TAB DESCRIZIONI. I due campi sono gli stessi, spostati e non riscritti: stessi
          id, stesse chiavi di traduzione. `saveSeries` li legge per id e non sa in che tab siano. -->
     <div class="series-tab-panel" data-tab="descrizioni" style="display:none;">
+    <!-- 🆕 v7.400 (Franco) - i tre nomi arrivati dal tab Generale: Nome breve (obbligatorio), Nome album, Acronimo nome -->
+    <div class="form-group" style="max-width:560px;">
+          <div>
+            <label class="form-label">Nome breve</label>
+            <input class="form-input" type="text" id="series-nome-corto-input" placeholder="es. S1">
+            <!-- 🆕 v6.645 — la forma corta in inglese. Si vede sulle card su telefono e
+                 in vista compatta, cioe' proprio dove lo spazio e' poco e la parola
+                 conta di piu'. Facoltativo come quello sopra. -->
+            <input class="form-input" type="text" id="series-nome-corto-en-input" placeholder="short English name (optional)" style="margin-top:0.35rem;">
+            <!-- 🗑️ v6.480 (Franco) — QUI STAVA «Obbligatorio. Si usa sulle card su telefono,
+                 dove il nome per esteso non ci sta.» Diceva due cose: dove si usa il campo, che
+                 e' informazione, e che e' obbligatorio — che il campo fa gia' rispettare da se'.
+                 `saveSeries` si ferma e lo dice, con un messaggio, nel momento in cui serve
+                 saperlo; scritto qui occupava spazio in tutti gli altri momenti. -->
+          </div>
+          <!-- 🆕 v6.480 (Franco: *"mi serve un campo sulle serie, che si chiama «Nome album»;
+               mettilo sotto a «Nome breve»"*) — IL TERZO NOME DELLA SERIE.
+               ⚠️ FACOLTATIVO, e non per dimenticanza: «Nome breve» e' obbligatorio dalla v6.188,
+               e imporre lo stesso a un campo che nasce oggi vorrebbe dire che nessuna serie gia'
+               esistente si salva piu' finche' non le si apre tutte per riempirlo — bloccando chi
+               sta cambiando tutt'altro. Se deve diventarlo, e' una riga in `saveSeries` piu' il
+               giro di riempimento, e va deciso sapendo quel prezzo.
+               ⚠️ L'etichetta e' scritta a mano e non tradotta ESATTAMENTE come quella sopra: due
+               campi impilati con due comportamenti diversi sarebbero peggio del difetto. Il
+               difetto pero' adesso vale per due, ed e' scritto in chiaro nel commento della
+               release: si chiude con due chiavi nel dizionario, per tutti e due insieme.
+               📌 Su Firestore il campo si chiama `nomeAlbum`: la forma la detta il vicino
+               (`nomeCorto`), non l'inglese. -->
+          <div style="margin-top:0.6rem;">
+            <label class="form-label">Nome album</label>
+            <input class="form-input" type="text" id="series-nome-album-input" placeholder="es. Sgorbions Album 1990">
+          </div>
+          <!-- 🆕 v7.200 (Franco: «aggiungi un campo, da mettere sotto ai vari campi nome, chiamato "Acronimo nome"») -
+               FACOLTATIVO come «Nome album». Su Firestore `acronimo`. Lo usa la colonna Serie degli Annunci. -->
+          <div style="margin-top:0.6rem;">
+            <label class="form-label">Acronimo nome</label>
+            <input class="form-input" type="text" id="series-acronimo-input" placeholder="es. S1">
+          </div>
+    </div>
     <div class="form-group">
       <label class="form-label" data-i18n="form.series.desc.it">Description (Italian)</label>
       <textarea class="form-textarea" id="series-desc-input" data-i18n-placeholder="form.series.descPlaceholder" placeholder="Descrivi questa serie..." style="min-height:70px;"></textarea>
@@ -7679,7 +7744,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.399"></script>
+<script src="js/app.js?v=7.400"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7703,7 +7768,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.399'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.400'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
