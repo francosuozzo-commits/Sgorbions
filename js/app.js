@@ -1,7 +1,38 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
-// v7.398 - Modificati index.html (versione), css/style.css e js/app.js (versione). 📱 Sul telefono la scheda
+// v7.399 - Modificati index.html e js/app.js. 🎯 Il tasto «🎯 Quiz Sgorbions» anche nella home, sotto lo sticker delle
+//          Novità (Franco: «il tasto che avvia il quiz sgorbions da mobile non autenticato deve essere anche nella
+//          homepage»): solo sul telefono e solo a chi non ha fatto l'accesso; lo accende e spegne `updateNavUser`.
+//          · 📢 «Crea annuncio» nella scheda dell'articolo, in lettura e in modifica, solo admin (`creaAnnuncioDaArticolo`):
+//          la finestra «Nuovo annuncio» con serie, tipologia, articolo, la copia se è una sola, il nome completo come
+//          titolo sui non album. · 🎯 «Quiz Sgorbions» anche nella navbar del computer, prima di Contatti. · 🎯 La
+//          copertina del Quiz nell'hero, in alto a sinistra e di sbieco, a chi non ha fatto l'accesso, da 1200px in su.
+//          · «(accedi al sito per vedere le serie !)» sotto la fascia, e «(accedi al sito per vederli !)» sotto il
+//          carosello. · Il benvenuto del Quiz al centro dello schermo (`.qz-centro`), e riscritto da Franco. · Quiz:
+//          «🚪 Esci dal quiz» come «Esci dal questionario»; «Non lo so, dammi delle alternative»; le 5 alternative in
+//          giallo; 👏/👎 grandi il triplo e animati (`_qzAnimaEmo`); la saltata va avanti senza dire il nome; i livelli
+//          FACILE / INTERMEDIO / DIFFICILE (`_QZ_LIVELLI`, per ora non letti). · Il «Nome sulla figurina» (`nomeFig`)
+//          su serie, sottoserie e famiglia (`_nomeSullaFigurina`): il Quiz copre il nome con una fascia scura.
+//          · 🔎 «Filtra per sottoserie» nella pagina dei retro (Franco), subito dopo «Filtra per versione»: pillole
+//          «Standard» (senza sottoserie) e «Non standard» (`_riquadroSottoserieHTML`); via la pillola dentro le versioni.
+//          · 🏷️ Scheda della serie: il tab Sottoserie sempre visibile all'admin, con «Ha sottoserie» (era nel Generale)
+//          e «Ha sottoserie di retro» col suo elenco (erano in Versioni non base); stessi id.
+//          · 📏 Filtri admin «Con slim» / «Senza slim» nei retro con slim. · La Slim ha la spunta della serie (Retro,
+//          `hasRetroSlim`), le fcr la seguono; sulla fcr la spunta Slim è in sola lettura e la decide il retro scelto;
+//          tendina dei retro: tutti in una bozza, solo slim su una slim, solo normali su una normale; `retroId` proprio
+//          della slim. · Salvata una fcr normale col suo retro, la sua slim prende il retro slim di quel retro
+//          (`_retroSlimAllaSlim`); retro senza slim (gli errori di stampa): la slim non si tocca, un avviso lo dice.
+//          · Fcr salvata né Change né Errore di stampa: la tendina dei retro non offre i retro Change / Errore di
+//          stampa (`_feRetroSoloBase`); sulla copia clonata restano tutti. · Tendina dei retro: la riga sotto il
+//          nome non ripete categoria e sottocategoria già scritte nel Nome completo. · Risultati della ricerca (per
+//          tipologia e RG): i blocchi chiusi restano chiusi quando la stessa ricerca si ridisegna (`_rgRichiudi`).
+//          · Articolo non base: il Personaggio in modifica è in sola lettura (quello della base, «si collega lì»).
+//          · Fcr slim senza retro suo: legge il retro slim del retro della normale (`_collegaSlim`). · Console, tab
+//          nuovo «✂️ Editing foto»: «Taglia una scansione» (foto → cartella → N pezzi + controllo, OpenCV.js al clic).
+//          · Pezzi chiamati «N - NOME» (serie scelta prima; numero e nome letti con Tesseract.js). · Quiz: copre solo la
+//          targhetta del nome (`nomeBox` sull'articolo, cercata in console › Quiz «Il nome sulla figurina»).
+// v7.398 -Modificati index.html (versione), css/style.css e js/app.js (versione). 📱 Sul telefono la scheda
 //          dell'articolo torna a dire in alto la sua tipologia (Franco: «da mobile quando apro un articolo, nella sua
 //          scheda non ci sia scritto in alto la sua tda?»): la v5.849 spegneva tutto il titolo, che dalla v6.080 porta
 //          anche tipologia e versione. Ora il titolo resta con la misura a 0 e si vede solo il suo primo span.
@@ -32987,7 +33018,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.398';
+const JS_VERSION = 'v7.399';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -33579,7 +33610,9 @@ function _serieVisibili(tutte) {
 //    dal programma sul PC (`ebay`, con i listingId). Ereditando lo stato, il programma aggiornerebbe l'annuncio del padre.
 //    Le slim già nel database non hanno questi campi: risultano non in vendita finché non si spunta Ebay sulla loro scheda.
 const SLIM_CAMPI_EBAY = ['forSale', 'price', 'priceUsd', 'quantity', 'condition', 'ebayAccounts', 'daPubblicare', 'ebay', 'ebayImg'];
-const SLIM_CAMPI_PROPRI = ['id', 'seriesId', 'section', 'isSlim', 'baseFigurineId',
+// 🔄 v7.399 (Franco: la fcr slim va collegata al suo retro slim; «Sì, retro proprio») - + `retroId`: prima la slim leggeva il
+//    retro della parent, e uno scritto sulla slim si toglieva al salvataggio. Il 11/12 nessuna fcr aveva un retro collegato.
+const SLIM_CAMPI_PROPRI = ['id', 'seriesId', 'section', 'isSlim', 'baseFigurineId', 'retroId',
                            'disponibili', 'quante', 'copie', 'peso', 'invisibile', 'mostratoDal', 'disponibiliCopia'].concat(SLIM_CAMPI_EBAY);   // v7.325: + `mostratoDal` (le Novità); v7.332: + `disponibiliCopia`
 // ⚠️ UN CAMPO PROPRIO ASSENTE SI LEGGEREBBE DALLA PARENT: la Disponibilità della slim sarebbe quella della fcr, e il totale
 //    la conterebbe due volte. Per questo in memoria i campi propri ci sono sempre, `undefined` se vuoti (`_collegaSlim`);
@@ -33611,6 +33644,18 @@ function _collegaSlim(tutte) {
     const p = perId.get(f.baseFigurineId);
     const proto = (p && p !== f && !p.isSlim) ? p : Object.prototype;
     if (Object.getPrototypeOf(f) !== proto) Object.setPrototypeOf(f, proto);
+  }
+  // 🐛 v7.399 (Franco: «si è persa la relazione sg4 fcr slim e suo retro, per tutte le figurine») - col retro diventato
+  //    campo proprio, le slim la cui normale ha il retro collegato da prima (33 il 11/12, collegate col sito v7.398, che il
+  //    retro alla slim non lo scriveva) restavano senza. Una fcr slim senza retro suo legge il retro SLIM del retro della
+  //    normale (lo stesso che `_retroSlimAllaSlim` le scriverebbe); il primo Salva lo scrive. Retro senza slim: niente.
+  let slimDi = null;
+  for (const f of tutte) {
+    if (!f || !Object.prototype.hasOwnProperty.call(f, 'isSlim') || !f.isSlim || (f.section || 'figurines') !== 'figurines' || f.retroId) continue;
+    const p = perId && perId.get(f.baseFigurineId);
+    if (!p || p.isSlim || !p.retroId) continue;
+    if (!slimDi) { slimDi = new Map(); tutte.forEach(x => { if (x && x.section === 'retros' && x.isSlim && x.baseFigurineId) slimDi.set(x.baseFigurineId, x.id); }); }
+    if (slimDi.has(p.retroId)) f.retroId = slimDi.get(p.retroId);
   }
 }
 function _collegaSlimSeServe(tutte) {
@@ -34599,6 +34644,8 @@ async function _saveFigurineItem(item) {
   // 🆕 v7.123 - la foto di un retro va anche sul retro in comune dell'altra serie (`_propagaFotoRetroCondiviso`). Un
   //    errore lì non deve far credere fallito il salvataggio di questo articolo, che è riuscito.
   try { await _propagaFotoRetroCondiviso(item, _primaItem); } catch (e) { console.error('_propagaFotoRetroCondiviso', e); }
+  // 🆕 v7.399 - la fcr normale col suo retro: la sua slim prende il retro slim di quel retro (`_retroSlimAllaSlim`)
+  try { await _retroSlimAllaSlim(item, _primaItem); } catch (e) { console.error('_retroSlimAllaSlim', e); }
   // 🆕 v7.378 - una fpa collegata, scollegata o rinominata: il nome della fcr White di prima e di adesso (`_aggiornaNomeFcrWhite`)
   if (item.section === 'attaccare') {
     for (const fid of new Set([_primaItem && _primaItem.baseFigurineId, item.baseFigurineId].filter(Boolean))) {
@@ -35795,6 +35842,16 @@ let _conCommentoFilter = false;   // v7.179 - «Con commento album», fpa e fcr
 //    articoli per i quali sono censite nel sito delle disponibilità a livello di singolo articolo») - `disponibili` > 0,
 //    la «Disponibilità singole doppie» della scheda; nella ricerca di sezione e in quella della pagina tipologia (`_rt`)
 let _conDoppieFilter = false;
+// 🆕 v7.399 (Franco: «mi serve un nuovo filtro admin visibile che si chiama "Con slim", e quindi anche "Senza slim" da vedere
+//    nella form di ricerca dei retro che hanno le slim (quindi la sola Serie 4)»; scelto «solo i retro normali») - 'tutti' |
+//    'con' | 'senza'. Con slim = i retro normali che hanno una versione slim (un retro `isSlim` col `baseFigurineId` su di
+//    loro); Senza slim = i normali senza. Le slim non passano da nessuno dei due. Solo nella sezione dei retro, solo se la
+//    serie aperta ha retro slim (`_serieHaRetroSlim`).
+let _slimFilter = 'tutti';
+function _serieHaRetroSlim() {
+  return currentSection === 'retros' && !!currentSeriesId
+    && getData('figurines', []).some(x => x.seriesId === currentSeriesId && x.section === 'retros' && x.isSlim);
+}
 let _ristampaFilter = 'tutte';    // v7.181 - riquadro «Ristampe»: 'tutte' | 'ristampe' | 'originali'
 // 🆕 v6.992 (Franco: «un campo per la ricerca admin che trovi gli articoli con questo campo
 //    popolato; chiamalo "Con Nome carosello mobile alterato"») - gemello di quello sopra: il
@@ -38205,6 +38262,8 @@ function showPage(page) {
   // 📌 Il pulsante nascosto non e' una difesa: e' un modo di non offrire una cosa, non di negarla.
   const adminPages = ['newsletter'];
   if (adminPages.includes(page) && !currentUser.isAdmin) { showPage('home'); return; }
+  // v7.399 (Franco: «per ora il quiz nascondilo agli utenti») - il Quiz solo all'admin, anche da riga di comando
+  if (page === 'quiz' && !(currentUser && currentUser.isAdmin)) { showPage('home'); return; }
   // Traccia la pagina da cui si arriva, per poter tornare indietro dal profilo
   // (es. pulsante "← Torna a Inventario") invece di andare sempre alla Home
   const currentActiveEl = document.querySelector('.page.active');
@@ -39501,6 +39560,11 @@ function updateNavUser() {
     if (cpBtn) cpBtn.style.display = currentUser.isAdmin ? '' : 'none';
     const homeContent = document.getElementById('home-logged-in-content');
     if (homeContent) homeContent.style.display = '';
+    // 🆕 v7.399 - il tasto del Quiz in home è solo per chi non ha fatto l'accesso
+    const qzHome = document.getElementById('home-quiz-btn');
+    if (qzHome) qzHome.style.display = 'none';
+    // 🆕 v7.399 (Franco: «per ora il quiz nascondilo agli utenti») - il Quiz si vede solo all'admin (`body.qz-nascosto`)
+    document.body.classList.toggle('qz-nascosto', !currentUser.isAdmin);
     // 🗄️ v6.913 — qui c'era `mostraNumeroniHero(true)` (v5.935): è salita fuori dall'`if`, perché
     //    da questa release i numeri si vedono anche da non loggati.
     if (document.getElementById('btn-explore-catalog')) document.getElementById('btn-explore-catalog').style.display = '';
@@ -39542,6 +39606,9 @@ function updateNavUser() {
     if (btnCollect) btnCollect.style.display = '';
     const homeContent2 = document.getElementById('home-logged-in-content');
     if (homeContent2) homeContent2.style.display = 'none';
+    const qzHome2 = document.getElementById('home-quiz-btn');
+    if (qzHome2) qzHome2.style.display = '';
+    document.body.classList.add('qz-nascosto');   // v7.399 - il Quiz per ora solo all'admin
     const bellBtn2 = document.getElementById('nav-bell-btn');
     if (bellBtn2) bellBtn2.style.display = 'none';
     const quotaBtn2 = document.getElementById('nav-quota-warning-btn');
@@ -39602,6 +39669,9 @@ function updateSeriesVariationCounts(seriesId) {
   if (elErr) elErr.value = c.erroriStampaFigurine;                          // 🔄 v6.794
   const elErrR = document.getElementById('series-count-retro-print-error-input');   // 🆕 v6.794
   if (elErrR) elErrR.value = c.erroriStampaRetro;
+  // 🆕 v7.399 - il conteggio della Slim dei retro: solo a schermo, come gli altri si calcola dall'Inventario
+  const elSlimR = document.getElementById('series-count-retro-slim-input');
+  if (elSlimR) elSlimR.value = figs.filter(f => f && f.section === 'retros' && f.isSlim).length;
   const elOma = document.getElementById('series-count-free-version-input');           // v6.248
   if (elOma) elOma.value = c.omaggiFigurine;
   const elOmaR = document.getElementById('series-count-retro-free-version-input');    // v6.248
@@ -39784,6 +39854,8 @@ function toggleSeriesCountGroups() {
   const hasOmaR = document.getElementById('series-has-retro-free-version-input')?.checked;
   const gOmaR = document.getElementById('series-count-retro-free-version-group');
   if (gOmaR) gOmaR.style.display = hasOmaR ? '' : 'none';
+  const gSlimR = document.getElementById('series-count-retro-slim-group');   // v7.399
+  if (gSlimR) gSlimR.style.display = document.getElementById('series-has-retro-slim-input')?.checked ? '' : 'none';
 }
 
 // Mostra, per la serie attualmente aperta, quanti oggetti di ciascuna
@@ -40785,21 +40857,58 @@ function _opzioniSottoserie(seriesId, sel, sez) {
 //    campo, si aggiunge qui e non in sei posti.
 // 🔄 v7.387 - e `fpaDiverse`, la spunta «Figurine per album diverse da figurine con retro» della sottoserie (vedi
 //    `_fpaDiverse`). Chi riscrive l'elenco passa da `_ssVoce`, così la spunta non si perde cambiando una foto.
+// 🔄 v7.399 - e `nomeFig`, il «Nome sulla figurina» della sottoserie (vedi `_nomeSullaFigurina`)
 function _sottoserieDef(s) {
   if (!s || !Array.isArray(s.sottoserie)) return [];
   return s.sottoserie
     .map(v => (v && typeof v === 'object')
-      ? { nome: String(v.nome || '').trim(), img: v.img || null, fpaDiverse: !!v.fpaDiverse }
+      // v7.399 - `nomeFig` solo se scritto (le prove confrontano la forma), e il controllo qui e non `_nomeFigValido`:
+      //    i banchi delle prove ritagliano questa funzione da sola
+      ? Object.assign({ nome: String(v.nome || '').trim(), img: v.img || null, fpaDiverse: !!v.fpaDiverse },
+          ['no', 'alto', 'basso'].includes(v.nomeFig) ? { nomeFig: v.nomeFig } : {})
       : { nome: String(v || '').trim(), img: null, fpaDiverse: false })
     .filter(v => v.nome);
 }
 // La forma salvata di una sottoserie: una STRINGA se non ha né foto né spunte (v6.679), se no un oggetto.
-function _ssVoce(nome, img, fpaDiverse) {
-  if (!img && !fpaDiverse) return nome;
+// v7.399 - quarto argomento `nomeFig` (vuoto = come la serie: non si scrive)
+function _ssVoce(nome, img, fpaDiverse, nomeFig) {
+  const nf = ['no', 'alto', 'basso'].includes(nomeFig) ? nomeFig : '';   // come `_nomeFigValido` (banchi delle prove)
+  if (!img && !fpaDiverse && !nf) return nome;
   const o = { nome };
   if (img) o.img = img;
   if (fpaDiverse) o.fpaDiverse = true;
+  if (nf) o.nomeFig = nf;
   return o;
+}
+// 🆕 v7.399 (Franco: «devi oscurare il nome della figurina; altrimenti basta leggere … per certe figurine non serve
+//    oscurare nulla perché la figurina non ha il nome riportato sopra; per sapere quali articoli hanno il nome sulla
+//    figurina … te lo dice la serie o la sottoserie; mettimi un campo sulla serie, uno a livello di sottoserie ed uno a
+//    livello di famiglia; la informazione più precisa vince»; «SS vince su serie; famiglia vince su serie»; sottoserie
+//    e famiglia diverse sullo stesso articolo: «non c'è il caso»; scelte sue: tendina con la posizione, fascia scura,
+//    «per ora … si applica alle fcr/fpa») - IL NOME SULLA FIGURINA. Valori: 'no' (nessun nome), 'alto', 'basso'; sulla
+//    sottoserie e sulla famiglia anche '' = come la serie (sulla serie '' vale 'no'). Lo legge il Quiz per coprire il nome.
+const _NOME_FIG = ['no', 'alto', 'basso'];
+function _nomeFigValido(v) { return _NOME_FIG.includes(v) ? v : ''; }
+// le opzioni della tendina; `eredita`: con la voce vuota «come la serie» (sottoserie e famiglia)
+function _nomeFigOpzioniHTML(val, eredita) {
+  const it = currentLang === 'it', v = _nomeFigValido(val);
+  const voci = (eredita ? [['', it ? 'Come la serie' : 'Same as series']] : [])
+    .concat([['no', it ? 'Nessun nome' : 'No name'], ['alto', it ? 'Nome in alto' : 'Name at the top'], ['basso', it ? 'Nome in basso' : 'Name at the bottom']]);
+  return voci.map(([k, t]) => '<option value="' + k + '"' + (k === (v || (eredita ? '' : 'no')) ? ' selected' : '') + '>' + t + '</option>').join('');
+}
+// Dove sta il nome sulla figurina di questo articolo: 'alto', 'basso' o '' (nessun nome, o tipologia che non si copre).
+// Vince la famiglia, poi la sottoserie, poi la serie. Una fpa senza sottoserie scritta prende quella della sua fcr.
+function _nomeSullaFigurina(f) {
+  if (!f || !['figurines', 'attaccare'].includes(f.section || 'figurines')) return '';
+  const s = (getData('series', []) || []).find(x => x.id === f.seriesId);
+  if (!s) return '';
+  const base = f.baseFigurineId ? (getData('figurines', []) || []).find(x => x.id === f.baseFigurineId) : null;
+  const fam = typeof _famigliaDiArticolo === 'function' ? _famigliaDiArticolo(f) : String(f.famiglia || '').trim();
+  const dFam = fam ? _famiglieDati(s).find(d => d.nome === fam) : null;
+  const ss = String(f.subseries || (base && base.subseries) || '').trim();
+  const dSs = ss ? _sottoserieDef(s).find(v => v.nome === ss) : null;
+  const v = (dFam && _nomeFigValido(dFam.nomeFig)) || (dSs && dSs.nomeFig) || _nomeFigValido(s.nomeFig) || 'no';
+  return v === 'no' ? '' : v;
 }
 // 🆕 v7.387 (Franco: «il flag "Figurine per album diverse da figurine con retro" va spostato a livello di sottoserie; ci
 //    sono serie per le quali vale per la serie intera: la serie 4; ci sono serie per le quali vale solo a livello di SS:
@@ -40881,6 +40990,7 @@ let _ssRighe = [];
 function _ssApri(s) {
   // 🔄 v6.684 - via il campo `file`: la foto non aspetta piu' il salvataggio.
   _ssRighe = _sottoserieDef(s).map(v => ({ nome: v.nome, img: v.img, fpaDiverse: v.fpaDiverse,   // v7.387
+    nomeFig: v.nomeFig,   // v7.399
     nomeOriginale: v.nome }));
   _rendiSottoserieTabella();
 }
@@ -40919,6 +41029,10 @@ function _ssNome(i, v) {
 // 🆕 v7.387 - la spunta «Figurine per album diverse da figurine con retro» della riga (`_fpaDiverse`)
 function _ssFpaDiverse(i, v) {
   if (_ssRighe[i]) _ssRighe[i].fpaDiverse = !!v;
+}
+// 🆕 v7.399 - la tendina «Nome sulla figurina» della riga (`_nomeSullaFigurina`)
+function _ssNomeFig(i, v) {
+  if (_ssRighe[i]) _ssRighe[i].nomeFig = _nomeFigValido(v);
 }
 
 // 🗑️ v6.684 - QUI C'ERA `_ssFoto`, il tasto 📷 della tabellina, e se n'e' andato con lui.
@@ -40960,6 +41074,10 @@ function _rendiSottoserieTabella() {
       +   'font-size:0.72rem;color:var(--text);white-space:nowrap;cursor:pointer;flex:0 0 auto;">'
       +   '<input type="checkbox"' + (r.fpaDiverse ? ' checked' : '') + ' onchange="_ssFpaDiverse(' + i + ', this.checked)">'
       +   (it ? 'Fpa diverse' : 'Different album stickers') + '</label>'
+      // 🆕 v7.399 - «Nome sulla figurina» della sottoserie (vuoto = come la serie)
+      + '<select class="form-input" title="' + (it ? 'Nome sulla figurina (lo copre il Quiz)' : 'Name on the sticker (the Quiz hides it)') + '"'
+      +   ' onchange="_ssNomeFig(' + i + ', this.value)" style="flex:0 0 auto;width:auto;font-size:0.75rem;padding:0.2rem 0.3rem;">'
+      +   _nomeFigOpzioniHTML(r.nomeFig, true) + '</select>'
       + bott('_ssSposta(' + i + ', -1)', '\u25b2', it ? 'Sposta su' : 'Move up', i === 0)
       + bott('_ssSposta(' + i + ', 1)', '\u25bc', it ? 'Sposta giu' : 'Move down',
              i === _ssRighe.length - 1)
@@ -40983,7 +41101,7 @@ async function _sottoserieDaSalvare() {
     if (!nome) continue;
     // 🔄 v6.684 - niente piu' caricamenti da qui: la foto la scrive `cambiaFotoSottoserie`
     //    nel momento in cui la scegli. Questa funzione porta avanti quella che c'e'.
-    out.push(_ssVoce(nome, r.img, r.fpaDiverse));   // v7.387: anche la spunta delle fpa diverse
+    out.push(_ssVoce(nome, r.img, r.fpaDiverse, r.nomeFig));   // v7.387: anche la spunta delle fpa diverse; v7.399: e il nome sulla figurina
   }
   return out;
 }
@@ -41134,21 +41252,40 @@ function _ssBadgeAdd(v) {
   _ssBadgeFiltro = new Set(_ssBadgeFiltro);
   currentItemPage = 1; renderItems();
 }
-// Le pillole da aggiungere al riquadro «Filtra per versione»: una per sottoserie presente nella sezione
-function _pilloleSottoserieBadgeHTML() {
+// 🔄 v7.399 (Franco: «nella form di ricerca dei retro, aggiungi una sezione, dopo "Ricerca per versione", che si chiama
+//    "Ricerca per sottoserie" con 2 pillole: "Standard" e "Non standard". Non standard punta ai retro della SS non
+//    standard; mentre standard punta ai retro senza SS»; il titolo: «chiamalo "Filtra per sottoserie"») - LE SOTTOSERIE
+//    IN BADGE HANNO UN RIQUADRO LORO, subito dopo «Filtra per versione»: prima (v7.369) la pillola «Non standard» stava
+//    in coda a quello, e da lì è stata tolta. Una pillola per sottoserie presente nella sezione, più «Standard» per gli
+//    articoli senza sottoserie: '' nello stesso `_ssBadgeFiltro`, che il setaccio confronta già con `_sottoserieBadge`.
+//    Le voci sono una partizione degli articoli: con una sola il riquadro non nasce, e niente pillola «Tutte».
+let _ssBadgeVals = [];
+function _riquadroSottoserieHTML() {
   if (!currentSeriesId || !_sottoserieComeBadge(currentSection)) return '';
   const it = currentLang === 'it';
   const tutti = getData('figurines', []).filter(f => f.seriesId === currentSeriesId && f.section === currentSection);
-  const valori = [...new Set(tutti.map(_sottoserieBadge).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it'));
-  if (!valori.length) return '';
+  const conSs = [...new Set(tutti.map(_sottoserieBadge).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it'));
+  if (!conSs.length) return '';
+  const valori = (tutti.some(f => !_sottoserieBadge(f)) ? [''] : []).concat(conSs);
+  if (valori.length < 2) return '';
   const passano = getCurrentlyFilteredItems({ skipNonStd: true });
-  return valori.map(v => {
-    const js = esc(JSON.stringify(v)).replace(/'/g, '&#39;');
-    return _chipTipoHTML({ it, n: passano.filter(f => _sottoserieBadge(f) === v).length, attiva: _ssBadgeFiltro.has(v),
-      etichetta: _testoSottoserieBadge(v, currentSection), colore: 'var(--sottoserie-badge)', maiuscole: true,   // v7.370: come le sorelle
-      onSet: '_ssBadgeSet(' + js + ')', onAdd: '_ssBadgeAdd(' + js + ')',
-      titolo: it ? 'Solo questi' : 'Only these' });
-  }).join('');
+  const pairs = valori.map(v => [v, passano.filter(f => _sottoserieBadge(f) === v).length]);
+  const titolo = l => l ? 'Filtra per sottoserie' : 'Filter by subseries';
+  const C = {
+    titoloClick: titolo, titoloFisso: titolo,
+    chipTitle: l => l ? 'Solo questi' : 'Only these',
+    colore: v => v ? 'var(--sottoserie-badge)' : 'var(--text)',
+    titoloParola: () => null, titoloColore: null, coloreDelValore: true,
+    pieHTML: null, cappelloHTML: null, corpoHTML: null, unaRiga: false, maiuscole: true,
+    label: v => v ? _testoSottoserieBadge(v, currentSection) : 'Standard',
+    setter: i => '_ssBadgeSet(_ssBadgeVals[' + i + '])',
+    adder: i => '_ssBadgeAdd(_ssBadgeVals[' + i + '])',
+    tutte: null, partizione: true,
+    setVals: vals => { _ssBadgeVals = vals; },
+    attivo: v => _ssBadgeFiltro.has(v),
+    filtroAcceso: () => _ssBadgeFiltro.size > 0
+  };
+  return '<div style="width:100%;" data-bm="sottoserie">' + _specchiettoTipiHTML(pairs, true, true, null, C, 0) + '</div>';
 }
 
 function _sottoserieDellaSezione() {
@@ -41234,11 +41371,15 @@ function _aggiornaCasellaSottoserieRetro() {
 function _aggiornaCasellaSottoserie() {
   const g = document.getElementById('series-sottoserie-group');
   const cb = document.getElementById('series-has-subseries-input');
-  const acceso = !!(cb && cb.checked && currentUser?.isAdmin);
+  const admin = !!currentUser?.isAdmin;
+  const acceso = !!(cb && cb.checked && admin);
   if (g) g.style.display = acceso ? '' : 'none';
+  // 🔄 v7.399 (Franco: «creerei un tab Sottoserie … ove mettere tutti i campi relativi alle sottoserie») - il tab ora
+  //    contiene le due spunte («Ha sottoserie», «Ha sottoserie di retro»): si vede sempre all'admin, la spunta accende
+  //    solo la tabellina. Prima il tab nasceva con la spunta, che stava nel tab Generale.
   const btn = document.getElementById('series-tab-btn-sottoserie');
-  if (btn) btn.style.display = acceso ? '' : 'none';
-  if (!acceso) {
+  if (btn) btn.style.display = admin ? '' : 'none';
+  if (!admin) {
     const aperto = document.querySelector('#add-series-modal .series-tab-panel[data-tab="sottoserie"]');
     if (aperto && aperto.style.display !== 'none') switchSeriesTab('serie');
   }
@@ -41336,6 +41477,7 @@ function _ripristinaFlagSerie(s) {
   spunta('series-commento-album-input',            s && s.haCommentoAlbum);   // v7.385
   spunta('series-tipo-fpa-input',                  s && s.haTipoFpa);   // v7.385
   spunta('series-vignette-input',                  s && s.haVignette);   // v7.397
+  { const nf = document.getElementById('series-nome-fig-input'); if (nf) nf.value = _nomeFigValido(s && s.nomeFig) || 'no'; }   // v7.399
   spunta('series-usa-sottonome-input',             s && s.usaSottonome);   // v7.386
   { const ta = document.getElementById('series-tipi-fpa-input'); if (ta) ta.value = (s && Array.isArray(s.tipiFpa)) ? s.tipiFpa.join('\n') : ''; }   // v7.386
   spunta('series-pers-da-fpa-input',               s && s.persDaFpa);   // v7.385
@@ -41355,6 +41497,7 @@ function _ripristinaFlagSerie(s) {
   // Dieci flag, dieci ripristini.
   spunta('series-has-free-version-input',          _spuntaVersioneSerie(s, 'figurines', 'free'));        // v6.235
   spunta('series-has-retro-free-version-input',    _spuntaVersioneSerie(s, 'retros',    'free'));   // v6.248
+  spunta('series-has-retro-slim-input',            _spuntaVersioneSerie(s, 'retros',    'slim'));   // v7.399
   // 🆕 v6.784 - e i blocchi per tipologia. 🔴 QUI e non altrove: e' il punto in cui la
   //    form si riempie, e le sue caselle seguono la stessa regola delle dieci qui sopra - cio' che
   //    non si ripristina, il salvataggio lo azzera. Disegnarli al primo `switchSeriesTab` sarebbe
@@ -41991,6 +42134,7 @@ async function saveSeries() {
   const haCommentoAlbum = !!document.getElementById('series-commento-album-input')?.checked; // v7.385
   const haTipoFpa = !!document.getElementById('series-tipo-fpa-input')?.checked; // v7.385
   const haVignette = !!document.getElementById('series-vignette-input')?.checked; // v7.397
+  const nomeFig = _nomeFigValido(document.getElementById('series-nome-fig-input')?.value) || 'no'; // v7.399
   const usaSottonome = !!document.getElementById('series-usa-sottonome-input')?.checked; // v7.386
   // v7.386 - la lista delle tipologie: una per riga, senza vuoti né doppi (maiuscole e minuscole contano come la stessa)
   const tipiFpa = String(document.getElementById('series-tipi-fpa-input')?.value || '').split('\n').map(x => x.trim()).filter(Boolean)
@@ -42246,7 +42390,7 @@ async function saveSeries() {
     if (editId) {
       const idx = series.findIndex(x => x.id === editId);
       if (idx >= 0) {
-        series[idx] = { ...series[idx], colonne, name, year: +year, count: +count, desc, descIt, img: imgUrl || series[idx].img, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */, haCommentoAlbum /* v7.385 */, usaSottonome /* v7.386 */, haTipoFpa /* v7.385 */, haVignette /* v7.397 */, tipiFpa /* v7.386 */, persDaFpa /* v7.385 */, haTaglie /* v7.385 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(series[idx].perTDA) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? series[idx].countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? series[idx].countUnofficialVariations ?? null, countChange: countChange ?? series[idx].countChange ?? null, countRetroChange: countRetroChange ?? series[idx].countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? series[idx].countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? series[idx].countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? series[idx].countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? series[idx].countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */ };
+        series[idx] = { ...series[idx], colonne, name, year: +year, count: +count, desc, descIt, img: imgUrl || series[idx].img, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */, haCommentoAlbum /* v7.385 */, usaSottonome /* v7.386 */, haTipoFpa /* v7.385 */, haVignette /* v7.397 */, nomeFig /* v7.399 */, tipiFpa /* v7.386 */, persDaFpa /* v7.385 */, haTaglie /* v7.385 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(series[idx].perTDA) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? series[idx].countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? series[idx].countUnofficialVariations ?? null, countChange: countChange ?? series[idx].countChange ?? null, countRetroChange: countRetroChange ?? series[idx].countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? series[idx].countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? series[idx].countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? series[idx].countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? series[idx].countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */ };
         // 🔴 v6.172 - IL PAYLOAD NON PORTA PIU' `items`. Vedi `_serieSenzaItems`: qui cambiano
         // nome, anno, spunte e conteggi — campi di livello serie — e il documento intero partiva
         // lo stesso, 521 KB per Serie 3, perche' lo spread qui sopra si porta dietro gli oggetti.
@@ -42268,7 +42412,7 @@ async function saveSeries() {
         }
       }
     } else {
-      const newS = { colonne, name, year: +year, count: +count||0, desc, descIt, img: imgUrl, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */, haCommentoAlbum /* v7.385 */, usaSottonome /* v7.386 */, haTipoFpa /* v7.385 */, haVignette /* v7.397 */, tipiFpa /* v7.386 */, persDaFpa /* v7.385 */, haTaglie /* v7.385 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(null) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? null, countChange: countChange ?? null, countRetroChange: countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */, created: new Date().toISOString() };
+      const newS = { colonne, name, year: +year, count: +count||0, desc, descIt, img: imgUrl, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */, haCommentoAlbum /* v7.385 */, usaSottonome /* v7.386 */, haTipoFpa /* v7.385 */, haVignette /* v7.397 */, nomeFig /* v7.399 */, tipiFpa /* v7.386 */, persDaFpa /* v7.385 */, haTaglie /* v7.385 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(null) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? null, countChange: countChange ?? null, countRetroChange: countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */, created: new Date().toISOString() };
       const saved = await fsSave('series', newS);
       _cache.series.push(saved);
     }
@@ -47428,6 +47572,50 @@ function _annClonaQui(i) {
 function _annClona(i) {
   _annApriFinestra(i);
   _annClonaQui(i);
+}
+// 🆕 v7.399 (Franco: «vorrei un tasto "Crea annuncio" sulla scheda di ogni articolo; parte la funzione di creazione
+//    annuncio, popolando tutti i campi che si possono compilare, di quel form, sulla base delle informazioni presenti
+//    nella scheda di dettaglio») - LA FINESTRA «NUOVO ANNUNCIO» DELLA TABELLA ANNUNCI (`_annApriFinestra(null)`),
+//    riempita dall'articolo: Serie, Tipologia, Articolo (anche una versione: la tendina tiene lo scelto); la Copia se
+//    l'articolo ne ha una sola, e da lei Voto, Iniziale e Condizioni (`_annBloccaDaCopia`); Titolo ITA e Titolo ENG
+//    col nome completo dell'articolo, se non è un album. Scelte di Franco: con più copie la tendina resta da scegliere;
+//    sugli album i testi per account restano al tasto «Applica valori da coppia Account - Articolo», come sempre.
+//    Restano da scrivere Sito, Account, Finale e Link: nella scheda non ci sono.
+// ⚠️ Prima legge gli annunci, se non sono ancora letti: il Salva scrive la lista intera (`_annScrivi`), e con la lista
+//    vuota la riscriverebbe con il solo annuncio nuovo.
+async function creaAnnuncioDaArticolo(id) {
+  if (!currentUser?.isAdmin) return;
+  const it = currentLang === 'it';
+  const f = _articoloVivo(id);
+  if (!f) return;
+  if (!_annLetti) {
+    try {
+      const d = (await fsGetAll('settings')).find(x => x.id === 'annunci');
+      _annRighe = (d && Array.isArray(d.righe)) ? d.righe : [];
+      _annRighe.forEach(r => { if (r.sito === 'Subito') r.sito = 'Subito.it'; });
+      _annLetti = true;
+    } catch (e) {
+      console.error('creaAnnuncioDaArticolo', e);
+      toast((it ? '⚠️ Non riesco a leggere gli annunci: ' : '⚠️ Cannot read the listings: ') + (e?.message || e), 'error');
+      return;
+    }
+  }
+  _annApriFinestra(null);
+  const ov = document.getElementById('annuncio-modal');
+  if (ov) ov.style.zIndex = '10001';   // sopra la scheda dell'articolo, che resta aperta sotto
+  const v = x => document.getElementById(x);
+  const tipo = _aggTipoDi(f);
+  v('ann-serie').value = f.seriesId || '';
+  v('ann-tipo').innerHTML = _annOpzioniTipologia(f.seriesId || '', tipo);
+  v('ann-articolo').innerHTML = _annOpzioniArticolo(f.seriesId || '', tipo, f.id);
+  const copie = Array.isArray(f.copie) ? f.copie : [];
+  v('ann-copia').innerHTML = _annOpzioniCopia(f.id, copie.length === 1 ? _annChiaveCopia(copie[0], 0) : null);
+  _annBloccaDaCopia();
+  if (f.section !== 'albums') {
+    const nome = _annNomeArticolo(f);
+    v('ann-titolo').value = nome;
+    v('ann-titolo-en').value = nome;
+  }
 }
 // 🗑️ v7.201 - via `_annCaricaZip` (lo zip su Cloudinary come file «raw»): vedi `_annSalva`.
 async function _annScrivi(righe) {
@@ -52618,7 +52806,11 @@ const VERSIONI_ARTICOLO = [
     // 🆕 v7.378 (Franco: «aggiungimi una hint al mouse hovering sul badge SLIM») - il `title` del badge (`_badgeVersioneHTML`)
     hintBadgeIt: 'Versione più sottile della figurina', hintBadgeEn: 'Thinner version of the sticker',
     itBreve: 'Slim', enBreve: 'Slim', livello: 'capo', partenza: ['base'],
-    idForm: 'fe-is-slim', sempre: true,
+    // 🔄 v7.399 (Franco: «portare anche questa tdv come flag sulle serie»; «una, nei Retro») - NON PIÙ `sempre`: la serie
+    //    la dichiara con una spunta sola, nei Retro (`hasRetroSlim`), e le figurine con retro la seguono (`segue`),
+    //    perché è il retro a essere sottile: la Slim di una fcr la decide il suo retro. `segue` = la tipologia che decide.
+    idForm: 'fe-is-slim', segue: 'retros',
+    flagSerieRetro: 'hasRetroSlim', idSpuntaSerieRetro: 'series-has-retro-slim-input',
     esportaIt: 'Slim', esportaEn: 'slim versions',
     esportaParolaIt: 'Slim', esportaParolaEn: 'slim versions',
     // 🆕 v7.370 (Franco: «il tab "Slim" chiamalo "Versione slim"; attenzione: singolare, dato che la slim è sempre solo
@@ -52740,6 +52932,8 @@ function _versioneAmmessa(chiave, f, serie) {
   //    tipologie né la serie contenitore. Senza spunte, nessuna versione (la regola v6.146).
   if (f && f.tipoProdotto) return _versioniDelTipo(f.tipoProdotto).includes(chiave);
   const sez = (f && f.section) || 'figurines';
+  // 🆕 v7.399 - la Slim delle figurine con retro segue quella dei retro (console e serie): la decide il retro
+  if (v.segue && sez !== v.segue) return _versioneAmmessa(chiave, { section: v.segue }, serie);
   if (!_versioneEsistePerTDA(chiave, sez)) return false;   // livello 1: non esiste
   if (v.sempre) return true;   // v7.078: la versione sigillata non ha spunta per serie
   const detta = _dichiarazionePerTDA(serie, sez, chiave);  // livello 2
@@ -55733,6 +55927,16 @@ function _disegnaPersMod() {
       + ' <span style="font-size:0.72rem;color:var(--text);opacity:0.75;">(' + (it ? 'dalle Figurine per album collegate' : 'from the linked album stickers') + ')</span>';
     return;
   }
+  // 🆕 v7.399 (Franco: «sugli articoli in versione omaggio o slim non dovrebbe essere possibile associare un personaggio.
+  //    in generale su tutti quelli non base») - un articolo non base (`_eBase`) mostra il personaggio che ricava dalla sua
+  //    base, senza ✕ né campo: prima «Collega» da una versione scriveva sulla riga della base (`_rigaDelPersonaggio`), cioè
+  //    cambiava il personaggio della base e di tutte le sue versioni. `toccato` resta falso: il Salva non scrive niente.
+  if (!_eBase(f)) {
+    const pp = f.id ? personaggiDiArticolo(f, ix) : [];
+    el.innerHTML = (pp.length ? pp.map(p => esc((_personaggiDati.perId.get(p) || {}).nome || p)).join('<br>') : '—')
+      + ' <span style="font-size:0.72rem;color:var(--text);opacity:0.75;">(' + (it ? 'dall\'articolo base: si collega lì' : 'from the base item: link it there') + ')</span>';
+    return;
+  }
   if (m.pids === null) {
     const riga = f.id ? _rigaDelPersonaggio(f, ix) : null;
     m.orig = riga ? [...(_personaggiDati.dirPerArt.get(riga.id) || [])] : [];
@@ -55910,6 +56114,35 @@ async function _scriviRetroCondivisiSullAltra(sid, cid) {
     x.retroCondivisiId = deve;
     await fsSave('series', _serieSenzaItems(x));
   }
+}
+// 🆕 v7.399 (Franco: «io associo fcr non slim a retro non slim e in automatico la fcr slim associata prende il retro slim
+//    associato al retro associato alla fcr non slim»; sui retro senza slim, oggi gli 8 errori di stampa: «non hanno slim
+//    associato; se domattina ne esistesse uno, lo posso creare io a mano») - LA SLIM SEGUE LA NORMALE. Dopo ogni
+//    scrittura di una fcr normale con un retro R: le sue fcr slim (`isSlim`, `baseFigurineId` = lei) prendono il retro
+//    slim di R (il retro `isSlim` con `baseFigurineId` = R). Una slim che l'ha già non si riscrive. R senza slim: la slim
+//    non si tocca, e se il retro è appena cambiato un messaggio lo dice. Tolto il retro alla normale: la slim non si tocca.
+async function _retroSlimAllaSlim(item, prima) {
+  if (!item || item.section !== 'figurines' || item.isSlim || !item.id || !item.retroId) return;
+  const tutte = getData('figurines', []);
+  const slims = tutte.filter(x => x && x.isSlim && x.section === 'figurines' && x.baseFigurineId === item.id);
+  if (!slims.length) return;
+  const it = currentLang === 'it';
+  const rs = tutte.filter(x => x && x.isSlim && x.section === 'retros' && x.baseFigurineId === item.retroId);
+  if (rs.length !== 1) {
+    if (!prima || (prima.retroId || null) !== item.retroId) {
+      toast(it ? (rs.length ? '⚠️ Il retro scelto ha più versioni slim: la figurina slim resta com\'era'
+                            : '⚠️ Il retro scelto non ha la versione slim: la figurina slim resta com\'era')
+               : '⚠️ The chosen back has no single slim version: the slim sticker is unchanged', 'warn', 'alto');
+    }
+    return;
+  }
+  let fatti = 0;
+  for (const s of slims) {
+    if (s.retroId === rs[0].id) continue;
+    await _saveFigurineItem(Object.assign({}, s, { retroId: rs[0].id }));
+    fatti++;
+  }
+  if (fatti) toast(it ? '🔗 Anche la figurina slim ha preso il suo retro slim' : '🔗 The slim sticker got its slim back too', 'success', 'alto');
 }
 // La chiama `_saveFigurineItem` dopo OGNI scrittura di un articolo: è il punto da cui passano tutte (scheda, carica
 // foto, rimuovi sfondo, tabella). Se è cambiata la foto di un retro con un corrispondente, la stessa va di là. Il
@@ -58600,17 +58833,37 @@ function _frasePerQuesta(n) {
 //    suo corpo, `[data-rg-corpo]`, figlio diretto: chiudere la serie chiude tutti i suoi blocchi, il titolo resta.
 //    I due corpi sono `display:flex`, e lo si rimette scritto: `''` toglierebbe il flex scritto sull'elemento.
 // 📌 Ogni ricerca riparte tutta aperta: lo stato non si ricorda, i risultati si ridisegnano da capo.
+// 🔄 v7.399 (Franco: «il collassatore per serie nel risultato fatto dalla maschera di ricerca per tipologie di articolo si
+//    perde; chiudendo tutti i collassatori, aprendo la scheda di un articolo, e salvando, quando si torna nel risultato
+//    della ricerca, i collassatori sono aperti») - LA STESSA RICERCA SI RICORDA I BLOCCHI CHIUSI. Ogni blocco ha la sua
+//    chiave (`data-rg-chiave`: la serie, o serie|tipologia|sottoserie) e i chiusi stanno in `_rgChiusi`, legati alla
+//    ricerca che li ha chiusi (`_rgChiusiPer`: RG o tipologia, più il testo). Un ridisegno della stessa ricerca (un
+//    salvataggio, un filtro) li richiude; una ricerca diversa riparte tutta aperta, come prima.
+var _rgChiusi = new Set(), _rgChiusiPer = null;
+function _rgRichiudi(el, per) {
+  if (per !== _rgChiusiPer) { _rgChiusi = new Set(); _rgChiusiPer = per; return; }
+  if (!el || !_rgChiusi.size) return;
+  el.querySelectorAll('[data-rg-blocco][data-rg-chiave]').forEach(b => {
+    if (!_rgChiusi.has(b.getAttribute('data-rg-chiave'))) return;
+    const btn = b.querySelector('.rg-collassa');
+    if (btn && btn.closest('[data-rg-blocco]') === b) _rgCollassa(btn, true);
+  });
+}
 function _rgTastoCollassa() {
   const it = currentLang === 'it';
   return '<button type="button" class="rg-collassa" onclick="event.stopPropagation();_rgCollassa(this)" aria-expanded="true"'
     + ' title="' + (it ? 'Chiudi questi risultati' : 'Collapse these results') + '"'
     + ' style="background:none;border:none;color:var(--text);cursor:pointer;font-size:1rem;line-height:1;padding:0 0.2rem;flex-shrink:0;">▾</button>';
 }
-function _rgCollassa(btn) {
+function _rgCollassa(btn, soloChiudi) {
   const blocco = btn.closest('[data-rg-blocco]');
   const corpo = blocco && blocco.querySelector(':scope > [data-rg-corpo]');
   if (!corpo) return;
   const chiudi = corpo.style.display !== 'none';
+  if (soloChiudi && !chiudi) return;
+  // v7.399 - ricordato per i ridisegni della stessa ricerca (`_rgRichiudi`)
+  const _k = blocco.getAttribute ? blocco.getAttribute('data-rg-chiave') : null;
+  if (_k && !soloChiudi && typeof _rgChiusi !== 'undefined') { if (chiudi) _rgChiusi.add(_k); else _rgChiusi.delete(_k); }
   corpo.style.display = chiudi ? 'none' : 'flex';
   const it = currentLang === 'it';
   btn.textContent = chiudi ? '▸' : '▾';
@@ -59033,7 +59286,7 @@ function renderCatalogSearch(q) {
           // pillole fuori dallo schermo.
           // Lo stacco fra gruppi e' piu' largo di quello dentro un gruppo (0.7 contro 0.3): e' cosi'
           // che si vede DOVE finisce una figurina e ne comincia un'altra, senza cornici ne' righelli.
-          return `<div data-rg-blocco>
+          return `<div data-rg-blocco data-rg-chiave="${esc(s.id + '|' + sec + '|' + _b.eti)}">
             <!-- 🆕 v6.394 (Franco) - BIANCO E FRA PARENTESI. L'arancione stava a ΔE 7 dal colore
                  della Variazione ufficiale: due cose diverse dette con lo stesso colore. Franco ha
                  guardato la tavolozza e ha deciso di NON prendere un altro colore — la tavola e'
@@ -59370,11 +59623,13 @@ function renderCatalogSearch(q) {
     // ⚠️ Col `gap` sparisce anche il `margin-bottom` dell'INTESTAZIONE: sommato al gap sarebbe
     // stato uno spazio doppio nel punto piu' visibile della card.
     // v7.186 - il blocco della serie si chiude col suo triangolo (`_rgCollassa`): i risultati stanno nel suo corpo
-    return `<div data-rg-blocco style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:0.6rem 0.75rem;margin-bottom:0.6rem;display:flex;flex-direction:column;gap:1rem;">
+    return `<div data-rg-blocco data-rg-chiave="${esc(s.id)}" style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:0.6rem 0.75rem;margin-bottom:0.6rem;display:flex;flex-direction:column;gap:1rem;">
       ${seriesHeader}
       ${figsHTML ? `<div data-rg-corpo style="display:flex;flex-direction:column;gap:1rem;">${figsHTML}</div>` : ''}
     </div>`;
   }).join('') + _rgPers;   // v7.112: i personaggi dopo tutti gli articoli
+  // 🆕 v7.399 - i blocchi chiusi restano chiusi quando la stessa ricerca si ridisegna (`_rgRichiudi`)
+  if (typeof _rgRichiudi === 'function') _rgRichiudi(resultsEl, (_dentro ? 'rt:' + (typeof _rtSez !== 'undefined' ? _rtSez : '') : 'rg') + '|' + qn);
 }
 // 🆕 v7.112 (Franco) - I PERSONAGGI NELLA RICERCA GLOBALE: quelli il cui nome corrisponde (la stessa
 //    `_matchRicerca` degli articoli), ognuno col numero dei suoi articoli come nella card dell'hub (senza le
@@ -60215,8 +60470,13 @@ const VETRINA_TITOLO = { it: 'Le Serie Sgorbions', en: 'The Sgorbions Series' };
 //    sin da subito che devo anche registrarmi è una seccatura; lo direi all'ultimo momento
 //    possibile: dopo che ho cliccato "accedi"») — SOLO «ACCEDI». La registrazione la trova nella
 //    finestra che si apre, al tab accanto; e per questo `vetrinaChiediAccesso` apre il LOGIN.
-const VETRINA_INVITO = { it: '(accedi per vederle !)',
-                         en: '(sign in to see them !)' };
+// 🔄 v7.399 (Franco: «la frase "(Accedi per vederle!)" diventa "(Accedi al sito per vedere le serie!)"») - minuscola e
+//    spazio prima del «!» come prima
+const VETRINA_INVITO = { it: '(accedi al sito per vedere le serie !)',
+                         en: '(sign in to the site to see the series !)' };
+// 🆕 v7.399 (Franco: «sotto al carosello, anche qui una frase analoga a quella già presente, che recita "(Accedi al sito
+//    per vederli!)"») - la gemella sotto il carosello degli articoli della home (`#carosello-invito`), stessa veste
+const VETRINA_INVITO_CAROSELLO = { it: '(accedi al sito per vederli !)', en: '(sign in to the site to see them !)' };
 const VETRINA_INVITO_GRIGLIA = { it: 'Accedi per vedere', en: 'Sign in to see' };
 // 🆕 v6.953 (Franco: «scrivila in maiuscolo; e poi con "ACCEDI" su una riga e "PER VEDERE"
 //    sull'altra») — IL VELO HA LE SUE DUE RIGHE. Il maiuscolo lo fa il CSS; qui c'e' solo dove
@@ -60423,6 +60683,20 @@ function renderHomeSeries() {
   //    appoggiava ai numeroni dell'hero (📏 -8px a 390). Il margine sta nell'index.
   const car = document.getElementById('home-carosello-sez');
   if (car) car.classList.toggle('senza-vetrina', !serie.length);
+  // 🆕 v7.399 - l'invito sotto il carosello degli articoli: solo a chi non ha fatto l'accesso
+  const invC = document.getElementById('carosello-invito');
+  if (invC) {
+    const fuori = !(typeof currentUser !== 'undefined' && currentUser);
+    invC.style.display = fuori ? '' : 'none';
+    invC.textContent = VETRINA_INVITO_CAROSELLO[currentLang === 'it' ? 'it' : 'en'];
+  }
+  // 🆕 v7.399 - e la copertina del Quiz nell'hero (sotto i 1200px la spegne lo stile)
+  const qzCop = document.getElementById('home-quiz-copertina');
+  if (qzCop) {
+    qzCop.style.display = (typeof currentUser !== 'undefined' && currentUser) ? 'none' : '';
+    const fr = qzCop.querySelector('.quiz-copertina-frase');
+    if (fr) fr.textContent = currentLang === 'it' ? 'Gioca al Quiz Sgorbions !' : 'Play the Sgorbions Quiz !';
+  }
   if (!serie.length) { sez.style.display = 'none'; grid.innerHTML = ''; return; }
   const it = currentLang === 'it';
   sez.style.display = '';
@@ -63473,11 +63747,13 @@ let _famigliaInApertura = false;     // vero solo mentre `apriFamiglia` / `scegl
 const _FAM_TAB = ['attaccare', 'figurines'];   // Franco: il primo «quello selezionato di default»
 function _famiglieDati(s) {
   return (s && Array.isArray(s.famiglieDati) ? s.famiglieDati : []).filter(d => d && String(d.nome || '').trim())
-    .map(d => ({ nome: String(d.nome).trim(), ordine: Number.isFinite(+d.ordine) && d.ordine !== null && d.ordine !== '' ? +d.ordine : null,
+    .map(d => Object.assign({ nome: String(d.nome).trim(), ordine: Number.isFinite(+d.ordine) && d.ordine !== null && d.ordine !== '' ? +d.ordine : null,
                  pagine: Array.isArray(d.pagine) ? d.pagine.map(Number).filter(n => Number.isInteger(n) && n > 0) : [],
                  pagineAlbum: Array.isArray(d.pagineAlbum) ? d.pagineAlbum.map(_famPagina).filter(x => x !== null) : null, img: d.img || null,
                  // 🆕 v7.238 - il tab Ebay della finestra: il flag e i testi per account, come sull'album
-                 forSale: d.forSale === true, testiAccount: d.testiAccount && typeof d.testiAccount === 'object' ? d.testiAccount : null }));
+                 forSale: d.forSale === true, testiAccount: d.testiAccount && typeof d.testiAccount === 'object' ? d.testiAccount : null },
+                 // v7.399 - il nome sulla figurina, solo se scritto (assente = come la serie); il controllo qui per i banchi delle prove
+                 ['no', 'alto', 'basso'].includes(d.nomeFig) ? { nomeFig: d.nomeFig } : {}));
 }
 function _famigliaDato(s, nome) {
   return _famiglieDati(s).find(d => d.nome === nome) || { nome, ordine: null, pagine: [], pagineAlbum: null, img: null, forSale: false, testiAccount: null };
@@ -63825,6 +64101,9 @@ function apriFinestraFamiglia(el) {
     + '<div class="fam-pannello" data-tab="generale">'
     + lab(it ? 'Ordine' : 'Order')
     + '<input id="fam-ordine" class="form-input" type="number" step="1" value="' + (d.ordine ?? '') + '" style="max-width:8rem;">'
+    // 🆕 v7.399 - il nome sulla figurina della famiglia (`_nomeSullaFigurina`; vince su sottoserie e serie)
+    + lab(it ? 'Nome sulla figurina' : 'Name on the sticker')
+    + '<select id="fam-nome-fig" class="form-input" style="max-width:14rem;">' + _nomeFigOpzioniHTML(d.nomeFig, true) + '</select>'
     + lab(it ? 'Pagine' : 'Pages')
     + _famSceltaPagineHTML(d, it)
     + lab(it ? 'Foto della card' : 'Card photo')
@@ -63885,6 +64164,9 @@ async function _famigliaSalva(dove) {
   // v7.238 - il tab Ebay: il flag e i testi per account (tutto vuoto = null, come sull'album)
   riga.forSale = !!document.getElementById('fam-for-sale')?.checked;
   riga.testiAccount = document.getElementById('fe-testi-account') ? _feTestiAccount() : prec.testiAccount;
+  // v7.399 - il nome sulla figurina: vuoto (come la serie) non si scrive
+  const nf = _nomeFigValido(document.getElementById('fam-nome-fig') ? document.getElementById('fam-nome-fig').value : prec.nomeFig);
+  if (nf) riga.nomeFig = nf;
   const prima = s.famiglieDati;
   s.famiglieDati = _famiglieDati(s).filter(d => d.nome !== nome).concat([riga]);
   // v7.252 - i tre tasti spenti insieme mentre si salva (lo stato dei due «Salva e …» si ricorda per riaccenderli)
@@ -64013,6 +64295,7 @@ async function _ftSalva() {
     if (ordine === d.ordine && forSale === d.forSale && JSON.stringify(testiAccount) === JSON.stringify(d.testiAccount || null)) continue;
     const riga = { nome, ordine, pagine: d.pagine, img: d.img, forSale, testiAccount };
     if (d.pagineAlbum) riga.pagineAlbum = d.pagineAlbum;
+    if (d.nomeFig) riga.nomeFig = d.nomeFig;   // v7.399 - non è in tabella: resta com'è
     nuove.push(riga);
   }
   if (!nuove.length) { if (st) st.textContent = it ? 'Niente da salvare: nessuna famiglia è cambiata.' : 'Nothing changed.'; return; }
@@ -64042,6 +64325,7 @@ async function _famigliaScriviFoto(s, nome, url, zitto) {   // `zitto`: nel giro
   const riga = { nome, ordine: d.ordine, pagine: d.pagine, img: url };
   if (d.pagineAlbum) riga.pagineAlbum = d.pagineAlbum;   // v7.234: anche le pagine dell'album restano
   riga.forSale = d.forSale; riga.testiAccount = d.testiAccount;   // v7.238: e il tab Ebay
+  if (d.nomeFig) riga.nomeFig = d.nomeFig;   // v7.399: e il nome sulla figurina
   s.famiglieDati = _famiglieDati(s).filter(x => x.nome !== nome).concat([riga]);
   try { await fsSave('series', _serieSenzaItems(s)); }
   catch (e) {
@@ -64150,7 +64434,7 @@ async function _caricaFotoSottoserie(ev) {
   //    del dato si decide: chi non ha una foto resta una STRINGA, come dalla v6.679.
   serie.sottoserie = _sottoserieDef(serie).map(v => {
     const img = (v.nome === dove.nome) ? url : v.img;
-    return _ssVoce(v.nome, img, v.fpaDiverse);   // v7.387: la spunta resta
+    return _ssVoce(v.nome, img, v.fpaDiverse, v.nomeFig);   // v7.387: la spunta resta; v7.399: e il nome sulla figurina
   });
   try { await fsSave('series', _serieSenzaItems(serie)); }
   catch (e) {
@@ -64178,7 +64462,7 @@ async function _sottoserieScriviFoto(serie, nome, url) {
   const prima = serie.sottoserie;
   serie.sottoserie = _sottoserieDef(serie).map(v => {
     const img = (v.nome === nome) ? url : v.img;
-    return _ssVoce(v.nome, img, v.fpaDiverse);   // v7.387: la spunta resta
+    return _ssVoce(v.nome, img, v.fpaDiverse, v.nomeFig);   // v7.387: la spunta resta; v7.399: e il nome sulla figurina
   });
   try { await fsSave('series', _serieSenzaItems(serie)); }
   catch (e) {
@@ -67271,6 +67555,12 @@ function toggleConCommentoFilter() {
   currentItemPage = 1;
   try { renderItems(); } catch(e) { console.error('renderItems (toggleConCommentoFilter)', e); }
 }
+// 🆕 v7.399 - «Con slim» / «Senza slim»: come «Visibili» / «Invisibili», un comando solo per le due facce
+function toggleSlimFilter(quale) {
+  _slimFilter = (_slimFilter === quale) ? 'tutti' : quale;
+  currentItemPage = 1;
+  try { renderItems(); } catch(e) { console.error('renderItems (toggleSlimFilter)', e); }
+}
 // 🆕 v7.304 - «Con doppie», copiato da «Con commento album»
 function toggleConDoppieFilter() {
   _conDoppieFilter = !_conDoppieFilter;
@@ -67468,6 +67758,7 @@ function renderItemTypeFilters() {
       _conNomeCaroselloFilter = false;   // v6.992 - e il suo gemello
       _conCommentoFilter = false;   // v7.179
       _conDoppieFilter = false;     // v7.304
+      _slimFilter = 'tutti';        // v7.399
       _visibilitaFilter = 'all';    // v6.545 - e questo e' quel punto
     }
     {
@@ -67551,6 +67842,11 @@ function renderItemTypeFilters() {
       // spegne l'altra, e non c'e' modo di averle accese insieme.
       ha += `<div style="display:flex;align-items:center;gap:0.4rem;"><button class="toggle-btn-blue ${_visibilitaFilter === 'visibili' ? 'on' : ''}" onclick="toggleVisibilitaFilter('visibili')" title="${itl ? 'Solo gli articoli che gli utenti normali vedono' : 'Only items normal users can see'}"></button><span style="font-size:0.82rem;color:var(--text);">${itl ? 'Visibili' : 'Visible'}</span></div>`;
       ha += `<div style="display:flex;align-items:center;gap:0.4rem;"><button class="toggle-btn-blue ${_visibilitaFilter === 'invisibili' ? 'on' : ''}" onclick="toggleVisibilitaFilter('invisibili')" title="${itl ? 'Solo gli articoli nascosti agli utenti normali' : 'Only items hidden from normal users'}"></button><span style="font-size:0.82rem;color:var(--text);">${itl ? 'Invisibili' : 'Invisible'}</span></div>`;
+      // 🆕 v7.399 - «Con slim» / «Senza slim», solo nei retro di una serie che ha retro slim (oggi la serie 4)
+      if (_serieHaRetroSlim()) {
+        ha += `<div style="display:flex;align-items:center;gap:0.4rem;"><button class="toggle-btn-blue ${_slimFilter === 'con' ? 'on' : ''}" onclick="toggleSlimFilter('con')" title="${itl ? 'Retro normali che hanno la versione slim' : 'Normal backs that have a slim version'}"></button><span style="font-size:0.82rem;color:var(--text);">${itl ? 'Con slim' : 'With slim'}</span></div>`;
+        ha += `<div style="display:flex;align-items:center;gap:0.4rem;"><button class="toggle-btn-blue ${_slimFilter === 'senza' ? 'on' : ''}" onclick="toggleSlimFilter('senza')" title="${itl ? 'Retro normali senza la versione slim' : 'Normal backs without a slim version'}"></button><span style="font-size:0.82rem;color:var(--text);">${itl ? 'Senza slim' : 'Without slim'}</span></div>`;
+      } else _slimFilter = 'tutti';   // fuori di lì non ha tasto: non deve restare acceso
       // v7.333 - tutte queste sono del solo admin: interruttore arancio
       ha = ha.split('class="toggle-btn-blue ').join('class="toggle-btn-blue toggle-btn-admin ');
       } else ha = _ORIENT_SEGNO;
@@ -68132,6 +68428,8 @@ const _FILTRI = [
                                   acceso: () => _ristampaFilter !== 'tutte' },
   { nome: 'con nome carosello',   azzera: () => { _conNomeCaroselloFilter = false; },   // v6.992
                                   acceso: () => _conNomeCaroselloFilter },
+  { nome: 'slim',                 azzera: () => { _slimFilter = 'tutti'; },   // v7.399
+                                  acceso: () => _slimFilter !== 'tutti' },
   { nome: 'visibilita',           azzera: () => { _visibilitaFilter = 'all'; },
                                   acceso: () => _visibilitaFilter !== 'all' },
   // 🔴 IL COLPEVOLE DEL 5 SETTEMBRE: c'era nelle prime due liste e non nella terza.
@@ -68347,8 +68645,13 @@ function getCurrentlyFilteredItems(opts) {
   // v7.393 - la parodia sta sul personaggio: l'indice dei personaggi, e i personaggi chiesti se mancano
   const _idxParodia = _parodiaFilter ? _indiciPersonaggi() : null;
   if (_idxParodia) _parodiaCaricaPoi(renderItems);
+  // 🆕 v7.399 - «Con slim» / «Senza slim»: i retro normali che hanno una slim, contati una volta sola a filtro acceso
+  const _conSlim = _slimFilter !== 'tutti'
+    ? new Set(allFigs.filter(x => x.seriesId === currentSeriesId && x.section === 'retros' && x.isSlim && x.baseFigurineId).map(x => x.baseFigurineId))
+    : null;
   return allFigs.filter(f => {
     if (f.seriesId !== currentSeriesId || f.section !== currentSection) return false;
+    if (_conSlim && (f.isSlim || _conSlim.has(f.id) !== (_slimFilter === 'con'))) return false;   // v7.399
     // 🆕 v6.651 - LA SOTTOSERIE CHE SI STA GUARDANDO. Sta qui e non in un secondo modo di
     //    disegnare la griglia: cosi' conteggi, riquadri, paginazione, export, «aggiungi i
     //    risultati alla tua lista» e la VISTA TABELLARE la rispettano senza saperne nulla.
@@ -70152,17 +70455,16 @@ function renderRaggrSummaries() {
       + `</div>`;
   }).join('');
   el.innerHTML = html;
-  // 🆕 v7.369 (Franco: «aggiungi quindi il filtro "non standard" alla sezione "Filtra per versione"») - in coda alle
-  //    pillole delle versioni, le sottoserie che fanno da badge (`_pilloleSottoserieBadgeHTML`)
+  // 🔄 v7.399 (Franco: «aggiungi una sezione, dopo "Ricerca per versione" … "Filtra per sottoserie"») - le sottoserie che
+  //    fanno da badge hanno il loro riquadro, subito dopo «Filtra per versione» (senza di lui, in testa). Fino alla
+  //    v7.398 erano pillole in coda a quel riquadro (v7.369, v7.370).
   try {
-    const _ssPill = _pilloleSottoserieBadgeHTML();
-    const _boxVer = _ssPill && el.querySelector(':scope > div[data-bm="versione"]');
-    const _unaPill = _boxVer && _boxVer.querySelector('span[style*="border-radius:999px"]');
-    // 🔄 v7.370 (Franco: «non vedo il filtro "non standard" nella form di ricerca dei retro») - in fondo alla fila finiva
-    //    DOPO «Legenda versioni», all'altro capo del riquadro: subito dopo l'ultima pillola delle versioni
-    const _pillVer = _unaPill ? [..._unaPill.parentElement.children].filter(c => /border-radius:\s*999px/.test(c.getAttribute('style') || '')) : [];
-    if (_pillVer.length) _pillVer[_pillVer.length - 1].insertAdjacentHTML('afterend', _ssPill);
-  } catch (e) { console.error('_pilloleSottoserieBadgeHTML', e); }
+    const _ssBox = _riquadroSottoserieHTML();
+    if (_ssBox) {
+      const _boxVer = el.querySelector(':scope > div[data-bm="versione"]');
+      if (_boxVer) _boxVer.insertAdjacentHTML('afterend', _ssBox); else el.insertAdjacentHTML('afterbegin', _ssBox);
+    }
+  } catch (e) { console.error('_riquadroSottoserieHTML', e); }
   // 🆕 v7.392 - la rotellina delle versioni possibili, in coda alle pillole di «Filtra per versione» (solo admin)
   try {
     const _rotV = _rotellinaConsoleHTML('versioni');
@@ -70175,7 +70477,7 @@ function renderRaggrSummaries() {
   // v6.268/v6.329 - in colonna, e la distanza fra i riquadri e' un `gap` solo.
   el.style.flexDirection = 'column';
   el.style.gap = '0.75rem';
-  el.style.display = html ? 'flex' : 'none';
+  el.style.display = el.innerHTML ? 'flex' : 'none';   // v7.399: non `html`, che non ha dentro il riquadro delle sottoserie
 }
 // ♻️ v6.330 - `_toggleRaggrRisultati` TORNA, e con lei `toggleRetroCatResults` e
 // `_retroCatResultsOpen`: la v6.328 le aveva tolte perche' i riquadri non si chiudevano piu', la
@@ -74488,6 +74790,11 @@ const _brPubblicata = v => !v.serie || !['in-arrivo', 'nascosta'].includes(_stat
 //    scritto dal browser si può truccare: detto a Franco, accettato.
 // 📌 Le foto sono quelle della griglia (`cloudinaryUrl` di sempre): nessuna trasformazione Cloudinary nuova.
 const _QZ_CFG_DI_SEMPRE = { domande: 30, aperta: 3, chiusa: 1, sbagliata: -2, saltata: -1 };
+// 🆕 v7.399 (Franco: «aggiungiamo al quiz il livello di complessità; possibili valori: FACILE, INTERMEDIO, DIFFICILE; per
+//    ora come informazione non usarla; poi definiremo set di domande per ogni livello; per ora le domande che stai facendo
+//    (quale personaggio è?) sono di livello FACILE») - I LIVELLI. Ogni domanda della partita porta `livello`; nessuno lo
+//    legge ancora: né la scelta delle domande, né la pagina, né la classifica.
+const _QZ_LIVELLI = ['FACILE', 'INTERMEDIO', 'DIFFICILE'];
 let _QZ_CFG = Object.assign({}, _QZ_CFG_DI_SEMPRE, { tda: null });   // tda null = tutte le tipologie di serie
 const _QZ_SOSPESO = 'sgorbionsQuizSospeso';
 let _qz = null;
@@ -74579,7 +74886,8 @@ async function avviaQuiz() {
   const cand = _qzCandidati();
   const pids = _qzCaso([...cand.keys()]).slice(0, _QZ_CFG.domande);
   if (!pids.length) { toast(it ? 'Nessun articolo adatto al quiz.' : 'No item suitable for the quiz.', 'error'); _qz = null; renderQuiz(); return; }
-  _qz = { fase: 'domanda', i: 0, punti: 0, domande: pids.map(pid => ({ pid, fig: _qzCaso(cand.get(pid))[0] })), stato: 'aperta', opzioni: null, esito: null, proposto: null, scritto: '' };
+  // v7.399 - ogni domanda porta il suo livello: «quale personaggio è ?» è FACILE (`_QZ_LIVELLI`)
+  _qz = { fase: 'domanda', i: 0, punti: 0, domande: pids.map(pid => ({ pid, fig: _qzCaso(cand.get(pid))[0], livello: 'FACILE' })), stato: 'aperta', opzioni: null, esito: null, proposto: null, scritto: '' };
   renderQuiz();
 }
 function _qzDomanda() { return _qz && _qz.domande[_qz.i]; }
@@ -74624,15 +74932,55 @@ function quizScegliNome(pid) {
 }
 function quizCinqueNomi() { if (_qz && _qz.stato === 'aperta') _qzPassaAChiusa(false); }
 // «Domanda successiva →»: dopo un esito si va avanti; senza aver risposto vale «saltata»
+// 🔄 v7.399 (Franco: «quando si preme "DOMANDA SUCCESSIVA", non dire quale era il nome del personaggio») - la saltata
+//    toglie i suoi punti e passa subito alla domanda dopo, senza il messaggio «Era …»
 function quizSuccessiva() {
   if (!_qz || _qz.fase !== 'domanda') return;
-  if (_qz.stato !== 'esito') return _qzEsito('saltata', _QZ_CFG.saltata);
+  if (_qz.stato !== 'esito') _qz.punti += _QZ_CFG.saltata;
   _qz.i++;
   Object.assign(_qz, { stato: 'aperta', opzioni: null, esito: null, proposto: null, scritto: '', sbagliataAperta: false });
   if (_qz.i >= _qz.domande.length) return _qzFine();
   renderQuiz();
 }
 function quizEsci() { _qz = null; renderQuiz(); }
+// 🆕 v7.399 (Franco: «Esci dal quiz, fallo del colore e formato del tasto che esce dal questionario») - le classi di
+//    «🚪 Esci dal questionario» (`_wzBtnEsci`: scritta e bordo rossi su bianco, piccolo) più `.qz-esci` per la misura
+function _qzTastoEsci(it) {
+  return '<button type="button" class="btn-secondary wz-esci wz-scritta-rossa qz-esci" onclick="quizEsci()">🚪 ' + (it ? 'Esci dal quiz' : 'Leave the quiz') + '</button>';
+}
+// 🆕 v7.399 (Franco: «quando indovino, la emoticon deve essere animata, come quando premo su "mia lista" e deve essere
+//    grossa il triplo; stessa cosa per quando sbaglio») - L'EMOTICON DEL MESSAGGIO SI MUOVE COME QUELLE DI `_mlFesta`:
+//    👏 batte quattro volte salendo; 👎 si affloscia e scende, con la lacrima blu. Un secondo. Alla fine resta ferma
+//    al suo posto (non svanisce: è dentro il messaggio). Niente con `prefers-reduced-motion`.
+function _qzAnimaEmo(el, giusta) {
+  try {
+    if (!el.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const DURATA = 1000;
+    if (giusta) {
+      const battiti = [];
+      for (let k = 0; k < 4; k++) {
+        const o = 0.1 + k * 0.2;
+        battiti.push({ transform: 'translateY(' + (-6 * k) + 'px) scale(1.25) rotate(-8deg)', offset: o });
+        battiti.push({ transform: 'translateY(' + (-6 * k - 3) + 'px) scale(0.9) rotate(6deg)', offset: o + 0.1 });
+      }
+      el.animate([{ transform: 'translateY(10px) scale(0.3)', opacity: 0 }].concat(battiti)
+        .concat([{ transform: 'translateY(0) scale(1)', opacity: 1 }]), { duration: DURATA, easing: 'ease-out' });
+    } else {
+      el.animate([
+        { transform: 'translateY(-6px) scale(0.3)', opacity: 0 },
+        { transform: 'translateY(0) scale(1.15)', opacity: 1, offset: 0.2 },
+        { transform: 'translateY(2px) scale(1) rotate(-10deg)', offset: 0.45 },
+        { transform: 'translateY(8px) scale(0.95) rotate(10deg)', offset: 0.65 },
+        { transform: 'translateY(0) scale(1) rotate(0deg)', opacity: 1 }], { duration: DURATA, easing: 'ease-in-out' });
+      const lacrima = document.createElement('span');
+      lacrima.className = 'qz-lacrima';
+      el.appendChild(lacrima);
+      lacrima.animate([{ transform: 'translateY(0)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1, offset: 0.1 },
+        { transform: 'translateY(40px)', opacity: 0 }], { duration: 650, delay: 350, easing: 'ease-in', fill: 'both' });
+      setTimeout(() => lacrima.remove(), DURATA + 100);
+    }
+  } catch (e) { /* è solo un abbellimento */ }
+}
 async function _qzFine() {
   _qz.fase = 'fine';
   if (!currentUser) {
@@ -74704,16 +75052,31 @@ function renderQuiz() {
   const h1 = '<h1 class="titolo-pagina" style="font-family:var(--font-ui);font-size:1.9rem;margin-bottom:0.6rem;">🎯 Quiz Sgorbions' + (typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('quiz') : '') + '</h1>';
   // 1. il benvenuto (testo 1, approvato da Franco) e la classifica
   if (!_qz) {
-    box.innerHTML = h1 + '<div class="qz-intro">'
-      + (it ? '<p><strong>Riconosci gli Sgorbions ?</strong></p><p>Ti mostriamo ' + C.domande + ' foto di articoli Sgorbions: per ognuna, scrivi il nome del personaggio.</p>'
-          + '<ul><li>Nome giusto al primo colpo: <strong>' + _qzPunti(C.aperta, it) + '</strong>.</li>'
-          + '<li>Se sbagli, o se preferisci, puoi scegliere fra 5 nomi: giusto <strong>' + _qzPunti(C.chiusa, it).replace(/ punt[io]$/, '') + '</strong>, sbagliato <strong>' + _qzPunti(C.sbagliata, it).replace(/ punt[io]$/, '') + '</strong>.</li>'
-          + '<li>Passi alla domanda successiva senza rispondere: <strong>' + _qzPunti(C.saltata, it).replace(/ punt[io]$/, '') + '</strong>.</li></ul>'
-        : '<p><strong>Do you recognise the Sgorbions?</strong></p><p>We show you ' + C.domande + ' photos of Sgorbions items: for each one, write the character\'s name.</p>'
-          + '<ul><li>Right name at the first try: <strong>' + _qzPunti(C.aperta, it) + '</strong>.</li>'
-          + '<li>If you get it wrong, or if you prefer, you can choose among 5 names: right <strong>' + _qzPunti(C.chiusa, it).replace(/ points?$/, '') + '</strong>, wrong <strong>' + _qzPunti(C.sbagliata, it).replace(/ points?$/, '') + '</strong>.</li>'
-          + '<li>You move on to the next question without answering: <strong>' + _qzPunti(C.saltata, it).replace(/ points?$/, '') + '</strong>.</li></ul>')
-      + '<button type="button" class="btn-primary qz-btn-grande" onclick="avviaQuiz()">' + (it ? 'Inizia' : 'Start') + '</button></div>'
+    // v7.399 - in `.qz-centro`: il riquadro sta al centro dello schermo (Franco)
+    // 🔄 v7.399 (Franco, todo 7) - IL BENVENUTO RISCRITTO da lui. Il numero delle domande e i punti restano quelli della
+    //    console (`_QZ_CFG`): «perdi» con il valore senza segno. Corretti i refusi del dettato (Benvenuto, indovinarli,
+    //    sbagli, rientri), lo spazio prima di «!» (regola del sito) e un « !» sulla riga «perdi 1 punto», come le sorelle.
+    const punti = n => _codaPunti(Math.abs(n));   // la coda «punto/punti» del sito (prova-v6489)
+    box.innerHTML = h1 + '<div class="qz-centro"><div class="qz-intro">'
+      + (it ? '<p><strong>Riconosci ed indovina gli Sgorbions !</strong></p>'
+          + '<p>Benvenuto nel gioco Quiz Sgorbions !<br>In questo gioco, ti saranno mostrati ' + C.domande + ' personaggi Sgorbions.<br>Dovrai provare a indovinarli tutti.</p>'
+          + '<p><strong>Come funziona il punteggio del gioco ?</strong></p>'
+          + '<ul><li>Se rispondi correttamente alla domanda, senza suggerimenti, fai <strong>' + punti(C.aperta) + '</strong> !</li>'
+          + '<li>Se rispondi correttamente alla domanda, con dei suggerimenti, fai <strong>' + punti(C.chiusa) + '</strong> !</li>'
+          + '<li>Se non rispondi alla domanda, perdi <strong>' + punti(C.saltata) + '</strong> !</li>'
+          + '<li>Se sbagli la risposta alla domanda, perdi <strong>' + punti(C.sbagliata) + '</strong> !</li></ul>'
+          + '<p>Al termine delle ' + C.domande + ' domande avrai terminato il Quiz.</p>'
+          + '<p>Se rientri tra i migliori Sgorbions quizzer, finirai nella Classifica del Quiz Sgorbions ! (puoi anche rimanere anonimo)</p>'
+        : '<p><strong>Recognise and guess the Sgorbions !</strong></p>'
+          + '<p>Welcome to the Sgorbions Quiz game !<br>In this game you will be shown ' + C.domande + ' Sgorbions characters.<br>You will have to try to guess them all.</p>'
+          + '<p><strong>How does the game score work?</strong></p>'
+          + '<ul><li>If you answer the question correctly, without hints, you score <strong>' + punti(C.aperta) + '</strong> !</li>'
+          + '<li>If you answer the question correctly, with hints, you score <strong>' + punti(C.chiusa) + '</strong> !</li>'
+          + '<li>If you don\'t answer the question, you lose <strong>' + punti(C.saltata) + '</strong> !</li>'
+          + '<li>If you answer the question wrong, you lose <strong>' + punti(C.sbagliata) + '</strong> !</li></ul>'
+          + '<p>At the end of the ' + C.domande + ' questions the Quiz is over.</p>'
+          + '<p>If you are among the best Sgorbions quizzers, you will make it into the Sgorbions Quiz Leaderboard ! (you can also stay anonymous)</p>')
+      + '<button type="button" class="btn-primary qz-btn-grande" onclick="avviaQuiz()">' + (it ? 'Inizia' : 'Start') + '</button></div></div>'
       + _qzClassificaHTML();
     return;
   }
@@ -74740,35 +75103,47 @@ function renderQuiz() {
   const q = _qzDomanda(), f = q.fig, tot = _qz.domande.length;
   const testa = '<div class="qz-testa">' + (it ? 'Domanda ' : 'Question ') + (_qz.i + 1) + (it ? ' di ' : ' of ') + tot
     + (currentUser ? ' · ' + (it ? 'Punti: ' : 'Points: ') + _qz.punti : '') + '</div>';
-  const foto = '<div class="qz-foto"><img src="' + esc(cloudinaryUrl(f.img)) + '" alt=""></div>';
+  // 🔄 v7.399 - se sulla figurina è stampato il nome, una fascia scura lo copre (`_nomeSullaFigurina`): la disegna il sito,
+  //    sopra la foto, nessun ritaglio Cloudinary. La foto sta in `.qz-foto-box`, larga quanto lei, così la fascia la segue.
+  const doveNome = typeof _nomeSullaFigurina === 'function' ? _nomeSullaFigurina(f) : '';
+  // 🔄 v7.399 (Franco: «devi cercare il rettangolo nel quale c'è il nome … e coprire solo il nome») - con la targhetta
+  //    trovata in console (`_qzTarga`) si copre solo lei; senza, la fascia di prima
+  const targa = doveNome ? _qzTarga(f) : null;
+  const foto = '<div class="qz-foto"><span class="qz-foto-box"><img src="' + esc(cloudinaryUrl(f.img)) + '" alt="">'
+    + (targa ? '<span class="qz-copri qz-copri-targa" style="' + _qzTargaStile(targa) + '">?</span>'
+      : doveNome ? '<span class="qz-copri qz-copri-' + doveNome + '">?</span>' : '') + '</span></div>';
   const domanda = '<div class="qz-domanda">' + (it ? 'Di quale personaggio si tratta ?' : 'Which character is it?') + '</div>';
   let sotto = '';
   if (_qz.stato === 'aperta') {
     sotto = '<input type="text" id="qz-risposta" class="form-input qz-casella" autocomplete="off" placeholder="' + (it ? 'scrivi il nome…' : 'write the name…') + '" value="' + esc(_qz.scritto || '') + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();quizConferma();}">'
       + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizConferma()">' + (it ? 'Conferma' : 'Confirm') + '</button>'
-      + '<button type="button" class="btn-secondary" onclick="quizCinqueNomi()">' + (it ? 'Scegli fra 5 nomi' : 'Choose among 5 names') + '</button>'
+      // 🔄 v7.399 (Franco: «"Scegli tra 5 nomi" diventa "Non lo so, dammi delle alternative"»)
+      + '<button type="button" class="btn-secondary" onclick="quizCinqueNomi()">' + (it ? 'Non lo so, dammi delle alternative' : 'I don\'t know, give me some options') + '</button>'
       + '<button type="button" class="btn-secondary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
-      + '<button type="button" class="btn-secondary" onclick="quizEsci()">' + (it ? 'Esci dal quiz' : 'Leave the quiz') + '</button></div>';
+      + _qzTastoEsci(it) + '</div>';
   } else if (_qz.stato === 'intendevi') {
     sotto = '<div class="qz-msg">' + (it ? 'Intendevi ' : 'Did you mean ') + '<strong>' + esc(_qzNomePers(_qz.proposto)) + '</strong>' + (it ? ' ?' : '?') + '</div>'
       + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizIntendevi(true)">' + (it ? 'Sì' : 'Yes') + '</button>'
       + '<button type="button" class="btn-secondary" onclick="quizIntendevi(false)">No</button></div>';
   } else if (_qz.stato === 'chiusa') {
-    sotto = (_qz.sbagliataAperta ? '<div class="qz-msg qz-no">👎 ' + (it ? 'Non è questo il nome. Riprova scegliendo fra questi 5:' : 'That is not the name. Try again choosing among these 5:') + '</div>' : '')
+    sotto = (_qz.sbagliataAperta ? '<div class="qz-msg qz-no"><span class="qz-emo" data-esito="no">👎</span> ' + (it ? 'Non è questo il nome. Riprova scegliendo fra questi 5:' : 'That is not the name. Try again choosing among these 5:') + '</div>' : '')
       + '<div class="qz-opzioni">' + _qz.opzioni.map(pid => '<button type="button" class="qz-opzione" onclick="quizScegliNome(\'' + esc(pid) + '\')">' + esc(_qzNomePers(pid)) + '</button>').join('') + '</div>'
       + '<div class="qz-tasti"><button type="button" class="btn-secondary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
-      + '<button type="button" class="btn-secondary" onclick="quizEsci()">' + (it ? 'Esci dal quiz' : 'Leave the quiz') + '</button></div>';
+      + _qzTastoEsci(it) + '</div>';
   } else {
     const e = _qz.esito, nome = '<strong>' + esc(e.nome) + '</strong>';
     const coda = currentUser ? ' <span class="qz-delta">' + _qzPunti(e.delta, it) + '</span>' : '';
+    // v7.399 - l'emoticon in `.qz-emo`: grande il triplo e animata (`_qzAnimaEmo`, dopo il disegno)
     const msg = (e.tipo === 'giusta' || e.tipo === 'giusta-chiusa')
-      ? '<div class="qz-msg qz-si">👏 ' + (it ? 'Esatto ! È proprio ' : 'Right ! It is ') + nome + '.' + coda + '</div>'
+      ? '<div class="qz-msg qz-si"><span class="qz-emo" data-esito="si">👏</span> ' + (it ? 'Esatto ! È proprio ' : 'Right ! It is ') + nome + '.' + coda + '</div>'
       : e.tipo === 'sbagliata'
-        ? '<div class="qz-msg qz-no">👎 ' + (it ? 'Peccato: era ' : 'Too bad: it was ') + nome + '.' + coda + '</div>'
+        ? '<div class="qz-msg qz-no"><span class="qz-emo" data-esito="no">👎</span> ' + (it ? 'Peccato: era ' : 'Too bad: it was ') + nome + '.' + coda + '</div>'
         : '<div class="qz-msg">' + (it ? 'Era ' : 'It was ') + nome + '.' + coda + '</div>';
     sotto = msg + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button></div>';
   }
   box.innerHTML = h1 + '<div class="qz-scheda">' + testa + foto + domanda + sotto + '</div>';
+  const emo = box.querySelector('.qz-emo');
+  if (emo) _qzAnimaEmo(emo, emo.dataset.esito === 'si');
   const inp = document.getElementById('qz-risposta');
   if (inp && window.matchMedia && window.matchMedia('(min-width: 861px)').matches) inp.focus();
 }
@@ -74802,7 +75177,231 @@ function renderAdminQuiz() {
     + _qzTdaPossibili().map(sez => '<tr><td style="' + td + '">' + esc(getSectionLabel(sez)) + '</td><td style="' + td + 'text-align:center;"><input type="checkbox" data-qz-tda="' + esc(sez) + '"' + (_qzTdaAttiva(sez) ? ' checked' : '') + ' style="width:16px;height:16px;cursor:pointer;"></td>'
       + '<td style="' + td + 'text-align:center;">' + (cand ? (perTda[sez] || 0) : '…') + '</td></tr>').join('')
     + '</table>'
-    + '<div style="display:flex;align-items:center;gap:0.9rem;margin-top:0.9rem;"><button class="btn-primary btn-admin" onclick="salvaQuizCfg()">' + (it ? 'Salva' : 'Save') + '</button><span id="admin-quiz-esito" style="font-size:0.85rem;"></span></div>';
+    + '<div style="display:flex;align-items:center;gap:0.9rem;margin-top:0.9rem;"><button class="btn-primary btn-admin" onclick="salvaQuizCfg()">' + (it ? 'Salva' : 'Save') + '</button><span id="admin-quiz-esito" style="font-size:0.85rem;"></span></div>'
+    + '<div id="qz-targhe"></div>';
+  _qzTargheDisegna();
+}
+// 🆕 v7.399 (Franco: «non devi semplicemente coprire di nero una banda della figurina … devi cercare il rettangolo nel
+//    quale c'è il nome della figurina e coprire con una banda solo il nome»; scelta: in console, una volta, «va bene, non
+//    avevo capito che ti salvavi le coordinate della targhetta»; «procedi») - LE TARGHETTE DEL NOME.
+//    Sull'articolo `nomeBox` = { x, y, w, h, img } (frazioni della foto, 0-1) e, se tracciata a mano, `mano: true`.
+//    Vale solo finché `img` è la foto dell'articolo: cambiata la foto, la targhetta non vale più e torna «da cercare».
+//    📌 La ricerca (`_qzTrovaTarga`): nella metà della foto dove la serie dice che sta il nome, la zona chiara chiusa dal
+//       bordo nero della targhetta (rettangolo arrotondato, largo, basso), più il bordo stesso. OpenCV.js come il taglio
+//       delle scansioni (`_tsOpenCV`), solo al clic. La foto è quella del Quiz (`cloudinaryUrl`): nessuna trasformazione nuova.
+//    📌 Dove la targhetta non si trova il Quiz copre con la fascia di prima, e qui la foto resta segnata in rosso: un clic
+//       sulla miniatura la apre grande e il rettangolo si traccia col mouse.
+function _qzTarga(f) {
+  const b = f && f.nomeBox;
+  return b && b.img === f.img && b.w > 0 && b.h > 0 ? b : null;
+}
+const _qzPct = v => (Math.round(v * 10000) / 100) + '%';
+function _qzTargaStile(b) { return 'left:' + _qzPct(b.x) + ';top:' + _qzPct(b.y) + ';width:' + _qzPct(b.w) + ';height:' + _qzPct(b.h) + ';'; }
+// gli articoli del Quiz (tutte le tipologie) col nome stampato sopra
+function _qzConNome() {
+  const ix = _indiciPersonaggi(), serie = new Map(getData('series', []).map(s => [s.id, s])), tutte = _QZ_CFG.tda;
+  _QZ_CFG.tda = null;
+  try {
+    return getData('figurines', []).filter(f => _qzPersonaggioDi(f, ix, id => serie.get(id)) && _nomeSullaFigurina(f));
+  } finally { _QZ_CFG.tda = tutte; }
+}
+let _qzTg = null;   // { trovate: Map id → box|null, mano: Set id, lavoro: bool }
+function _qzTargheDisegna() {
+  const el = document.getElementById('qz-targhe');
+  if (!el) return;
+  const it = currentLang === 'it';
+  if (!_personaggiDati) { el.innerHTML = ''; return; }
+  const arts = _qzConNome(), fatte = arts.filter(f => _qzTarga(f)).length;
+  const t = _qzTg && _qzTg.trovate;
+  let griglia = '';
+  if (t && t.size) {
+    const ids = [...t.keys()], ok = ids.filter(id => t.get(id)).length, perId = new Map(arts.map(f => [f.id, f]));
+    griglia = '<p style="font-size:0.85rem;margin:0.7rem 0;">' + (it ? 'Trovate <b>' + ok + '</b> su ' + ids.length + '. In rosso quelle senza targhetta (resta la fascia): un clic sulla miniatura per tracciarla a mano, o per correggerne una.'
+        : 'Found ' + ok + ' of ' + ids.length + '. Click a thumbnail to draw it by hand.') + '</p>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:8px;">' + ids.map(id => {
+        const f = perId.get(id); if (!f) return '';
+        const b = t.get(id);
+        return '<span title="' + esc((f.number != null ? f.number + ' - ' : '') + (f.name || '')) + '" onclick="_qzTargaAMano(\'' + esc(id) + '\')" style="position:relative;display:inline-block;line-height:0;cursor:pointer;border:2px solid ' + (b ? 'transparent' : 'var(--danger)') + ';border-radius:6px;">'
+          + '<img src="' + esc(cloudinaryUrl(f.img)) + '" alt="" style="height:130px;width:auto;border-radius:4px;">'
+          + (b ? '<span style="position:absolute;' + _qzTargaStile(b) + 'background:rgba(20,22,31,0.75);outline:2px solid #ff3b3b;border-radius:4px;"></span>' : '') + '</span>';
+      }).join('') + '</div>'
+      + '<div style="display:flex;align-items:center;gap:0.9rem;margin-top:0.9rem;"><button class="btn-primary btn-admin" onclick="_qzTargheSalva()">' + (it ? 'Salva' : 'Save') + '</button><span id="qz-targhe-esito" style="font-size:0.85rem;"></span></div>';
+  }
+  el.innerHTML = '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;color:var(--info);">🙈 ' + (it ? 'Il nome sulla figurina' : 'The name on the sticker') + '</h4>'
+    + '<p style="font-size:0.85rem;color:var(--info);margin-bottom:0.7rem;line-height:1.5;max-width:900px;">' + (it
+      ? 'Sulle figurine col nome stampato (serie, sottoserie o famiglia: «Nome sulla figurina») il Quiz copre la targhetta del nome. Qui la si cerca nelle foto, una volta: se ne salvano solo le coordinate. Dove non c\'è, il Quiz copre la fascia alta o bassa. Se cambi la foto di un articolo, la sua targhetta va cercata di nuovo.'
+      : 'The quiz covers the name plate on stickers with a printed name. Find the plates here once: only their coordinates are saved.') + '</p>'
+    + '<p style="font-size:0.85rem;margin-bottom:0.6rem;">' + (it ? 'Articoli del Quiz col nome stampato: <b>' + arts.length + '</b> · con la targhetta: <b>' + fatte + '</b> · da cercare: <b>' + (arts.length - fatte) + '</b>'
+      : 'Quiz items with a printed name: ' + arts.length + ' · with plate: ' + fatte) + '</p>'
+    + '<div style="display:flex;align-items:center;gap:0.9rem;flex-wrap:wrap;">'
+    + '<button class="btn-primary btn-admin" id="qz-targhe-btn" onclick="qzTroveTarghette(false)"' + (arts.length - fatte ? '' : ' disabled') + '>🔍 ' + (it ? 'Trova le targhette da cercare' : 'Find missing plates') + '</button>'
+    + '<button class="btn-secondary btn-admin" onclick="qzTroveTarghette(true)"' + (arts.length ? '' : ' disabled') + '>' + (it ? 'Rifalle tutte' : 'Redo all') + '</button>'
+    + '<span id="qz-targhe-stato" style="font-size:0.85rem;"></span></div>' + griglia;
+}
+async function qzTroveTarghette(tutte) {
+  const it = currentLang === 'it', stato = document.getElementById('qz-targhe-stato');
+  const scrivi = s => { if (stato) stato.textContent = s; };
+  const arts = _qzConNome().filter(f => tutte || !_qzTarga(f));
+  if (!arts.length) return;
+  document.querySelectorAll('#qz-targhe button').forEach(b => { b.disabled = true; });
+  try {
+    scrivi(it ? 'Carico OpenCV…' : 'Loading OpenCV…');
+    const { cv } = await _tsOpenCV();
+    _qzTg = { trovate: new Map(), mano: new Set() };
+    for (let i = 0; i < arts.length; i++) {
+      const f = arts[i];
+      scrivi((it ? 'Cerco… ' : 'Searching… ') + (i + 1) + '/' + arts.length);
+      let b = null;
+      try {
+        const bmp = await createImageBitmap(await (await fetch(_qzUrlTarga(f), { mode: 'cors' })).blob());
+        b = _qzTrovaTarga(cv, bmp, _nomeSullaFigurina(f));
+      } catch (e) { console.warn('qzTroveTarghette', f.id, e); }
+      _qzTg.trovate.set(f.id, b);
+    }
+    scrivi('');
+  } catch (e) {
+    console.error('qzTroveTarghette', e); scrivi((it ? 'Errore: ' : 'Error: ') + String((e && e.message) || e));
+  }
+  _qzTargheDisegna();
+}
+// la foto da guardare: quella della griglia SENZA filigrana (le sue righe tagliano la targhetta). È l'indirizzo che
+// l'admin vede già in griglia, quindi una versione che Cloudinary ha già fatto
+function _qzUrlTarga(f) {
+  return f.img && f.img.includes('cloudinary.com') ? f.img.replace('/upload/', '/upload/' + _formatoUnico('w_300,h_300,c_fit,q_auto,f_auto') + '/') : f.img;
+}
+// La targhetta nella foto: { x, y, w, h } in frazioni, o null. `dove` = 'alto' | 'basso'.
+function _qzTrovaTarga(cv, bmp, dove) {
+  const tela = document.createElement('canvas'); tela.width = bmp.width; tela.height = bmp.height;
+  tela.getContext('2d').drawImage(bmp, 0, 0);
+  const W = tela.width, H = tela.height, y0 = dove === 'alto' ? 0 : Math.floor(H * 0.55), zh = dove === 'alto' ? Math.ceil(H * 0.45) : H - y0;
+  const rgba = cv.imread(tela), zona = rgba.roi(new cv.Rect(0, y0, W, zh)), g = new cv.Mat();
+  cv.cvtColor(zona, g, cv.COLOR_RGBA2GRAY);
+  // 📏 più soglie, nell'ordine: le targhette rosse o blu scure sono «nere» a 75, e il loro bordo si stacca solo più in basso
+  let best = null;
+  // 📏 Holidays (nome in alto): l'etichetta è una striscia gialla attaccata sotto al logo, senza bordo nero; la si cerca
+  //    per colore prima di tutto (le lettere gialle del logo sono piccole e strette: i filtri di forma le scartano)
+  if (dove === 'alto') {
+    const hsv = new cv.Mat(), rgb = new cv.Mat(), giallo = new cv.Mat();
+    cv.cvtColor(zona, rgb, cv.COLOR_RGBA2RGB);
+    cv.cvtColor(rgb, hsv, cv.COLOR_RGB2HSV);
+    const lo = new cv.Mat(hsv.rows, hsv.cols, hsv.type(), [18, 90, 140, 0]), hi = new cv.Mat(hsv.rows, hsv.cols, hsv.type(), [38, 255, 255, 0]);
+    cv.inRange(hsv, lo, hi, giallo);
+    // il testo scuro dentro la striscia: si chiude in orizzontale, così la striscia torna piena
+    const kk = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(Math.max(5, Math.round(W * 0.05)), 3));
+    cv.morphologyEx(giallo, giallo, cv.MORPH_CLOSE, kk);
+    best = _qzTargaInMaschera(cv, giallo, W, H, zh, true, 0.6);
+    [hsv, rgb, giallo, lo, hi, kk].forEach(x => x.delete());
+  }
+  for (const soglia of (best ? [] : [75, 50, 35, 100])) {
+    // 📏 col nome in alto c'è anche il riquadro del logo SGORBIONS, sopra il nome (Holidays): si prende il più basso
+    best = _qzTargaASoglia(cv, g, soglia, W, H, zh, dove === 'alto');
+    if (best) break;
+  }
+  [rgba, zona, g].forEach(x => x.delete());
+  if (!best) return null;
+  // più il bordo nero: mezzo spessore tipico per lato (📏 ~2% della larghezza della figurina)
+  const m = Math.max(2, Math.round(W * 0.02));
+  const x = Math.max(0, best.x - m), y = Math.max(0, y0 + best.y - m);
+  const w = Math.min(W - x, best.width + 2 * m), h = Math.min(H - y, best.height + 2 * m);
+  const r4 = v => Math.round(v * 10000) / 10000;
+  return { x: r4(x / W), y: r4(y / H), w: r4(w / W), h: r4(h / H) };
+}
+function _qzTargaASoglia(cv, g, soglia, W, H, zh, piuBassa) {
+  const scuro = new cv.Mat(), chiaro = new cv.Mat();
+  // il bordo nero della targhetta, chiuso con un passo piccolo; dentro, la zona «non nera» che il bordo racchiude
+  cv.threshold(g, scuro, soglia, 255, cv.THRESH_BINARY_INV);
+  const k = cv.Mat.ones(3, 3, cv.CV_8U);
+  cv.morphologyEx(scuro, scuro, cv.MORPH_CLOSE, k);
+  cv.bitwise_not(scuro, chiaro);
+  const best = _qzTargaInMaschera(cv, chiaro, W, H, zh, piuBassa, 0.5);
+  [scuro, chiaro, k].forEach(x => x.delete());
+  return best;
+}
+// nella maschera, la zona separata con la forma di una targhetta: larga, bassa, piena almeno `pieno`, centrata, che non
+// tocca il bordo della zona. Fra più zone: la più grande, o con `piuBassa` la più in basso.
+function _qzTargaInMaschera(cv, maschera, W, H, zh, piuBassa, pieno) {
+  // ogni zona separata: la targhetta è un'isola dentro lo sfondo (per questo non `findContours` esterni)
+  const lab = new cv.Mat(), stats = new cv.Mat(), cen = new cv.Mat();
+  const n = cv.connectedComponentsWithStats(maschera, lab, stats, cen, 4, cv.CV_32S);
+  const S = stats.data32S;
+  let best = null;
+  for (let i = 1; i < n; i++) {
+    const r = { x: S[i * 5], y: S[i * 5 + 1], width: S[i * 5 + 2], height: S[i * 5 + 3] }, area = S[i * 5 + 4];
+    if (r.x <= 1 || r.y <= 1 || r.x + r.width >= W - 1 || r.y + r.height >= zh - 1) continue;   // tocca il bordo: è sfondo
+    if (r.width < W * 0.25 || r.width > W * 0.97 || r.height < H * 0.035 || r.height > H * 0.2) continue;
+    const rap = r.width / r.height;
+    if (rap < 2.2 || rap > 14) continue;
+    // piena come un rettangolo arrotondato, tolte le lettere (📏 misurato: 0,6-0,85)
+    if (area < r.width * r.height * pieno) continue;
+    // centrata: le targhette stanno in mezzo alla figurina
+    const cx = (r.x + r.width / 2) / W;
+    if (cx < 0.3 || cx > 0.7) continue;
+    // col nome in alto, mai dentro il logo (📏 Holidays: il logo finisce al 15% dell'altezza, il nome comincia lì)
+    if (piuBassa && (r.y + r.height / 2) / H < 0.15) continue;
+    if (!best || (piuBassa ? r.y > best.y : r.width * r.height > best.width * best.height)) best = r;
+  }
+  [lab, stats, cen].forEach(x => x.delete());
+  return best;
+}
+// a mano: la foto grande, si trascina il rettangolo; «Usa questo» lo mette fra le trovate
+function _qzTargaAMano(id) {
+  const f = getData('figurines', []).find(x => x.id === id);
+  if (!f || !_qzTg) return;
+  const it = currentLang === 'it';
+  const ov = document.createElement('div');
+  ov.id = 'qz-mano';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,0.75);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.8rem;';
+  // (testo chiaro fisso: il fondo della finestra è sempre scuro, in tutti e due i temi)
+  ov.innerHTML = '<div style="color:#eeeeee;font-family:var(--font-ui);font-size:0.95rem;">' + esc((f.number != null ? f.number + ' - ' : '') + (f.name || '')) + ' — ' + (it ? 'trascina col mouse sulla targhetta del nome' : 'drag over the name plate') + '</div>'
+    + '<span id="qz-mano-box" style="position:relative;display:inline-block;line-height:0;cursor:crosshair;user-select:none;">'
+    + '<img src="' + esc(cloudinaryUrl(f.img, 'w_700,h_700,c_fit,q_auto,f_auto')) + '" alt="" draggable="false" style="max-height:75vh;max-width:90vw;border-radius:6px;">'
+    + '<span id="qz-mano-r" style="position:absolute;display:none;outline:2px solid #ff3b3b;background:rgba(20,22,31,0.6);"></span></span>'
+    + '<div style="display:flex;gap:0.6rem;"><button type="button" class="btn-primary" id="qz-mano-ok" disabled>' + (it ? 'Usa questo' : 'Use this') + '</button>'
+    + '<button type="button" class="btn-secondary" id="qz-mano-no">' + (it ? 'Annulla' : 'Cancel') + '</button></div>';
+  document.body.appendChild(ov);
+  const box = ov.querySelector('#qz-mano-box'), r = ov.querySelector('#qz-mano-r');
+  let p0 = null, sel = _qzTg.trovate.get(id) || null;
+  const mostra = b => { if (!b) { r.style.display = 'none'; return; } r.style.display = 'block'; r.style.cssText += _qzTargaStile(b); };
+  mostra(sel);
+  const frazione = e => { const q = box.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (e.clientX - q.left) / q.width)), y: Math.min(1, Math.max(0, (e.clientY - q.top) / q.height)) }; };
+  box.addEventListener('pointerdown', e => { e.preventDefault(); p0 = frazione(e); box.setPointerCapture(e.pointerId); });
+  box.addEventListener('pointermove', e => {
+    if (!p0) return;
+    const p = frazione(e), r4 = v => Math.round(v * 10000) / 10000;
+    sel = { x: r4(Math.min(p0.x, p.x)), y: r4(Math.min(p0.y, p.y)), w: r4(Math.abs(p.x - p0.x)), h: r4(Math.abs(p.y - p0.y)) };
+    mostra(sel);
+  });
+  box.addEventListener('pointerup', () => { p0 = null; ov.querySelector('#qz-mano-ok').disabled = !(sel && sel.w > 0.02 && sel.h > 0.01); });
+  ov.querySelector('#qz-mano-no').onclick = () => ov.remove();
+  ov.querySelector('#qz-mano-ok').onclick = () => { _qzTg.trovate.set(id, sel); _qzTg.mano.add(id); ov.remove(); _qzTargheDisegna(); };
+}
+async function _qzTargheSalva() {
+  const it = currentLang === 'it', esito = document.getElementById('qz-targhe-esito');
+  if (!_qzTg) return;
+  const serie = getData('series', []), da = [];
+  _qzTg.trovate.forEach((b, id) => {
+    if (!b) return;
+    const f = getData('figurines', []).find(x => x.id === id);
+    const s = f && serie.find(x => x.id === f.seriesId);
+    // dal record vero della serie, non dall'oggetto in memoria (che può portare campi calcolati)
+    const crudo = s && (s.items || []).find(x => x.id === id);
+    if (!crudo || !f.img) return;
+    const box = { x: b.x, y: b.y, w: b.w, h: b.h, img: f.img };
+    if (_qzTg.mano.has(id)) box.mano = true;
+    da.push({ ...crudo, seriesId: crudo.seriesId || f.seriesId, nomeBox: box });
+  });
+  if (!da.length) return;
+  if (esito) { esito.style.color = 'var(--text)'; esito.textContent = it ? 'Salvo…' : 'Saving…'; }
+  try {
+    await _salvaFigurineInBlocco(da);
+    da.forEach(x => { const f = getData('figurines', []).find(y => y.id === x.id); if (f) f.nomeBox = x.nomeBox; });
+    _qzTg = null;
+    _qzTargheDisegna();
+    toast(it ? '✅ ' + da.length + ' targhette salvate' : '✅ ' + da.length + ' plates saved', 'success');
+  } catch (e) {
+    console.error('_qzTargheSalva', e);
+    if (esito) { esito.style.color = 'var(--danger)'; esito.textContent = (it ? '❌ Salvataggio fallito: ' : '❌ Save failed: ') + (e?.code || e?.message || ''); }
+  }
 }
 async function salvaQuizCfg() {
   const it = currentLang === 'it', esito = document.getElementById('admin-quiz-esito');
@@ -75995,6 +76594,492 @@ function adminTab(tab) {
   //    faceva entrando (ordine per Quantità, riapertura del suo tab) lo fa `_cdVista('set')`
   if (tab === 'punteggi') renderAdminPunteggi();
   if (tab === 'orfani') renderAdminOrfani();   // v7.294 (Franco)
+  if (tab === 'editingfoto') renderAdminEditingFoto();   // v7.399 (Franco)
+}
+// 🆕 v7.399 (Franco: «questa funzione di taglio immagine puoi mettermela in admin console? sezione Editing foto; un pulsante
+//    che preleva la foto da tagliare e che deposita il taglio nella stessa folder da cui ha preso la foto da tagliare»;
+//    scelte: «Scegli la foto e la cartella», «OpenCV caricato al clic») - TAGLIA UNA SCANSIONE: una foto con N figurine →
+//    N foto raddrizzate, scritte nella cartella scelta (`<nome>_01.jpg`… e `<nome>_controllo.jpg` coi riquadri numerati).
+//    È `strumenti/spacchetta-scansione.py` riscritto con OpenCV.js, passo per passo con gli stessi numeri: sfondo letto dal
+//    bordo, maschera per colore + contorni, macchie → rettangoli ruotati, figurine attaccate divise (`_tsSepara`,
+//    `_tsMisuraTipica`), rifilatura lato per lato (`_tsRifila`) e 2 px di rientro.
+//    📌 Un sito non sa in che cartella sta un file: dopo la foto si sceglie la cartella (il selettore parte da quella della
+//       foto), e Chrome chiede il permesso di modificarla. File System Access: Chrome/Edge da computer.
+//    📌 OpenCV (~9 MB) si scarica solo al primo clic della sessione, dal sito di OpenCV. Niente Cloudinary: zero trasformazioni.
+const _TS_OPENCV = 'https://docs.opencv.org/4.10.0/opencv.js';
+let _tsCaricamento = null;
+function _tsOpenCV() {
+  // ⚠️ Si risolve con { cv }, non con cv: il modulo di OpenCV ha un suo `then`, e una Promise che lo ricevesse cercherebbe
+  //    di «adottarlo» all'infinito.
+  if (window.cv && window.cv.Mat) return Promise.resolve({ cv: window.cv });
+  if (_tsCaricamento) return _tsCaricamento;
+  _tsCaricamento = new Promise((ok, ko) => {
+    const s = document.createElement('script');
+    s.src = _TS_OPENCV; s.async = true;
+    s.onerror = () => { _tsCaricamento = null; ko(new Error('OpenCV non si carica')); };
+    s.onload = () => {
+      let fatto = false;
+      const pronto = m => { if (fatto || !m || !m.Mat) return; fatto = true; window.cv = m; ok({ cv: m }); };
+      const c = window.cv;
+      if (c && c.Mat) return pronto(c);
+      if (c && typeof c.then === 'function') c.then(m => pronto(m));
+      else if (c) c.onRuntimeInitialized = () => pronto(window.cv);
+      let n = 0;
+      const t = setInterval(() => { if (fatto) return clearInterval(t); if (window.cv && window.cv.Mat) { clearInterval(t); pronto(window.cv); }
+        else if (++n > 600) { clearInterval(t); _tsCaricamento = null; ko(new Error('OpenCV non parte')); } }, 100);
+    };
+    document.head.appendChild(s);
+  });
+  return _tsCaricamento;
+}
+function renderAdminEditingFoto() {
+  const box = document.getElementById('admin-editingfoto-box');
+  if (!box) return;
+  const it = currentLang === 'it';
+  const puo = typeof window.showOpenFilePicker === 'function' && typeof window.showDirectoryPicker === 'function';
+  box.innerHTML = '<h4 style="font-family:var(--font-ui);margin:0.4rem 0 0.5rem;">✂️ ' + (it ? 'Taglia una scansione' : 'Cut a scan') + '</h4>'
+    + '<p style="font-size:0.85rem;color:var(--text);margin-bottom:0.8rem;line-height:1.5;">'
+    + (it ? 'Una scansione con più figurine diventa una foto per figurina, raddrizzata. Scegli la foto, poi la cartella dove scrivere i pezzi'
+          + ' (di solito la stessa della foto): ci trovi <b>&lt;nome&gt;_01.jpg</b>, <b>_02.jpg</b>… e <b>&lt;nome&gt;_controllo.jpg</b> con i riquadri numerati.<br>'
+          + 'Per un buon taglio: figurine staccate fra loro, meglio su fondo scuro. La prima volta si scarica OpenCV (circa 9 MB).'
+        : 'A scan with several stickers becomes one straightened photo per sticker. Choose the photo, then the folder for the pieces.')
+    + '</p>'
+    // 🆕 v7.399 (Franco: «nominare i singoli file … N - NOME PERSONAGGIO … ovviamente ti serve avere la serie, quindi fammi
+    //    una domanda in più, prima: Serie») - la serie si sceglie prima del pulsante; «nessuna» = i nomi _01, _02…
+    + (puo ? '<div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.8rem;"><label for="ts-serie" style="font-size:0.85rem;font-weight:600;">' + (it ? 'Serie' : 'Series') + '</label>'
+           + '<select id="ts-serie" class="form-input" style="max-width:22rem;padding:0.3rem 0.5rem;"><option value="">' + (it ? '— scegli la serie —' : '— choose the series —') + '</option>'
+           + '<option value="-">' + (it ? 'Nessuna: non rinominare (_01, _02…)' : 'None: do not rename') + '</option>'
+           + _serieOrdinate(getData('series', [])).map(s => '<option value="' + esc(s.id) + '">' + esc(s.name || s.id) + '</option>').join('') + '</select></div>'
+           + '<button type="button" class="btn-primary" id="ts-bottone" onclick="tagliaScansione()">✂️ ' + (it ? 'Taglia una scansione' : 'Cut a scan') + '</button>'
+           : '<p style="font-size:0.85rem;color:var(--warn);">' + (it ? 'Questo browser non può scrivere in una cartella: serve Chrome o Edge da computer.' : 'This browser cannot write to a folder: use Chrome or Edge on a computer.') + '</p>')
+    + '<div id="ts-stato" style="margin-top:0.8rem;font-size:0.85rem;color:var(--text);"></div>'
+    + '<div id="ts-esito" style="margin-top:0.6rem;"></div>';
+}
+function _tsStato(testo) { const el = document.getElementById('ts-stato'); if (el) el.textContent = testo || ''; }
+async function tagliaScansione() {
+  const it = currentLang === 'it', btn = document.getElementById('ts-bottone'), esito = document.getElementById('ts-esito');
+  const serieId = document.getElementById('ts-serie')?.value || '';
+  if (!serieId) { toast(it ? 'Prima scegli la serie' : 'Choose the series first', 'warn'); document.getElementById('ts-serie')?.focus(); return; }
+  let fh, dir;
+  try {
+    [fh] = await window.showOpenFilePicker({ id: 'sgorbions-taglia', types: [{ description: it ? 'Immagini' : 'Images', accept: { 'image/*': ['.jpg', '.jpeg', '.png', '.bmp', '.webp'] } }] });
+    dir = await window.showDirectoryPicker({ id: 'sgorbions-taglia', mode: 'readwrite', startIn: fh });
+  } catch (e) { if (e && e.name !== 'AbortError') toast(String(e.message || e), 'error'); return; }
+  if (btn) btn.disabled = true;
+  if (esito) esito.innerHTML = '';
+  try {
+    const file = await fh.getFile();
+    const nome = file.name.replace(/\.[^.]+$/, '');
+    _tsStato(it ? 'Carico OpenCV… (la prima volta ci vuole qualche secondo)' : 'Loading OpenCV…');
+    const { cv } = await _tsOpenCV();
+    _tsStato(it ? 'Taglio ' + file.name + '…' : 'Cutting ' + file.name + '…');
+    await new Promise(r => setTimeout(r, 30));
+    const bmp = await createImageBitmap(file);
+    const ris = _tsTaglia(cv, bmp, {});
+    if (!ris.pezzi.length) { _tsStato(it ? 'Nessuna figurina trovata: prova con un fondo scuro.' : 'No sticker found.'); return; }
+    const scrivi = async (nomeFile, canvas) => {
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.95));
+      const h = await dir.getFileHandle(nomeFile, { create: true });
+      const w = await h.createWritable(); await w.write(blob); await w.close();
+    };
+    // i nomi: «N - NOME» se la serie è scelta e il numero si legge (o il nome), altrimenti quello di sempre
+    let nomi = ris.pezzi.map((_, i) => nome + '_' + String(i + 1).padStart(2, '0'));
+    let nonLetti = [];
+    if (serieId !== '-') {
+      const letti = await _tsNomina(cv, ris.pezzi, serieId, (i, n) => _tsStato((it ? 'Leggo i numeri… ' : 'Reading numbers… ') + i + '/' + n));
+      const usati = new Map();
+      nomi = nomi.map((def, i) => {
+        const l = letti[i];
+        if (!l) { nonLetti.push(i + 1); return def; }
+        let base = _tsNomeFile(l.numero + ' - ' + l.nome);
+        const k = base.toLowerCase(), n = (usati.get(k) || 0) + 1; usati.set(k, n);
+        return n > 1 ? base + ' (' + n + ')' : base;
+      });
+    }
+    for (let i = 0; i < ris.pezzi.length; i++) await scrivi(nomi[i] + '.jpg', ris.pezzi[i]);
+    await scrivi(nome + '_controllo.jpg', ris.controllo);
+    _tsStato((it ? '✓ ' + ris.pezzi.length + (ris.pezzi.length === 1 ? ' figurina' : ' figurine') + ' scritte nella cartella «' + dir.name + '»'
+                 : '✓ ' + ris.pezzi.length + ' stickers written to «' + dir.name + '»')
+      + (ris.divisi ? (it ? ' (' + ris.divisi + ' da figurine attaccate, divise)' : ' (' + ris.divisi + ' from touching stickers, split)') : '')
+      + (nonLetti.length ? (it ? ' — ⚠️ non ho letto né numero né nome delle n. ' + nonLetti.join(', ') + ' del controllo: hanno il nome _NN, da rinominare a mano'
+                               : ' — ⚠️ unread: ' + nonLetti.join(', ')) : ''));
+    if (esito) esito.innerHTML = '<img src="' + ris.controllo.toDataURL('image/jpeg', 0.8) + '" alt="" style="max-width:min(100%,700px);border:1px solid var(--border);border-radius:8px;">';
+  } catch (e) {
+    console.error('tagliaScansione', e);
+    _tsStato((it ? 'Errore: ' : 'Error: ') + String((e && e.message) || e));
+  } finally { if (btn) btn.disabled = false; }
+}
+// ---- i nomi dei pezzi: «N - NOME» (v7.399, Franco) ----
+// Il NUMERO si legge dal riquadro nero col numero bianco (in alto a destra, a figurina dritta: si provano i quattro versi,
+// così anche una figurina orizzontale appoggiata in piedi si legge). Vale solo un numero che nella serie esiste.
+// 🔄 Franco: «in quel caso [numero illeggibile] prova a leggere il nome della figurina; quello sta in basso» - si legge la
+// targhetta in basso e la si confronta coi nomi della serie (`_tsSomiglia`); vale solo un nome molto vicino a uno vero.
+// Né numero né nome: il pezzo tiene il nome _NN, e il messaggio finale lo dice. Il NOME è il campo «Nome» della figurina
+// BASE con quel numero: fcr, e se la serie non ha la fcr con quel numero, fpa (scelta di Franco).
+// 📌 Tesseract.js (il lettore di testo) si scarica al primo uso, come OpenCV: ~3 MB più la lingua inglese.
+const _TS_TESSERACT = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+let _tsTessCaricamento = null;
+function _tsTesseract() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (_tsTessCaricamento) return _tsTessCaricamento;
+  _tsTessCaricamento = new Promise((ok, ko) => {
+    const s = document.createElement('script');
+    s.src = _TS_TESSERACT; s.async = true;
+    s.onload = () => window.Tesseract ? ok(window.Tesseract) : ko(new Error('Tesseract non parte'));
+    s.onerror = () => { _tsTessCaricamento = null; ko(new Error('Tesseract non si carica')); };
+    document.head.appendChild(s);
+  });
+  return _tsTessCaricamento;
+}
+function _tsNomeFile(s) {
+  return String(s || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '');
+}
+function _tsNorm(s) {
+  return String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9]+/g, ' ').trim();
+}
+function _tsSomiglia(a, b) {
+  a = _tsNorm(a); b = _tsNorm(b);
+  if (!a || !b) return 0;
+  const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return 1 - d[m][n] / Math.max(m, n);
+}
+// numero → nome, dalla serie: le fcr base prima, poi le fpa base per i numeri che le fcr non hanno
+function _tsNomiDellaSerie(serieId) {
+  const per = new Map();
+  ['figurines', 'attaccare'].forEach(sec => getData('figurines', [])
+    .filter(f => f && f.seriesId === serieId && (f.section || 'figurines') === sec && _eBase(f) && !f.isSlim && f.number != null && String(f.number).trim() !== '' && f.name)
+    .forEach(f => { const k = String(f.number).trim(); if (!per.has(k)) per.set(k, String(f.name).trim()); }));
+  return per;
+}
+function _tsRuota(canvas, gradi) {
+  if (!gradi) return canvas;
+  const c = document.createElement('canvas'), dritto = gradi === 180;
+  c.width = dritto ? canvas.width : canvas.height; c.height = dritto ? canvas.height : canvas.width;
+  const x = c.getContext('2d');
+  x.translate(c.width / 2, c.height / 2); x.rotate(gradi * Math.PI / 180); x.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+  return c;
+}
+function _tsTaglio(canvas, x, y, w, h, scala) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * scala)); c.height = Math.max(1, Math.round(h * scala));
+  const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(canvas, x, y, w, h, 0, 0, c.width, c.height);
+  return c;
+}
+// il riquadro nero del numero, nella zona in alto a destra: ritagliato, ingrandito, e girato in nero su bianco
+function _tsRiquadroNumero(cv, canvas) {
+  const W = canvas.width, H = canvas.height, zx = Math.round(W * 0.55), zh = Math.round(H * 0.16);
+  const zona = _tsTaglio(canvas, zx, 0, W - zx, zh, 1);
+  const src = cv.imread(zona), g = new cv.Mat(), bin = new cv.Mat(), cont = new cv.MatVector(), hier = new cv.Mat();
+  cv.cvtColor(src, g, cv.COLOR_RGBA2GRAY);
+  cv.threshold(g, bin, 70, 255, cv.THRESH_BINARY_INV);
+  cv.findContours(bin, cont, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+  let best = null;
+  for (let i = 0; i < cont.size(); i++) {
+    const r = cv.boundingRect(cont.get(i)), a = r.width * r.height, rap = r.width / Math.max(1, r.height);
+    if (a < W * H * 0.0015 || a > W * H * 0.04 || rap < 0.8 || rap > 4) continue;
+    if (cv.contourArea(cont.get(i)) < a * 0.7) continue;   // un riquadro pieno, non una scritta
+    if (!best || a > best.width * best.height) best = r;
+  }
+  [src, g, bin, cont, hier].forEach(x => x.delete());
+  if (!best) return null;
+  const m = 3, out = _tsTaglio(canvas, zx + best.x + m, best.y + m, best.width - 2 * m, best.height - 2 * m, 3);
+  const ctx = out.getContext('2d'), im = ctx.getImageData(0, 0, out.width, out.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3 > 128 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }
+  ctx.putImageData(im, 0, 0);
+  return out;
+}
+// 📏 Misurato l'11/12 sulle 47 figurine di 5 scansioni della serie 4: il numero da solo sbaglia (86 letto 80 con
+//    confidenza 94), il nome da solo a volte non si legge. Quindi si leggono tutti e due, in due modi ciascuno, e si
+//    decide incrociando (`_tsDecidi`).
+// le cifre bianche nel riquadro nero, alla posizione fissa del numero (in alto a destra): tutto il resto diventa bianco
+function _tsNumeroFisso(canvas) {
+  const W = canvas.width, H = canvas.height, c = _tsTaglio(canvas, W * 0.76, H * 0.025, W * 0.21, H * 0.08, 2);
+  const x = c.getContext('2d'), im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const v = d[i] > 170 && d[i + 1] > 170 && d[i + 2] > 170 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }
+  x.putImageData(im, 0, 0);
+  const p = document.createElement('canvas'); p.width = c.width + 40; p.height = c.height + 40;
+  const px = p.getContext('2d'); px.fillStyle = '#fff'; px.fillRect(0, 0, p.width, p.height); px.drawImage(c, 20, 20);
+  return p;
+}
+// la targhetta del nome, in basso: com'è, o in bianco e nero (le lettere sono nere)
+function _tsTarghetta(canvas, bn) {
+  const W = canvas.width, H = canvas.height;
+  if (!bn) return _tsTaglio(canvas, W * 0.06, H * 0.82, W * 0.88, H * 0.16, 2);
+  const c = _tsTaglio(canvas, W * 0.1, H * 0.84, W * 0.8, H * 0.11, 2), x = c.getContext('2d'), im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3 < 90 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }
+  x.putImageData(im, 0, 0);
+  return c;
+}
+// quanto il testo letto contiene il nome: parola per parola del nome, la più simile fra quelle lette (pesate sulla lunghezza)
+function _tsPunteggioNome(letto, nome) {
+  const r = _tsNorm(letto).split(' ').filter(Boolean), t = _tsNorm(nome).split(' ').filter(x => x.length >= 2);
+  if (!r.length || !t.length) return 0;
+  let s = 0, tot = 0;
+  t.forEach(p => { let b = 0; r.forEach(q => { b = Math.max(b, _tsSomiglia(p, q)); }); s += b * p.length; tot += p.length; });
+  return Math.max(s / tot, _tsSomiglia(letto, nome));
+}
+// numeri: [{ n, c }] letti nei due modi; testi: le letture della targhetta
+function _tsDecidi(numeri, testi, perNum) {
+  const validi = numeri.filter(x => x.n && perNum.has(x.n));
+  const testo = testi.filter(t => _tsNorm(t).length >= 3);
+  // 1. il nome molto vicino a uno della serie decide da solo
+  if (testo.length) {
+    let top = null, s = 0;
+    perNum.forEach((v, k) => { const x = Math.max(...testo.map(t => _tsPunteggioNome(t, v))); if (x > s) { s = x; top = k; } });
+    if (top && s >= 0.8) return { numero: top, nome: perNum.get(top), da: 'nome' };
+    // 2. un numero letto il cui nome somiglia a quello letto
+    let nb = null, sb = 0;
+    validi.forEach(x => { const y = Math.max(...testo.map(t => _tsPunteggioNome(t, perNum.get(x.n)))); if (y > sb) { sb = y; nb = x.n; } });
+    if (nb && sb >= 0.5) return { numero: nb, nome: perNum.get(nb), da: 'numero' };
+  }
+  // 3. senza un nome che aiuti: i due modi di leggere il numero dicono la stessa cosa
+  const diversi = [...new Set(validi.map(x => x.n))];
+  if (validi.length >= 2 && diversi.length === 1) return { numero: diversi[0], nome: perNum.get(diversi[0]), da: 'numero' };
+  // 4. un numero letto con molta sicurezza (l'unico, o il più sicuro), quando il nome non ha deciso nulla
+  const sicuri = validi.filter(x => (x.c || 0) >= 75).sort((a, b) => b.c - a.c);
+  if (sicuri.length && sicuri.every(x => x.n === sicuri[0].n)) return { numero: sicuri[0].n, nome: perNum.get(sicuri[0].n), da: 'numero' };
+  return null;
+}
+async function _tsLeggiPezzo(cv, w, canvas, perNum) {
+  const pulito = t => String(t || '').replace(/\D/g, '').replace(/^0+/, '');
+  for (const g of [0, 90, 270, 180]) {
+    const c = _tsRuota(canvas, g), numeri = [], testi = [];
+    await w.setParameters({ tessedit_char_whitelist: '0123456789', tessedit_pageseg_mode: '7' });
+    const box = _tsRiquadroNumero(cv, c);
+    if (box) { const d = (await w.recognize(box)).data; numeri.push({ n: pulito(d.text), c: d.confidence }); }
+    { const d = (await w.recognize(_tsNumeroFisso(c))).data; numeri.push({ n: pulito(d.text), c: d.confidence }); }
+    await w.setParameters({ tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZÀÈÉÌÒÙ'-. ", tessedit_pageseg_mode: '7' });
+    testi.push(String((await w.recognize(_tsTarghetta(c, false))).data.text || ''));
+    await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '7' });
+    testi.push(String((await w.recognize(_tsTarghetta(c, true))).data.text || ''));
+    const r = _tsDecidi(numeri, testi, perNum);
+    if (r) return r;
+  }
+  return null;
+}
+async function _tsNomina(cv, pezzi, serieId, avanza) {
+  const perNum = _tsNomiDellaSerie(serieId);
+  if (!perNum.size) return pezzi.map(() => null);
+  const T = await _tsTesseract(), w = await T.createWorker('eng');
+  const out = [];
+  try {
+    for (let i = 0; i < pezzi.length; i++) {
+      if (avanza) avanza(i + 1, pezzi.length);
+      try { out.push(await _tsLeggiPezzo(cv, w, pezzi[i], perNum)); } catch (e) { console.error('_tsLeggiPezzo', e); out.push(null); }
+    }
+  } finally { await w.terminate(); }
+  return out;
+}
+// ---- il taglio: le stesse funzioni dello script, coi suoi stessi numeri ----
+function _tsOrdinaVertici(p) {
+  // alto-sinistra, alto-destra, basso-destra, basso-sinistra
+  const s = p.map(q => q.x + q.y), d = p.map(q => q.y - q.x);
+  const i = a => a.indexOf(Math.min(...a)), j = a => a.indexOf(Math.max(...a));
+  return [p[i(s)], p[i(d)], p[j(s)], p[j(d)]];
+}
+function _tsPunti(cv, r) { return cv.RotatedRect.points(r).map(q => ({ x: q.x, y: q.y })); }
+function _tsMaschera(cv, piccola) {
+  const h = piccola.rows, w = piccola.cols, lab = new cv.Mat();
+  cv.cvtColor(piccola, lab, cv.COLOR_RGB2Lab);
+  const L = lab.data, b = Math.max(4, Math.floor(Math.min(h, w) / 60));
+  // lo sfondo: la mediana dei punti della striscia di bordo, canale per canale
+  const ist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+  let n = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (y >= b && y < h - b && x >= b && x < w - b) continue;
+    const o = (y * w + x) * 3; ist[0][L[o]]++; ist[1][L[o + 1]]++; ist[2][L[o + 2]]++; n++;
+  }
+  const mediana = c => { let s = 0; for (let v = 0; v < 256; v++) { s += ist[c][v]; if (s * 2 >= n) return v; } return 255; };
+  const sfondo = [mediana(0), mediana(1), mediana(2)];
+  const dist = new Float32Array(h * w);
+  for (let i = 0, o = 0; i < h * w; i++, o += 3) {
+    const a = L[o] - sfondo[0], bb = L[o + 1] - sfondo[1], c = L[o + 2] - sfondo[2];
+    dist[i] = Math.sqrt(a * a + bb * bb + c * c);
+  }
+  lab.delete();
+  const dm = cv.matFromArray(h, w, cv.CV_32F, dist), db = new cv.Mat(), d8 = new cv.Mat(), m = new cv.Mat();
+  cv.GaussianBlur(dm, db, new cv.Size(5, 5), 0);
+  db.convertTo(d8, cv.CV_8U, 2, 0);
+  cv.threshold(d8, m, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
+  const g = new cv.Mat(), bordi = new cv.Mat(), k3 = cv.Mat.ones(3, 3, cv.CV_8U);
+  cv.cvtColor(piccola, g, cv.COLOR_RGB2GRAY);
+  cv.GaussianBlur(g, g, new cv.Size(5, 5), 0);
+  cv.Canny(g, bordi, 30, 90);
+  cv.dilate(bordi, bordi, k3, new cv.Point(-1, -1), 2);
+  cv.bitwise_or(m, bordi, m);
+  const k = Math.max(3, Math.floor(Math.min(h, w) / 150)) | 1, kk = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(k, k));
+  cv.morphologyEx(m, m, cv.MORPH_CLOSE, kk, new cv.Point(-1, -1), 2);
+  const cont = new cv.MatVector(), hier = new cv.Mat();
+  cv.findContours(m, cont, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+  const piena = cv.Mat.zeros(h, w, cv.CV_8U);
+  cv.drawContours(piena, cont, -1, new cv.Scalar(255), cv.FILLED);
+  cv.morphologyEx(piena, piena, cv.MORPH_OPEN, kk, new cv.Point(-1, -1), 2);
+  [dm, db, d8, m, g, bordi, k3, kk, cont, hier].forEach(x => x.delete());
+  return { m: piena, sfondo };
+}
+function _tsRifila(cv, pezzo, sfondo) {
+  // lato per lato via le righe/colonne di bordo con più del 3% di punti vicini allo sfondo, fino al 4% del lato
+  const lab = new cv.Mat(); cv.cvtColor(pezzo, lab, cv.COLOR_RGB2Lab);
+  const h = lab.rows, w = lab.cols, L = lab.data, fondo = new Uint8Array(h * w);
+  for (let i = 0, o = 0; i < h * w; i++, o += 3) {
+    const a = L[o] - sfondo[0], b = L[o + 1] - sfondo[1], c = L[o + 2] - sfondo[2];
+    fondo[i] = a * a + b * b + c * c < 28 * 28 ? 1 : 0;
+  }
+  lab.delete();
+  const riga = y => { let s = 0; for (let x = 0; x < w; x++) s += fondo[y * w + x]; return s / w; };
+  const col = x => { let s = 0; for (let y = 0; y < h; y++) s += fondo[y * w + x]; return s / h; };
+  const mh = Math.max(1, Math.floor(h * 0.04)), mw = Math.max(1, Math.floor(w * 0.04)), tol = 0.03;
+  let t = 0; while (t < mh && riga(t) > tol) t++;
+  let bo = 0; while (bo < mh && riga(h - 1 - bo) > tol) bo++;
+  let l = 0; while (l < mw && col(l) > tol) l++;
+  let r = 0; while (r < mw && col(w - 1 - r) > tol) r++;
+  return { x: l, y: t, w: w - l - r, h: h - t - bo };
+}
+function _tsMisuraTipica(p, centroMacchia, corto, lungo) {
+  // ogni lato più lungo della misura tipica si accorcia dal lato del taglio (verso il centro della macchia)
+  let cx = p.center.x, cy = p.center.y, w = p.size.width, h = p.size.height;
+  const a = p.angle * Math.PI / 180;
+  const assi = [[Math.cos(a), Math.sin(a)], [-Math.sin(a), Math.cos(a)]];
+  const tip = Math.abs(h - lungo) <= Math.abs(h - corto) ? [corto, lungo] : [lungo, corto];
+  const lati = [w, h];
+  for (let i = 0; i < 2; i++) {
+    if (lati[i] > tip[i] * 1.02) {
+      const u = assi[i], verso = Math.sign(u[0] * (centroMacchia.x - cx) + u[1] * (centroMacchia.y - cy)) || 1;
+      cx -= verso * u[0] * (lati[i] - tip[i]) / 2; cy -= verso * u[1] * (lati[i] - tip[i]) / 2;
+      lati[i] = tip[i];
+    }
+  }
+  return { center: { x: cx, y: cy }, size: { width: lati[0], height: lati[1] }, angle: p.angle };
+}
+function _tsSepara(cv, forma, c, r, corto, lungo) {
+  const blob = cv.Mat.zeros(forma.h, forma.w, cv.CV_8U), mv = new cv.MatVector();
+  mv.push_back(c);
+  cv.drawContours(blob, mv, 0, new cv.Scalar(255), cv.FILLED);
+  mv.delete();
+  const v = _tsOrdinaVertici(_tsPunti(cv, r));
+  const w = Math.round(Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y)), h = Math.round(Math.hypot(v[0].x - v[3].x, v[0].y - v[3].y));
+  const src = cv.matFromArray(4, 1, cv.CV_32FC2, v.flatMap(q => [q.x, q.y]));
+  const dst = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, w - 1, 0, w - 1, h - 1, 0, h - 1]);
+  const M = cv.getPerspectiveTransform(src, dst), Minv = new cv.Mat(), dritta = new cv.Mat();
+  cv.invert(M, Minv);
+  cv.warpPerspective(blob, dritta, M, new cv.Size(w, h), cv.INTER_NEAREST);
+  const D = dritta.data;
+  const [cw, ch] = Math.abs(h - lungo) <= Math.abs(h - corto) ? [corto, lungo] : [lungo, corto];
+  const nw = Math.max(1, Math.round(w / cw)), nh = Math.max(1, Math.round(h / ch));
+  const profX = Array.from({ length: w }, (_, x) => { let s = 0; for (let y = 0; y < h; y++) s += D[y * w + x] ? 1 : 0; return s / h; });
+  const profY = Array.from({ length: h }, (_, y) => { let s = 0; for (let x = 0; x < w; x++) s += D[y * w + x] ? 1 : 0; return s / w; });
+  const tagli = (nn, lato, prof, passo) => {
+    const t = [0];
+    for (let k = 1; k < nn; k++) {
+      const teo = Math.round(lato * k / nn), a = Math.max(1, teo - Math.floor(passo / 4)), b = Math.min(lato - 1, teo + Math.floor(passo / 4));
+      let best = teo, min = Infinity;
+      for (let z = a; z < b; z++) if (prof[z] < min) { min = prof[z]; best = z; }
+      t.push(best);
+    }
+    t.push(lato); return t;
+  };
+  const tx = tagli(nw, w, profX, cw), ty = tagli(nh, h, profY, ch), parti = [];
+  const kk = Math.max(7, Math.floor(corto * 0.05)) | 1, ker = cv.Mat.ones(kk, kk, cv.CV_8U);
+  for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) {
+    const rett = cv.matFromArray(4, 1, cv.CV_32FC2, [tx[i], ty[j], tx[i + 1], ty[j], tx[i + 1], ty[j + 1], tx[i], ty[j + 1]]), poli = new cv.Mat();
+    cv.perspectiveTransform(rett, poli, Minv);
+    const pts = cv.matFromArray(4, 1, cv.CV_32SC2, Array.from(poli.data32F).map(Math.round)), pv = new cv.MatVector();
+    pv.push_back(pts);
+    const zona = cv.Mat.zeros(forma.h, forma.w, cv.CV_8U), parte = new cv.Mat();
+    cv.fillPoly(zona, pv, new cv.Scalar(255));
+    cv.bitwise_and(blob, zona, parte);
+    cv.morphologyEx(parte, parte, cv.MORPH_OPEN, ker);
+    const cc = new cv.MatVector(), hh = new cv.Mat();
+    cv.findContours(parte, cc, hh, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+    let best = -1, area = 0;
+    for (let q = 0; q < cc.size(); q++) { const ar = cv.contourArea(cc.get(q)); if (ar > area) { area = ar; best = q; } }
+    if (best >= 0) parti.push(_tsMisuraTipica(cv.minAreaRect(cc.get(best)), r.center, corto, lungo));
+    [rett, poli, pts, pv, zona, parte, cc, hh].forEach(x => x.delete());
+  }
+  [blob, src, dst, M, Minv, dritta, ker].forEach(x => x.delete());
+  return parti;
+}
+// bmp (ImageBitmap o canvas) → { pezzi: [canvas…], controllo: canvas, divisi }
+function _tsTaglia(cv, bmp, opz) {
+  const minima = (opz && opz.minima) || 2, rientro = opz && opz.rientro != null ? opz.rientro : 2;
+  const tela = document.createElement('canvas'); tela.width = bmp.width; tela.height = bmp.height;
+  tela.getContext('2d').drawImage(bmp, 0, 0);
+  const rgba = cv.imread(tela), img = new cv.Mat();
+  cv.cvtColor(rgba, img, cv.COLOR_RGBA2RGB); rgba.delete();
+  const H = img.rows, W = img.cols, f = Math.min(1, 1600 / Math.max(H, W));
+  const piccola = new cv.Mat();
+  if (f < 1) cv.resize(img, piccola, new cv.Size(Math.round(W * f), Math.round(H * f)), 0, 0, cv.INTER_AREA); else img.copyTo(piccola);
+  const { m, sfondo } = _tsMaschera(cv, piccola);
+  const cont = new cv.MatVector(), hier = new cv.Mat();
+  cv.findContours(m, cont, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+  const areaPag = m.rows * m.cols, cand = [];
+  for (let i = 0; i < cont.size(); i++) {
+    const c = cont.get(i);
+    if (cv.contourArea(c) < areaPag * minima / 100) continue;
+    const r = cv.minAreaRect(c);
+    if (Math.min(r.size.width, r.size.height) < 10) continue;
+    cand.push({ r, c });
+  }
+  const tela2 = document.createElement('canvas');
+  const finisci = (pezzi, divisi) => {
+    cv.imshow(tela2, piccola);
+    [img, piccola, m, cont, hier].forEach(x => x.delete());
+    return { pezzi, controllo: tela2, divisi };
+  };
+  if (!cand.length) return finisci([], 0);
+  const area = r => r.size.width * r.size.height;
+  const aree = cand.map(x => area(x.r)).sort((a, b) => a - b), areaTip = aree[Math.floor(aree.length / 2)];
+  let normali = cand.filter(x => area(x.r) < areaTip * 1.3).map(x => x.r);
+  if (!normali.length) normali = cand.map(x => x.r);
+  const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
+  const corto = med(normali.map(r => Math.min(r.size.width, r.size.height))), lungo = med(normali.map(r => Math.max(r.size.width, r.size.height)));
+  let pezziR = [], divisi = 0;
+  cand.forEach(({ r, c }) => {
+    if (area(r) >= areaTip * 1.6) {
+      const parti = _tsSepara(cv, { w: m.cols, h: m.rows }, c, r, corto, lungo);
+      if (parti.length > 1) { pezziR = pezziR.concat(parti); divisi += parti.length; return; }
+    }
+    pezziR.push(r);
+  });
+  // ordine di lettura: righe dall'alto (centri a meno di metà altezza media), dentro la riga da sinistra
+  const alt = med(pezziR.map(r => Math.min(r.size.width, r.size.height)));
+  pezziR.sort((a, b) => a.center.y - b.center.y);
+  const righe = []; let cor = [pezziR[0]];
+  for (const r of pezziR.slice(1)) { if (Math.abs(r.center.y - cor[cor.length - 1].center.y) < alt / 2) cor.push(r); else { righe.push(cor); cor = [r]; } }
+  righe.push(cor);
+  const ordinati = righe.flatMap(rg => rg.sort((a, b) => a.center.x - b.center.x));
+  const pezzi = [];
+  ordinati.forEach(r => {
+    const v = _tsOrdinaVertici(_tsPunti(cv, r).map(q => ({ x: q.x / f, y: q.y / f })));
+    const lw = Math.round(Math.max(Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y), Math.hypot(v[3].x - v[2].x, v[3].y - v[2].y)));
+    const lh = Math.round(Math.max(Math.hypot(v[0].x - v[3].x, v[0].y - v[3].y), Math.hypot(v[1].x - v[2].x, v[1].y - v[2].y)));
+    const src = cv.matFromArray(4, 1, cv.CV_32FC2, v.flatMap(q => [q.x, q.y]));
+    const dst = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, lw - 1, 0, lw - 1, lh - 1, 0, lh - 1]);
+    const M = cv.getPerspectiveTransform(src, dst), pezzo = new cv.Mat();
+    cv.warpPerspective(img, pezzo, M, new cv.Size(lw, lh), cv.INTER_CUBIC);
+    let q = _tsRifila(cv, pezzo, sfondo);
+    if (rientro > 0 && q.w > 2 * rientro && q.h > 2 * rientro) q = { x: q.x + rientro, y: q.y + rientro, w: q.w - 2 * rientro, h: q.h - 2 * rientro };
+    const ritaglio = pezzo.roi(new cv.Rect(q.x, q.y, q.w, q.h)), tela3 = document.createElement('canvas');
+    cv.imshow(tela3, ritaglio);
+    pezzi.push(tela3);
+    [src, dst, M, pezzo, ritaglio].forEach(x => x.delete());
+  });
+  const res = finisci(pezzi, divisi);
+  // i riquadri e i numeri sul controllo, disegnati col canvas
+  const ctx = tela2.getContext('2d');
+  ctx.lineWidth = 3; ctx.strokeStyle = '#ff0000'; ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ordinati.forEach((r, i) => {
+    const p = _tsPunti(cv, r);
+    ctx.beginPath(); p.forEach((q, j) => j ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke();
+    ctx.lineWidth = 6; ctx.strokeStyle = '#ffffff'; ctx.strokeText(String(i + 1), r.center.x, r.center.y);
+    ctx.fillStyle = '#ff0000'; ctx.fillText(String(i + 1), r.center.x, r.center.y);
+    ctx.lineWidth = 3; ctx.strokeStyle = '#ff0000';
+  });
+  return res;
 }
 // 🆕 v7.294 (Franco: «un reminder che mi ricordi che vanno cancellate le foto orfane ma questa cancellazione vorrei poterla
 //    richiedere e gestire direttamente dal sito senza doverti interpellare») - LA SEZIONE «FOTO ORFANE». Dal browser non si può
@@ -79365,6 +80450,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     bottomButtons = (_puoModificare || _puoClonare || _puoEliminare) ? `<div style="display:flex;gap:0.5rem;justify-content:flex-end;">
       ${_puoModificare ? `<button class="tbl-btn tbl-btn-edit admin-anche-telefono" style="font-size:0.92rem;padding:6px 14px;" onclick="switchToEditMode('${f.id}')">&#9998; ${(currentLang === 'it') ? 'Modifica' : 'Edit'}</button>` : ''}
       ${_puoClonare ? `<button class="tbl-btn tbl-btn-edit" style="font-size:0.92rem;padding:6px 14px;" onclick="cloneFigurine('${f.id}')">&#10697; ${(currentLang === 'it') ? 'Clona' : 'Clone'}</button>` : ''}
+      <button class="tbl-btn tbl-btn-edit" id="fig-crea-annuncio-btn" style="font-size:0.92rem;padding:6px 14px;" onclick="creaAnnuncioDaArticolo('${f.id}')">📢 ${(currentLang === 'it') ? 'Crea annuncio' : 'Create listing'}</button>
       ${_puoEliminare ? `<button class="tbl-btn tbl-btn-del admin-anche-telefono" style="font-size:0.92rem;padding:6px 14px;" onclick="deleteItemFromDetail('${f.id}')">🗑️ ${(currentLang === 'it') ? 'Elimina' : 'Delete'}</button>` : ''}
     </div>` : '';
   } else if (currentUser) {
@@ -79962,7 +81048,8 @@ function _aggiornaCampiDiRetro() {
   ['series-has-retro-variations-input',   // v7.192
    'series-has-retro-change-input',
    'series-has-retro-free-version-input',
-   'series-has-retro-print-error-input'].forEach(id => {
+   'series-has-retro-print-error-input',
+   'series-has-retro-slim-input'].forEach(id => {   // v7.399
     const cb = document.getElementById(id);
     if (!cb) return;
     cb.disabled = senza;
@@ -83476,6 +84563,8 @@ function toggleFeBaseFigurineGroup(appenaSpuntata) {
   // v5.786 — Retro visibile anche per i Change; per i Change ripopolo il selettore con TUTTE le serie.
   if (retroGroup) {
     retroGroup.style.display = '';
+    // v7.399 - spuntato a mano «Errore di stampa» su una fcr salvata: tornano anche i retro errore (`_feRetroSoloBase`)
+    if (_feRetroSalvata) _feRetroSoloBase = !document.getElementById('fe-is-printerror')?.checked;
     if (_feItemSeriesId) _populateFeRetroOptions(_feItemSeriesId, isChg);
   }
   // Il Numero si nasconde per Variazioni/Change: eredita quello della figurina base collegata
@@ -83650,11 +84739,23 @@ function clearFeBaseFigurineLinkIfEmpty() {
 let _feRetroLinkOptions = [];
 let _feItemSeriesId = null; // v5.786 — serie dell'oggetto in modifica inline (per ripopolare il selettore Retro al toggle)
 // v5.786 — popola le opzioni del selettore Retro inline: allSeries=true (Change) pesca da tutte le serie.
+// 🆕 v7.399 (Franco: «i retro slim non si devono vedere»; la fcr slim: «scrivibile, solo retro slim»; una fcr nuova: «Clona +
+//    retro slim») - QUALI RETRO OFFRE LA TENDINA: null = tutti (una bozza: scegliendo un retro slim nasce una fcr slim),
+//    true = solo i retro slim (una fcr slim salvata), false = solo i normali (una fcr normale salvata). Lo fissa la scheda.
+let _feRetroSoloSlim = null;
+// 🆕 v7.399 (Franco: «è normale che nel campo "Retro associato" di una fcr versione base si possano selezionare retro
+//    non base? eg: errori di stampa?» → «procedi») - su una fcr GIÀ SALVATA che non è né Change né Errore di stampa, la
+//    tendina non offre i retro Change / Errore di stampa: sceglierne uno la trasformerebbe (v7.332, il retro decide la
+//    versione). Sulla copia clonata (id vuoto) restano tutti: è la strada «Clona + retro errore». Una fcr Errore di
+//    stampa li vede tutti, perché l'errore può essere sul fronte con un retro base. Il retro già collegato resta sempre.
+let _feRetroSoloBase = false, _feRetroTieni = null, _feRetroSalvata = false;
 function _populateFeRetroOptions(seriesId, allSeries) {
   _retroLinkAllSeries = !!allSeries;
   // v5.791 — (revert v5.787) in modalità Change (allSeries) TUTTI i retro, non solo i base.
   _feRetroLinkOptions = getData('figurines', [])
     .filter(x => x.section === 'retros' && (allSeries || x.seriesId === seriesId))
+    .filter(x => _feRetroSoloSlim === null || !!x.isSlim === _feRetroSoloSlim || x.id === _feRetroTieni)   // v7.399
+    .filter(x => allSeries || !_feRetroSoloBase || !(x.isChange || x.isPrintError) || x.id === _feRetroTieni)   // v7.399
     .sort((a,b) => allSeries
       ? _retroLinkLabel(a).localeCompare(_retroLinkLabel(b), 'it', {sensitivity:'base'})
       : ((a.category||'').localeCompare(b.category||'', 'it') || (a.subcategory||'').localeCompare(b.subcategory||'', 'it') || (a.name||'').localeCompare(b.name||'', 'it')));
@@ -83669,9 +84770,12 @@ function filterFeRetroLink() {
   if (!filtered.length) { dd.innerHTML = '<div style="padding:10px 12px;color:var(--text);font-size:0.85rem;">' + (currentLang==='it'?'Nessun risultato':'No results') + '</div>'; dd.style.display = ''; return; }
   dd.style.display = '';
   dd.innerHTML = filtered.map(r => {
-    const sub = [r.category, r.subcategory].map(v => (v||'').trim()).filter(Boolean).join(' · ');
+    // 🔄 v7.399 (Franco: «come mai … si vedono due volte, quindi ripetute, categoria e sottocategoria?») - il Nome
+    //    completo del retro le contiene già: la seconda riga mostra solo quelle che il nome non dice
+    const _lab = _retroLinkLabel(r);
+    const sub = [r.category, r.subcategory].map(v => (v||'').trim()).filter(v => v && !_lab.includes(v)).join(' · ');
     return `<div onclick="selectFeRetroLink('${r.id}')" style="padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border);" onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background=''">
-      <div style="font-size:0.9rem;">${esc(_retroLinkLabel(r))}</div>
+      <div style="font-size:0.9rem;">${esc(_lab)}</div>
       ${sub ? `<div style="font-size:0.75rem;color:var(--text);">${sub}</div>` : ''}
     </div>`;
   }).join('');
@@ -83687,7 +84791,13 @@ function selectFeRetroLink(id) {
   //    me lo dice il retro», e viceversa. Senza questa riga il cambio si vedrebbe solo riaprendo
   //    la scheda - e nel frattempo la form mostrerebbe il caso sbagliato dei due.
   // 🔄 v7.332 - e se il retro è un change o un errore di stampa, la versione della figurina si spunta da sola
-  toggleFeBaseFigurineGroup(_feVersioneDalRetro(r));
+  // 🆕 v7.399 (Franco: «è il retro ad essere sottile, non la figurina») - sulla fcr la Slim la decide il retro scelto:
+  //    un retro slim la accende (e spegne le altre versioni, come una spunta premuta), un retro normale la spegne
+  const _slimEl = (_feSezione || 'figurines') === 'figurines' ? document.getElementById('fe-is-slim') : null;
+  const _slimPrima = !!(_slimEl && _slimEl.checked);
+  if (_slimEl) _slimEl.checked = !!r.isSlim;
+  const _daRetro = _feVersioneDalRetro(r);
+  toggleFeBaseFigurineGroup(_slimEl && r.isSlim && !_slimPrima ? 'fe-is-slim' : _daRetro);
   // 🆕 v6.965 - scelto il retro, il riquadro delle foto lo mostra subito.
   try { _ridisegnaSlotFoto('fronte'); } catch (e) {}
 }
@@ -84412,7 +85522,12 @@ function switchToEditMode(figId) {
     html += '<div class="detail-row">' + _labelVersione('sealed') + '<span class="detail-value"><input type="checkbox" id="fe-is-sealed" onchange="toggleFeBaseFigurineGroup(\'fe-is-sealed\')" ' + (f.isSealed?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
     // 🆕 v7.263 - la Slim (figurine con retro e retro), ultima come nel descrittore
     if (_versioneAmmessa('slim', f, figSeries))
-    html += '<div class="detail-row">' + _labelVersione('slim') + '<span class="detail-value"><input type="checkbox" id="fe-is-slim" onchange="toggleFeBaseFigurineGroup(\'fe-is-slim\')" ' + (f.isSlim?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
+    // 🔄 v7.399 (Franco: «la spunta sulle fcr … non deve essere editabile; in quanto è il retro (slim) a determinare il fatto
+    //    che una fcr sia slim») - sulla fcr in sola lettura: la accende o la spegne la scelta del retro (`selectFeRetroLink`);
+    //    senza retro resta quella salvata. Sui retro si preme come prima.
+    html += (f.section === 'figurines'
+      ? '<div class="detail-row">' + _labelVersione('slim') + '<span class="detail-value"><input type="checkbox" id="fe-is-slim" disabled ' + (f.isSlim?'checked':'') + ' title="' + (currentLang === 'it' ? 'La decide il retro associato: un retro slim fa slim la figurina' : 'Set by the associated back: a slim back makes the sticker slim') + '" style="width:18px;height:18px;cursor:not-allowed;"></span></div>'
+      : '<div class="detail-row">' + _labelVersione('slim') + '<span class="detail-value"><input type="checkbox" id="fe-is-slim" onchange="toggleFeBaseFigurineGroup(\'fe-is-slim\')" ' + (f.isSlim?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>');
   }
   // 🔴 v6.782 (Franco: «nella form della bustina, se setto change=true mi chiede il tipo di
   //    change obbligatorio ma non c'e' il campo») - QUI STAVA UN BIVIO A DUE SEZIONI, e faceva un
@@ -84594,6 +85709,10 @@ function switchToEditMode(figId) {
     // v5.786 — il selettore Retro ora si applica anche ai Change (facoltativo). Per i Change pesca da
     // TUTTE le serie; per gli altri tipi resta la serie dell'oggetto. _feItemSeriesId serve al toggle.
     _feItemSeriesId = f.seriesId;
+    _feRetroSoloSlim = f.id ? !!f.isSlim : null;   // v7.399 - vedi `_feRetroSoloSlim`
+    _feRetroSalvata = !!f.id && (f.section || 'figurines') === 'figurines';
+    _feRetroSoloBase = _feRetroSalvata && !f.isChange && !f.isPrintError;   // v7.399 - vedi `_feRetroSoloBase`
+    _feRetroTieni = f.retroId || null;
     _populateFeRetroOptions(f.seriesId, !!f.isChange);
     const selectedRetro = f.retroId ? _feRetroLinkOptions.find(r => r.id === f.retroId) : null;
     // v6.008 - col Retro bianco gia' spuntato, la riga del Retro associato nasce nascosta
@@ -84897,9 +86016,16 @@ function switchToEditMode(figId) {
     // ⚠️ Copia l'articolo COME È SALVATO, non i campi appena cambiati e non salvati: per portarli nella copia, prima
     //    «Salva e resta». Lo dice il `title`.
     ((f.id && currentUser?.isAdmin && !_daAttaccareCreazioneVietata(f))
-      ? '<button id="fig-edit-clone-btn" type="button" class="btn-barra-admin pieno" style="margin-right:auto;" onclick="cloneFigurine(\'' + f.id + '\')" title="'
+      ? '<button id="fig-edit-clone-btn" type="button" class="btn-barra-admin pieno" onclick="cloneFigurine(\'' + f.id + '\')" title="'
         + (currentLang === 'it' ? 'Crea una copia di questo articolo, come è salvato' : 'Create a copy of this item, as saved') + '">&#10697; '
         + (currentLang === 'it' ? 'Clona' : 'Clone') + '</button>'
+      : '') +
+    // 🆕 v7.399 - «Crea annuncio» (`creaAnnuncioDaArticolo`), come nella scheda in lettura; legge l'articolo come è salvato.
+    //    Sta a sinistra accanto a Clona: il `margin-right:auto` che teneva Clona ora è suo (vale anche dove Clona non c'è)
+    ((f.id && currentUser?.isAdmin)
+      ? '<button id="fig-edit-crea-annuncio-btn" type="button" class="btn-barra-admin pieno" style="margin-right:auto;" onclick="creaAnnuncioDaArticolo(\'' + f.id + '\')" title="'
+        + (currentLang === 'it' ? 'Nuovo annuncio con i dati di questo articolo, come è salvato' : 'New listing with this item’s data, as saved') + '">📢 '
+        + (currentLang === 'it' ? 'Crea annuncio' : 'Create listing') + '</button>'
       : '') +
     // 🔴 v6.451 - QUI C'ERA «ANNULLA», ED E' STATO TOLTO PERCHE' NON FACEVA NIENTE DI SUO.
     // Franco: *"se fanno la stessa cosa, elimina Annulla"*. Chiamava `closeModal('fig-detail-modal')`,
@@ -94622,7 +95748,7 @@ async function applicaCopiaSs() {
     recs.forEach(r => { try { r.fullName = computeFullName(r, conNuovi); } catch (e) { console.error('computeFullName (copia sottoserie)', e); } });
     s.items = (s.items || []).concat(recs);
     // v7.387 - per `_ssVoce`: la spunta delle fpa diverse resta
-    if (copNuova) Object.assign(s, { sottoserie: _sottoserieDef(s).map(v => { const img = (v.nome === a) ? copNuova : v.img; return _ssVoce(v.nome, img, v.fpaDiverse); }) });
+    if (copNuova) Object.assign(s, { sottoserie: _sottoserieDef(s).map(v => { const img = (v.nome === a) ? copNuova : v.img; return _ssVoce(v.nome, img, v.fpaDiverse, v.nomeFig); }) });   // v7.399: + nomeFig
     try {
       await fsSave('series', s);
       const figs = getData('figurines', []); recs.forEach(r => figs.push(r)); _cache.figurines = figs;
