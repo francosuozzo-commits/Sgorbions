@@ -1,6 +1,43 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.400 - Modificati index.html e js/app.js. 🎯 Quiz: sfondo animato in tutta la pagina (raggi che girano, simboli da
+//          quiz che salgono, miniature degli articoli che passano, mai quelli del personaggio della domanda) e musichetta
+//          originale con Web Audio, al primo clic, tasto 🔊/🔇 fisso; suoni per giusta, sbagliata e fine partita
+//          (`_qzSfondoAccendi`, `_qzSfondoSpegni`, `_qzMusicaAvvia`, `_qzSuono`, `quizAudioCambia`).
+//          · Il benvenuto del Quiz rifatto (Franco): «Benvenuto…» sottotitolo, «Istruzioni del gioco» in grande, righe
+//          vuote prima del punteggio e di Inizia, il blocco più in alto.
+//          · Console › 🎠 Caroselli (Franco): via la colonna «Non standard» (v7.383; «si è ridotto a serie»), con la
+//          chiave `ns:` e `_caroselloNonStandard`; il testo sotto il titolo riscritto da lui, in azzurro; le intestazioni
+//          delle tabelle di configurazione in azzurro (`--info`): Caroselli, Questionario, Ordinamento, Protezione foto,
+//          Versioni, Partenze, Brochure. · Console › tabella delle serie (Franco): «N. FIG», «SENZA NUMERI», e in fondo
+//          la colonna nuova «FCR diverse da FPA» (il flag `hasSizes`, «Sì» quando acceso, ordinabile). · Scheda della
+//          serie: il tab «📝 Descrizioni» diventa «📝 Nomi e descrizioni» (Franco); la chiave `descrizioni` resta. I campi
+//          Nome breve, Nome album e Acronimo nome passano dal tab Generale a quello, in cima; se al salvataggio manca il
+//          Nome breve, si apre quel tab. · Le linguette blu a sinistra (Mostra/Nascondi versioni): «Nascondi …» piena blu
+//          come «Mostra …», via la forma a contorno della v7.392 (Franco). · Scheda della serie, tab Generale: Anno, N. di
+//          figurine, N. prima e N. ultima figurina sotto il Nome, a sinistra della copertina, due per riga (Franco).
+//          · Scheda dell'articolo in modifica: Variazione ufficiale e non ufficiale sulla stessa riga; Errore di stampa,
+//          Change e Slim sulla stessa riga (Franco); Omaggio e Sigillata restano da sole (`_vc`, `_vcGruppo`,
+//          `.fe-versioni-riga`). · Pagina della sezione: accanto a «sezione precedente/prossima sezione», verso l'esterno,
+//          «stessa sezione serie precedente/prossima serie» (Franco): la serie vicina che ha quella tipologia, saltando
+//          quelle che non ce l'hanno (`_disegnaNavSezione`, `.sez-nav-coppia`); spenta sul telefono come le sorelle.
+//          · Quiz: il box della domanda (e quello della fine) sempre al centro, in `.qz-centro` come il benvenuto (Franco).
+//          · Quiz: «Nome sulla figurina» vale per ogni tipologia, non più solo fcr e fpa (le Kakkoned sono Carte).
+//          · Scheda dell'articolo in modifica: Vignette e Peso sulla stessa riga (Franco; `_rigaPeso`).
+//          · Quiz: la classifica centrata in orizzontale (Franco).
+//          · Quiz: anche le miniature che passano nello sfondo hanno il nome coperto dal «?» (Franco).
+//          · «Nome sulla figurina»: nuovo valore «Nome al centro» (Franco), in serie, sottoserie e famiglia.
+//          · Il campo si chiama «Posizione nome sull'articolo»; nella serie sta sopra «Serie gemella» (Franco).
+//          · Finestra della serie: il tab Sottoserie è il secondo, dopo Generale (Franco).
+//          · Tab Sottoserie: frecce prima del nome, nome più corto di 1/4, titolo «Posizione nome articolo» su 3 righe (Franco).
+//          · Cambiata la posizione del nome (serie, sottoserie, famiglia): si propone di rifare le targhette (`_proponiTarghette`).
+//          · «FCR diverse da FPA» anche sulla famiglia (Franco): spunta nella finestra della famiglia, letta da `_fpaDiverse`.
+//          · Finestra della serie: nuovo tab «👪 Famiglie» dopo Sottoserie, con l'elenco delle famiglie (era in Generale).
+//          · Quiz: la riga «Domanda 1 di 30 · Punti: 0» al centro (Franco).
+//          · Quiz: LE DOMANDE in un elenco della console (`settings/quiz.domandeElenco`; attiva, tipologie, grado 1-5, testo
+//            IT/EN, dove sta la risposta: Numero / Nome / Personaggio / Serie). La partita le pesca (`_qzPartita`); le
+//            risposte e le alternative sono testi (`_qzGiusta`, `_qzOpzioniTesto`). Via i livelli FACILE/INTERMEDIO/DIFFICILE.
 // v7.399 - Modificati index.html e js/app.js. 🎯 Il tasto «🎯 Quiz Sgorbions» anche nella home, sotto lo sticker delle
 //          Novità (Franco: «il tasto che avvia il quiz sgorbions da mobile non autenticato deve essere anche nella
 //          homepage»): solo sul telefono e solo a chi non ha fatto l'accesso; lo accende e spegne `updateNavUser`.
@@ -33018,7 +33055,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.399';
+const JS_VERSION = 'v7.400';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -36034,6 +36071,8 @@ function toggleMostraRetroSoloBase() {
 // 🔄 v7.392 (Franco: «sì, dai un'icona diversa a ogni versione») - `ico`: da chiuse, sotto i 2100px, resta solo l'icona, e
 //    con 👁️/🙈 per tutte non si capiva quale versione. Lo stato («Mostra» o «Nascondi») lo dice la forma: piena o a contorno
 //    (`.ver-linguetta-nascondi`, regola nell'index)
+// 🔄 v7.400 (Franco: «"Nascondi slim" deve essere tutto blu, come "Mostra slim"») - tutte piene blu: lo stato lo dice la
+//    scritta (al passaggio del mouse, da chiuse), non più la forma
 const _LING_VERSIONI = [
   { g: 'printError', ico: '🖨️', chiavi: ['printError'],                       it: 'Mostra errori di stampa', en: 'Show print errors', nascIt: 'Nascondi errori di stampa', nascEn: 'Hide print errors', corta: 'Errori',     cortaEn: 'Errors' },
   { g: 'variazioni', ico: '🎨', chiavi: ['variation', 'unofficialVariation'], it: 'Mostra variazioni',       en: 'Show variations',   nascIt: 'Nascondi variazioni',       nascEn: 'Hide variations',   corta: 'Variazioni', cortaEn: 'Variations' },
@@ -37130,13 +37169,10 @@ function _caroselloSenzaTipologia(sez) {
 //    `ns:<sezione>` in `settings/caroselli`; mai salvata = accesa, cioè il sito di prima.
 // 📏 Misurato sul sito vero (v7.382, serie 4): i 27 retro non standard con foto (31, 4 senza foto) c'erano già,
 //    ma IN FONDO (senza numero): nel carosello della sezione dal 178° al 204° posto su 214.
-function _caroselloNonStandard(sez) { return _CAROSELLI_CFG['ns:' + (sez || 'figurines')] !== false; }
-function _eNonStandardCarosello(f) {
-  const sez = (f && f.section) || 'figurines';
-  return typeof _sottoserieInTab === 'function' && !!String((f && f.subseries) || '').trim() && _sottoserieInTab(sez);
-}
+// 🗑️ v7.400 (Franco: «"Non standard" si è ridotto a serie, quindi non ha dignità né effetto di stare in quella tabella»)
+//    - via la colonna, la chiave `ns:` e il suo controllo: i retro di una sottoserie seguono la riga della tipologia,
+//    come gli altri (era già così, perché la colonna mai salvata valeva accesa)
 function _inCaroselloPerVersione(f) {
-  if (_eNonStandardCarosello(f) && !_caroselloNonStandard(f.section)) return false;   // v7.383
   if (_eBase(f)) return true;
   if (!f.img) return false;
   return _CAROSELLI_CFG['ver:' + (f.section || 'figurines') + ':' + _rtVersione(f)] === true;
@@ -38290,6 +38326,7 @@ function showPage(page) {
   // uscendone: un timer lasciato acceso e' il modo in cui questi caroselli iniziano ad accelerare.
   if (page === 'home') { try { renderCarosello(); } catch(e) { console.error('renderCarosello', e); } }
   else _caroselloStop();
+  if (page !== 'quiz') { try { _qzSfondoSpegni(); } catch (e) {} }   // v7.400 - fuori dal Quiz: niente musica né miniature
   // 🆕 v6.598 (Franco) — ARRIVANDO ALL'INVENTARIO DA UN'ALTRA PAGINA, LA RICERCA SI SVUOTA.
   // Il difetto: `ricercaGlobaleDaNavbar` non fa una ricerca a se' — porta qui e SCRIVE la stringa
   // dentro `#series-search`, la casella dell'Inventario. Da quel momento esiste un filtro attivo
@@ -40865,14 +40902,14 @@ function _sottoserieDef(s) {
       // v7.399 - `nomeFig` solo se scritto (le prove confrontano la forma), e il controllo qui e non `_nomeFigValido`:
       //    i banchi delle prove ritagliano questa funzione da sola
       ? Object.assign({ nome: String(v.nome || '').trim(), img: v.img || null, fpaDiverse: !!v.fpaDiverse },
-          ['no', 'alto', 'basso'].includes(v.nomeFig) ? { nomeFig: v.nomeFig } : {})
+          ['no', 'alto', 'basso', 'centro'].includes(v.nomeFig) ? { nomeFig: v.nomeFig } : {})
       : { nome: String(v || '').trim(), img: null, fpaDiverse: false })
     .filter(v => v.nome);
 }
 // La forma salvata di una sottoserie: una STRINGA se non ha né foto né spunte (v6.679), se no un oggetto.
 // v7.399 - quarto argomento `nomeFig` (vuoto = come la serie: non si scrive)
 function _ssVoce(nome, img, fpaDiverse, nomeFig) {
-  const nf = ['no', 'alto', 'basso'].includes(nomeFig) ? nomeFig : '';   // come `_nomeFigValido` (banchi delle prove)
+  const nf = ['no', 'alto', 'basso', 'centro'].includes(nomeFig) ? nomeFig : '';   // come `_nomeFigValido` (banchi delle prove)
   if (!img && !fpaDiverse && !nf) return nome;
   const o = { nome };
   if (img) o.img = img;
@@ -40887,19 +40924,23 @@ function _ssVoce(nome, img, fpaDiverse, nomeFig) {
 //    e famiglia diverse sullo stesso articolo: «non c'è il caso»; scelte sue: tendina con la posizione, fascia scura,
 //    «per ora … si applica alle fcr/fpa») - IL NOME SULLA FIGURINA. Valori: 'no' (nessun nome), 'alto', 'basso'; sulla
 //    sottoserie e sulla famiglia anche '' = come la serie (sulla serie '' vale 'no'). Lo legge il Quiz per coprire il nome.
-const _NOME_FIG = ['no', 'alto', 'basso'];
+// 🔄 v7.400 (Franco: «serve un nuovo valore per la posizione del nome: al centro») - 'centro'
+const _NOME_FIG = ['no', 'alto', 'basso', 'centro'];
 function _nomeFigValido(v) { return _NOME_FIG.includes(v) ? v : ''; }
 // le opzioni della tendina; `eredita`: con la voce vuota «come la serie» (sottoserie e famiglia)
 function _nomeFigOpzioniHTML(val, eredita) {
   const it = currentLang === 'it', v = _nomeFigValido(val);
   const voci = (eredita ? [['', it ? 'Come la serie' : 'Same as series']] : [])
-    .concat([['no', it ? 'Nessun nome' : 'No name'], ['alto', it ? 'Nome in alto' : 'Name at the top'], ['basso', it ? 'Nome in basso' : 'Name at the bottom']]);
+    .concat([['no', it ? 'Nessun nome' : 'No name'], ['alto', it ? 'Nome in alto' : 'Name at the top'], ['basso', it ? 'Nome in basso' : 'Name at the bottom'], ['centro', it ? 'Nome al centro' : 'Name in the middle']]);
   return voci.map(([k, t]) => '<option value="' + k + '"' + (k === (v || (eredita ? '' : 'no')) ? ' selected' : '') + '>' + t + '</option>').join('');
 }
 // Dove sta il nome sulla figurina di questo articolo: 'alto', 'basso' o '' (nessun nome, o tipologia che non si copre).
 // Vince la famiglia, poi la sottoserie, poi la serie. Una fpa senza sottoserie scritta prende quella della sua fcr.
+// 🔄 v7.400 (Franco: le Kakkoned sono Carte e la targhetta non si copriva; «perché mi parli di codice se lo abbiamo portato
+//    in cfg?») - via il filtro sulle tipologie (solo fcr e fpa), che stava nel codice: decide solo «Nome sulla figurina»
+//    di famiglia, sottoserie e serie, per qualunque articolo
 function _nomeSullaFigurina(f) {
-  if (!f || !['figurines', 'attaccare'].includes(f.section || 'figurines')) return '';
+  if (!f) return '';
   const s = (getData('series', []) || []).find(x => x.id === f.seriesId);
   if (!s) return '';
   const base = f.baseFigurineId ? (getData('figurines', []) || []).find(x => x.id === f.baseFigurineId) : null;
@@ -40922,11 +40963,17 @@ function _fpaDiverse(f, serie) {
   if (!s) return false;
   if (s.hasSizes) return true;
   const ss = String(f.subseries || '').trim();
-  return !!ss && _sottoserieDef(s).some(v => v.nome === ss && v.fpaDiverse);
+  if (ss && _sottoserieDef(s).some(v => v.nome === ss && v.fpaDiverse)) return true;
+  // 🆕 v7.400 (Franco: «… va portato anche a livello di famiglia») - la spunta della famiglia dell'articolo (una fpa senza
+  //    famiglia scritta prende quella della sua fcr, `_famigliaDiArticolo`)
+  if (!Array.isArray(s.famiglieDati) || !s.famiglieDati.some(d => d && d.fpaDiverse === true)) return false;
+  const fam = typeof _famigliaDiArticolo === 'function' ? _famigliaDiArticolo(f) : String(f.famiglia || '').trim();
+  return !!fam && s.famiglieDati.some(d => d && d.fpaDiverse === true && String(d.nome || '').trim() === fam);
 }
-// La serie ha fpa diverse da qualche parte (tutta, o almeno una sottoserie): per le domande «su tutta la serie»
+// La serie ha fpa diverse da qualche parte (tutta, almeno una sottoserie o una famiglia): per le domande «su tutta la serie»
 function _fpaDiverseInSerie(s) {
-  return !!s && (!!s.hasSizes || _sottoserieDef(s).some(v => v.fpaDiverse));
+  return !!s && (!!s.hasSizes || _sottoserieDef(s).some(v => v.fpaDiverse)
+    || (Array.isArray(s.famiglieDati) && s.famiglieDati.some(d => d && d.fpaDiverse === true)));
 }
 
 // I NOMI, ed e' quello che chiedono i tab, la ricerca, le card e le numeriche.
@@ -41054,11 +41101,25 @@ function _rendiSottoserieTabella() {
     + ' style="background:none;border:none;cursor:' + (spento ? 'default' : 'pointer')
     + ';color:' + (spento ? 'var(--text)' : 'var(--accent)') + ';font-size:0.95rem;'
     + 'padding:0 0.15rem;">' + seg + '</button>';
-  box.innerHTML = _ssRighe.map((r, i) => {
+  // 🔄 v7.400 (Franco: «le frecce per l'ordine della ss mettile prima del nome della ss; il rettangolo che ospita il nome
+  //    della ss accorcialo del 25%; metti il nome colonna alla colonna che ospita il nuovo campo "Posizione nome articolo";
+  //    magari dispongi questa etichetta su 3 righe») - ogni riga è una griglia con le stesse colonne della riga dei titoli:
+  //    frecce, miniatura, nome (3 parti), Fpa diverse, posizione del nome, cestino, e uno spazio vuoto (1 parte) in fondo,
+  //    così il nome è largo 3/4 di prima
+  const _ssCol = 'display:grid;grid-template-columns:auto 40px minmax(0,3fr) auto auto auto minmax(0,1fr);align-items:center;gap:0.4rem;';
+  const _ssTitoli = '<div style="' + _ssCol + 'margin-bottom:0.3rem;font-size:0.72rem;line-height:1.15;color:var(--info);text-align:center;">'
+    + '<span></span><span></span><span></span><span></span>'
+    + '<span>' + (it ? 'Posizione<br>nome<br>articolo' : 'Item<br>name<br>position') + '</span><span></span><span></span></div>';
+  box.innerHTML = (_ssRighe.length ? _ssTitoli : '') + _ssRighe.map((r, i) => {
     // 🔄 v6.684 - la miniatura e' di sola lettura: la foto si cambia dalla card, con la
     //    matita. Qui si vede quale c'e', e basta.
     const src = r.img ? cloudinaryUrl(r.img, 'w_120,h_120,c_fit,q_auto,f_auto') : '';
-    return '<div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.4rem;">'
+    return '<div style="' + _ssCol + 'margin-bottom:0.4rem;">'
+      + '<span style="white-space:nowrap;">'
+      + bott('_ssSposta(' + i + ', -1)', '▲', it ? 'Sposta su' : 'Move up', i === 0)
+      + bott('_ssSposta(' + i + ', 1)', '▼', it ? 'Sposta giu' : 'Move down',
+             i === _ssRighe.length - 1)
+      + '</span>'
       + '<div style="width:40px;height:40px;flex:0 0 auto;border-radius:8px;'
       +   'background:var(--bg3);overflow:hidden;display:flex;align-items:center;'
       +   'justify-content:center;font-size:1.1rem;color:var(--text);">'
@@ -41067,7 +41128,7 @@ function _rendiSottoserieTabella() {
       + '<input class="form-input" type="text" value="' + esc(r.nome) + '"'
       +   ' oninput="_ssNome(' + i + ', this.value)"'
       +   ' placeholder="' + (it ? 'Nome della sottoserie' : 'Subseries name') + '"'
-      +   ' style="flex:1 1 auto;min-width:0;">'
+      +   ' style="width:100%;min-width:0;">'
       // \ud83c\udd95 v7.387 - \u00abFpa diverse\u00bb: la spunta della sottoserie (`_fpaDiverse`); con quella della serie accesa vale gi\u00e0 per tutte
       + '<label title="' + (it ? 'Figurine per album diverse da figurine con retro, solo in questa sottoserie (con la spunta della serie accesa vale gi\u00e0 per tutte)'
           : 'Album stickers differ from the ones with backs, in this subseries only') + '" style="display:inline-flex;align-items:center;gap:0.25rem;'
@@ -41075,14 +41136,11 @@ function _rendiSottoserieTabella() {
       +   '<input type="checkbox"' + (r.fpaDiverse ? ' checked' : '') + ' onchange="_ssFpaDiverse(' + i + ', this.checked)">'
       +   (it ? 'Fpa diverse' : 'Different album stickers') + '</label>'
       // 🆕 v7.399 - «Nome sulla figurina» della sottoserie (vuoto = come la serie)
-      + '<select class="form-input" title="' + (it ? 'Nome sulla figurina (lo copre il Quiz)' : 'Name on the sticker (the Quiz hides it)') + '"'
+      + '<select class="form-input" title="' + (it ? 'Posizione nome sull\'articolo (lo copre il Quiz)' : 'Name position on the item (the Quiz hides it)') + '"'
       +   ' onchange="_ssNomeFig(' + i + ', this.value)" style="flex:0 0 auto;width:auto;font-size:0.75rem;padding:0.2rem 0.3rem;">'
       +   _nomeFigOpzioniHTML(r.nomeFig, true) + '</select>'
-      + bott('_ssSposta(' + i + ', -1)', '\u25b2', it ? 'Sposta su' : 'Move up', i === 0)
-      + bott('_ssSposta(' + i + ', 1)', '\u25bc', it ? 'Sposta giu' : 'Move down',
-             i === _ssRighe.length - 1)
       + bott('_ssTogli(' + i + ')', '\u2715', it ? 'Togli questa riga' : 'Remove row', false)
-      + '</div>';
+      + '<span></span></div>';
   }).join('')
     + '<button type="button" onclick="_ssAggiungi()" style="background:none;'
     + 'border:1px dashed var(--border2);border-radius:8px;color:var(--accent);'
@@ -42351,6 +42409,8 @@ async function saveSeries() {
     // e un messaggio che nomina un campo con un nome che sulla form non c'e' piu' manda a
     // cercarlo.
     toast((currentLang === 'it' ? 'Nome, nome breve e anno sono obbligatori' : 'Name, short name and year are required'), 'error');
+    // 🆕 v7.400 - il Nome breve sta ora nel tab «Nomi e descrizioni» (Franco): se manca solo lui, si apre quel tab
+    if (name && year && !nomeCorto) { try { switchSeriesTab('descrizioni'); document.getElementById('series-nome-corto-input')?.focus(); } catch (e) {} }
     return;
   }
   const fb = document.getElementById('series-save-feedback');
@@ -42386,6 +42446,7 @@ async function saveSeries() {
     : 'Subseries photo upload error'), 'error'); return; }
   let series = getData('series', []);
   const editId = document.getElementById('edit-series-id').value;
+  const _posPrima = editId ? _posizioniNome(editId) : null;   // v7.400: per proporre di rifare le targhette (`_proponiTarghette`)
   try {
     if (editId) {
       const idx = series.findIndex(x => x.id === editId);
@@ -42435,6 +42496,8 @@ async function saveSeries() {
     if (fb) { fb.style.display = 'none'; fb.textContent = ''; }
   }, 1000);
   renderCatalog(); renderHomeSeries(); renderHomeStats(); renderAdminSeries();
+  // v7.400 - cambiata la posizione del nome (serie o sottoserie): si propone di rifare le targhette
+  if (_posPrima) setTimeout(() => _proponiTarghette(editId, _posPrima).catch(e => console.error('_proponiTarghette', e)), 1100);
 }
 // ============================================================
 // v6.171 (Franco) — IL PULSANTE ELIMINA DELLA SCHEDA SERIE.
@@ -43907,21 +43970,26 @@ function renderAdminCaroselliTDA() {
   const box = document.getElementById('admin-caroselli-tda');
   if (!box) return;
   const it = currentLang === 'it';
-  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--text);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
+  // 🔄 v7.400 (Franco: «i nomi colonna vanno in azzurro … tutte le tabelle di cfg») - `--info`, come le sorelle
+  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--info);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
   const td = 'padding:5px 8px;font-size:0.82rem;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--border);';
   box.innerHTML =
     // \uD83D\uDD04 v7.332 (Franco: i titoli della sezione Caroselli \u00ABnel solito azzurro che usiamo nei titoletti delle sezioni\u00BB) - `--info`
     '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;color:var(--info);">\uD83C\uDFA0 ' + (it ? 'Caroselli' : 'Carousels') + '</h4>' +
-    '<p style="font-size:0.85rem;color:var(--text);margin-bottom:0.9rem;line-height:1.5;">' +
+    // 🔄 v7.400 (Franco) - il testo riscritto da lui, e azzurro come i paragrafi delle altre tabelle della console
+    '<p style="font-size:0.85rem;color:var(--info);margin-bottom:0.9rem;line-height:1.5;">' +
       (it
         // 🔄 v7.152 (Franco: «correggiamo perché i caroselli sono 4») - c'è anche quello dentro la sezione di una serie
         //    (v6.984), che la spunta la segue già (`_articoloInCarosello` in `renderCaroselloSezione`)
-        ? 'Accesa, gli articoli base con foto di quella tipologia girano nei <strong>quattro caroselli</strong>: ' +
-          'la home, la pagina della serie, la pagina della tipologia e la sezione della serie.<br>Spenta, in nessuno dei quattro.<br>' +
-          'Le colonne delle versioni aggiungono anche quelle versioni, se hanno una foto loro.'
-        : 'Checked: the base items with a photo of that type scroll in the <strong>four carousels</strong> ' +
-          '(home, series page, item type page, series section). Unchecked: in none of them. ' +
-          'The version columns add those versions too, when they have their own photo.') +
+        // 🔄 v7.400 (Franco: «Spia accesa: gli articoli base di quella tipologia girano nei quattro caroselli: Home, Pagina
+        //    serie, Pagina tipologia di articolo, Sezione della serie relativa a quella tipologia di articolo. Le colonne delle
+        //    versioni aggiungono aggiungini articoli di quella tipologia.») - l'ultima frase ripulita dal refuso del dettato
+        ? 'Spia accesa: gli articoli base di quella tipologia girano nei <strong>quattro caroselli</strong>: Home, Pagina serie, ' +
+          'Pagina tipologia di articolo, Sezione della serie relativa a quella tipologia di articolo.<br>' +
+          'Le colonne delle versioni aggiungono gli articoli di quella versione e di quella tipologia.'
+        : 'Checked: the base items of that type scroll in the <strong>four carousels</strong>: Home, Series page, ' +
+          'Item type page, Series section for that item type.<br>' +
+          'The version columns add the items of that version and of that type.') +
     '</p>' +
     // 🔄 v7.110 (Franco: «nella tabella Caroselli la spunta è troppo lontana dalla voce; avvicinarla di molto») - la
     //    tabella larga quanto il suo contenuto, non quanto la pagina (era `min-width:100%`)
@@ -43932,8 +44000,7 @@ function renderAdminCaroselliTDA() {
       _versioniCaroselli().map(v => '<th style="' + th + 'text-align:center;">' + esc(_RAGGR_VERSIONE.etichettaDi(v.chiave)) + '</th>').join('') +
       // 🆕 v7.368 (Franco) - in fondo, traslocata dalla tabella delle tipologie (`_caroselloSenzaTipologia`)
       '<th style="' + th + 'text-align:center;">' + (it ? 'Carosello senza<br>tipologia' : 'Carousel without<br>item type') + '</th>' +
-      // 🆕 v7.383 (Franco) - ultima, regola delle colonne nuove: i retro non standard (`_caroselloNonStandard`)
-      '<th style="' + th + 'text-align:center;">' + (it ? 'Non standard' : 'Non-standard') + '</th>' +
+      // 🗑️ v7.400 (Franco) - via la colonna «Non standard» della v7.383: si è ridotto a serie
     '</tr>' +
     // 🔄 v7.120 (Franco) - senza «Altri articoli», coperto dai tipi senza serie, che hanno una riga ciascuno
     PRODOTTI_INVENTARIO.filter(sez => ARTICOLI[sez] && sez !== 'extras').map(sez =>
@@ -43944,8 +44011,6 @@ function renderAdminCaroselliTDA() {
         ? '<input type="checkbox" id="car-' + sez + '-' + v.chiave + '"' + (_CAROSELLI_CFG['ver:' + sez + ':' + v.chiave] === true ? ' checked' : '') + '>'
         : '—') + '</td>').join('') +
       '<td style="' + td + 'text-align:center;"><input type="checkbox" id="car-senzatip-' + sez + '"' + (_caroselloSenzaTipologia(sez) ? ' checked' : '') + '></td>' +   // v7.368
-      '<td style="' + td + 'text-align:center;">' + (_sottoserieInTab(sez)
-        ? '<input type="checkbox" id="car-ns-' + sez + '"' + (_caroselloNonStandard(sez) ? ' checked' : '') + '>' : '—') + '</td>' +   // v7.383
       '</tr>').join('') +
     _tipiProdotto().map(tp =>
       '<tr><td style="' + td + '">' + esc(tp.nome || tp.id) +
@@ -43954,7 +44019,6 @@ function renderAdminCaroselliTDA() {
         (_CAROSELLI_CFG['tipo:' + tp.id] === true ? ' checked' : '') + '></td>' +
       _versioniCaroselli().map(() => '<td style="' + td + 'text-align:center;">—</td>').join('') +
       '<td style="' + td + 'text-align:center;">—</td>' +   // v7.368: «Carosello senza tipologia», non per i tipi senza serie
-      '<td style="' + td + 'text-align:center;">—</td>' +   // v7.383: «Non standard», non per i tipi senza serie
       '</tr>').join('') +
     '</table></div>' +
     // 🆕 v7.120 (Franco: «scrivi questa cosa come nota, nella tabella della cfg dei caroselli») - la regola di `_fpaDoppione`
@@ -43965,9 +44029,7 @@ function renderAdminCaroselliTDA() {
           'altrimenti sarebbero doppioni delle figurine con retro, che di fronte sono identiche.<br>' +
           'Nelle loro pagine dedicate (la tipologia dall’Inventario e la sezione dentro la serie) compaiono sempre.<br>' +
           // 🆕 v7.368
-          '<strong>Carosello senza tipologia</strong>: accesa, per un articolo senza sottoserie la riga sotto il nome resta vuota; spenta, dice la tipologia (per esempio «Retro»).<br>' +
-          // 🆕 v7.383
-          '<strong>Non standard</strong>: accesa, anche i retro non standard (con una foto) girano nei caroselli; spenta, restano fuori da tutti.'
+          '<strong>Carosello senza tipologia</strong>: accesa, per un articolo senza sottoserie la riga sotto il nome resta vuota; spenta, dice la tipologia (per esempio «Retro»).'
         : '<strong>Album stickers</strong> appear in the home and series page carousels only if the series has «Album stickers differ ' +
           'from the ones with backs», or has no stickers with backs. On their own pages they always appear.') +
     '</p>' +
@@ -44075,7 +44137,8 @@ function renderAdminQuestionario() {
   const box = document.getElementById('admin-questionario-tda');
   if (!box) return;
   const it = currentLang === 'it';
-  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--text);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
+  // 🔄 v7.400 (Franco: «i nomi colonna vanno in azzurro … tutte le tabelle di cfg») - `--info`, come le sorelle
+  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--info);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
   const td = 'padding:5px 8px;font-size:0.82rem;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--border);';
   box.innerHTML =
     '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;">📝 ' + (it ? 'Questionario: la domanda «quante ne hai ?»' : 'Questionnaire: the «how many?» question') + '</h4>' +
@@ -51249,8 +51312,6 @@ async function salvaCaroselliTDA() {
     if (el) voci[sez] = !!el.checked;
     const st = document.getElementById('car-senzatip-' + sez);   // v7.368 - «Carosello senza tipologia»
     if (st) voci['senzaTip:' + sez] = !!st.checked;
-    const ns = document.getElementById('car-ns-' + sez);   // v7.383 - «Non standard»
-    if (ns) voci['ns:' + sez] = !!ns.checked;
     _versioniCaroselli().forEach(v => {   // v7.118: le versioni
       const c = document.getElementById('car-' + sez + '-' + v.chiave);
       if (c) voci['ver:' + sez + ':' + v.chiave] = !!c.checked;
@@ -51277,7 +51338,8 @@ function renderAdminOrdinamentiTDA() {
   const box = document.getElementById('admin-ordinamenti-tda');
   if (!box) return;
   const it = currentLang === 'it';
-  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--text);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
+  // 🔄 v7.400 (Franco: «i nomi colonna vanno in azzurro … tutte le tabelle di cfg») - `--info`, come le sorelle
+  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--info);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
   const td = 'padding:5px 8px;font-size:0.82rem;color:var(--text);border-bottom:1px solid var(--border);';
   const nomi = Object.keys(CAMPI_ORDINAMENTO_TIPO).join(', ');
   // 🆕 v7.082 (Franco: «[...] se c'è una nota da dire (qualcosa che va on top
@@ -51466,7 +51528,8 @@ function renderAdminProtezioneTDA() {
   const box = document.getElementById('admin-protezione-tda');
   if (!box) return;
   const it = currentLang === 'it';
-  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--text);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
+  // 🔄 v7.400 (Franco: «i nomi colonna vanno in azzurro … tutte le tabelle di cfg») - `--info`, come le sorelle
+  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--info);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
   const td = 'padding:5px 8px;font-size:0.82rem;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--border);';
   // quanti articoli fanno eccezione, per tipologia: si vedono accanto alla spunta
   const ecc = {};
@@ -51946,7 +52009,8 @@ function renderAdminVersioniArticolo() {
   const box = document.getElementById('admin-versioni-articolo');
   if (!box) return;
   const it = currentLang === 'it';
-  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--text);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
+  // 🔄 v7.400 (Franco: «i nomi colonna vanno in azzurro … tutte le tabelle di cfg») - `--info`, come le sorelle
+  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--info);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
   const td = 'padding:5px 8px;font-size:0.82rem;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--border);';
   // 🔄 v7.203 (Franco: «come mai la versione sigillata la abilitiamo da qui se abbiamo la tabella della admin console?»;
   //    «la B») - LA TABELLA COMANDA. Era nata con la v6.233 come bozza mai collegata («queste spunte non comandano ancora
@@ -52013,7 +52077,8 @@ function renderAdminPartenzeVersione() {
   const box = document.getElementById('admin-partenze-versione');
   if (!box) return;
   const it = currentLang === 'it';
-  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--text);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
+  // 🔄 v7.400 (Franco: «i nomi colonna vanno in azzurro … tutte le tabelle di cfg») - `--info`, come le sorelle
+  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--info);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
   const td = 'padding:5px 8px;font-size:0.82rem;color:var(--text);border-bottom:1px solid var(--border);';
   // Le colonne: la base piu' le versioni che qualcuno ammette come partenza. Non un elenco
   // scritto: chi non compare in nessuna riga non ha colonna, ed e' l'informazione stessa.
@@ -63061,6 +63126,7 @@ function _disegnaNavSezione() {
   const dett = document.getElementById('series-detail');
   if (!dett) return;
   dett.querySelectorAll('.sez-nav-btn, .serie-nav-posto').forEach(b => b.remove());   // v7.126: anche i posti vuoti
+  dett.querySelectorAll('.sez-nav-coppia').forEach(c => c.remove());   // v7.400 - la coppia sezione / stessa sezione serie vicina
   dett.querySelectorAll('.serie-nav-col').forEach(c => { while (c.firstChild) c.parentNode.insertBefore(c.firstChild, c); c.remove(); });
   // v7.233 - nella pagina di una famiglia le frecce sono quelle delle famiglie, in basso ai lati delle pagine dell'album
   //    (`_rendiTestaFamiglia`; Franco: «vanno messi nella parte bassa della schermata, a sx e dx delle pagine dell'album»)
@@ -63106,7 +63172,38 @@ function _disegnaNavSezione() {
     b.innerHTML = '<span class="serie-nav-vuota"></span><span class="serie-nav-scritta">' + scritta + '</span><span class="serie-nav-freccia">' + (verso === 'prec' ? '←' : '→') + '</span>';
     return b;
   };
+  // 🆕 v7.400 (Franco: «affianco al tasto "prossima sezione", nella pagina della sezione, metti un tasto che si chiama
+  //    "Stessa sezione prossima serie". Deve portare alla sezione della stessa tda, della serie successiva. Analogamente
+  //    fallo per "precedente"») - la serie vicina nell'ordine delle frecce delle serie (`_serieVicine`: Inventario, senza
+  //    la serie contenitore) che ha QUELLA tipologia: ammessa e con almeno un articolo. Le serie che non ce l'hanno si
+  //    saltano. Si apre la sezione senza sottoserie. La miniatura è la copertina di quella serie (la stessa delle frecce
+  //    delle serie: nessuna trasformazione nuova). Dove non ce n'è, il posto resta vuoto (regola v7.126).
+  const _stessaSez = verso => {
+    const cont = (typeof _serieSenzaSerie === 'function' && _serieSenzaSerie()) || null;
+    const tutte = _serieOrdinate(getData('series', []) || []).filter(x => !cont || x.id !== cont.id);
+    const i = tutte.findIndex(x => String(x.id) === String(currentSeriesId));
+    if (i < 0) return null;
+    const figs = getData('figurines', []) || [];
+    const ha = x => _tipologiaAmmessa(currentSection, x.id) && figs.some(f => f.seriesId === x.id && (f.section || 'figurines') === currentSection);
+    const passo = verso === 'prec' ? -1 : 1;
+    for (let k = i + passo; k >= 0 && k < tutte.length; k += passo) if (ha(tutte[k])) return tutte[k];
+    return null;
+  };
+  const parolaSS = verso => verso === 'prec' ? (it ? 'stessa sezione serie precedente' : 'same section previous series') : (it ? 'stessa sezione prossima serie' : 'same section next series');
+  const bottSS = (s2, verso) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'serie-nav-btn sez-nav-btn sez-nav-serie sez-nav-serie-' + verso;
+    b.title = (it ? getSectionLabel(currentSection) + ' di ' : getSectionLabel(currentSection) + ' of ') + (s2.name || '');
+    b.innerHTML = (s2.img ? '<img src="' + cloudinaryUrl(s2.img, 'w_120,h_120,c_fit,q_auto,f_auto') + '" alt="">' : '<span class="serie-nav-vuota">🎴</span>')
+      + '<span class="serie-nav-scritta">' + parolaSS(verso) + '</span>'
+      + '<span class="serie-nav-freccia">' + (verso === 'prec' ? '←' : '→') + '</span>';
+    const sez = currentSection;
+    b.onclick = () => { openSeriesDetail(s2.id); openSeriesSection(sez); try { window.scrollTo(0, 0); } catch (e) {} };
+    return b;
+  };
   // la colonna: la freccia della serie e sotto quella della sezione, nel posto della freccia della serie
+  // 🔄 v7.400 - sotto, la freccia della sezione e accanto (verso l'esterno) quella della stessa sezione nella serie vicina
   const colonna = (verso, v) => {
     const col = document.createElement('div');
     col.className = 'serie-nav-col serie-nav-col-' + verso;
@@ -63116,7 +63213,13 @@ function _disegnaNavSezione() {
     else if (verso === 'prec') nome.parentElement.insertBefore(col, nome);
     else nome.parentElement.insertBefore(col, anno && anno.parentElement === nome.parentElement ? anno.nextSibling : null);
     col.appendChild(sb || posto('serie-nav-' + verso, verso === 'prec' ? (it ? 'serie precedente' : 'previous series') : (it ? 'prossima serie' : 'next series'), verso));
-    col.appendChild(v ? bott(v, verso) : posto('sez-nav-btn sez-nav-' + verso, parola(verso), verso));
+    const coppia = document.createElement('div');
+    coppia.className = 'sez-nav-coppia';
+    const sezB = v ? bott(v, verso) : posto('sez-nav-btn sez-nav-' + verso, parola(verso), verso);
+    const s2 = _stessaSez(verso);
+    const ssB = s2 ? bottSS(s2, verso) : posto('sez-nav-btn sez-nav-serie sez-nav-serie-' + verso, parolaSS(verso), verso);
+    if (verso === 'prec') { coppia.appendChild(ssB); coppia.appendChild(sezB); } else { coppia.appendChild(sezB); coppia.appendChild(ssB); }
+    col.appendChild(coppia);
   };
   colonna('prec', prec);
   colonna('succ', succ);
@@ -63753,7 +63856,9 @@ function _famiglieDati(s) {
                  // 🆕 v7.238 - il tab Ebay della finestra: il flag e i testi per account, come sull'album
                  forSale: d.forSale === true, testiAccount: d.testiAccount && typeof d.testiAccount === 'object' ? d.testiAccount : null },
                  // v7.399 - il nome sulla figurina, solo se scritto (assente = come la serie); il controllo qui per i banchi delle prove
-                 ['no', 'alto', 'basso'].includes(d.nomeFig) ? { nomeFig: d.nomeFig } : {}));
+                 ['no', 'alto', 'basso', 'centro'].includes(d.nomeFig) ? { nomeFig: d.nomeFig } : {},
+                 // v7.400 - FCR diverse da FPA della famiglia, solo se accesa
+                 d.fpaDiverse === true ? { fpaDiverse: true } : {}));
 }
 function _famigliaDato(s, nome) {
   return _famiglieDati(s).find(d => d.nome === nome) || { nome, ordine: null, pagine: [], pagineAlbum: null, img: null, forSale: false, testiAccount: null };
@@ -64102,8 +64207,15 @@ function apriFinestraFamiglia(el) {
     + lab(it ? 'Ordine' : 'Order')
     + '<input id="fam-ordine" class="form-input" type="number" step="1" value="' + (d.ordine ?? '') + '" style="max-width:8rem;">'
     // 🆕 v7.399 - il nome sulla figurina della famiglia (`_nomeSullaFigurina`; vince su sottoserie e serie)
-    + lab(it ? 'Nome sulla figurina' : 'Name on the sticker')
+    + lab(it ? 'Posizione nome sull\'articolo' : 'Name position on the item')   // v7.400 (Franco): era «Nome sulla figurina»
     + '<select id="fam-nome-fig" class="form-input" style="max-width:14rem;">' + _nomeFigOpzioniHTML(d.nomeFig, true) + '</select>'
+    // 🆕 v7.400 (Franco: «il campo "Ha FCR diverse da FPA" … va portato anche a livello di famiglia») - come la spunta della
+    //    sottoserie: accesa, le fpa della famiglia sono diverse dalle fcr (`_fpaDiverse`); con quella della serie vale già
+    + '<label style="display:flex;align-items:center;gap:0.5rem;margin-top:0.7rem;font-size:0.88rem;cursor:pointer;">'
+    +   '<input type="checkbox" id="fam-fpa-diverse"' + (d.fpaDiverse ? ' checked' : '') + ' style="width:16px;height:16px;">'
+    +   (it ? 'FCR diverse da FPA, in questa famiglia' : 'Album stickers differ from the ones with backs, in this family')
+    +   (s && _fpaDiverse({ seriesId: s.id }, s) ? ' <span style="opacity:0.7;font-size:0.8rem;">' + (it ? '(la serie le ha già diverse dappertutto)' : '(already on for the whole series)') + '</span>' : '')
+    + '</label>'
     + lab(it ? 'Pagine' : 'Pages')
     + _famSceltaPagineHTML(d, it)
     + lab(it ? 'Foto della card' : 'Card photo')
@@ -64167,7 +64279,9 @@ async function _famigliaSalva(dove) {
   // v7.399 - il nome sulla figurina: vuoto (come la serie) non si scrive
   const nf = _nomeFigValido(document.getElementById('fam-nome-fig') ? document.getElementById('fam-nome-fig').value : prec.nomeFig);
   if (nf) riga.nomeFig = nf;
-  const prima = s.famiglieDati;
+  // v7.400 - FCR diverse da FPA della famiglia: si scrive solo accesa
+  if (document.getElementById('fam-fpa-diverse') ? document.getElementById('fam-fpa-diverse').checked : prec.fpaDiverse) riga.fpaDiverse = true;
+  const prima = s.famiglieDati, _posPrima = _posizioniNome(s.id);   // v7.400: per `_proponiTarghette`
   s.famiglieDati = _famiglieDati(s).filter(d => d.nome !== nome).concat([riga]);
   // v7.252 - i tre tasti spenti insieme mentre si salva (lo stato dei due «Salva e …» si ricorda per riaccenderli)
   const tasti = ['fam-salva', 'fam-salva-prev', 'fam-salva-next'].map(id => document.getElementById(id)).filter(Boolean);
@@ -64192,6 +64306,8 @@ async function _famigliaSalva(dove) {
     try { _rendiTestaFamiglia(); } catch (e) { console.error('_rendiTestaFamiglia', e); }
   }
   if (altra) apriFinestraFamiglia({ getAttribute: () => altra });
+  // v7.400 - cambiata la posizione del nome della famiglia: si propone di rifare le targhette
+  else _proponiTarghette(s.id, _posPrima).catch(e => console.error('_proponiTarghette', e));
 }
 // 🆕 v7.252 (Franco: «nella sezione delle famiglie un tasto "Vista tabellare"; se premuto deve mostrare una vista
 //    tabellare per le famiglie; questa vista tabellare deve avere l'aggiornamento massivo dei valori») - LA TABELLA
@@ -64296,6 +64412,7 @@ async function _ftSalva() {
     const riga = { nome, ordine, pagine: d.pagine, img: d.img, forSale, testiAccount };
     if (d.pagineAlbum) riga.pagineAlbum = d.pagineAlbum;
     if (d.nomeFig) riga.nomeFig = d.nomeFig;   // v7.399 - non è in tabella: resta com'è
+    if (d.fpaDiverse) riga.fpaDiverse = true;   // v7.400 - nemmeno questa
     nuove.push(riga);
   }
   if (!nuove.length) { if (st) st.textContent = it ? 'Niente da salvare: nessuna famiglia è cambiata.' : 'Nothing changed.'; return; }
@@ -64326,6 +64443,7 @@ async function _famigliaScriviFoto(s, nome, url, zitto) {   // `zitto`: nel giro
   if (d.pagineAlbum) riga.pagineAlbum = d.pagineAlbum;   // v7.234: anche le pagine dell'album restano
   riga.forSale = d.forSale; riga.testiAccount = d.testiAccount;   // v7.238: e il tab Ebay
   if (d.nomeFig) riga.nomeFig = d.nomeFig;   // v7.399: e il nome sulla figurina
+  if (d.fpaDiverse) riga.fpaDiverse = true;   // v7.400: e le FCR diverse da FPA
   s.famiglieDati = _famiglieDati(s).filter(x => x.nome !== nome).concat([riga]);
   try { await fsSave('series', _serieSenzaItems(s)); }
   catch (e) {
@@ -74790,12 +74908,28 @@ const _brPubblicata = v => !v.serie || !['in-arrivo', 'nascosta'].includes(_stat
 //    scritto dal browser si può truccare: detto a Franco, accettato.
 // 📌 Le foto sono quelle della griglia (`cloudinaryUrl` di sempre): nessuna trasformazione Cloudinary nuova.
 const _QZ_CFG_DI_SEMPRE = { domande: 30, aperta: 3, chiusa: 1, sbagliata: -2, saltata: -1 };
-// 🆕 v7.399 (Franco: «aggiungiamo al quiz il livello di complessità; possibili valori: FACILE, INTERMEDIO, DIFFICILE; per
-//    ora come informazione non usarla; poi definiremo set di domande per ogni livello; per ora le domande che stai facendo
-//    (quale personaggio è?) sono di livello FACILE») - I LIVELLI. Ogni domanda della partita porta `livello`; nessuno lo
-//    legge ancora: né la scelta delle domande, né la pagina, né la classifica.
-const _QZ_LIVELLI = ['FACILE', 'INTERMEDIO', 'DIFFICILE'];
-let _QZ_CFG = Object.assign({}, _QZ_CFG_DI_SEMPRE, { tda: null });   // tda null = tutte le tipologie di serie
+// 🗑️ v7.400 - qui stavano i livelli FACILE / INTERMEDIO / DIFFICILE della v7.399 (`_QZ_LIVELLI`, mai letti): al loro
+//    posto il grado da 1 a 5 di ogni domanda (Franco: «ho cambiato idea: qui abbiamo questi 5 valori numerici»)
+// 🆕 v7.400 (Franco: «dobbiamo gestire più domande. Nella admin console allestisci una tabella … attiva … tipologia di
+//    articolo … grado di complessità: scala da 1 a 5»; «molteplici tda»; «il posto dove sta la risposta, rispetto
+//    all'articolo: Numero, Nome, Personaggio, Serie»; «per me puoi partire») - LE DOMANDE DEL QUIZ, in
+//    `settings/quiz.domandeElenco`: { id, attiva, tda: [sez…] (null = tutte quelle del Quiz), grado 1-5, it, en, risposta }.
+//    📌 Il grado per ora si scrive e basta: nessuno lo legge, né la scelta delle domande né la classifica.
+//    📌 Senza elenco salvato vale la domanda di sempre, «Di quale personaggio si tratta ?».
+const _QZ_RISPOSTE = ['numero', 'nome', 'personaggio', 'serie'];
+const _QZ_DOMANDA_DI_SEMPRE = { id: 'personaggio', attiva: true, tda: null, grado: 1, it: 'Di quale personaggio si tratta ?', en: 'Which character is it?', risposta: 'personaggio' };
+function _qzDomandaValida(d) {
+  const g = Math.round(+((d && d.grado) || 1));
+  return {
+    id: String((d && d.id) || '').trim() || ('d' + Date.now().toString(36)),
+    attiva: !d || d.attiva !== false,
+    tda: d && Array.isArray(d.tda) ? d.tda.filter(x => typeof x === 'string' && x) : null,
+    grado: g >= 1 && g <= 5 ? g : 1,
+    it: String((d && d.it) || '').trim(), en: String((d && d.en) || '').trim(),
+    risposta: _QZ_RISPOSTE.includes(d && d.risposta) ? d.risposta : 'personaggio'
+  };
+}
+let _QZ_CFG = Object.assign({}, _QZ_CFG_DI_SEMPRE, { tda: null, elenco: [_qzDomandaValida(_QZ_DOMANDA_DI_SEMPRE)] });   // tda null = tutte le tipologie di serie
 const _QZ_SOSPESO = 'sgorbionsQuizSospeso';
 let _qz = null;
 function _impostaQuiz(d) {
@@ -74804,8 +74938,14 @@ function _impostaQuiz(d) {
     domande: Math.max(1, n(d && d.domande, _QZ_CFG_DI_SEMPRE.domande)),
     aperta: n(d && d.aperta, _QZ_CFG_DI_SEMPRE.aperta), chiusa: n(d && d.chiusa, _QZ_CFG_DI_SEMPRE.chiusa),
     sbagliata: n(d && d.sbagliata, _QZ_CFG_DI_SEMPRE.sbagliata), saltata: n(d && d.saltata, _QZ_CFG_DI_SEMPRE.saltata),
-    tda: (d && Array.isArray(d.tda)) ? d.tda.slice() : null
+    tda: (d && Array.isArray(d.tda)) ? d.tda.slice() : null,
+    elenco: (d && Array.isArray(d.domandeElenco)) ? d.domandeElenco.map(_qzDomandaValida) : [_qzDomandaValida(_QZ_DOMANDA_DI_SEMPRE)]   // v7.400
   };
+}
+// v7.400 - il documento `settings/quiz` intero, com'è adesso (le due strade che lo scrivono lo scrivono tutto)
+function _qzCfgDaSalvare() {
+  const C = _QZ_CFG;
+  return { id: 'quiz', domande: C.domande, aperta: C.aperta, chiusa: C.chiusa, sbagliata: C.sbagliata, saltata: C.saltata, tda: C.tda, domandeElenco: C.elenco };
 }
 // le tipologie che possono entrare nel quiz: quelle di serie dell'Inventario
 function _qzTdaPossibili() { return PRODOTTI_INVENTARIO.filter(sez => ARTICOLI[sez]); }
@@ -74852,6 +74992,110 @@ function _qzCandidati() {
 }
 const _qzCaso = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 function _qzNomePers(pid) { const p = _personaggiDati && _personaggiDati.perId.get(pid); return p ? p.nome : ''; }
+// 🆕 v7.400 - LA RISPOSTA DI UNA DOMANDA SU UN ARTICOLO, dal campo che la domanda indica (`risposta`): { chiave, testo, pid? }
+//    o null se l'articolo per quella domanda non va bene. `chiave` dice quando due domande della partita chiederebbero la
+//    stessa cosa (lo stesso personaggio, lo stesso nome, la stessa serie, lo stesso numero nella stessa serie e tipologia).
+//    · personaggio: le regole di sempre (`_qzPersonaggioDi`: un personaggio solo, le White, …);
+//    · nome: il campo Nome; · serie: il nome della serie (`_nomeSerie`); · numero: il Numero stampato, o la Lettera
+//      (`_letteraDi`); fuori chi un numero vero non ce l'ha (`_haNumero`: ordinamento, «senza numero», serie senza numeri).
+function _qzRisposta(f, q, ix, serieDi) {
+  if (!f || !q) return null;
+  const sez = f.section || 'figurines';
+  if (Array.isArray(q.tda) && !q.tda.includes(sez)) return null;
+  if (q.risposta === 'personaggio') {
+    const pid = _qzPersonaggioDi(f, ix, serieDi);
+    return pid ? { chiave: 'p:' + pid, testo: _qzNomePers(pid), pid } : null;
+  }
+  if (!f.img || f.fotoNonDisponibile || f.invisibile || f.isSlim || !_qzTdaAttiva(sez)) return null;
+  const s = serieDi(f.seriesId);
+  if (!s || !_serieStatoContabile(s)) return null;
+  if (q.risposta === 'serie') { const n = String(_nomeSerie(s) || '').trim(); return n ? { chiave: 's:' + s.id, testo: n } : null; }
+  if (q.risposta === 'nome') { const n = String(f.name || '').trim(); return _qzNorm(n) ? { chiave: 'n:' + _qzNorm(n), testo: n } : null; }
+  if (q.risposta !== 'numero') return null;
+  const l = _letteraDi(f);
+  if (!l && !_haNumero(f)) return null;
+  const t = String(l || (f.number != null ? f.number : '')).trim();
+  return t ? { chiave: 'num:' + f.seriesId + ':' + sez + ':' + t.toUpperCase(), testo: t } : null;
+}
+// 🆕 v7.400 - LA PARTITA: `n` domande, a ogni turno una domanda attiva a caso fra quelle che hanno ancora articoli, e un suo
+//    articolo a caso. Mai due volte la stessa risposta (`chiave`), mai due volte lo stesso articolo né lo stesso personaggio.
+//    📌 Per la domanda sul personaggio si sceglie prima il personaggio e poi un suo articolo, come prima della v7.400: ogni
+//    personaggio ha la stessa probabilità, anche quello con un articolo solo.
+//    `voci`: le risposte possibili di ogni domanda, per «Intendevi …?» e per le 5 alternative (`_qzOpzioniTesto`).
+function _qzPartita(n) {
+  const ix = _indiciPersonaggi(), serie = new Map(getData('series', []).map(s => [s.id, s])), serieDi = id => serie.get(id);
+  const figs = getData('figurines', []);
+  const attive = (_QZ_CFG.elenco || []).filter(q => q.attiva && _QZ_RISPOSTE.includes(q.risposta));
+  const per = new Map(), voci = new Map();
+  attive.forEach(q => {
+    const a = [];
+    figs.forEach(f => { const r = _qzRisposta(f, q, ix, serieDi); if (r) a.push(Object.assign({ f }, r)); });
+    if (!a.length) return;
+    voci.set(q.id, a);
+    if (q.risposta === 'personaggio') {
+      const perPid = new Map();
+      a.forEach(x => { if (!perPid.has(x.pid)) perPid.set(x.pid, []); perPid.get(x.pid).push(x); });
+      per.set(q.id, _qzCaso([...perPid.values()].map(l => _qzCaso(l)[0])));
+    } else per.set(q.id, _qzCaso(a));
+  });
+  const usate = new Set(), visti = new Set(), out = [];
+  while (out.length < n && per.size) {
+    const qid = _qzCaso([...per.keys()])[0], lista = per.get(qid);
+    let c = null;
+    while (lista.length && !c) {
+      const x = lista.pop();
+      if (!usate.has(x.chiave) && !visti.has(x.f.id) && !(x.pid && usate.has('p:' + x.pid))) c = x;
+    }
+    if (!lista.length) per.delete(qid);
+    if (!c) continue;
+    usate.add(c.chiave); visti.add(c.f.id);
+    const q = attive.find(x => x.id === qid);
+    out.push({ q: qid, risposta: q.risposta, grado: q.grado, it: q.it, en: q.en, fig: c.f, giusto: c.testo, chiave: c.chiave, pid: c.pid || null });
+  }
+  return { domande: out, voci };
+}
+// 🆕 v7.400 - giusta o no: il numero si confronta senza zeri davanti e senza spazi, il resto come il nome (`_qzNorm`)
+function _qzGiusta(d, scritto) {
+  if (!d) return false;
+  if (d.risposta === 'numero') {
+    const p = s => String(s || '').toUpperCase().replace(/\s+/g, '').replace(/^0+(?=\d)/, '');
+    return !!p(scritto) && p(scritto) === p(d.giusto);
+  }
+  const k = _qzNorm(scritto);
+  return !!k && k === _qzNorm(d.giusto);
+}
+// 🆕 v7.400 - le 5 alternative, come testi: per il personaggio quelle di sempre (`_qzOpzioni`); per gli altri il giusto e 4
+//    a caso fra le risposte possibili della domanda (per il numero, se bastano, della stessa serie e tipologia)
+function _qzOpzioniTesto(d, voci) {
+  if (d.risposta === 'personaggio') return _qzOpzioni(d.pid).map(_qzNomePers);
+  let lista = (voci && voci.get(d.q)) || [];
+  if (d.risposta === 'numero') {
+    const vicine = lista.filter(v => v.f.seriesId === d.fig.seriesId && (v.f.section || 'figurines') === (d.fig.section || 'figurines'));
+    if (new Set(vicine.map(v => _qzNorm(v.testo))).size >= 5) lista = vicine;
+  }
+  const visti = new Set([_qzNorm(d.giusto)]), altri = [];
+  for (const v of _qzCaso(lista)) {
+    const k = _qzNorm(v.testo);
+    if (!k || visti.has(k)) continue;
+    visti.add(k); altri.push(v.testo);
+    if (altri.length === 4) break;
+  }
+  return _qzCaso([d.giusto, ...altri]);
+}
+// 🆕 v7.400 - «Intendevi …?»: la risposta possibile più vicina a quella scritta (1 o 2 caratteri); col numero mai
+function _qzPiuVicinoTesto(d, scritto, voci) {
+  if (d.risposta === 'personaggio') { const pid = _qzPiuVicino(scritto); return pid ? _qzNomePers(pid) : null; }
+  if (d.risposta === 'numero') return null;
+  const k = _qzNorm(scritto);
+  if (k.length < 3) return null;
+  let meglio = null, dm = 3;
+  for (const v of ((voci && voci.get(d.q)) || [])) {
+    const x = _qzDistanza(k, _qzNorm(v.testo));
+    if (x === 0) return null;
+    if (x < dm || (x === dm && meglio && v.testo.localeCompare(meglio, 'it') < 0)) { meglio = v.testo; dm = x; }
+  }
+  return meglio;
+}
 // I 5 nomi della risposta chiusa: il giusto e 4 a caso fra tutti i personaggi (Franco: «più difficile la A»), senza doppi
 function _qzOpzioni(pid) {
   const giusto = _qzNomePers(pid), visti = new Set([_qzNorm(giusto)]), altri = [];
@@ -74884,28 +75128,31 @@ async function avviaQuiz() {
   try { await caricaPersonaggi(); } catch (e) { console.error('caricaPersonaggi (quiz)', e); }
   if (!_personaggiDati) { toast(it ? 'Non riesco a caricare i personaggi. Riprova.' : 'Could not load the characters. Try again.', 'error'); _qz = null; renderQuiz(); return; }
   const cand = _qzCandidati();
-  const pids = _qzCaso([...cand.keys()]).slice(0, _QZ_CFG.domande);
-  if (!pids.length) { toast(it ? 'Nessun articolo adatto al quiz.' : 'No item suitable for the quiz.', 'error'); _qz = null; renderQuiz(); return; }
-  // v7.399 - ogni domanda porta il suo livello: «quale personaggio è ?» è FACILE (`_QZ_LIVELLI`)
-  _qz = { fase: 'domanda', i: 0, punti: 0, domande: pids.map(pid => ({ pid, fig: _qzCaso(cand.get(pid))[0], livello: 'FACILE' })), stato: 'aperta', opzioni: null, esito: null, proposto: null, scritto: '' };
+  _QZS.cand = cand;   // v7.400 - le miniature dello sfondo, aggiornate a ogni partita
+  // 🔄 v7.400 - le domande della partita vengono dall'elenco della console (`_qzPartita`); ognuna porta il suo grado
+  const p = _qzPartita(_QZ_CFG.domande);
+  if (!p.domande.length) { toast(it ? 'Nessun articolo adatto al quiz.' : 'No item suitable for the quiz.', 'error'); _qz = null; renderQuiz(); return; }
+  _qz = { fase: 'domanda', i: 0, punti: 0, domande: p.domande, voci: p.voci, stato: 'aperta', opzioni: null, esito: null, proposto: null, scritto: '' };
   renderQuiz();
 }
 function _qzDomanda() { return _qz && _qz.domande[_qz.i]; }
 function _qzEsito(tipo, delta) {
   _qz.punti += delta;
-  _qz.esito = { tipo, delta, nome: _qzNomePers(_qzDomanda().pid) };
+  _qz.esito = { tipo, delta, nome: _qzDomanda().giusto };   // v7.400: la risposta giusta, qualunque campo sia
   _qz.stato = 'esito';
+  _qzSuono(tipo === 'sbagliata' ? 'sbagliata' : 'giusta');   // v7.400
   renderQuiz();
 }
 function _qzPassaAChiusa(sbagliata) {
   _qz.stato = 'chiusa';
-  _qz.opzioni = _qzOpzioni(_qzDomanda().pid);
+  _qz.opzioni = _qzOpzioniTesto(_qzDomanda(), _qz.voci);   // v7.400: testi, dal campo della domanda
   _qz.sbagliataAperta = !!sbagliata;
+  if (sbagliata) _qzSuono('sbagliata');   // v7.400
   renderQuiz();
 }
-// La risposta aperta di un nome: giusta, o sbagliata (si passa ai 5 nomi)
-function _qzValutaAperta(pidScelto) {
-  if (pidScelto === _qzDomanda().pid) _qzEsito('giusta', _QZ_CFG.aperta);
+// La risposta aperta: giusta, o sbagliata (si passa alle 5 alternative). v7.400: la risposta è un testo
+function _qzValutaAperta(scelto) {
+  if (_qzGiusta(_qzDomanda(), scelto)) _qzEsito('giusta', _QZ_CFG.aperta);
   else _qzPassaAChiusa(true);
 }
 function quizConferma() {
@@ -74914,9 +75161,9 @@ function quizConferma() {
   const scritto = String(inp ? inp.value : '').trim();
   if (!scritto) return;
   _qz.scritto = scritto;
-  const k = _qzNorm(scritto), giusto = _qzDomanda().pid;
-  if (k && k === _qzNorm(_qzNomePers(giusto))) return _qzEsito('giusta', _QZ_CFG.aperta);
-  const vicino = _qzPiuVicino(scritto);
+  const d = _qzDomanda();
+  if (_qzGiusta(d, scritto)) return _qzEsito('giusta', _QZ_CFG.aperta);
+  const vicino = _qzPiuVicinoTesto(d, scritto, _qz.voci);
   if (vicino) { _qz.stato = 'intendevi'; _qz.proposto = vicino; renderQuiz(); return; }
   _qzPassaAChiusa(true);
 }
@@ -74925,9 +75172,11 @@ function quizIntendevi(si) {
   if (si) _qzValutaAperta(_qz.proposto);
   else _qzPassaAChiusa(true);
 }
-function quizScegliNome(pid) {
+// v7.400 - `i`: la posizione dell'alternativa scelta (le alternative sono testi)
+function quizScegliNome(i) {
   if (!_qz || _qz.stato !== 'chiusa') return;
-  if (pid === _qzDomanda().pid) _qzEsito('giusta-chiusa', _QZ_CFG.chiusa);
+  const t = (_qz.opzioni || [])[+i];
+  if (t != null && _qzGiusta(_qzDomanda(), t)) _qzEsito('giusta-chiusa', _QZ_CFG.chiusa);
   else _qzEsito('sbagliata', _QZ_CFG.sbagliata);
 }
 function quizCinqueNomi() { if (_qz && _qz.stato === 'aperta') _qzPassaAChiusa(false); }
@@ -74943,6 +75192,201 @@ function quizSuccessiva() {
   renderQuiz();
 }
 function quizEsci() { _qz = null; renderQuiz(); }
+// 🆕 v7.400 (Franco: «in tutto il Quiz, vorrei che lo sfondo fosse animato, con uno sfondo che si muove, con elementi grafici
+//    che ricordano i quiz, con qualche immagine sgorbions (figurine ma anche altri articoli) che passano nello schermo e magari
+//    con una musichetta tipica dei quiz»; scelte: musica originale suonata dal browser, al primo clic, tasto 🔊/🔇 sempre
+//    visibile; suoni per giusta/sbagliata; tono vivace; meno elementi dal telefono; fermo con «riduci movimento»)
+//    - LO SFONDO: raggi e alone sono CSS (`#qz-sfondo`); qui i simboli che salgono e le miniature che passano.
+//    📌 Le miniature sono i candidati del quiz (`_qzCandidati`: serie pubblicate, tipologie scelte in console), MAI quelli
+//      del personaggio della domanda in corso, che suggerirebbero la risposta. Stessa URL delle griglie (`cloudinaryUrl`):
+//      nessuna trasformazione Cloudinary nuova.
+//    - LA MUSICA: composta qui, suonata con Web Audio (nessun file). Il browser non suona prima di un gesto: parte al primo
+//      clic nella pagina. La scelta 🔇 resta nel browser (`qzMuto`).
+const _QZS = { ctx: null, master: null, rumore: null, timer: null, passo: 0, prossimo: 0, spawn: null, cand: null, ascolto: false };
+const _qzMuto = () => { try { return localStorage.getItem('qzMuto') === '1'; } catch (e) { return false; } };
+const _qzFermo = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const _qzTelefono = () => !!(window.matchMedia && window.matchMedia('(max-width: 860px)').matches);
+function _qzPaginaAttiva() { const p = document.getElementById('page-quiz'); return !!(p && p.classList.contains('active')); }
+function _qzSfondoAccendi() {
+  if (!_qzPaginaAttiva()) return;
+  const box = document.getElementById('qz-sfondo');
+  if (!box) return;
+  _qzAudioTasto();
+  if (!_QZS.ascolto) {
+    _QZS.ascolto = true;
+    document.getElementById('page-quiz').addEventListener('pointerdown', e => {
+      if (e.target.closest && e.target.closest('#qz-audio')) return;
+      if (!_qzMuto()) _qzMusicaAvvia();
+    });
+  }
+  if (_QZS.ctx && !_qzMuto() && !_QZS.timer) _qzMusicaAvvia();
+  if (!_QZS.cand) {
+    if (_personaggiDati) { try { _QZS.cand = _qzCandidati(); } catch (e) {} }
+    else caricaPersonaggi().then(d => { if (d && !_QZS.cand) { try { _QZS.cand = _qzCandidati(); } catch (e) {} } }).catch(() => {});
+  }
+  if (_qzFermo()) return;
+  if (!box.querySelector('.qz-simbolo')) {
+    const simboli = ['❓', '⭐', '💡', '✔️', '❌', '⏱️', '❗', '🏆', '❓', '⭐'];
+    const quanti = _qzTelefono() ? 7 : 16;
+    for (let k = 0; k < quanti; k++) {
+      const s = document.createElement('span');
+      s.className = 'qz-simbolo';
+      s.textContent = simboli[k % simboli.length];
+      const durata = 14 + Math.random() * 14;
+      s.style.cssText = 'left:' + (2 + Math.random() * 94).toFixed(1) + '%;font-size:' + (1.4 + Math.random() * 2.2).toFixed(2) + 'rem;animation-duration:' + durata.toFixed(1) + 's;animation-delay:-' + (Math.random() * durata).toFixed(1) + 's;';
+      box.appendChild(s);
+    }
+  }
+  if (!_QZS.spawn) { _QZS.spawn = setInterval(_qzSfondoImmagine, _qzTelefono() ? 4200 : 2300); _qzSfondoImmagine(); }
+}
+function _qzSfondoSpegni() {
+  if (_QZS.spawn) { clearInterval(_QZS.spawn); _QZS.spawn = null; }
+  _qzMusicaFerma();
+  const box = document.getElementById('qz-sfondo');
+  if (box) box.querySelectorAll('.qz-volo').forEach(x => x.remove());
+}
+// Gli articoli che possono passare: i candidati, tolto il personaggio della domanda in corso
+function _qzSfondoPool() {
+  if (!_QZS.cand) return [];
+  const q = _qz && _qz.fase === 'domanda' ? _qzDomanda() : null;
+  // v7.400 - e mai l'articolo della domanda, qualunque sia la domanda
+  const via = q ? q.pid : null, sua = q ? q.fig : null, out = [];
+  _QZS.cand.forEach((arts, pid) => { if (pid !== via) arts.forEach(f => { if (f && f.img && f !== sua) out.push(f); }); });
+  return out;
+}
+function _qzSfondoImmagine() {
+  if (!_qzPaginaAttiva()) return _qzSfondoSpegni();
+  if (document.hidden) return;
+  const box = document.getElementById('qz-sfondo');
+  const tel = _qzTelefono();
+  if (!box || box.querySelectorAll('.qz-volo').length >= (tel ? 3 : 6)) return;
+  const pool = _qzSfondoPool();
+  if (!pool.length) return;
+  const f = pool[Math.floor(Math.random() * pool.length)];
+  // 🔄 v7.400 (Franco: «le immagini che passano nello sfondo dovrebbero avere il nome coperto dal ?») - la miniatura sta in
+  //    un riquadro (`vola`) che porta anche la copertura del nome, la stessa della domanda (targhetta trovata, o la fascia)
+  const vola = document.createElement('span');
+  vola.className = 'qz-volo';
+  const img = new Image();
+  img.alt = '';
+  img.decoding = 'async';
+  vola.appendChild(img);
+  const lato = Math.round((tel ? 60 : 100) + Math.random() * (tel ? 30 : 60));
+  vola.style.width = lato + 'px';
+  vola.style.top = (4 + Math.random() * 80).toFixed(1) + 'vh';
+  const doveNome = _nomeSullaFigurina(f);
+  if (doveNome) {
+    const targa = _qzTarga(f), c = document.createElement('span');
+    c.className = 'qz-copri ' + (targa ? 'qz-copri-targa' : 'qz-copri-' + doveNome);
+    if (targa) c.style.cssText = _qzTargaStile(targa);
+    c.style.fontSize = Math.round(lato / 7) + 'px';
+    c.textContent = '?';
+    vola.appendChild(c);
+  }
+  img.onload = () => {
+    if (!_qzPaginaAttiva() || !vola.animate) return;
+    box.appendChild(vola);
+    const W = window.innerWidth, daSx = Math.random() < 0.5;
+    const da = daSx ? -lato - 30 : W + 30, a = daSx ? W + 30 : -lato - 30;
+    const r1 = Math.round(Math.random() * 40 - 20), r2 = r1 + (daSx ? 25 : -25);
+    const anim = vola.animate([{ transform: 'translateX(' + da + 'px) rotate(' + r1 + 'deg)' },
+      { transform: 'translateX(' + a + 'px) rotate(' + r2 + 'deg)' }], { duration: (tel ? 8000 : 10000) + Math.random() * 6000, easing: 'linear' });
+    anim.onfinish = () => vola.remove();
+  };
+  img.src = cloudinaryUrl(f.img);
+}
+// --- l'audio ---
+function _qzAudio() {
+  if (_QZS.ctx) return _QZS.ctx;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  const ctx = new AC();
+  const master = ctx.createGain();
+  master.gain.value = 0.55;
+  master.connect(ctx.destination);
+  const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.1), ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+  Object.assign(_QZS, { ctx, master, rumore: buf });
+  return ctx;
+}
+const _qzHz = m => 440 * Math.pow(2, (m - 69) / 12);
+function _qzNota(m, t, dur, tipo, vol) {
+  const c = _QZS.ctx, o = c.createOscillator(), g = c.createGain();
+  o.type = tipo;
+  o.frequency.setValueAtTime(_qzHz(m), t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(_QZS.master);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function _qzCharleston(t, vol) {
+  const c = _QZS.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = _QZS.rumore; f.type = 'highpass'; f.frequency.value = 7000;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+  s.connect(f); f.connect(g); g.connect(_QZS.master);
+  s.start(t); s.stop(t + 0.06);
+}
+// La musichetta: 8 battute (Do, La-, Fa, Sol, Do, La-, Re-, Sol) a 140 battiti, in ottavi; melodia ad onda quadra,
+// arpeggio, basso e charleston. Composta per il sito.
+const _QZ_ACCORDI = [[48, [60, 64, 67]], [45, [57, 60, 64]], [41, [57, 60, 65]], [43, [55, 59, 62]],
+  [48, [60, 64, 67]], [45, [57, 60, 64]], [50, [57, 62, 65]], [43, [55, 59, 62]]];
+const _QZ_MELODIA = [
+  [72, 0, 76, 0, 79, 79, 76, 0], [81, 0, 79, 0, 76, 0, 72, 0], [77, 0, 81, 0, 84, 0, 81, 79], [79, 0, 74, 0, 71, 0, 74, 0],
+  [72, 0, 76, 0, 79, 79, 84, 0], [81, 0, 84, 0, 81, 0, 76, 0], [77, 0, 74, 0, 77, 81, 79, 77], [79, 0, 83, 0, 86, 0, 0, 0]];
+const _QZ_OTTAVO = 60 / 140 / 2;
+function _qzMusicaPasso(i, t) {
+  const b = Math.floor(i / 8) % 8, p = i % 8, [basso, acc] = _QZ_ACCORDI[b];
+  const m = _QZ_MELODIA[b][p];
+  if (m) _qzNota(m, t, _QZ_OTTAVO * 0.9, 'square', 0.045);
+  const giro = [0, 1, 2, 1, 0, 1, 2, 1][p];
+  _qzNota(acc[giro] + (p === 2 || p === 6 ? 12 : 0), t, _QZ_OTTAVO * 0.8, 'triangle', 0.05);
+  if (p % 2 === 0) _qzNota(basso + (p === 2 || p === 6 ? 7 : 0), t, _QZ_OTTAVO * 1.6, 'triangle', 0.12);
+  if (p % 2 === 1) _qzCharleston(t, 0.035);
+}
+function _qzMusicaAvvia() {
+  const c = _qzAudio();
+  if (!c) return;
+  // il «via» del browser arriva solo con un clic: si chiede a ogni chiamata, anche a musica già in corso
+  if (c.state === 'suspended') c.resume().catch(() => {});
+  if (_QZS.timer) return;
+  _QZS.prossimo = c.currentTime + 0.1;
+  _QZS.timer = setInterval(() => {
+    if (!_qzPaginaAttiva()) return _qzSfondoSpegni();
+    while (_QZS.prossimo < c.currentTime + 0.25) {
+      _qzMusicaPasso(_QZS.passo, _QZS.prossimo);
+      _QZS.passo = (_QZS.passo + 1) % 64;
+      _QZS.prossimo += _QZ_OTTAVO;
+    }
+  }, 60);
+}
+function _qzMusicaFerma() { if (_QZS.timer) { clearInterval(_QZS.timer); _QZS.timer = null; } }
+// I suoni brevi: giusta (arpeggio che sale), sbagliata (due note che scendono), fine (fanfara)
+function _qzSuono(tipo) {
+  if (_qzMuto()) return;
+  const c = _qzAudio();
+  if (!c) return;
+  if (c.state === 'suspended') c.resume().catch(() => {});
+  const t = c.currentTime + 0.03;
+  if (tipo === 'giusta') [72, 76, 79, 84].forEach((m, k) => _qzNota(m, t + k * 0.08, 0.3, 'square', 0.08));
+  else if (tipo === 'sbagliata') { _qzNota(55, t, 0.28, 'sawtooth', 0.09); _qzNota(50, t + 0.3, 0.5, 'sawtooth', 0.09); }
+  else if (tipo === 'fine') [[67, 0], [72, 0.15], [76, 0.3], [79, 0.45], [76, 0.6], [79, 0.72], [84, 0.9]].forEach(([m, d]) => _qzNota(m, t + d, d === 0.9 ? 0.7 : 0.2, 'square', 0.08));
+}
+function _qzAudioTasto() {
+  const b = document.getElementById('qz-audio');
+  if (!b) return;
+  const it = currentLang === 'it', muto = _qzMuto();
+  b.textContent = muto ? '🔇' : '🔊';
+  b.title = muto ? (it ? 'Accendi la musica' : 'Turn the music on') : (it ? 'Spegni la musica' : 'Turn the music off');
+  b.setAttribute('aria-label', b.title);
+}
+function quizAudioCambia() {
+  const muto = !_qzMuto();
+  try { localStorage.setItem('qzMuto', muto ? '1' : '0'); } catch (e) {}
+  if (muto) _qzMusicaFerma(); else _qzMusicaAvvia();
+  _qzAudioTasto();
+}
 // 🆕 v7.399 (Franco: «Esci dal quiz, fallo del colore e formato del tasto che esce dal questionario») - le classi di
 //    «🚪 Esci dal questionario» (`_wzBtnEsci`: scritta e bordo rossi su bianco, piccolo) più `.qz-esci` per la misura
 function _qzTastoEsci(it) {
@@ -74983,6 +75427,7 @@ function _qzAnimaEmo(el, giusta) {
 }
 async function _qzFine() {
   _qz.fase = 'fine';
+  _qzSuono('fine');   // v7.400
   if (!currentUser) {
     try { localStorage.setItem(_QZ_SOSPESO, JSON.stringify({ punti: _qz.punti, data: new Date().toISOString() })); } catch (e) {}
     renderQuiz();
@@ -75049,6 +75494,7 @@ function renderQuiz() {
   const box = document.getElementById('quiz-pagina');
   if (!box) return;
   const it = currentLang === 'it', C = _QZ_CFG;
+  try { _qzSfondoAccendi(); } catch (e) { console.error('_qzSfondoAccendi', e); }   // v7.400 - sfondo e musica
   const h1 = '<h1 class="titolo-pagina" style="font-family:var(--font-ui);font-size:1.9rem;margin-bottom:0.6rem;">🎯 Quiz Sgorbions' + (typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('quiz') : '') + '</h1>';
   // 1. il benvenuto (testo 1, approvato da Franco) e la classifica
   if (!_qz) {
@@ -75058,9 +75504,14 @@ function renderQuiz() {
     //    sbagli, rientri), lo spazio prima di «!» (regola del sito) e un « !» sulla riga «perdi 1 punto», come le sorelle.
     const punti = n => _codaPunti(Math.abs(n));   // la coda «punto/punti» del sito (prova-v6489)
     box.innerHTML = h1 + '<div class="qz-centro"><div class="qz-intro">'
+      // 🔄 v7.400 (Franco: «"Benvenuto nel gioco Quiz Sgorbions !" fa da sottotitolo; riga vuota; in grande "Istruzioni del
+      //    gioco"; riga vuota; il resto; riga vuota prima di "Come funziona…"; 2 righe vuote prima di Inizia») - le righe
+      //    vuote sono margini (`.qz-sottotitolo`, `.qz-istruzioni`, `.qz-vuota`, `.qz-inizia`)
       + (it ? '<p><strong>Riconosci ed indovina gli Sgorbions !</strong></p>'
-          + '<p>Benvenuto nel gioco Quiz Sgorbions !<br>In questo gioco, ti saranno mostrati ' + C.domande + ' personaggi Sgorbions.<br>Dovrai provare a indovinarli tutti.</p>'
-          + '<p><strong>Come funziona il punteggio del gioco ?</strong></p>'
+          + '<p class="qz-sottotitolo">Benvenuto nel gioco Quiz Sgorbions !</p>'
+          + '<h2 class="qz-istruzioni">Istruzioni del gioco</h2>'
+          + '<p>In questo gioco, ti saranno mostrati ' + C.domande + ' personaggi Sgorbions.<br>Dovrai provare a indovinarli tutti.</p>'
+          + '<p class="qz-vuota"><strong>Come funziona il punteggio del gioco ?</strong></p>'
           + '<ul><li>Se rispondi correttamente alla domanda, senza suggerimenti, fai <strong>' + punti(C.aperta) + '</strong> !</li>'
           + '<li>Se rispondi correttamente alla domanda, con dei suggerimenti, fai <strong>' + punti(C.chiusa) + '</strong> !</li>'
           + '<li>Se non rispondi alla domanda, perdi <strong>' + punti(C.saltata) + '</strong> !</li>'
@@ -75068,15 +75519,17 @@ function renderQuiz() {
           + '<p>Al termine delle ' + C.domande + ' domande avrai terminato il Quiz.</p>'
           + '<p>Se rientri tra i migliori Sgorbions quizzer, finirai nella Classifica del Quiz Sgorbions ! (puoi anche rimanere anonimo)</p>'
         : '<p><strong>Recognise and guess the Sgorbions !</strong></p>'
-          + '<p>Welcome to the Sgorbions Quiz game !<br>In this game you will be shown ' + C.domande + ' Sgorbions characters.<br>You will have to try to guess them all.</p>'
-          + '<p><strong>How does the game score work?</strong></p>'
+          + '<p class="qz-sottotitolo">Welcome to the Sgorbions Quiz game !</p>'
+          + '<h2 class="qz-istruzioni">Game instructions</h2>'
+          + '<p>In this game you will be shown ' + C.domande + ' Sgorbions characters.<br>You will have to try to guess them all.</p>'
+          + '<p class="qz-vuota"><strong>How does the game score work?</strong></p>'
           + '<ul><li>If you answer the question correctly, without hints, you score <strong>' + punti(C.aperta) + '</strong> !</li>'
           + '<li>If you answer the question correctly, with hints, you score <strong>' + punti(C.chiusa) + '</strong> !</li>'
           + '<li>If you don\'t answer the question, you lose <strong>' + punti(C.saltata) + '</strong> !</li>'
           + '<li>If you answer the question wrong, you lose <strong>' + punti(C.sbagliata) + '</strong> !</li></ul>'
           + '<p>At the end of the ' + C.domande + ' questions the Quiz is over.</p>'
           + '<p>If you are among the best Sgorbions quizzers, you will make it into the Sgorbions Quiz Leaderboard ! (you can also stay anonymous)</p>')
-      + '<button type="button" class="btn-primary qz-btn-grande" onclick="avviaQuiz()">' + (it ? 'Inizia' : 'Start') + '</button></div></div>'
+      + '<button type="button" class="btn-primary qz-btn-grande qz-inizia" onclick="avviaQuiz()">' + (it ? 'Inizia' : 'Start') + '</button></div></div>'
       + _qzClassificaHTML();
     return;
   }
@@ -75096,7 +75549,8 @@ function renderQuiz() {
         + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="avviaQuiz()">' + (it ? 'Gioca ancora' : 'Play again') + '</button>'
         + '<button type="button" class="btn-secondary" onclick="quizVediClassifica()">' + (it ? 'Vedi la classifica' : 'See the leaderboard') + '</button></div>';
     }
-    box.innerHTML = h1 + '<div class="qz-scheda"><h2 class="qz-fine-tit">🏁 ' + (it ? 'Quiz finito !' : 'Quiz over !') + '</h2>' + corpo + '</div>';
+    // v7.400 - centrato anche il riquadro della fine, gemello di quello della domanda
+    box.innerHTML = h1 + '<div class="qz-centro"><div class="qz-scheda"><h2 class="qz-fine-tit">🏁 ' + (it ? 'Quiz finito !' : 'Quiz over !') + '</h2>' + corpo + '</div></div>';
     return;
   }
   // 2. la domanda (testi 2, 3 e 4)
@@ -75112,22 +75566,27 @@ function renderQuiz() {
   const foto = '<div class="qz-foto"><span class="qz-foto-box"><img src="' + esc(cloudinaryUrl(f.img)) + '" alt="">'
     + (targa ? '<span class="qz-copri qz-copri-targa" style="' + _qzTargaStile(targa) + '">?</span>'
       : doveNome ? '<span class="qz-copri qz-copri-' + doveNome + '">?</span>' : '') + '</span></div>';
-  const domanda = '<div class="qz-domanda">' + (it ? 'Di quale personaggio si tratta ?' : 'Which character is it?') + '</div>';
+  // 🔄 v7.400 - il testo della domanda viene dall'elenco della console (in inglese, se manca, quello italiano)
+  const domanda = '<div class="qz-domanda">' + esc((it ? q.it : (q.en || q.it)) || (it ? 'Di quale personaggio si tratta ?' : 'Which character is it?')) + '</div>';
+  // v7.400 - cosa si scrive, secondo il campo della risposta
+  const _cosa = { numero: it ? 'il numero' : 'the number', serie: it ? 'la serie' : 'the series' }[q.risposta] || (it ? 'il nome' : 'the name');
   let sotto = '';
   if (_qz.stato === 'aperta') {
-    sotto = '<input type="text" id="qz-risposta" class="form-input qz-casella" autocomplete="off" placeholder="' + (it ? 'scrivi il nome…' : 'write the name…') + '" value="' + esc(_qz.scritto || '') + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();quizConferma();}">'
+    sotto = '<input type="text" id="qz-risposta" class="form-input qz-casella" autocomplete="off" placeholder="' + (it ? 'scrivi ' : 'write ') + _cosa + '…" value="' + esc(_qz.scritto || '') + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();quizConferma();}">'
       + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizConferma()">' + (it ? 'Conferma' : 'Confirm') + '</button>'
       // 🔄 v7.399 (Franco: «"Scegli tra 5 nomi" diventa "Non lo so, dammi delle alternative"»)
       + '<button type="button" class="btn-secondary" onclick="quizCinqueNomi()">' + (it ? 'Non lo so, dammi delle alternative' : 'I don\'t know, give me some options') + '</button>'
       + '<button type="button" class="btn-secondary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
       + _qzTastoEsci(it) + '</div>';
   } else if (_qz.stato === 'intendevi') {
-    sotto = '<div class="qz-msg">' + (it ? 'Intendevi ' : 'Did you mean ') + '<strong>' + esc(_qzNomePers(_qz.proposto)) + '</strong>' + (it ? ' ?' : '?') + '</div>'
+    sotto = '<div class="qz-msg">' + (it ? 'Intendevi ' : 'Did you mean ') + '<strong>' + esc(_qz.proposto) + '</strong>' + (it ? ' ?' : '?') + '</div>'
       + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizIntendevi(true)">' + (it ? 'Sì' : 'Yes') + '</button>'
       + '<button type="button" class="btn-secondary" onclick="quizIntendevi(false)">No</button></div>';
   } else if (_qz.stato === 'chiusa') {
-    sotto = (_qz.sbagliataAperta ? '<div class="qz-msg qz-no"><span class="qz-emo" data-esito="no">👎</span> ' + (it ? 'Non è questo il nome. Riprova scegliendo fra questi 5:' : 'That is not the name. Try again choosing among these 5:') + '</div>' : '')
-      + '<div class="qz-opzioni">' + _qz.opzioni.map(pid => '<button type="button" class="qz-opzione" onclick="quizScegliNome(\'' + esc(pid) + '\')">' + esc(_qzNomePers(pid)) + '</button>').join('') + '</div>'
+    // v7.400 - «il nome», «il numero» o «la serie», secondo la domanda; le alternative sono testi (`quizScegliNome(i)`)
+    const _nonE = { numero: it ? 'Non è questo il numero.' : 'That is not the number.', serie: it ? 'Non è questa la serie.' : 'That is not the series.' }[q.risposta] || (it ? 'Non è questo il nome.' : 'That is not the name.');
+    sotto = (_qz.sbagliataAperta ? '<div class="qz-msg qz-no"><span class="qz-emo" data-esito="no">👎</span> ' + _nonE + ' ' + (it ? 'Riprova scegliendo fra questi 5:' : 'Try again choosing among these 5:') + '</div>' : '')
+      + '<div class="qz-opzioni">' + _qz.opzioni.map((t, i) => '<button type="button" class="qz-opzione" onclick="quizScegliNome(' + i + ')">' + esc(t) + '</button>').join('') + '</div>'
       + '<div class="qz-tasti"><button type="button" class="btn-secondary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
       + _qzTastoEsci(it) + '</div>';
   } else {
@@ -75141,7 +75600,9 @@ function renderQuiz() {
         : '<div class="qz-msg">' + (it ? 'Era ' : 'It was ') + nome + '.' + coda + '</div>';
     sotto = msg + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button></div>';
   }
-  box.innerHTML = h1 + '<div class="qz-scheda">' + testa + foto + domanda + sotto + '</div>';
+  // 🔄 v7.400 (Franco: «il box con la domanda deve essere sempre centrato orizzontalmente e verticalmente») - in `.qz-centro`,
+  //    come il benvenuto
+  box.innerHTML = h1 + '<div class="qz-centro"><div class="qz-scheda">' + testa + foto + domanda + sotto + '</div></div>';
   const emo = box.querySelector('.qz-emo');
   if (emo) _qzAnimaEmo(emo, emo.dataset.esito === 'si');
   const inp = document.getElementById('qz-risposta');
@@ -75178,8 +75639,112 @@ function renderAdminQuiz() {
       + '<td style="' + td + 'text-align:center;">' + (cand ? (perTda[sez] || 0) : '…') + '</td></tr>').join('')
     + '</table>'
     + '<div style="display:flex;align-items:center;gap:0.9rem;margin-top:0.9rem;"><button class="btn-primary btn-admin" onclick="salvaQuizCfg()">' + (it ? 'Salva' : 'Save') + '</button><span id="admin-quiz-esito" style="font-size:0.85rem;"></span></div>'
+    + _qzDomandeHTML()   // v7.400 - le domande
     + '<div id="qz-targhe"></div>';
   _qzTargheDisegna();
+}
+// 🆕 v7.400 (Franco: «nella admin console allestisci una tabella …») - LA TABELLA DELLE DOMANDE: una riga per domanda,
+//    «+ Aggiungi» in alto a destra come le sorelle; un clic sulla riga apre la stessa finestra per cambiarla o toglierla.
+//    «Articoli adatti»: quanti articoli oggi possono uscire con quella domanda (`_qzRisposta`).
+const _qzRispNome = (r, it) => ({ numero: it ? 'Numero' : 'Number', nome: it ? 'Nome' : 'Name', personaggio: it ? 'Personaggio' : 'Character', serie: it ? 'Serie' : 'Series' }[r] || r);
+function _qzDomandeHTML() {
+  const it = currentLang === 'it', el = _QZ_CFG.elenco || [];
+  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--info);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
+  const td = 'padding:5px 8px;font-size:0.82rem;color:var(--text);border-bottom:1px solid var(--border);vertical-align:top;';
+  let conta = null;
+  if (_personaggiDati) {
+    try {
+      const ix = _indiciPersonaggi(), serie = new Map(getData('series', []).map(s => [s.id, s])), figs = getData('figurines', []);
+      conta = new Map(el.map(q => [q.id, figs.filter(f => _qzRisposta(f, q, ix, id => serie.get(id))).length]));
+    } catch (e) { console.warn('_qzDomandeHTML', e); conta = null; }
+  }
+  const tdaTesto = q => Array.isArray(q.tda) ? (q.tda.length ? q.tda.map(s => esc(getSectionLabel(s))).join(', ') : '—') : '<em>' + (it ? 'tutte quelle del Quiz' : 'all quiz types') + '</em>';
+  return '<div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:1.6rem 0 0.5rem;max-width:1100px;">'
+    + '<h4 style="font-family:var(--font-ui);margin:0;color:var(--info);">❓ ' + (it ? 'Le domande del Quiz' : 'Quiz questions') + '</h4>'
+    + '<button type="button" class="btn-primary btn-admin" onclick="apriDomandaQuiz(null)">+ ' + (it ? 'Aggiungi' : 'Add') + '</button></div>'
+    + '<p style="font-size:0.85rem;color:var(--info);margin-bottom:0.7rem;line-height:1.5;max-width:900px;">' + (it
+      ? 'A ogni turno il Quiz sceglie una domanda attiva e un articolo delle sue tipologie. «Dove sta la risposta»: il campo dell\'articolo che dà la risposta giusta, e da cui vengono le 5 alternative. Il grado (da 1 a 5) per ora si scrive e basta. Un clic sulla riga per cambiarla.'
+      : 'Each turn the quiz picks an active question and an item of its types. «Where the answer is»: the item field with the right answer. Click a row to edit it.') + '</p>'
+    + '<table style="border-collapse:collapse;max-width:1100px;"><tr>'
+    + '<th style="' + th + 'text-align:center;">' + (it ? 'Attiva' : 'Active') + '</th>'
+    + '<th style="' + th + '">' + (it ? 'Tipologie di articolo' : 'Item types') + '</th>'
+    + '<th style="' + th + 'text-align:center;">' + (it ? 'Grado' : 'Level') + '</th>'
+    + '<th style="' + th + '">' + (it ? 'Domanda' : 'Question') + '</th>'
+    + '<th style="' + th + '">' + (it ? 'Domanda (EN)' : 'Question (EN)') + '</th>'
+    + '<th style="' + th + '">' + (it ? 'Dove sta la risposta' : 'Where the answer is') + '</th>'
+    + '<th style="' + th + 'text-align:center;">' + (it ? 'Articoli adatti' : 'Suitable items') + '</th></tr>'
+    + (el.length ? el.map(q => '<tr onclick="apriDomandaQuiz(\'' + esc(q.id) + '\')" style="cursor:pointer;">'
+        + '<td style="' + td + 'text-align:center;">' + (q.attiva ? '✅' : '—') + '</td>'
+        + '<td style="' + td + 'color:var(--text);">' + tdaTesto(q) + '</td>'
+        + '<td style="' + td + 'text-align:center;">' + q.grado + '</td>'
+        + '<td style="' + td + '">' + esc(q.it) + '</td>'
+        + '<td style="' + td + '">' + esc(q.en) + '</td>'
+        + '<td style="' + td + 'white-space:nowrap;">' + esc(_qzRispNome(q.risposta, it)) + '</td>'
+        + '<td style="' + td + 'text-align:center;">' + (conta ? conta.get(q.id) : '…') + '</td></tr>').join('')
+      : '<tr><td colspan="7" style="' + td + '"><em>' + (it ? 'Nessuna domanda: il Quiz non può partire.' : 'No questions: the quiz cannot start.') + '</em></td></tr>')
+    + '</table>';
+}
+// la finestra della domanda: `id` null = nuova
+function apriDomandaQuiz(id) {
+  if (!currentUser?.isAdmin) return;
+  const it = currentLang === 'it';
+  const q = id ? (_QZ_CFG.elenco || []).find(x => x.id === id) : null;
+  const d = q || { id: null, attiva: true, tda: [], grado: 1, it: '', en: '', risposta: 'personaggio' };
+  let ov = document.getElementById('qz-domanda-modal');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'qz-domanda-modal'; ov.className = 'modal-overlay hidden'; document.body.appendChild(ov); }
+  const tdaSi = sez => Array.isArray(d.tda) ? d.tda.includes(sez) : true;
+  const lab = t => '<label class="form-label" style="margin-top:0.8rem;">' + t + '</label>';
+  ov.innerHTML = '<div class="modal"><div class="modal-header"><h2 class="modal-title">' + (q ? (it ? 'Domanda del Quiz' : 'Quiz question') : (it ? 'Aggiungi domanda' : 'Add question')) + '</h2>'
+    + '<button class="modal-close" onclick="closeModal(\'qz-domanda-modal\')">&#10005;</button></div>'
+    + '<label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.9rem;"><input type="checkbox" id="qz-dom-attiva"' + (d.attiva ? ' checked' : '') + ' style="width:16px;height:16px;">' + (it ? 'Attiva (in uso nel Quiz)' : 'Active (used in the quiz)') + '</label>'
+    + lab(it ? 'Domanda' : 'Question') + '<input class="form-input" id="qz-dom-it" value="' + esc(d.it) + '" placeholder="' + (it ? 'es. Di quale personaggio si tratta ?' : 'e.g. Which character is it?') + '">'
+    + lab(it ? 'Domanda (inglese)' : 'Question (English)') + '<input class="form-input" id="qz-dom-en" value="' + esc(d.en) + '">'
+    + lab(it ? 'Dove sta la risposta' : 'Where the answer is') + '<select class="form-input" id="qz-dom-risposta" style="max-width:14rem;">'
+    +   _QZ_RISPOSTE.map(r => '<option value="' + r + '"' + (r === d.risposta ? ' selected' : '') + '>' + esc(_qzRispNome(r, it)) + '</option>').join('') + '</select>'
+    + lab(it ? 'Grado di complessità' : 'Complexity level') + '<select class="form-input" id="qz-dom-grado" style="max-width:6rem;">'
+    +   [1, 2, 3, 4, 5].map(g => '<option value="' + g + '"' + (g === d.grado ? ' selected' : '') + '>' + g + '</option>').join('') + '</select>'
+    + lab(it ? 'Tipologie di articolo' : 'Item types') + '<div style="display:flex;flex-wrap:wrap;gap:0.3rem 1rem;">'
+    +   _qzTdaPossibili().map(sez => '<label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.85rem;cursor:pointer;"><input type="checkbox" data-qz-dom-tda="' + esc(sez) + '"' + (tdaSi(sez) ? ' checked' : '') + '>' + esc(getSectionLabel(sez)) + '</label>').join('') + '</div>'
+    + '<div id="qz-dom-esito" style="font-size:0.85rem;margin-top:0.8rem;"></div>'
+    + '<div style="display:flex;gap:0.6rem;justify-content:flex-end;margin-top:1rem;">'
+    + (q ? '<button type="button" class="btn-secondary" style="margin-right:auto;" onclick="_qzDomandaTogli(\'' + esc(q.id) + '\')">🗑️ ' + (it ? 'Elimina' : 'Delete') + '</button>' : '')
+    + '<button type="button" class="btn-primary" onclick="_qzDomandaSalva(' + (q ? '\'' + esc(q.id) + '\'' : 'null') + ')">' + (it ? 'Salva' : 'Save') + '</button></div></div>';
+  ov.classList.remove('hidden');
+}
+async function _qzScriviElenco(nuovo) {
+  await fsSave('settings', { id: 'quiz', ..._qzCfgDaSalvare(), domandeElenco: nuovo });
+  _QZ_CFG.elenco = nuovo.map(_qzDomandaValida);
+}
+async function _qzDomandaSalva(id) {
+  const it = currentLang === 'it', esito = document.getElementById('qz-dom-esito');
+  const dice = (t) => { if (esito) { esito.style.color = 'var(--danger)'; esito.textContent = t; } };
+  const testo = String(document.getElementById('qz-dom-it')?.value || '').trim();
+  const tda = [...document.querySelectorAll('[data-qz-dom-tda]')].filter(i => i.checked).map(i => i.dataset.qzDomTda);
+  if (!testo) return dice(it ? '❌ Scrivi la domanda.' : '❌ Write the question.');
+  if (!tda.length) return dice(it ? '❌ Scegli almeno una tipologia di articolo.' : '❌ Choose at least one item type.');
+  const q = _qzDomandaValida({
+    id: id || ('d' + Date.now().toString(36)), attiva: !!document.getElementById('qz-dom-attiva')?.checked, tda,
+    grado: +document.getElementById('qz-dom-grado')?.value, it: testo, en: document.getElementById('qz-dom-en')?.value,
+    risposta: document.getElementById('qz-dom-risposta')?.value
+  });
+  const vecchio = _QZ_CFG.elenco || [];
+  const nuovo = id && vecchio.some(x => x.id === id) ? vecchio.map(x => x.id === id ? q : x) : vecchio.concat([q]);
+  try {
+    await _qzScriviElenco(nuovo);
+    closeModal('qz-domanda-modal');
+    toast(it ? '✅ Domanda salvata' : '✅ Question saved', 'success');
+    renderAdminQuiz();
+  } catch (e) { console.error('_qzDomandaSalva', e); dice((it ? '❌ Salvataggio fallito: ' : '❌ Save failed: ') + (e?.code || e?.message || '')); }
+}
+async function _qzDomandaTogli(id) {
+  const it = currentLang === 'it';
+  if (!confirm(it ? 'Eliminare questa domanda del Quiz ?' : 'Delete this quiz question?')) return;
+  try {
+    await _qzScriviElenco((_QZ_CFG.elenco || []).filter(x => x.id !== id));
+    closeModal('qz-domanda-modal');
+    toast(it ? '🗑️ Domanda eliminata' : '🗑️ Question deleted', 'success');
+    renderAdminQuiz();
+  } catch (e) { console.error('_qzDomandaTogli', e); toast((it ? '❌ Non eliminata: ' : '❌ Not deleted: ') + (e?.code || e?.message || ''), 'error'); }
 }
 // 🆕 v7.399 (Franco: «non devi semplicemente coprire di nero una banda della figurina … devi cercare il rettangolo nel
 //    quale c'è il nome della figurina e coprire con una banda solo il nome»; scelta: in console, una volta, «va bene, non
@@ -75191,9 +75756,40 @@ function renderAdminQuiz() {
 //       delle scansioni (`_tsOpenCV`), solo al clic. La foto è quella del Quiz (`cloudinaryUrl`): nessuna trasformazione nuova.
 //    📌 Dove la targhetta non si trova il Quiz copre con la fascia di prima, e qui la foto resta segnata in rosso: un clic
 //       sulla miniatura la apre grande e il rettangolo si traccia col mouse.
+// 🔄 v7.400 - la targhetta ricorda anche DOVE stava il nome quando è stata trovata (`dove`): se la posizione cambia
+//    (serie, sottoserie o famiglia) non vale più e torna «da cercare». Le targhette salvate prima, senza `dove`, valgono.
 function _qzTarga(f) {
   const b = f && f.nomeBox;
-  return b && b.img === f.img && b.w > 0 && b.h > 0 ? b : null;
+  return b && b.img === f.img && b.w > 0 && b.h > 0 && (!b.dove || b.dove === _nomeSullaFigurina(f)) ? b : null;
+}
+// 🆕 v7.400 (Franco: «quando viene cambiato il valore del campo "Posizione nome articolo" in una serie / ss / famiglia,
+//    dovrebbe in automatico propormi di rilanciare il calcolo della posizione della targhetta») - prima del salvataggio si
+//    fotografa dove sta il nome su ogni articolo della serie (`_posizioniNome`); dopo, gli articoli del Quiz in cui è
+//    cambiato (e c'è ancora un nome) sono quelli da rifare: si chiede, e con l'OK si apre la console › Quiz e si
+//    rilancia la ricerca solo per loro (`qzTroveTarghette(true, ids)`); la griglia e il Salva sono quelli di sempre.
+function _posizioniNome(seriesId) {
+  const m = new Map();
+  getData('figurines', []).forEach(f => { if (f.seriesId === seriesId) m.set(f.id, _nomeSullaFigurina(f)); });
+  return m;
+}
+async function _proponiTarghette(seriesId, prima) {
+  if (!prima || !currentUser?.isAdmin) return;
+  const cambiati = getData('figurines', []).filter(f => f.seriesId === seriesId && prima.has(f.id))
+    .filter(f => { const ora = _nomeSullaFigurina(f); return ora && ora !== prima.get(f.id); }).map(f => f.id);
+  if (!cambiati.length) return;
+  if (!_personaggiDati) { try { await caricaPersonaggi(); } catch (e) { console.warn('_proponiTarghette', e); } }
+  const delQuiz = new Set(_personaggiDati ? _qzConNome().map(f => f.id) : cambiati), ids = cambiati.filter(id => delQuiz.has(id));
+  if (!ids.length) return;
+  const it = currentLang === 'it';
+  if (!confirm(it
+    ? 'Hai cambiato la posizione del nome: ' + ids.length + (ids.length === 1 ? ' articolo del Quiz ha' : ' articoli del Quiz hanno') + ' il nome in un altro punto, e la targhetta va cercata di nuovo.'
+      + '\n\nOK = apro la console › Quiz e rilancio la ricerca per ' + (ids.length === 1 ? 'questo articolo' : 'questi ' + ids.length + ' articoli') + '\nAnnulla = la rilanci tu quando vuoi'
+    : 'You changed the name position: ' + ids.length + ' quiz item(s) need their name plate found again.\n\nOK = open the console › Quiz and search now\nCancel = later')) return;
+  showPage('admin');
+  adminTab('quiz');
+  await new Promise(r => setTimeout(r, 300));
+  document.getElementById('qz-targhe')?.scrollIntoView({ behavior: 'smooth' });
+  await qzTroveTarghette(true, ids);
 }
 const _qzPct = v => (Math.round(v * 10000) / 100) + '%';
 function _qzTargaStile(b) { return 'left:' + _qzPct(b.x) + ';top:' + _qzPct(b.y) + ';width:' + _qzPct(b.w) + ';height:' + _qzPct(b.h) + ';'; }
@@ -75229,7 +75825,7 @@ function _qzTargheDisegna() {
   }
   el.innerHTML = '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;color:var(--info);">🙈 ' + (it ? 'Il nome sulla figurina' : 'The name on the sticker') + '</h4>'
     + '<p style="font-size:0.85rem;color:var(--info);margin-bottom:0.7rem;line-height:1.5;max-width:900px;">' + (it
-      ? 'Sulle figurine col nome stampato (serie, sottoserie o famiglia: «Nome sulla figurina») il Quiz copre la targhetta del nome. Qui la si cerca nelle foto, una volta: se ne salvano solo le coordinate. Dove non c\'è, il Quiz copre la fascia alta o bassa. Se cambi la foto di un articolo, la sua targhetta va cercata di nuovo.'
+      ? 'Sugli articoli col nome stampato (serie, sottoserie o famiglia: «Posizione nome sull\'articolo») il Quiz copre la targhetta del nome. Qui la si cerca nelle foto, una volta: se ne salvano solo le coordinate. Dove non c\'è, il Quiz copre la fascia alta, bassa o centrale. Se cambi la foto di un articolo, la sua targhetta va cercata di nuovo.'
       : 'The quiz covers the name plate on stickers with a printed name. Find the plates here once: only their coordinates are saved.') + '</p>'
     + '<p style="font-size:0.85rem;margin-bottom:0.6rem;">' + (it ? 'Articoli del Quiz col nome stampato: <b>' + arts.length + '</b> · con la targhetta: <b>' + fatte + '</b> · da cercare: <b>' + (arts.length - fatte) + '</b>'
       : 'Quiz items with a printed name: ' + arts.length + ' · with plate: ' + fatte) + '</p>'
@@ -75238,10 +75834,11 @@ function _qzTargheDisegna() {
     + '<button class="btn-secondary btn-admin" onclick="qzTroveTarghette(true)"' + (arts.length ? '' : ' disabled') + '>' + (it ? 'Rifalle tutte' : 'Redo all') + '</button>'
     + '<span id="qz-targhe-stato" style="font-size:0.85rem;"></span></div>' + griglia;
 }
-async function qzTroveTarghette(tutte) {
+// v7.400 - `soli`: gli id da rifare (dopo un cambio di posizione del nome, `_proponiTarghette`)
+async function qzTroveTarghette(tutte, soli) {
   const it = currentLang === 'it', stato = document.getElementById('qz-targhe-stato');
   const scrivi = s => { if (stato) stato.textContent = s; };
-  const arts = _qzConNome().filter(f => tutte || !_qzTarga(f));
+  const arts = _qzConNome().filter(f => soli ? soli.includes(f.id) : (tutte || !_qzTarga(f)));
   if (!arts.length) return;
   document.querySelectorAll('#qz-targhe button').forEach(b => { b.disabled = true; });
   try {
@@ -75269,11 +75866,14 @@ async function qzTroveTarghette(tutte) {
 function _qzUrlTarga(f) {
   return f.img && f.img.includes('cloudinary.com') ? f.img.replace('/upload/', '/upload/' + _formatoUnico('w_300,h_300,c_fit,q_auto,f_auto') + '/') : f.img;
 }
-// La targhetta nella foto: { x, y, w, h } in frazioni, o null. `dove` = 'alto' | 'basso'.
+// La targhetta nella foto: { x, y, w, h } in frazioni, o null. `dove` = 'alto' | 'basso' | 'centro'.
+// 🔄 v7.400 - 'centro' (Franco): si cerca nella fascia di mezzo, dal 25% al 75% dell'altezza
 function _qzTrovaTarga(cv, bmp, dove) {
   const tela = document.createElement('canvas'); tela.width = bmp.width; tela.height = bmp.height;
   tela.getContext('2d').drawImage(bmp, 0, 0);
-  const W = tela.width, H = tela.height, y0 = dove === 'alto' ? 0 : Math.floor(H * 0.55), zh = dove === 'alto' ? Math.ceil(H * 0.45) : H - y0;
+  const W = tela.width, H = tela.height;
+  const y0 = dove === 'alto' ? 0 : dove === 'centro' ? Math.floor(H * 0.25) : Math.floor(H * 0.55);
+  const zh = dove === 'alto' ? Math.ceil(H * 0.45) : dove === 'centro' ? Math.ceil(H * 0.5) : H - y0;
   const rgba = cv.imread(tela), zona = rgba.roi(new cv.Rect(0, y0, W, zh)), g = new cv.Mat();
   cv.cvtColor(zona, g, cv.COLOR_RGBA2GRAY);
   // 📏 più soglie, nell'ordine: le targhette rosse o blu scure sono «nere» a 75, e il loro bordo si stacca solo più in basso
@@ -75386,7 +75986,7 @@ async function _qzTargheSalva() {
     // dal record vero della serie, non dall'oggetto in memoria (che può portare campi calcolati)
     const crudo = s && (s.items || []).find(x => x.id === id);
     if (!crudo || !f.img) return;
-    const box = { x: b.x, y: b.y, w: b.w, h: b.h, img: f.img };
+    const box = { x: b.x, y: b.y, w: b.w, h: b.h, img: f.img, dove: _nomeSullaFigurina(f) };   // v7.400: e dove stava il nome
     if (_qzTg.mano.has(id)) box.mano = true;
     da.push({ ...crudo, seriesId: crudo.seriesId || f.seriesId, nomeBox: box });
   });
@@ -75405,7 +76005,7 @@ async function _qzTargheSalva() {
 }
 async function salvaQuizCfg() {
   const it = currentLang === 'it', esito = document.getElementById('admin-quiz-esito');
-  const d = { id: 'quiz' };
+  const d = { id: 'quiz', domandeElenco: _QZ_CFG.elenco || [] };   // v7.400: le domande restano com'erano
   document.querySelectorAll('[data-qz-cfg]').forEach(i => { const v = String(i.value).trim(); d[i.dataset.qzCfg] = v === '' ? _QZ_CFG_DI_SEMPRE[i.dataset.qzCfg] : Math.round(+v); });
   if (!(d.domande >= 1)) { if (esito) { esito.style.color = 'var(--danger)'; esito.textContent = it ? '❌ Le domande per partita devono essere almeno 1.' : '❌ At least 1 question per game.'; } return; }
   d.tda = [...document.querySelectorAll('[data-qz-tda]')].filter(i => i.checked).map(i => i.dataset.qzTda);
@@ -75924,7 +76524,8 @@ function renderAdminBrochure() {
   const box = document.getElementById('admin-brochure-box');
   if (!box) return;
   const it = currentLang === 'it', tutti = getData('figurines', []);
-  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--text);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
+  // 🔄 v7.400 (Franco: «i nomi colonna vanno in azzurro … tutte le tabelle di cfg») - `--info`, come le sorelle
+  const th = 'padding:5px 8px;font-size:0.76rem;color:var(--info);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
   const td = 'padding:5px 8px;font-size:0.82rem;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--border);';
   const st = 'width:4.2em;text-align:center;padding:2px 4px;background:var(--bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;';
   const nomeCol = ([f, s]) => f + ' · ' + (s === 'card' ? (it ? 'Come la card' : 'Like the card') : (it ? 'Nome e numero' : 'Name and number'));
@@ -77320,10 +77921,12 @@ function renderAdminSeries() {
     //    metterebbe «in arrivo» prima di «in completamento».
     { key:'stato',    lab: _L?'STATO':'STATUS', stile:'text-align:left;',
       val:r => STATI_SERIE.findIndex(x => x.v === _statoSerie(r.s)) },
-    { key:'base',     lab: _L?'N.<br>FIGURINE':'N.<br>STICKERS', val:r => r.c.base },
+    // 🔄 v7.400 (Franco: «N. Figurine diventa N. FIG»)
+    { key:'base',     lab: _L?'N. FIG':'N. STK', val:r => r.c.base },
     { key:'da',       lab:'DA', val:r => _intervalloNumeriSerie(r.s)?.first ?? 0 },   // v6.818
     { key:'a',        lab:'A',  val:r => _intervalloNumeriSerie(r.s)?.last  ?? 0 },   // v6.818
-    { key:'senzanum', lab: _L?"E' SENZA<br>NUMERI":'HAS NO<br>NUMBERS', val:r => r.s.noNumbers ? 1 : 0 },
+    // 🔄 v7.400 (Franco: «E' SENZA NUMERI diventa SENZA NUMERI»)
+    { key:'senzanum', lab: _L?'SENZA<br>NUMERI':'NO<br>NUMBERS', val:r => r.s.noNumbers ? 1 : 0 },
     { key:'retro',    lab: _L?'HA<br>RETRO':'HAS<br>BACKS', val:r => r.c.retro },
     { key:'sottoserie', lab: _L?'SOTTO<br>SERIE':'SUB<br>SERIES', val:r => r.s.hasSubseries ? 1 : 0 },
     { key:'varuff',   lab: _L?'VAR<br>UFF':'OFF<br>VAR', val:r => r.c.variazioni },
@@ -77338,7 +77941,11 @@ function renderAdminSeries() {
     { key:'omaggiofig',   lab: _L?'FIGURINE<br>OMAGGIO':'FREE<br>STICKERS', val:r => r.c.omaggiFigurine },
     { key:'omaggioretro', lab: _L?'RETRO<br>OMAGGIO':'FREE<br>BACKS', val:r => r.c.omaggiRetro },
     { key:'colfig',   lab: _L?'COLONNE<br>FIG D/M':'COLUMNS<br>FIG D/M', val:r => _colonneDefault('figurines').d },
-    { key:'colretro', lab: _L?'COLONNE<br>RETRO D/M':'COLUMNS<br>BACK D/M', val:r => _tipologiaAmmessa('retros', r.s.id) ? 0 : -1 }   // v6.789
+    { key:'colretro', lab: _L?'COLONNE<br>RETRO D/M':'COLUMNS<br>BACK D/M', val:r => _tipologiaAmmessa('retros', r.s.id) ? 0 : -1 },   // v6.789
+    // 🆕 v7.400 (Franco: «Aggiungere la colonna FCR diversa da FPA (questo titolo fa così scritto: FCR /n diverse /n da FPA») -
+    //    il flag della serie «Figurine per album diverse da figurine con retro» (`hasSizes`); ultima, regola delle colonne nuove
+    //    📌 Letto da `_fpaDiverse` con la serie al posto dell'articolo (risponde la serie), non da `hasSizes` diretto (prova-v7387 #37)
+    { key:'fcrfpa',   lab: _L?'FCR<br>diverse<br>da FPA':'STK<br>differ<br>from ALB', val:r => _fpaDiverse(r.s) ? 1 : 0 }
   ];
   // I conteggi si calcolano UNA VOLTA per riga, qui: servono sia per disegnare sia per ordinare, e
   // farli due volte sarebbe la stessa lettura di ~3300 oggetti ripetuta (lezione v5.978).
@@ -77525,6 +78132,7 @@ function renderAdminSeries() {
              resta VUOTA: scriverci 5/4 direbbe un numero per una griglia che non si aprira' mai, e
              chi legge la tabella si chiederebbe dove la trova. -->
         <td style="text-align:center;white-space:nowrap;">${!_tipologiaAmmessa('retros', s.id) ? '' : ((((s.colonne||{}).retros||{}).d || COLONNE_DEFAULT.retros.d) + '/' + (((s.colonne||{}).retros||{}).m || COLONNE_DEFAULT.retros.m))}</td>
+        <td>${siNoCell(_fpaDiverse(s))}</td><!-- v7.400 - FCR diverse da FPA -->
         <!-- v7.131 - QUI STAVA LA CELLA DELLA MATITA: ora e' la seconda della riga, dopo le frecce. --></tr>`;
     }).join('')}</tbody></table>`;
 }
@@ -85401,12 +86009,21 @@ function switchToEditMode(figId) {
   html += _righeFpaEdit(f);   // 🆕 v7.385 - fpa: Figurina con retro (White) e Carta d'identità, sotto il Personaggio
   html += _righeFcrWhiteEdit(f);   // 🆕 v7.385 - fcr White: le sue Figurine per album, scelte da qui
   // 🆕 v7.397 - le Vignette, sulla fcr base delle serie `hasSizes` (le versioni leggono quelle della base)
+  // 🔄 v7.400 (Franco: «metti i campi "Vignette" e "Peso" sulla stessa riga») - il Peso si prepara qui (`_rigaPeso`, più
+  //    giù la sua spiegazione): se c'è anche la riga delle Vignette sale accanto a lei, nella riga doppia delle versioni
+  //    (`.fe-versioni-riga`); da solo resta al suo posto di prima, dopo il Numero
+  const _rigaPeso = (currentUser?.isAdmin && _pesoVisibile(f))
+    ? '<div class="detail-row"><span class="detail-label">' + (currentLang==='it'?'Peso (g)':'Weight (g)') + '</span><span class="detail-value"><input class="form-input" type="text" inputmode="decimal" id="fe-peso" value="' + (f.peso != null ? esc(String(f.peso).replace('.', currentLang==='it' ? ',' : '.')) : '') + '" style="padding:0.3rem 0.5rem;font-size:0.9rem;width:80px;border:none;background:transparent;"></span></div>'
+    : '';
+  let _pesoMesso = false;
   if (_vignetteVisibili(f) && _eBase(f)) {
-    html += '<div class="detail-row" id="fe-vignette-group"><span class="detail-label">' + (currentLang === 'it' ? 'Vignette' : 'Panels') + '</span>'
+    const _rigaVign = '<div class="detail-row" id="fe-vignette-group"><span class="detail-label">' + (currentLang === 'it' ? 'Vignette' : 'Panels') + '</span>'
       + '<span class="detail-value"><select class="form-input" id="fe-vignette" style="padding:0.3rem 0.5rem;font-size:0.9rem;max-width:100%;">'
       + '<option value="">—</option>'
       + VIGNETTE_VALORI.map(v => '<option value="' + v + '"' + (+f.vignette === v ? ' selected' : '') + '>' + v + '</option>').join('')
       + '</select></span></div>';
+    if (_rigaPeso) { html += '<div class="fe-versioni-riga">' + _rigaVign + _rigaPeso + '</div>'; _pesoMesso = true; }
+    else html += _rigaVign;
   }
   html += _rigaPubblicitaEditHTML(f);   // 🆕 v7.331 - sui retro, sotto il personaggio
 
@@ -85466,8 +86083,8 @@ function switchToEditMode(figId) {
   // 🔄 v7.384 (Franco: «il campo peso lasciamolo visibile solo per le fcr e solo per quelle che hanno un apposito flag,
   //    chiamato "peso rilevante" nella scheda della serie») - `_pesoVisibile`. Dove non si vede il salvataggio non lo
   //    scrive (`fe-peso` assente), quindi un peso già scritto resta nel dato, solo non si mostra.
-  if (currentUser?.isAdmin && _pesoVisibile(f))
-    html += '<div class="detail-row"><span class="detail-label">' + (currentLang==='it'?'Peso (g)':'Weight (g)') + '</span><span class="detail-value"><input class="form-input" type="text" inputmode="decimal" id="fe-peso" value="' + (f.peso != null ? esc(String(f.peso).replace('.', currentLang==='it' ? ',' : '.')) : '') + '" style="padding:0.3rem 0.5rem;font-size:0.9rem;width:80px;border:none;background:transparent;"></span></div>';
+  // v7.400 - la riga è `_rigaPeso`, preparata sopra; qui solo se non è già salita accanto alle Vignette
+  if (_rigaPeso && !_pesoMesso) html += _rigaPeso;
 
   if (_extraSerie && _tipoHaTaglia(f.tipoProdotto)) {   // v6.160 - solo se il TIPO la prevede
     // v6.151 - il markup del select viene da `_selectTagliaHTML`, lo stesso che usa la vista
@@ -85495,16 +86112,21 @@ function switchToEditMode(figId) {
   // 🐛 v7.260 (Franco: «io il campo non lo vedo, sulla form di un retro sg4; c'è solo il campo "change"») - la
   //    VARIAZIONE UFFICIALE anche sui retro, dove la serie la dichiara: dalla v7.192 la serie può accenderla per i retro
   //    (`flagSerieRetro`, la serie 4 ce l'ha), ma qui la riga diceva ancora «solo non retro». La non ufficiale resta fuori.
+  // 🔄 v7.400 (Franco: «metti i campi "Variazione ufficiale" e "Variazione non ufficiale" sulla stessa riga; stessa cosa per
+  //    i campi "Errore di stampa" e "Change" e "Slim"») - le righe si raccolgono in `_vc` e si scrivono a gruppi
+  //    (`_vcGruppo`): Variazione ufficiale + non ufficiale; Errore di stampa + Change + Slim; poi Omaggio e Sigillata da
+  //    sole. Ogni casella resta identica; un gruppo con una casella sola resta una riga normale.
+  const _vc = {};
   if (!_extraSerie && _versioneAmmessa('variation', f, figSeries))
-    html += '<div class="detail-row">' + _labelVersione('variation') + '<span class="detail-value"><input type="checkbox" id="fe-is-variation" onchange="toggleFeBaseFigurineGroup(\'fe-is-variation\')" ' + (f.isVariation?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
+    _vc.variation = '<div class="detail-row">' + _labelVersione('variation') + '<span class="detail-value"><input type="checkbox" id="fe-is-variation" onchange="toggleFeBaseFigurineGroup(\'fe-is-variation\')" ' + (f.isVariation?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
   if (!isRetrosItem && !_extraSerie) {
     if (_versioneAmmessa('unofficialVariation', f, figSeries))
-    html += '<div class="detail-row">' + _labelVersione('unofficialVariation') + '<span class="detail-value"><input type="checkbox" id="fe-is-unofficial-variation" onchange="toggleFeBaseFigurineGroup(\'fe-is-unofficial-variation\')" ' + (f.isUnofficialVariation?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
+    _vc.unofficialVariation = '<div class="detail-row">' + _labelVersione('unofficialVariation') + '<span class="detail-value"><input type="checkbox" id="fe-is-unofficial-variation" onchange="toggleFeBaseFigurineGroup(\'fe-is-unofficial-variation\')" ' + (f.isUnofficialVariation?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
   }
   // 🔄 v7.203 - per una tipologia senza serie, le sole versioni che la tipologia dichiara (`_versioneAmmessa`)
   if (!_extraSerie || _versioniDelTipo(f.tipoProdotto).length) {   // v6.146 - Change ed Errore di stampa: stessa ragione
     if (_versioneAmmessa('change', f, figSeries))
-    html += '<div class="detail-row">' + _labelVersione('change') + '<span class="detail-value"><input type="checkbox" id="fe-is-change" onchange="toggleFeBaseFigurineGroup(\'fe-is-change\')" ' + (f.isChange?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
+    _vc.change = '<div class="detail-row">' + _labelVersione('change') + '<span class="detail-value"><input type="checkbox" id="fe-is-change" onchange="toggleFeBaseFigurineGroup(\'fe-is-change\')" ' + (f.isChange?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
     // ERRORE DI STAMPA (v5.714): la quinta casella, in TUTTE E QUATTRO le sezioni, come
     // Change. Franco: "deve esserci in tutte e 4 le form di modifica". Nella v5.711
     // l'avevo messa SOLO nella maschera "aggiungi oggetto" (#add-fig-modal), senza
@@ -85514,21 +86136,24 @@ function switchToEditMode(figId) {
     // dell'ordinamento. Una casella che sta in un posto nell'elenco e in un altro nella form
     // sarebbe una terza verita' sullo stesso ordine.
     if (_versioneAmmessa('free', f, figSeries))
-    html += '<div class="detail-row">' + _labelVersione('free') + '<span class="detail-value"><input type="checkbox" id="fe-is-free-version" onchange="toggleFeBaseFigurineGroup(\'fe-is-free-version\')" ' + (f.isFreeVersion?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
+    _vc.free = '<div class="detail-row">' + _labelVersione('free') + '<span class="detail-value"><input type="checkbox" id="fe-is-free-version" onchange="toggleFeBaseFigurineGroup(\'fe-is-free-version\')" ' + (f.isFreeVersion?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
     if (_versioneAmmessa('printError', f, figSeries))
-    html += '<div class="detail-row">' + _labelVersione('printError') + '<span class="detail-value"><input type="checkbox" id="fe-is-printerror" onchange="toggleFeBaseFigurineGroup(\'fe-is-printerror\');_feRifaiFacceErrore()" ' + (f.isPrintError?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
+    _vc.printError = '<div class="detail-row">' + _labelVersione('printError') + '<span class="detail-value"><input type="checkbox" id="fe-is-printerror" onchange="toggleFeBaseFigurineGroup(\'fe-is-printerror\');_feRifaiFacceErrore()" ' + (f.isPrintError?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
     // 🆕 v7.078 - la Versione sigillata (solo album). 🔄 v7.082: ultima, dopo l'errore di stampa, come nel descrittore
     if (_versioneAmmessa('sealed', f, figSeries))
-    html += '<div class="detail-row">' + _labelVersione('sealed') + '<span class="detail-value"><input type="checkbox" id="fe-is-sealed" onchange="toggleFeBaseFigurineGroup(\'fe-is-sealed\')" ' + (f.isSealed?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
+    _vc.sealed = '<div class="detail-row">' + _labelVersione('sealed') + '<span class="detail-value"><input type="checkbox" id="fe-is-sealed" onchange="toggleFeBaseFigurineGroup(\'fe-is-sealed\')" ' + (f.isSealed?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
     // 🆕 v7.263 - la Slim (figurine con retro e retro), ultima come nel descrittore
     if (_versioneAmmessa('slim', f, figSeries))
     // 🔄 v7.399 (Franco: «la spunta sulle fcr … non deve essere editabile; in quanto è il retro (slim) a determinare il fatto
     //    che una fcr sia slim») - sulla fcr in sola lettura: la accende o la spegne la scelta del retro (`selectFeRetroLink`);
     //    senza retro resta quella salvata. Sui retro si preme come prima.
-    html += (f.section === 'figurines'
+    _vc.slim = (f.section === 'figurines'
       ? '<div class="detail-row">' + _labelVersione('slim') + '<span class="detail-value"><input type="checkbox" id="fe-is-slim" disabled ' + (f.isSlim?'checked':'') + ' title="' + (currentLang === 'it' ? 'La decide il retro associato: un retro slim fa slim la figurina' : 'Set by the associated back: a slim back makes the sticker slim') + '" style="width:18px;height:18px;cursor:not-allowed;"></span></div>'
       : '<div class="detail-row">' + _labelVersione('slim') + '<span class="detail-value"><input type="checkbox" id="fe-is-slim" onchange="toggleFeBaseFigurineGroup(\'fe-is-slim\')" ' + (f.isSlim?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>');
   }
+  // v7.400 - le righe delle versioni, a gruppi (vedi sopra `_vc`)
+  const _vcGruppo = chiavi => { const c = chiavi.map(k => _vc[k]).filter(Boolean); return c.length > 1 ? '<div class="fe-versioni-riga">' + c.join('') + '</div>' : c.join(''); };
+  html += _vcGruppo(['variation', 'unofficialVariation']) + _vcGruppo(['printError', 'change', 'slim']) + _vcGruppo(['free']) + _vcGruppo(['sealed']);
   // 🔴 v6.782 (Franco: «nella form della bustina, se setto change=true mi chiede il tipo di
   //    change obbligatorio ma non c'e' il campo») - QUI STAVA UN BIVIO A DUE SEZIONI, e faceva un
   //    VICOLO CIECO. La riga diceva `if (isRetrosItem || f.section === 'figurines')`: la casella
@@ -94979,8 +95604,9 @@ function renderAdminGsc() {
     + '<h4 style="font-family:var(--font-ui);color:var(--text);margin-bottom:.4rem;">'
     + (it ? '1. Genera le pagine delle serie' : '1. Generate the series pages') + '</h4>'
     + '<p class="form-hint" style="margin-bottom:.8rem;max-width:1100px;">'
-    + (it ? 'Il testo di ogni pagina si scrive nella scheda della serie, tab Descrizioni. Le serie in costruzione non entrano.'
-          : 'Each page text is written in the series form, Descriptions tab. Series under construction are excluded.')
+    // v7.400 - il tab si chiama ora «Nomi e descrizioni» (Franco)
+    + (it ? 'Il testo di ogni pagina si scrive nella scheda della serie, tab Nomi e descrizioni. Le serie in costruzione non entrano.'
+          : 'Each page text is written in the series form, Names and descriptions tab. Series under construction are excluded.')
     + '</p>'
     + '<button class="btn-primary" onclick="_gscAnteprima()" style="margin-right:.5rem;">'
     + (it ? '👁️ Vedi cosa verrà generato' : '👁️ Preview') + '</button>'
