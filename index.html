@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.400">
+<link rel="stylesheet" href="css/style.css?v=7.401">
 
 
 <style>
@@ -852,6 +852,11 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 .qz-copri-centro { top: 41%; }   /* v7.400 (Franco): il nome al centro */
 /* 🆕 v7.399 - solo la targhetta del nome (`_qzTarga`): posizione e misure in % dalla console */
 .qz-copri-targa { right: auto; border-radius: 6px; font-size: 1rem; }
+/* 🆕 v7.401 - il numero: il riquadro trovato (`qz-copri-targa`) o, se non c'è, i due angoli in alto (📏 a occhio) */
+.qz-copri-num { font-size: 0.9rem; }
+.qz-copri-num-sx, .qz-copri-num-dx { top: 0; width: 24%; height: 17%; }
+.qz-copri-num-sx { right: auto; border-radius: 8px 0 6px 0; }
+.qz-copri-num-dx { left: auto; border-radius: 0 8px 0 6px; }
 .qz-domanda { font-family: var(--font-ui); font-size: 1.15rem; text-align: center; margin-bottom: 0.8rem; }
 .qz-casella { width: 100%; font-size: 1.05rem; margin-bottom: 0.8rem; }
 .qz-tasti { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 0.6rem; }
@@ -6080,12 +6085,22 @@ di tutte le serie</button>
                La sottoserie (tabellina) e la famiglia (la sua finestra) possono dire altro, e vincono.
                🔄 v7.400 (Franco: «il campo "Nome sulla figurina" rinominalo in "Posizione nome sull'articolo" e quello della
                form della serie mettilo sopra "Serie gemella"») -->
+          <!-- 🆕 v7.401 (Franco: «per il numero serve la stessa struttura: un campo a livello di serie-ss-famiglia, che dica
+               dove sta il numero; possibili valori: in alto … ; assente») - `numFig`, sulla stessa riga del nome -->
+          <div style="display:flex;flex-wrap:wrap;gap:0 1.5rem;">
           <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.88rem;margin-top:0.6rem;" class="form-label">
             <span>Posizione nome sull'articolo</span>
             <select id="series-nome-fig-input" class="form-input" style="width:auto;font-size:0.85rem;padding:0.2rem 0.4rem;">
               <option value="no">Nessun nome</option><option value="alto">Nome in alto</option><option value="basso">Nome in basso</option><option value="centro">Nome al centro</option>
             </select>
           </label>
+          <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.88rem;margin-top:0.6rem;" class="form-label">
+            <span>Posizione numero sull'articolo</span>
+            <select id="series-num-fig-input" class="form-input" style="width:auto;font-size:0.85rem;padding:0.2rem 0.4rem;">
+              <option value="no">Numero assente</option><option value="alto">Numero in alto</option>
+            </select>
+          </label>
+          </div>
           <!-- 🆕 v7.385 (Franco: «I campi "Serie gemella" e "Retro in comune con" mettili sulla stessa riga») - affiancati,
                metà ciascuno; dove non ci stanno (telefono) vanno a capo da soli (`flex-wrap`, larghezza minima 240px) -->
           <div style="display:flex;flex-wrap:wrap;gap:0 1rem;">
@@ -7744,7 +7759,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.400"></script>
+<script src="js/app.js?v=7.401"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7768,7 +7783,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.400'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.401'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
