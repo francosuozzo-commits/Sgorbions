@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.398">
+<link rel="stylesheet" href="css/style.css?v=7.399">
 
 
 <style>
@@ -440,8 +440,7 @@
 @media (min-width:861px) { .nav-links #nav-cerca-var { display:none !important; } }
 /* 🆕 v7.341 - «Brochure» solo nel panino: sul desktop c'è il tab della console */
 @media (min-width:861px) { .nav-links #nav-brochure { display:none !important; } }
-/* v7.395 - «🎯 Quiz Sgorbions» nel panino del telefono; sul computer c'è la linguetta */
-@media (min-width:861px) { .nav-links #nav-quiz { display:none !important; } }
+/* 🗑️ v7.399 - qui la v7.395 spegneva «🎯 Quiz Sgorbions» sopra gli 860px: ora è anche nella navbar del computer (Franco) */
 /* v7.343 - Franco: «da mobile, il triangolino per esplodere le sezioni delle serie è un po' troppo piccolo» (albero della brochure) */
 @media (max-width:860px) { #br-albero .br-ramo > summary { padding:0.6rem 0.75rem !important; } #br-albero .br-ramo > summary::marker { font-size:1.7em; } }
 /* 🆕 v7.312 - «Copie doppie» solo nel panino: sul desktop c'è la linguetta `#ml-linguetta` */
@@ -803,10 +802,23 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 /* 🆕 v7.395 - la pagina del Quiz */
 .qz-intro, .qz-scheda, .qz-classifica { max-width: 640px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.2rem 1.4rem; margin-bottom: 1.4rem; color: var(--text); line-height: 1.6; }
 .qz-intro ul { margin: 0.6rem 0 1rem 1.2rem; }
+/* 🆕 v7.399 (Franco: «il riquadro iniziale deve essere centrato rispetto allo schermo; sia orizzontalmente che
+   verticalmente; e fallo iniziare un po' dopo, rispetto al titolo») - `.qz-centro` è alto quanto lo schermo meno navbar
+   e titolo, e mette il benvenuto in mezzo; la classifica resta sotto, si raggiunge scorrendo. 📏 14rem a occhio */
+.qz-centro { min-height: calc(100vh - 14rem); display: flex; align-items: center; justify-content: center; padding-top: 1.5rem; }
+.qz-centro .qz-intro { margin: 0 auto 1.4rem; width: 100%; }
 .qz-btn-grande { font-size: 1.05rem; padding: 0.6rem 2rem; }
 .qz-testa { font-family: var(--font-ui); font-size: 0.95rem; color: var(--info); margin-bottom: 0.8rem; }
 .qz-foto { display: flex; justify-content: center; margin-bottom: 0.9rem; }
 .qz-foto img { max-width: 300px; max-height: 300px; width: auto; height: auto; border-radius: 8px; }
+/* 🆕 v7.399 - la fascia che copre il nome stampato sulla figurina (`_nomeSullaFigurina`); 📏 18% dell'altezza, a occhio */
+.qz-foto-box { position: relative; display: inline-block; line-height: 0; }
+.qz-copri { position: absolute; left: 0; right: 0; height: 18%; background: #14161f; color: var(--accent); display: flex; align-items: center;
+  justify-content: center; font: 800 1.3rem/1 var(--font-ui); }
+.qz-copri-alto { top: 0; border-radius: 8px 8px 0 0; }
+.qz-copri-basso { bottom: 0; border-radius: 0 0 8px 8px; }
+/* 🆕 v7.399 - solo la targhetta del nome (`_qzTarga`): posizione e misure in % dalla console */
+.qz-copri-targa { right: auto; border-radius: 6px; font-size: 1rem; }
 .qz-domanda { font-family: var(--font-ui); font-size: 1.15rem; text-align: center; margin-bottom: 0.8rem; }
 .qz-casella { width: 100%; font-size: 1.05rem; margin-bottom: 0.8rem; }
 .qz-tasti { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 0.6rem; }
@@ -817,6 +829,14 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 .qz-opzioni { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.4rem 0 0.6rem; }
 .qz-opzione { padding: 0.6rem 1rem; border-radius: 10px; border: 1px solid var(--border2); background: var(--bg2); color: var(--text); font-family: var(--font-ui); font-size: 1rem; cursor: pointer; }
 .qz-opzione:hover { border-color: var(--action); }
+/* 🔄 v7.399 (Franco: «le 5 alternative colorale di giallo») - il giallo degli inviti (`--invito`) */
+#quiz-pagina .qz-opzione { color: var(--invito); border-color: var(--invito); font-weight: 700; }
+#quiz-pagina .qz-opzione:hover { background: rgba(255,209,102,0.12); }
+/* 🆕 v7.399 - «🚪 Esci dal quiz» piccolo come «Esci dal questionario» (il colore lo dà `.wz-scritta-rossa`) */
+.qz-esci { font-size: 0.8rem; padding: 0.35rem 0.8rem; }
+/* 🆕 v7.399 - l'emoticon del messaggio grande il triplo, animata da `_qzAnimaEmo`; la lacrima del 👎 */
+.qz-emo { display: inline-block; font-size: 3em; line-height: 1; vertical-align: middle; position: relative; }
+.qz-lacrima { position: absolute; left: 20%; top: 45%; width: 7px; height: 10px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #4dc3ff; opacity: 0; }
 .qz-fine-tit, .qz-cl-tit { font-family: var(--font-ui); font-size: 1.3rem; margin-bottom: 0.6rem; }
 .qz-cl-riga { display: flex; align-items: center; gap: 0.8rem; padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--border); }
 .qz-cl-riga.qz-io { background: rgba(181,255,46,0.06); }
@@ -857,6 +877,20 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 @media (prefers-reduced-motion: reduce) { .sticker-novita { animation: none; box-shadow: 0 0 10px rgba(181,255,46,0.6); } }
 /* dal telefono: stesso posto, carattere un po' più piccolo (v7.396: via `order:-2`, che lo portava in cima) */
 @media (max-width: 860px) { .sticker-novita { margin: 0.8rem auto 0.4rem; font-size: 0.82rem; } }
+/* 🆕 v7.399 - la copertina del Quiz nell'hero, in alto a sinistra e di sbieco (Franco); 📏 misure a occhio, da vedere */
+.quiz-copertina { position: absolute; left: 2.5rem; top: 2.5rem; z-index: 3; width: 190px; padding: 0; border: none; background: none;
+  cursor: pointer; transform: rotate(-8deg); transition: transform 0.2s; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.quiz-copertina:hover { transform: rotate(-4deg) scale(1.04); }
+.quiz-copertina svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.5)); }
+.quiz-copertina-frase { font-family: var(--font-ui); font-weight: 800; font-size: 1.15rem; color: var(--accent); line-height: 1.2; }
+@media (max-width: 1199px) { .quiz-copertina { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .quiz-copertina { transition: none; } }
+/* 🆕 v7.399 - il tasto del Quiz nella home: solo sul telefono, al centro sotto lo sticker delle Novità */
+#home-quiz-btn { align-self: center; margin: 0.8rem auto 0.4rem; font-size: 1rem; padding: 0.55rem 1.6rem; }
+@media (min-width: 861px) { #home-quiz-btn { display: none !important; } }
+/* 🆕 v7.399 (Franco: «per ora il quiz nascondilo agli utenti») - tutte le porte del Quiz spente, tranne all'admin */
+body.qz-nascosto #nav-quiz, body.qz-nascosto #home-quiz-btn, body.qz-nascosto #home-quiz-copertina,
+body.qz-nascosto #qz-linguetta { display: none !important; }
 /* v7.393 - i titoli delle due barre della console: «Configurazioni» e «Dati per amministratore» */
 .admin-gruppo { font-family: var(--font-ui); font-size: 1.05rem; color: var(--info); margin: 0 0 0.6rem; }
 .admin-gruppo + .admin-tabs { margin-bottom: 1.4rem; }
@@ -2717,7 +2751,7 @@ button.back-btn { color:#ffffff; }
 }
 </style>
 </head>
-<body>
+<body class="qz-nascosto">
 
 <!-- Animated background particles -->
 <div class="bg-particles" id="particles"></div>
@@ -2863,6 +2897,11 @@ button.back-btn { color:#ffffff; }
     <a onclick="showPage('wishlist')" data-page="wishlist" id="nav-wishlist" style="display:none;position:relative;"><span data-i18n="nav.wishlist">Ciò che cerco</span><span id="nav-wishlist-badge" style="display:none;position:absolute;top:-6px;right:-10px;background:var(--danger);color:#fff;font-size:0.65rem;font-weight:bold;border-radius:50%;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 3px;"></span></a>
     <a onclick="showPage('classifica')" data-page="classifica" id="nav-classifica" style="display:none;" data-i18n="nav.classifica">🏆 Classifica</a>
     <a onclick="showPage('newsletter')" id="nav-newsletter-btn" style="display:none;">📧 Newsletter</a>
+    <!-- 🆕 v7.395 - «🎯 Quiz Sgorbions» nel panino del telefono, per tutti; nel panino sotto Brochure (`order` 14) -->
+    <!-- 🔄 v7.399 (Franco: «nella navbar, aggiungere la voce "Quiz Sgorbions" prima di Contatti») - anche sul computer:
+         spostata qui dal fondo delle voci del panino e tolta la regola che la spegneva sopra gli 860px. Nel panino il
+         posto resta quello di `order` (style.css). La linguetta `#qz-linguetta` resta. -->
+    <a onclick="showPage('quiz')" id="nav-quiz">🎯 Quiz Sgorbions</a>
     <a onclick="showPage('contact')" data-page="contact" data-i18n="nav.contact">Contatti</a>
     </div>
     <!-- 🆕 v6.341 (Franco) — LA RICERCA GLOBALE IN NAVBAR, dopo Contatti. Solo admin, solo desktop.
@@ -2895,8 +2934,6 @@ button.back-btn { color:#ffffff; }
     <!-- 🔄 v7.347 (Franco: «la fondi con questa nuova, semplicemente l'admin ha più funzionalità») - «📖 Brochure Sgorbions»,
          a tutti quelli che hanno fatto l'accesso; apre la pagina `#page-brochure`. Sul desktop c'è la linguetta. -->
     <a onclick="apriBrochureNav()" id="nav-brochure" style="display:none;">📖 Brochure Sgorbions</a>
-    <!-- 🆕 v7.395 - «🎯 Quiz Sgorbions» nel panino del telefono, per tutti; nel panino sotto Brochure (`order` 14) -->
-    <a onclick="showPage('quiz')" id="nav-quiz">🎯 Quiz Sgorbions</a>
     <!-- 🆕 v7.312 (Franco: «da mobile vorrei l'accesso alle copie; aggiungi una voce di menu sotto annunci, che riprende la
          linguetta admin») - la linguetta `#ml-linguetta` nel panino del telefono, solo all'admin (`apriCopieNav`). Nel
          markup sta prima di Annunci, che deve restare attaccato alla casella di ricerca: sotto Annunci la mette `order` -->
@@ -3076,6 +3113,24 @@ button.back-btn { color:#ffffff; }
           data-i18n-title="rc.title" title="Ricarica il sito saltando la cache del browser">RC</button>
   <!-- HERO -->
   <section id="hero">
+    <!-- 🆕 v7.399 (Franco: «da non autenticato, metti una immagine grande quando una copertina serie, in alto a sx, con
+         una immagine che raffigura un quiz, e sopra la frase "Gioca al Quiz Sgorbions!"»; «altezza hero, messo di sbieco
+         (in diagonale); per ora no mobile»; il disegno lo faccio io) - LA COPERTINA DEL QUIZ. Disegno SVG qui dentro
+         (nessun file, nessuna trasformazione Cloudinary), in 3:4 come le copertine delle serie, inclinata; porta al Quiz.
+         La accende `renderHomeSeries` solo a chi non ha fatto l'accesso; sotto i 1200px non c'è (stile qui sotto). -->
+    <button type="button" id="home-quiz-copertina" class="quiz-copertina" onclick="showPage('quiz')" style="display:none;" aria-label="Quiz Sgorbions">
+      <span class="quiz-copertina-frase">Gioca al Quiz Sgorbions !</span>
+      <svg viewBox="0 0 150 200" role="img" aria-hidden="true">
+        <rect x="2" y="2" width="146" height="196" rx="12" fill="#14161f" stroke="#b5ff2e" stroke-width="4"/>
+        <circle cx="75" cy="92" r="58" fill="none" stroke="#3b82f6" stroke-width="9"/>
+        <circle cx="75" cy="92" r="40" fill="none" stroke="#b5ff2e" stroke-width="9"/>
+        <circle cx="75" cy="92" r="22" fill="none" stroke="#3b82f6" stroke-width="9"/>
+        <text x="75" y="118" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="78" fill="#ffffff" stroke="#14161f" stroke-width="3">?</text>
+        <text x="24" y="40" font-family="Arial Black, Arial, sans-serif" font-size="22" fill="#b5ff2e" transform="rotate(-18 24 40)">?</text>
+        <text x="122" y="44" font-family="Arial Black, Arial, sans-serif" font-size="18" fill="#3b82f6" transform="rotate(16 122 44)">?</text>
+        <text x="75" y="182" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="20" fill="#b5ff2e">QUIZ</text>
+      </svg>
+    </button>
     <!-- 🔄 v7.396 - lo sticker delle Novità (v7.393) è sceso sotto i contatori: vedi dopo `.hero-top` -->
     <!-- v6.019 — i numeroni ATTORNO al logo, due per lato (Franco). Fino alla v6.018 stavano in
      due sole colonne: a sinistra le cose del sito (Lingue, Collezionisti, Serie), a destra
@@ -3157,6 +3212,10 @@ button.back-btn { color:#ffffff; }
          🔄 v7.396 (Franco: «il messaggio in homepage col numero di nuovi articoli mettilo sotto le numeriche dei contatori») -
          subito dopo la griglia dei contatori, al centro, su ogni schermo (prima: angolo in alto a sinistra / in cima sul telefono) -->
     <button type="button" id="home-sticker-novita" class="sticker-novita" onclick="apriNovitaDaHome()" style="display:none;"></button>
+    <!-- 🆕 v7.399 (Franco: «il tasto che avvia il quiz sgorbions da mobile non autenticato deve essere anche nella homepage») -
+         la stessa voce del panino (`#nav-quiz`), in home sotto lo sticker delle Novità. Solo sul telefono (sul computer c'è la
+         linguetta `#qz-linguetta`) e solo a chi non ha fatto l'accesso: lo spegne `updateNavUser` -->
+    <button type="button" id="home-quiz-btn" class="btn-primary" onclick="showPage('quiz')">🎯 Quiz Sgorbions</button>
     <!-- 🔄 v6.910 - QUESTE DUE RIGHE SI LEGGONO SOPRA IL LOGO, ma nel markup stanno ancora QUI,
          sotto la griglia dei numeroni. Non e' una svista: le alza `order:-1` nel CSS in cima al
          file, e da questa release vale a tutte le larghezze (prima era solo sotto gli 860px).
@@ -3229,7 +3288,7 @@ button.back-btn { color:#ffffff; }
         <div id="home-series-grid" class="vetrina-serie"></div>
         <button type="button" class="vetrina-freccia" id="vetrina-succ" aria-label="Successivo" onclick="vetrinaScorri(1)">&#8250;</button>
       </div>
-      <button type="button" class="vetrina-invito" id="vetrina-invito" onclick="vetrinaChiediAccesso()">(accedi per vederle !)</button>
+      <button type="button" class="vetrina-invito" id="vetrina-invito" onclick="vetrinaChiediAccesso()">(accedi al sito per vedere le serie !)</button>
     </div>
   </section>
 
@@ -3299,6 +3358,11 @@ button.back-btn { color:#ffffff; }
            padding in fondo, e 0.6rem in più staccano il bottone dalle card senza allontanarlo. -->
       <div style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;">
         <button class="btn-primary" onclick="showPage('catalog')" data-i18n="hero.cta1" id="btn-explore-catalog" style="font-size:1.32rem;padding:0.86rem 2.3rem;margin-top:0.6rem;">Esplora l'Inventario Sgorbions !</button>
+      </div>
+      <!-- 🆕 v7.399 (Franco: «sotto al carosello, anche qui una frase analoga a quella già presente») - la gemella di
+           `#vetrina-invito`: stessa classe, stesso clic; la accende `renderHomeSeries` solo a chi non ha fatto l'accesso -->
+      <div style="display:flex;justify-content:center;">
+        <button type="button" class="vetrina-invito" id="carosello-invito" onclick="vetrinaChiediAccesso()" style="display:none;">(accedi al sito per vederli !)</button>
       </div>
       <!-- 🗄️ v6.062, RIBALTATA DALLA v6.359: "Esplora l'Inventario" era sceso QUI sotto perche'
            «fra i pulsanti dell'hero stava PRIMA di aver fatto vedere qualcosa». Dal 22 agosto 2026
@@ -4643,6 +4707,9 @@ di tutte le serie</button>
                🔄 v7.393 - spostato in «Dati per amministratore», la seconda barra qui sotto -->
           <button class="admin-tab" onclick="adminTab('foto')" data-i18n="admin.foto">📥 Data import</button>
           <button class="admin-tab" onclick="adminTab('ebay')">🏷️ Ebay</button>
+          <!-- 🆕 v7.399 (Franco: «questa funzione di taglio immagine puoi mettermela in admin console? sezione Editing foto») -
+               la disegna `renderAdminEditingFoto`; in ordine alfabetico dopo Ebay -->
+          <button class="admin-tab" onclick="adminTab('editingfoto')">✂️ Editing foto</button>
           <!-- v6.080 (Franco) — sezione Figurine: l'elenco degli oggetti resi invisibili. Servono
                tenuti d'occhio: sono l'unica cosa nel sito che esiste ma non si vede, e senza un
                posto dove guardarli si dimenticano. -->
@@ -5026,6 +5093,10 @@ di tutte le serie</button>
         <!-- 🆕 v7.151 (Franco) - LA SEZIONE «CAROSELLI», uscita da Tipo di articolo come la Protezione foto alla v7.121.
              Dentro: quali tipologie e versioni girano (v6.982), i campi ridotti (v7.150), le posizioni dei campi (v7.151).
              Le disegna `renderAdminCaroselliTDA`. -->
+        <!-- 🆕 v7.399 - LA SEZIONE «EDITING FOTO»: la disegna `renderAdminEditingFoto` -->
+        <div id="admin-editingfoto" class="admin-section">
+          <div><div id="admin-editingfoto-box"></div></div>
+        </div>
         <!-- 🆕 v7.170 - LA SEZIONE «AGGIORNAMENTI MASSIVI»: la disegna `renderAdminAggiornamenti` -->
         <div id="admin-aggiornamenti" class="admin-section">
           <div><div id="admin-aggiornamenti-box"></div></div>
@@ -5932,10 +6003,8 @@ di tutte le serie</button>
            accanto, ci stavano SOPRA una delle due.
            ⚠️ Il contenitore resta un flex in colonna, identico: cambia dove sta, non com'e'. -->
       <div style="display:flex;flex-direction:column;gap:0.5rem;margin-bottom:0.75rem;">
-          <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;" class="form-label" id="series-has-subseries-group">
-            <input type="checkbox" id="series-has-subseries-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
-            <span data-i18n="form.series.hasSubseries">Ha sottoserie</span>
-          </label>
+          <!-- 🔄 v7.399 (Franco: «creerei un tab Sottoserie, sulla form della serie, ove mettere tutti i campi relativi
+               alle sottoserie») - la spunta «Ha sottoserie» è andata nel tab 🏷️ Sottoserie, ora sempre visibile. -->
           <!-- 🔄 v6.681 - IL RIQUADRO DELLE SOTTOSERIE SE N'E' ANDATO DA QUI: adesso ha un
                TAB tutto suo, in fondo alla fila. Stava nella colonna DESTRA di questo blocco a
                due colonne, cioe' in meta' larghezza, e la tabellina della v6.680 li' era
@@ -6106,6 +6175,15 @@ di tutte le serie</button>
             <input type="checkbox" id="series-vignette-input" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
             <span data-i18n="form.series.haVignette">Figurine con retro con diverso numero di vignette</span>
           </label>
+          <!-- 🆕 v7.399 (Franco: «mettimi un campo sulla serie, uno a livello di sottoserie ed uno a livello di famiglia») -
+               dove sta il nome stampato sulle figurine con retro e per album della serie (`nomeFig`); il Quiz lo copre.
+               La sottoserie (tabellina) e la famiglia (la sua finestra) possono dire altro, e vincono. -->
+          <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.88rem;" class="form-label">
+            <span>Nome sulla figurina</span>
+            <select id="series-nome-fig-input" class="form-input" style="width:auto;font-size:0.85rem;padding:0.2rem 0.4rem;">
+              <option value="no">Nessun nome</option><option value="alto">Nome in alto</option><option value="basso">Nome in basso</option>
+            </select>
+          </label>
           <!-- 🆕 v7.386 (Franco: «servirebbe una lista per serie») - le tipologie di questa serie, una per riga; vuoto = le tre
                di partenza (Personaggio, Etichetta nome, Scritta Sgorbions). Si legge e si scrive con la serie (`tipiFpa`). -->
           <div style="margin:0.2rem 0 0.4rem 1.6rem;">
@@ -6249,6 +6327,15 @@ di tutte le serie</button>
     </div>
 
     <div class="series-tab-panel" data-tab="sottoserie" style="display:none;">
+          <!-- 🆕 v7.399 (Franco: «creerei un tab Sottoserie, sulla form della serie, ove mettere tutti i campi relativi alle
+               sottoserie»; alla proposta: «perfetto») - TUTTI I CAMPI DELLE SOTTOSERIE QUI: «Ha sottoserie» (era nel tab
+               Generale) con la sua tabellina, e «Ha sottoserie di retro» col suo elenco (erano in Versioni non base,
+               sezione Retro). Stessi id: `saveSeries` li legge per id e non sa in che tab siano. Il tab si vede sempre
+               all'admin (`_aggiornaCasellaSottoserie`), i due elenchi solo con la loro spunta accesa. -->
+          <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;" class="form-label" id="series-has-subseries-group">
+            <input type="checkbox" id="series-has-subseries-input" onchange="_aggiornaCasellaSottoserie()" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
+            <span data-i18n="form.series.hasSubseries">Ha sottoserie</span>
+          </label>
           <!-- 🆕 v6.650 (Franco: «dovremo anche stabilire l'ordine delle sottoserie […]
                questo lo gestisco io manualmente con l'ordinamento») — L'ELENCO DELLE
                SOTTOSERIE, E L'ORDINE DELLE RIGHE E' L'ORDINE DEI TAB.
@@ -6265,6 +6352,14 @@ di tutte le serie</button>
                  e non un markup fisso. -->
             <div id="series-sottoserie-tabella"></div>
             <div class="form-hint" data-i18n="form.series.sottoserieHint">Un valore per riga. L'ORDINE conta: e' l'ordine con cui le sottoserie si vedranno nella sezione. Una sottoserie scritta su un articolo ma non elencata qui non sparisce: si vede in fondo.</div>
+          </div>
+          <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;margin:1.1rem 0 0.4rem;" class="form-label">
+            <input type="checkbox" id="series-retro-subseries-flag" onchange="_aggiornaCasellaSottoserieRetro()" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
+            <span>Ha sottoserie di retro</span>
+          </label>
+          <div class="form-group" id="series-retro-subseries-group" style="display:none;margin-bottom:0.6rem;">
+            <label class="form-label">Sottoserie di retro (una per riga)</label>
+            <textarea class="form-input" id="series-retro-subseries-input" rows="3" style="resize:vertical;font-family:inherit;"></textarea>
           </div>
     </div><!-- chiude il tab Sottoserie -->
 
@@ -6476,16 +6571,8 @@ di tutte le serie</button>
       <details class="series-sezione">
       <summary class="series-sottotitolo" style="margin-top:1.1rem;">Retro</summary>
       <div class="form-hint" style="margin-bottom:0.35rem;">Le versioni che questa serie ha sui retro, e i tipi che le loro tendine offrono.</div>
-      <!-- 🆕 v7.195 (Franco: «avremmo quindi il campo "Ha sottoserie" e "Ha sottoserie di retro"; quest'ultimo campo lo
-           metti nella sezione Retro») - le sottoserie dei retro: un tab ciascuna dentro la sezione Retro, nessuna card. -->
-      <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;margin-bottom:0.4rem;" class="form-label">
-        <input type="checkbox" id="series-retro-subseries-flag" onchange="_aggiornaCasellaSottoserieRetro()" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
-        <span>Ha sottoserie di retro</span>
-      </label>
-      <div class="form-group" id="series-retro-subseries-group" style="display:none;margin-bottom:0.6rem;">
-        <label class="form-label">Sottoserie di retro (una per riga)</label>
-        <textarea class="form-input" id="series-retro-subseries-input" rows="3" style="resize:vertical;font-family:inherit;"></textarea>
-      </div>
+      <!-- 🔄 v7.399 (Franco: «la sottoserie non c'entra con l'essere una versione base o meno») - «Ha sottoserie di retro» e
+           il suo elenco (v7.195) sono andati nel tab 🏷️ Sottoserie. -->
       <div style="display:flex;flex-direction:column;gap:0.5rem;">
         <!-- 🆕 v7.192 (Franco: «abilita le variazioni ai retro») - prima del change, come nelle figurine -->
         <div class="series-flag-riga">
@@ -6529,6 +6616,18 @@ di tutte le serie</button>
           <div class="form-group series-conteggio" id="series-count-retro-print-error-group" style="display:none;">
             <label class="form-label" style="font-size:0.78rem;margin:0;">N. errori di stampa</label>
             <input class="form-input" type="number" id="series-count-retro-print-error-input" placeholder="0" min="0" readonly style="opacity:0.7;cursor:not-allowed;width:70px;padding:0.25rem 0.4rem;font-size:0.85rem;" title="Calcolato dall'Inventario: i RETRO marcati «errore di stampa»">
+          </div>
+        </div>
+        <!-- 🆕 v7.399 (Franco: «portare anche questa tdv come flag sulle serie»; «una, nei Retro») - la Slim: vale per i retro
+             e per le figurine con retro, che la seguono (è il retro a essere sottile) -->
+        <div class="series-flag-riga">
+          <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;" class="form-label">
+            <input type="checkbox" id="series-has-retro-slim-input" onchange="toggleSeriesCountGroups()" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
+            <span style="color:var(--type-slim);" data-versione="slim"></span>
+          </label>
+          <div class="form-group series-conteggio" id="series-count-retro-slim-group" style="display:none;">
+            <label class="form-label" style="font-size:0.78rem;margin:0;">N. slim</label>
+            <input class="form-input" type="number" id="series-count-retro-slim-input" placeholder="0" min="0" readonly style="opacity:0.7;cursor:not-allowed;width:70px;padding:0.25rem 0.4rem;font-size:0.85rem;" title="Calcolato dall'Inventario: i RETRO slim">
           </div>
         </div>
       </div>
@@ -7580,7 +7679,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.398"></script>
+<script src="js/app.js?v=7.399"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7604,7 +7703,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.398'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.399'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
