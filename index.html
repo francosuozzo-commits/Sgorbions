@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.402">
+<link rel="stylesheet" href="css/style.css?v=7.403">
 
 
 <style>
@@ -4812,7 +4812,8 @@ di tutte le serie</button>
                quattro carte nel questionario; in ordine alfabetico, dopo Protezione foto -->
           <button class="admin-tab" onclick="adminTab('questionario')">📝 Questionario</button>
           <!-- 🆕 v7.395 (Franco: il Quiz, «tabella in una sezione nuova della console») - in ordine alfabetico dopo Questionario -->
-          <button class="admin-tab" onclick="adminTab('quiz')">🎯 Quiz Sgorbions</button>
+          <!-- 🔄 v7.403 (Franco: «ADMIN console: Sgorbions Quiz diventa solo Quiz») -->
+          <button class="admin-tab" onclick="adminTab('quiz')">🎯 Quiz</button>
           <button class="admin-tab" onclick="adminTab('series')" data-i18n="admin.series">Series</button>
           <!-- 🗑️ v7.267 (Franco: «la sezione "Set doppi" della admin console falla diventare un secondo tab della sezione
                "Copie doppie"») - qui stava il tab «🧾 Set doppi» (v7.254 «Mancoliste», v7.255 «Set doppi") -->
@@ -6172,7 +6173,8 @@ di tutte le serie</button>
           <div id="series-retro-condivisi-group" style="font-size:0.88rem;margin-top:0.6rem;flex:1 1 240px;min-width:0;">
             <label for="series-retro-condivisi-input" class="form-label">Retro in comune con</label>
             <select id="series-retro-condivisi-input" class="form-select" style="margin-bottom:0.5rem;"></select>
-            <button type="button" class="btn-primary btn-admin admin-anche-telefono" id="series-retro-condivisi-allinea-btn" onclick="allineaFotoRetroCondivisi()" style="padding:0.25rem 0.8rem;font-size:0.8rem;">Allinea le foto dei retro</button>
+            <button type="button" class="btn-primary btn-admin admin-anche-telefono" id="series-retro-condivisi-allinea-btn" onclick="allineaFotoRetroCondivisi()" style="padding:0.25rem 0.8rem;font-size:0.8rem;">Allinea i retro (foto e mancanti)</button><!-- 🔄 v7.403: crea anche i retro che mancano di là -->
+
           </div>
           </div><!-- v7.385: chiude la riga di Serie gemella e Retro in comune -->
           <!-- 🆕 v6.369 (Franco: *"i campi «Senza numeri» e «Serie contenitore» mettili SOPRA il
@@ -7814,7 +7816,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.402"></script>
+<script src="js/app.js?v=7.403"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7838,7 +7840,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.402'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.403'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
