@@ -1,6 +1,43 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.403 - Modificati index.html (cache-buster, tab Quiz della console, tasto dei retro in comune) e js/app.js.
+//          Console › Quiz, LE DOMANDE A BLOCCHI (Franco: prima le colonne, poi «così non mi piace … per ogni domanda una
+//          riga con la domanda per esteso, e la sua traduzione sotto; sotto l'elenco delle tda, con la loro spunta»): un
+//          blocco per domanda (`_qzDomandeHTML`), con sotto una riga col resto; nomi delle tipologie interi.
+//          Console › Editing foto, «Taglia una scansione» (Franco: «il nome della serie non deve essere obbligatorio»):
+//          la prima voce della tendina, vuota, è «Nessuna»; senza serie i pezzi restano _01, _02… (riga di spiegazione).
+//          Card dei retro: il retro change col tipo «Con nome personaggio» (`_retroConNomePersonaggio`) mostra il
+//          personaggio collegato, nella stessa riga 🧑‍🎤 delle serie con «Mostra il personaggio sulle card».
+//          Tasti «stessa sezione serie precedente / prossima serie»: la miniatura è la foto della card della sezione in
+//          quella serie (`_fotoSezioneSerie(sez, id)`), non più la copertina della serie.
+//          Benvenuto del Quiz (Franco): via «Riconosci ed indovina gli Sgorbions !»; «Benvenuto nel Quiz degli Sgorbions !»;
+//          «In questo gioco ti saranno fatte 30 domande su articoli Sgorbions.» (era «mostrati 30 personaggi»);«Dovrai provare a indovinarne il più possibile.»
+//          (era «indovinarli tutti»); «Come funziona il gioco ?» (era «… il punteggio del gioco ?»); in inglese lo stesso.
+//          Le righe del punteggio dettate da Franco: «da solo» (era «senza suggerimenti»), «Se non sai rispondere puoi
+//          chiedere un suggerimento.», «col suggerimento» (era «con dei suggerimenti»), e il punto al posto del « !»
+//          nelle tre righe dopo. Una riga vuota prima di «Se rientri tra i migliori…» (`qz-vuota`). La versione del Quiz
+//          (Franco: «Usciremo con la v1.0»): `_QZ_VERSIONE`, scritta piccola accanto al titolo «🎯 Quiz Sgorbions v1.0».
+//          LA FOTO DEI TASTI «stessa sezione serie …» (Franco: «la miniatura è troppo piccola»; «punto 2 … random e mazzo
+//          di carte»): 2 delle foto prese per la card, a caso, a mazzo, in `fotoSezioniMini` della serie; si fa con «Usa
+//          come foto della card» o col tasto nuovo «🃏 Solo la foto dei tasti» (`_collageMiniSalva`).
+//          Console: il tab «🎯 Quiz Sgorbions» diventa «🎯 Quiz» (Franco), anche nel nome della sua rotellina.
+//          Quiz, COSA COPRE IL «?» (Franco: «il numero … solo quando la domanda è sul numero; il nome … solo quando la
+//          domanda è sul nome dell'articolo o sul personaggio»; in cfg): ogni domanda ha `copriNome` e `copriNumero`
+//          (spunte nella finestra, due colonne in fondo alla tabella); senza il campo vale `_qzCopriDiRegola` (nome e
+//          personaggio → nome, numero → numero, serie → niente). `_qzCoperture(f, sopra, cosa)`; sfondo e scheda tutti e due.
+//          Quiz, I PUNTI DELLA DOMANDA (Franco: «per ogni domanda deve esserci un punteggio … colonna "Score"»; pieni
+//          senza suggerimenti, la metà con — per eccesso, scelta sua): `punti` sulla domanda (campo Score nella finestra,
+//          colonna in fondo; senza, 3), `_qzPuntiPieni` / `_qzPuntiMeta`; in testa alla domanda «Vale N punti»; nelle
+//          istruzioni le tre righe nuove («ottieni», non «fai»). Via dalla console «Punti: risposta aperta / fra 5 nomi giusta».
+//          RG, i Personaggi (Franco): prima quelli col nome che corrisponde, sotto «(Risultati con corrispondenza diretta)»;
+//          poi gli altri, sotto «Risultati senza corrispondenza diretta (retro altri articoli)» (`_rgPersGruppi`).
+//          RETRO IN COMUNE (Mega 1 e 2) ANCHE PER LE VERSIONI (Franco: regola approvata, «solo la foto», «sì» alla
+//          creazione, «recuperare il pregresso … col bottone di sync»): `_chiaveRetroCondiviso(f, perId)` = nome per il
+//          base, slim? + versione + tipologia + nome della base per le versioni; `_retroPerChiaveCondivisa`. Creando un
+//          retro dalla scheda, se di là manca si propone di crearlo (`_proponiRetroCondiviso`, `_copiaRetroPerAltra`: tutti i
+//          campi tranne id, serie, copie, eBay; la versione punta alla base di là). «Allinea le foto dei retro» copia le
+//          foto e crea i mancanti dei due lati, a giri (prima i base), con una finestra di conferma che li elenca.
 // v7.402 - Modificati index.html (solo il cache-buster), css/style.css e js/app.js. Scheda dell'articolo dal computer
 //          (Franco: «se la rimpicciolisco, c'è solo la barra di scorrimento verticale; manca quella orizzontale»): la
 //          colonna dei campi ha un minimo di 380px (`minmax(380px, 1fr) 740px`), quindi con la finestra stretta la scheda
@@ -33091,7 +33128,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.402';
+const JS_VERSION = 'v7.403';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -44632,6 +44669,8 @@ function _collageHTML(perBox) {
     '<div style="display:flex;gap:0.7rem;flex-wrap:wrap;align-items:center;">' +
       '<button type="button" id="collage-crea" class="btn-primary" onclick="_collageCrea()">' + (it ? '🖼️ Crea il collage' : '🖼️ Create collage') + '</button>' +
       (perBox ? '<button type="button" id="collage-usa" class="btn-primary" style="display:none;" onclick="_collageUsaPerBox()">✅ ' + (it ? 'Usa come foto della card' : 'Use as card photo') + '</button>' : '') +
+      // v7.403 - solo la foto dei tasti «stessa sezione serie …» (vedi `_collageMiniSalva`)
+      (perBox ? '<button type="button" id="collage-mini" class="btn-secondary" style="display:none;" onclick="_collageSoloMini()">🃏 ' + (it ? 'Solo la foto dei tasti' : 'Only the button photo') + '</button>' : '') +
     '</div>' +
     // 🔄 v7.225 (Franco: «togli peso e misure dal fianco del pulsante "scarica" … indica peso e misure sopra ad ogni foto
     //    generata») - una riga sopra ogni anteprima, scritta da `_collageCrea` e `_collageCreaRetro`
@@ -44905,7 +44944,7 @@ function _collageAzzera(soloCollage) {
     if (a) { if (a.dataset.url) URL.revokeObjectURL(a.dataset.url); a.dataset.url = ''; a.removeAttribute('href'); a.style.display = 'none'; }
   });
   // v7.249 - anche «Copia testo annuncio» (v7.243, restava acceso) e «Scarica pagine album»: valgono per il collage fatto
-  ['collage-scarica-tutte', 'collage-usa', 'collage-peso', 'collage-peso-retro', 'collage-copia-testo', 'collage-copia-desc' /* v7.252 */, 'collage-scarica-pagine'].forEach(id => { const x = document.getElementById(id); if (x) x.style.display = 'none'; });
+  ['collage-scarica-tutte', 'collage-usa', 'collage-mini', 'collage-peso', 'collage-peso-retro', 'collage-copia-testo', 'collage-copia-desc' /* v7.252 */, 'collage-scarica-pagine'].forEach(id => { const x = document.getElementById(id); if (x) x.style.display = 'none'; });
   ['collage-anteprima', 'collage-anteprima-retro'].forEach(id => { const x = document.getElementById(id); if (x) { x.innerHTML = ''; x.style.display = 'none'; } });
   _collageAzzeraParti();   // v7.243
   _collageMostraScelte();
@@ -44958,6 +44997,64 @@ async function _collageUsaPerBox() {
   const ok = d.sottoserie ? (serie && await _sottoserieScriviFoto(serie, d.sottoserie, url))
     : d.famiglia ? (serie && await _famigliaScriviFoto(serie, d.famiglia, url))
     : d.perSerie ? (serie && await _scriviFotoSezioneSerie(serie, d.chiave, url)) : await _scriviFotoBox(d.chiave, url);
+  if (!ok) { if (b) b.disabled = false; return; }
+  // v7.403 - con la foto della card di una serie, anche quella dei tasti «stessa sezione serie …» (prima di chiudere:
+  //    servono le foto prese)
+  if (_collageMiniPossibile()) await _collageMiniSalva(serie, d.chiave);
+  chiudiCollageBox();
+}
+// 🆕 v7.403 (Franco: «la miniatura dei tasti "stessa sezione serie successiva" e precedente è troppo piccola … la stessa
+//    foto, ottenuta con la funzione di collage, avviata con gli stessi parametri … ma usando solo 2 articoli»; «andiamo col
+//    punto 2 … per le due foto, vai random e mostra mazzo di carte») - LA FOTO DEI TASTI: 2 delle foto prese per la card,
+//    a caso, «A mazzo di carte», con lo stesso sfondo, le stesse macchie e lo stesso effetto usato. Sta sulla serie, in
+//    `fotoSezioniMini`, accanto a `fotoSezioni`. Si fa da sola con «Usa come foto della card» (card di una serie), o da
+//    sola col tasto «Solo la foto dei tasti», per le card che la foto ce l'hanno già. Senza, il tasto usa la foto della card.
+function _collageMiniPossibile() {
+  const d = _collageBoxDest;
+  return !!(d && d.perSerie && !d.famiglia && !d.sottoserie && !d.tutteFamiglie && d.seriesId && _collageFoto.length >= 2);
+}
+async function _collageMiniBlob() {
+  const tx = COLLAGE_TEXTURE.find(t => t.k === (document.querySelector('input[name="collage-texture"]:checked') || {}).value);
+  let sfondo = null;
+  if (tx && tx.file) { try { sfondo = await _collageLeggiTexture(tx); } catch (e) { console.error('_collageMiniBlob/texture', e); } }
+  const i = Math.floor(Math.random() * _collageFoto.length);
+  let j = Math.floor(Math.random() * (_collageFoto.length - 1));
+  if (j >= i) j++;
+  const c = _collageDisegna('mazzo', [_collageFoto[i].img, _collageFoto[j].img], sfondo, 0, null, null);
+  return new Promise(ok => sfondo ? c.toBlob(ok, 'image/jpeg', 0.9) : c.toBlob(ok, 'image/png'));
+}
+async function _collageMiniSalva(serie, chiave) {
+  const it = currentLang === 'it';
+  if (!serie || !currentUser?.isAdmin) return false;
+  let url;
+  try {
+    const blob = await _collageMiniBlob();
+    if (!blob) throw new Error('niente blob');
+    url = await uploadToCloudinary(blob);
+  } catch (e) {
+    console.error('_collageMiniSalva/upload', e);
+    toast(it ? '❌ La foto dei tasti non è stata creata' : '❌ Button photo not created', 'error');
+    return false;
+  }
+  const prima = serie.fotoSezioniMini;
+  serie.fotoSezioniMini = Object.assign({}, prima, { [chiave]: url });
+  try { await fsSave('series', _serieSenzaItems(serie)); }
+  catch (e) {
+    console.error('_collageMiniSalva/salva', e);
+    serie.fotoSezioniMini = prima;
+    toast(it ? '❌ Salvataggio fallito: la foto dei tasti non è cambiata' : '❌ Save failed: button photo unchanged', 'error');
+    return false;
+  }
+  toast(it ? '✅ Foto dei tasti «stessa sezione» aggiornata' : '✅ «Same section» button photo updated', 'success');
+  return true;
+}
+async function _collageSoloMini() {
+  const d = _collageBoxDest;
+  if (!_collageMiniPossibile()) return;
+  const b = document.getElementById('collage-mini');
+  if (b) b.disabled = true;
+  const serie = getData('series', []).find(x => x.id === d.seriesId);
+  const ok = await _collageMiniSalva(serie, d.chiave);
   if (!ok) { if (b) b.disabled = false; return; }
   chiudiCollageBox();
 }
@@ -46493,6 +46590,8 @@ async function _collageCrea() {
   _collageBlob = blob;   // v7.214 - per «Usa come foto della card»
   const usa = document.getElementById('collage-usa');
   if (usa) { usa.style.display = ''; usa.disabled = false; }
+  const mini = document.getElementById('collage-mini');   // v7.403 - solo dalla card di una serie
+  if (mini) { mini.style.display = _collageMiniPossibile() ? '' : 'none'; mini.disabled = false; }
   const url = URL.createObjectURL(blob);
   const a = document.getElementById('collage-scarica');
   if (a) {
@@ -52392,7 +52491,7 @@ const _VOCI_CONSOLE = {
   protezione:   { docs: ['protezione'], it: 'Protezione foto', en: 'Photo protection' },
   questionario: { docs: ['questionario'], it: 'Questionario', en: 'Questionnaire' },
   brochure:     { docs: ['brochure'], it: 'Brochure', en: 'Brochure' },
-  quiz:         { docs: ['quiz'], it: 'Quiz Sgorbions', en: 'Sgorbions Quiz' },   // v7.395
+  quiz:         { docs: ['quiz'], it: 'Quiz', en: 'Quiz' },   // v7.395; v7.403 solo «Quiz» (Franco)
 };
 const _SETTINGS_SENZA_ROTELLINA = {
   email:             'l\'indirizzo per le risposte delle e-mail: non agisce su una pagina del sito',
@@ -56287,14 +56386,65 @@ function _serieRetroCondivisiDi(sid) {
   return (s && s.retroCondivisiId && tutte.find(x => x.id === s.retroCondivisiId))
     || tutte.find(x => x.retroCondivisiId === sid && x.id !== sid) || null;
 }
-const _chiaveRetroCondiviso = f => String(f.name || '').toUpperCase().trim();
+// 🔄 v7.403 (Franco: «estenderla anche alle versioni dei retro»; la regola approvata: una versione corrisponde a quella
+//    dell'altra serie che viene dal retro base corrispondente, con la stessa versione e la stessa tipologia; «solo la
+//    foto») - LA CHIAVE vale fra le due serie: il retro base è il suo nome (come dalla v7.123), una versione è
+//    slim? + versione + tipologia + nome del suo retro base (`baseFigurineId`). La slim è una versione anche se
+//    `_eBase` la dà per base. `perId` (id → articolo) per non cercare la base ogni volta.
+function _chiaveRetroCondiviso(f, perId) {
+  const nome = x => String((x && x.name) || '').toUpperCase().trim();
+  if (_eBase(f) && !f.isSlim) return nome(f);
+  const madre = f.baseFigurineId ? (perId ? perId.get(f.baseFigurineId) : getData('figurines', []).find(x => x.id === f.baseFigurineId)) : null;
+  const cT = _campoTipoDi(f);
+  return (f.isSlim ? 'slim|' : '') + _chiaveTipo(f) + '|' + (cT ? String(f[cT] || '').toUpperCase().trim() : '') + '|' + nome(madre || f);
+}
+// i retro di una serie raggruppati per chiave: chiave → [retro]
+function _retroPerChiaveCondivisa(sid, tutte, perId) {
+  const m = new Map();
+  tutte.forEach(x => { if (x.seriesId === sid && x.section === 'retros') { const k = _chiaveRetroCondiviso(x, perId); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } });
+  return m;
+}
 function _retroCondivisoDi(f) {
-  if (!f || f.section !== 'retros' || !_eBase(f)) return null;
+  if (!f || f.section !== 'retros') return null;
   const altra = _serieRetroCondivisiDi(f.seriesId);
   if (!altra) return null;
-  const k = _chiaveRetroCondiviso(f);
-  const trovati = getData('figurines', []).filter(x => x.seriesId === altra.id && x.section === 'retros' && _eBase(x) && _chiaveRetroCondiviso(x) === k);
+  const tutte = getData('figurines', []), perId = new Map(tutte.map(x => [x.id, x]));
+  const trovati = _retroPerChiaveCondivisa(altra.id, tutte, perId).get(_chiaveRetroCondiviso(f, perId)) || [];
   return trovati.length === 1 ? trovati[0] : null;   // due omonimi di là: non si indovina quale
+}
+// 🆕 v7.403 (Franco: «quando crei un retro in una delle due serie e di là manca, il sito deve proporre di crearlo anche
+//    nell'altra»: «sì») - la copia del retro per l'altra serie: tutti i suoi campi tranne id, serie e quelli che sono
+//    di quel pezzo (le copie possedute, gli annunci eBay); una versione punta al retro base corrispondente di là, che
+//    deve esserci (altrimenti null). Il personaggio collegato sta altrove e non passa.
+function _copiaRetroPerAltra(r, altra, perId, gruppiAltra) {
+  const nuovo = Object.assign({}, r);
+  ['id', 'copie', 'quante'].forEach(k => { delete nuovo[k]; });
+  Object.keys(nuovo).forEach(k => { if (/^ebay/i.test(k)) delete nuovo[k]; });
+  nuovo.seriesId = altra.id;
+  if (r.baseFigurineId) {
+    const madre = perId.get(r.baseFigurineId);
+    const l = madre ? (gruppiAltra.get(_chiaveRetroCondiviso(madre, perId)) || []) : [];
+    if (l.length !== 1) return null;
+    nuovo.baseFigurineId = l[0].id;
+  }
+  return nuovo;
+}
+// La propone la scheda, dopo aver creato un retro (`saveFigFromDetail`)
+async function _proponiRetroCondiviso(r) {
+  if (!r || r.section !== 'retros' || !currentUser?.isAdmin) return;
+  const altra = _serieRetroCondivisiDi(r.seriesId);
+  if (!altra) return;
+  const it = currentLang === 'it', tutte = getData('figurines', []), perId = new Map(tutte.map(x => [x.id, x]));
+  const gB = _retroPerChiaveCondivisa(altra.id, tutte, perId);
+  if ((gB.get(_chiaveRetroCondiviso(r, perId)) || []).length) return;   // di là c'è già
+  const nuovo = _copiaRetroPerAltra(r, altra, perId, gB);
+  if (!nuovo) { toast(it ? '⚠️ In ' + altra.name + ' manca il retro base corrispondente: questo retro lì non si può creare' : '⚠️ The matching base back is missing in ' + altra.name, 'warn', 'alto'); return; }
+  if (!confirm(it ? 'Creo questo retro anche in ' + altra.name + ' ?' : 'Create this back in ' + altra.name + ' too?')) return;
+  try {
+    try { nuovo.fullName = computeFullName(nuovo, tutte); } catch (e) { console.error('computeFullName', e); }
+    await _saveFigurineItem(nuovo);
+    toast(it ? '🔗 Creato anche in ' + altra.name : '🔗 Created in ' + altra.name + ' too', 'success', 'alto');
+  } catch (e) { console.error('_proponiRetroCondiviso', e); toast((it ? '❌ Non creato in ' : '❌ Not created in ') + altra.name + ': ' + (e?.code || e?.message || ''), 'error'); }
 }
 function _riempiRetroCondivisi(s) {
   const sel = document.getElementById('series-retro-condivisi-input');
@@ -56361,25 +56511,62 @@ async function allineaFotoRetroCondivisi() {
   const it = currentLang === 'it';
   const sid = document.getElementById('edit-series-id')?.value, s = getData('series', []).find(x => x.id === sid), c = _serieRetroCondivisiDi(sid);
   if (!s || !c) { toast(it ? 'Prima scegli e salva la serie con i retro in comune' : 'Choose and save the series first', 'error'); return; }
-  const scritture = [], diversi = [];
-  getData('figurines', []).filter(x => x.seriesId === s.id && x.section === 'retros' && _eBase(x)).forEach(a => {
-    const b = _retroCondivisoDi(a); if (!b) return;
-    if (a.img && !b.img) scritture.push({ ...b, img: a.img });
-    else if (!a.img && b.img) scritture.push({ ...a, img: b.img });
-    else if (a.img && b.img && a.img !== b.img) diversi.push(a.name);
-  });
-  if (!scritture.length) { toast(it ? 'Già allineate: niente da copiare' + (diversi.length ? ' (' + diversi.length + ' con foto diverse)' : '') : 'Already aligned', 'success'); return; }
-  if (!confirm(it
-    ? 'Copio ' + scritture.length + ' foto di retro fra ' + s.name + ' e ' + c.name + ', dove un lato non l’ha ?'
-      + (diversi.length ? '\n\nNon tocco questi ' + diversi.length + ', che hanno due foto diverse:\n' + diversi.join('\n') : '')
-    : 'Copy ' + scritture.length + ' back photos between ' + s.name + ' and ' + c.name + '?')) return;
-  let fatti = 0;
-  for (const r of scritture) {
+  // 🔄 v7.403 (Franco: «ora devo recuperare il pregresso non allineato; fai in modo che si possa fare direttamente anche
+  //    questo col bottone di sync già presente») - anche le versioni (`_chiaveRetroCondiviso`), e i retro che di là
+  //    mancano si creano (`_copiaRetroPerAltra`): prima i base, poi le versioni che puntano a loro (a giri).
+  const piano = () => {
+    const tutte = getData('figurines', []), perId = new Map(tutte.map(x => [x.id, x]));
+    const gA = _retroPerChiaveCondivisa(s.id, tutte, perId), gB = _retroPerChiaveCondivisa(c.id, tutte, perId);
+    const scritture = [], diversi = [], crea = [], mancanti = [];
+    gA.forEach((la, k) => {
+      const lb = gB.get(k) || [];
+      if (la.length !== 1 || lb.length !== 1) return;
+      const a = la[0], b = lb[0];
+      if (a.img && !b.img) scritture.push({ ...b, img: a.img });
+      else if (!a.img && b.img) scritture.push({ ...a, img: b.img });
+      else if (a.img && b.img && a.img !== b.img) diversi.push(a.fullName || a.name);
+    });
+    // chi c'è da un lato solo (uno, non due omonimi): si crea di là; una versione la cui base di là manca aspetta il giro dopo
+    const lato = (gX, gY, altra) => gX.forEach((lx, k) => {
+      if (lx.length !== 1 || (gY.get(k) || []).length) return;
+      mancanti.push({ r: lx[0], altra });
+      const n = _copiaRetroPerAltra(lx[0], altra, perId, gY);
+      if (n) { try { n.fullName = computeFullName(n, tutte); } catch (e) { console.error('computeFullName', e); } crea.push(n); }
+    });
+    lato(gA, gB, c); lato(gB, gA, s);
+    return { scritture, diversi, crea, mancanti };
+  };
+  const p = piano();
+  if (!p.scritture.length && !p.mancanti.length) { toast(it ? 'Già allineate: niente da fare' + (p.diversi.length ? ' (' + p.diversi.length + ' con foto diverse)' : '') : 'Already aligned', 'success'); return; }
+  const elenco = (verso) => p.mancanti.filter(m => m.altra.id === verso.id).map(m => m.r.fullName || m.r.name);
+  const inC = elenco(c), inS = elenco(s);
+  if (!await _finestraConferma({ titolo: '🔗 ' + (it ? 'Allinea i retro' : 'Align the backs'), larghezza: '1100px', aCapo: true, ok: it ? 'Allinea' : 'Align', testo: it
+    ? 'Allineo i retro fra ' + s.name + ' e ' + c.name + ' ?'
+      + (p.scritture.length ? '\n\n· Copio ' + p.scritture.length + ' foto, dove un lato non l’ha' : '')
+      + (inC.length ? '\n\n· Creo ' + inC.length + ' retro in ' + c.name + ':\n' + inC.join('\n') : '')
+      + (inS.length ? '\n\n· Creo ' + inS.length + ' retro in ' + s.name + ':\n' + inS.join('\n') : '')
+      + (p.diversi.length ? '\n\nNon tocco questi ' + p.diversi.length + ', che hanno due foto diverse:\n' + p.diversi.join('\n') : '')
+    : 'Align the backs of ' + s.name + ' and ' + c.name + '?\n\n· ' + p.scritture.length + ' photos\n· ' + (inC.length + inS.length) + ' backs to create' })) return;
+  let fatti = 0, creati = 0, errori = 0;
+  for (const r of p.scritture) {
     try { await _saveFigurineItem(r); fatti++; }
-    catch (e) { console.error('allineaFotoRetroCondivisi', r.id, e); }
+    catch (e) { console.error('allineaFotoRetroCondivisi', r.id, e); errori++; }
   }
-  toast(fatti === scritture.length ? (it ? '✅ Copiate ' + fatti + ' foto di retro' : '✅ Copied ' + fatti + ' photos')
-    : (it ? '⚠️ Copiate ' + fatti + ' foto su ' + scritture.length + ': riprova' : '⚠️ Copied ' + fatti + ' of ' + scritture.length), fatti === scritture.length ? 'success' : 'error');
+  // a giri: ogni giro crea quelli che hanno già di là la loro base; si ferma quando un giro non crea più niente
+  for (let giro = 0; giro < 6; giro++) {
+    const q = giro ? piano() : p;
+    if (!q.crea.length) break;
+    // la slim si scrive coi soli campi suoi (`_soloCampiSlim`, come `_saveFigurineItem`); dopo, indice e slim si rifanno
+    q.crea.forEach(n => { if (n.isSlim && typeof _soloCampiSlim === 'function') _soloCampiSlim(n); });
+    try {
+      await _salvaFigurineInBlocco(q.crea); creati += q.crea.length;
+      _indiceArticoliMap = null; _memoSlim.n = -1; _collegaSlim(_cache.figurines);
+    }
+    catch (e) { console.error('allineaFotoRetroCondivisi, creazione', e); errori++; break; }
+  }
+  const restano = piano().mancanti.length;
+  toast(it ? (errori || restano ? '⚠️ ' : '✅ ') + 'Copiate ' + fatti + ' foto, creati ' + creati + ' retro' + (restano ? '; ' + restano + ' non creati (manca la base di là)' : '') + (errori ? '; errori: riprova' : '')
+    : 'Copied ' + fatti + ' photos, created ' + creati + ' backs' + (restano ? '; ' + restano + ' not created' : ''), errori || restano ? 'warn' : 'success');
 }
 async function _salvaPersMod(f) {
   // 🐛 v7.093 (Franco, dal telefono: «se scrivo il nome di un personaggio e seleziono dai suggerimenti, mi trovo il
@@ -59907,7 +60094,16 @@ function _rgPersonaggiHTML(q, qn) {
   return '<div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:0.6rem 0.75rem;margin-bottom:0.6rem;">'
     + '<div style="font-size:1.125rem;color:var(--text);font-weight:600;margin-bottom:0.3rem;">🧑‍🎤 ' + (it ? 'Personaggi' : 'Characters')
     + ': <span style="font-size:0.9375rem;font-weight:400;color:var(--accent);">' + visti.size + ' ' + (it ? (visti.size === 1 ? 'trovato' : 'trovati') : 'found') + '</span></div>'
-    + [...visti].sort((a, b) => D.perId.get(a[0]).nome.localeCompare(D.perId.get(b[0]).nome, 'it')).map(riga).join('') + '</div>';
+    + _rgPersGruppi([...visti].sort((a, b) => D.perId.get(a[0]).nome.localeCompare(D.perId.get(b[0]).nome, 'it')), pid => _matchRicerca(D.perId.get(pid).nome, qn), riga, it) + '</div>';
+}
+// 🆕 v7.403 (Franco: «distinguere i risultati che contengono nel nome la parola cercata, dagli altri»; i due titoli dettati
+//    da lui) - prima i personaggi col nome che corrisponde, poi quelli trovati dal nome di un loro articolo; ogni gruppo col
+//    suo titolo, scritto solo se il gruppo ha almeno un personaggio
+function _rgPersGruppi(righe, diretto, riga, it) {
+  const tit = t => '<div style="font-size:0.85rem;color:var(--info);margin:0.5rem 0 0.2rem;">' + t + '</div>';
+  const si = righe.filter(([pid]) => diretto(pid)), no = righe.filter(([pid]) => !diretto(pid));
+  return (si.length ? tit(it ? '(Risultati con corrispondenza diretta)' : '(Direct matches)') + si.map(riga).join('') : '')
+    + (no.length ? tit(it ? 'Risultati senza corrispondenza diretta (retro altri articoli)' : 'Results without a direct match (backs, other items)') + no.map(riga).join('') : '');
 }
 
 // 🆕 v6.610 (Franco: *«un pulsante che se cliccato apre la vista tabellare di quegli
@@ -63331,7 +63527,12 @@ function _disegnaNavSezione() {
     b.type = 'button';
     b.className = 'serie-nav-btn sez-nav-btn sez-nav-serie sez-nav-serie-' + verso;
     b.title = (it ? getSectionLabel(currentSection) + ' di ' : getSectionLabel(currentSection) + ' of ') + (s2.name || '');
-    b.innerHTML = (s2.img ? '<img src="' + cloudinaryUrl(s2.img, 'w_120,h_120,c_fit,q_auto,f_auto') + '" alt="">' : '<span class="serie-nav-vuota">🎴</span>')
+    // 🔄 v7.403 (Franco: «mostra la serie quando invece dovrebbe mostrare la foto della card della sezione») - la foto
+    //    della card di questa tipologia in quella serie (`_fotoSezioneSerie`), come la freccia della sezione qui accanto;
+    //    senza, il riquadro vuoto (niente ripiego sulla copertina: sarebbe di nuovo la serie)
+    // v7.403 (Franco: «la miniatura è troppo piccola») - prima la foto da 2 carte fatta apposta (`fotoSezioniMini`)
+    const fotoSez = ((s2.fotoSezioniMini || {})[currentSection]) || _fotoSezioneSerie(currentSection, s2.id);
+    b.innerHTML = (fotoSez ? '<img src="' + esc(cloudinaryUrl(fotoSez, 'w_120,h_120,c_fit,q_auto,f_auto')) + '" alt="">' : '<span class="serie-nav-vuota">🗂️</span>')
       + '<span class="serie-nav-scritta">' + parolaSS(verso) + '</span>'
       + '<span class="serie-nav-freccia">' + (verso === 'prec' ? '←' : '→') + '</span>';
     const sez = currentSection;
@@ -71946,10 +72147,15 @@ function _cardArticoloHTML(f, C) {
   //    card della griglia, piena o vuota, e l'altezza uniforme della parte testuale resta.
   //    Se i personaggi non sono ancora arrivati la riga resta vuota e la griglia si ridisegna
   //    quando arrivano.
+  // 🆕 v7.403 (Franco: «nelle card dei retro vorrei che sia mostrato il nome del personaggio associato quando … il retro è
+  //    un change di tipologia "Con nome personaggio"») - stessa riga, stesso colore. Sulle altre card dei retro la riga c'è
+  //    vuota (altezza uniforme), e `_allineaRigheRetro` la toglie dove nessuna card della riga di griglia la riempie.
   let _personaggioRigaHTML = '';
-  if (_personaggioInCard(f.seriesId)) {
-    if (!_personaggiDati) caricaPersonaggi().then(d => { if (d && d.elenco.length) { try { renderItems(); } catch (e) {} } });
-    const _nomi = (personaggiDiArticolo(f) || []).map(pid => _personaggiDati.perId.get(pid)?.nome).filter(Boolean);
+  const _persSerie = _personaggioInCard(f.seriesId);
+  if (_persSerie || f.section === 'retros') {
+    const _mostraPers = _persSerie || (f.isChange && _retroConNomePersonaggio(f));
+    if (_mostraPers && !_personaggiDati) caricaPersonaggi().then(d => { if (d && d.elenco.length) { try { renderItems(); } catch (e) {} } });
+    const _nomi = _mostraPers && _personaggiDati ? (personaggiDiArticolo(f) || []).map(pid => _personaggiDati.perId.get(pid)?.nome).filter(Boolean) : [];
     _personaggioRigaHTML = _rigaCard(_nomi.length ? '🧑‍🎤 ' + esc(_nomi.join(' · ')) : '',
       'font-size:0.82rem;color:var(--nome-entita);margin-top:1px;', 'personaggio');
   }
@@ -75072,17 +75278,33 @@ const _QZ_CFG_DI_SEMPRE = { domande: 30, aperta: 3, chiusa: 1, sbagliata: -2, sa
 //    📌 Il grado per ora si scrive e basta: nessuno lo legge, né la scelta delle domande né la classifica.
 //    📌 Senza elenco salvato vale la domanda di sempre, «Di quale personaggio si tratta ?».
 const _QZ_RISPOSTE = ['numero', 'nome', 'personaggio', 'serie'];
+// 🆕 v7.403 (Franco: «dai una versione al quiz … Usciremo con la v1.0») - la versione del gioco, scritta accanto al titolo
+const _QZ_VERSIONE = '1.0';
 const _QZ_DOMANDA_DI_SEMPRE = { id: 'personaggio', attiva: true, tda: null, grado: 1, it: 'Di quale personaggio si tratta ?', en: 'Which character is it?', risposta: 'personaggio' };
 function _qzDomandaValida(d) {
   const g = Math.round(+((d && d.grado) || 1));
+  // v7.403 - la regola di `_qzCopriDiRegola`, scritta qui perché i banchi di prova prendono questa funzione da sola
+  const r = _QZ_RISPOSTE.includes(d && d.risposta) ? d.risposta : 'personaggio';
   return {
     id: String((d && d.id) || '').trim() || ('d' + Date.now().toString(36)),
     attiva: !d || d.attiva !== false,
     tda: d && Array.isArray(d.tda) ? d.tda.filter(x => typeof x === 'string' && x) : null,
     grado: g >= 1 && g <= 5 ? g : 1,
+    // 🆕 v7.403 (Franco: «per ogni domanda deve esserci un punteggio associato»; «senza suggerimenti … il punteggio pieno,
+    //    altrimenti la metà», per eccesso) - intero da 1 in su; senza, 3 (i punti della risposta aperta di sempre)
+    punti: Math.round(+(d && d.punti)) >= 1 ? Math.round(+d.punti) : 3,
     it: String((d && d.it) || '').trim(), en: String((d && d.en) || '').trim(),
-    risposta: _QZ_RISPOSTE.includes(d && d.risposta) ? d.risposta : 'personaggio'
+    risposta: _QZ_RISPOSTE.includes(d && d.risposta) ? d.risposta : 'personaggio',
+    // 🆕 v7.403 (Franco: «il numero … va nascosto solo quando la domanda è sul numero; il nome … solo quando la domanda è
+    //    sul nome dell'articolo o sul personaggio»; «procedi così», in cfg) - cosa copre il «?»; senza il campo, la regola
+    copriNome: d && typeof d.copriNome === 'boolean' ? d.copriNome : (r === 'nome' || r === 'personaggio'),
+    copriNumero: d && typeof d.copriNumero === 'boolean' ? d.copriNumero : r === 'numero'
   };
+}
+// v7.403 - la regola di Franco: nome e personaggio coprono il nome, numero il numero, serie niente
+function _qzCopriDiRegola(risposta) {
+  const r = _QZ_RISPOSTE.includes(risposta) ? risposta : 'personaggio';
+  return { nome: r === 'nome' || r === 'personaggio', numero: r === 'numero' };
 }
 let _QZ_CFG = Object.assign({}, _QZ_CFG_DI_SEMPRE, { tda: null, elenco: [_qzDomandaValida(_QZ_DOMANDA_DI_SEMPRE)] });   // tda null = tutte le tipologie di serie
 const _QZ_SOSPESO = 'sgorbionsQuizSospeso';
@@ -75244,7 +75466,8 @@ function _qzPartita(n) {
     if (!c) continue;
     usate.add(c.chiave); visti.add(c.f.id);
     const q = attive.find(x => x.id === qid);
-    out.push({ q: qid, risposta: q.risposta, grado: q.grado, it: q.it, en: q.en, fig: c.f, giusto: c.testo, chiave: c.chiave, pid: c.pid || null });
+    out.push({ q: qid, risposta: q.risposta, grado: q.grado, it: q.it, en: q.en, fig: c.f, giusto: c.testo, chiave: c.chiave, pid: c.pid || null,
+      copriNome: q.copriNome, copriNumero: q.copriNumero, punti: q.punti });   // v7.403
   }
   return { domande: out, voci };
 }
@@ -75344,9 +75567,13 @@ function _qzPassaAChiusa(sbagliata) {
   if (sbagliata) _qzSuono('sbagliata');   // v7.400
   renderQuiz();
 }
+// 🆕 v7.403 (Franco) - i punti della domanda: pieni senza suggerimenti, la metà per eccesso con le alternative. Una
+//    partita sospesa prima della v7.403 (domande senza `punti`) tiene i punti della console di allora.
+function _qzPuntiPieni(d) { return d && d.punti >= 1 ? d.punti : _QZ_CFG.aperta; }
+function _qzPuntiMeta(d) { return d && d.punti >= 1 ? Math.ceil(d.punti / 2) : _QZ_CFG.chiusa; }
 // La risposta aperta: giusta, o sbagliata (si passa alle 5 alternative). v7.400: la risposta è un testo
 function _qzValutaAperta(scelto) {
-  if (_qzGiusta(_qzDomanda(), scelto)) _qzEsito('giusta', _QZ_CFG.aperta);
+  if (_qzGiusta(_qzDomanda(), scelto)) _qzEsito('giusta', _qzPuntiPieni(_qzDomanda()));
   else _qzPassaAChiusa(true);
 }
 function quizConferma() {
@@ -75356,7 +75583,7 @@ function quizConferma() {
   if (!scritto) return;
   _qz.scritto = scritto;
   const d = _qzDomanda();
-  if (_qzGiusta(d, scritto)) return _qzEsito('giusta', _QZ_CFG.aperta);
+  if (_qzGiusta(d, scritto)) return _qzEsito('giusta', _qzPuntiPieni(d));
   const vicino = _qzPiuVicinoTesto(d, scritto, _qz.voci);
   if (vicino) { _qz.stato = 'intendevi'; _qz.proposto = vicino; renderQuiz(); return; }
   _qzPassaAChiusa(true);
@@ -75370,7 +75597,7 @@ function quizIntendevi(si) {
 function quizScegliNome(i) {
   if (!_qz || _qz.stato !== 'chiusa') return;
   const t = (_qz.opzioni || [])[+i];
-  if (t != null && _qzGiusta(_qzDomanda(), t)) _qzEsito('giusta-chiusa', _QZ_CFG.chiusa);
+  if (t != null && _qzGiusta(_qzDomanda(), t)) _qzEsito('giusta-chiusa', _qzPuntiMeta(_qzDomanda()));
   else _qzEsito('sbagliata', _QZ_CFG.sbagliata);
 }
 function quizCinqueNomi() { if (_qz && _qz.stato === 'aperta') _qzPassaAChiusa(false); }
@@ -75689,7 +75916,9 @@ function renderQuiz() {
   if (!box) return;
   const it = currentLang === 'it', C = _QZ_CFG;
   try { _qzSfondoAccendi(); } catch (e) { console.error('_qzSfondoAccendi', e); }   // v7.400 - sfondo e musica
-  const h1 = '<h1 class="titolo-pagina" style="font-family:var(--font-ui);font-size:1.9rem;margin-bottom:0.6rem;">🎯 Quiz Sgorbions' + (typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('quiz') : '') + '</h1>';
+  // 🆕 v7.403 (Franco: «dai una versione al quiz, mostrandone il nome all'utente. Usciremo con la v1.0») - accanto al titolo
+  const h1 = '<h1 class="titolo-pagina" style="font-family:var(--font-ui);font-size:1.9rem;margin-bottom:0.6rem;">🎯 Quiz Sgorbions'
+    + ' <span class="qz-versione" style="font-size:0.9rem;font-weight:400;color:var(--text);opacity:0.6;">v' + _QZ_VERSIONE + '</span>' + (typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('quiz') : '') + '</h1>';
   // 1. il benvenuto (testo 1, approvato da Franco) e la classifica
   if (!_qz) {
     // v7.399 - in `.qz-centro`: il riquadro sta al centro dello schermo (Franco)
@@ -75701,28 +75930,32 @@ function renderQuiz() {
       // 🔄 v7.400 (Franco: «"Benvenuto nel gioco Quiz Sgorbions !" fa da sottotitolo; riga vuota; in grande "Istruzioni del
       //    gioco"; riga vuota; il resto; riga vuota prima di "Come funziona…"; 2 righe vuote prima di Inizia») - le righe
       //    vuote sono margini (`.qz-sottotitolo`, `.qz-istruzioni`, `.qz-vuota`, `.qz-inizia`)
-      + (it ? '<p><strong>Riconosci ed indovina gli Sgorbions !</strong></p>'
-          + '<p class="qz-sottotitolo">Benvenuto nel gioco Quiz Sgorbions !</p>'
+      // 🔄 v7.403 (Franco) - via la riga in grassetto sopra il sottotitolo;«Benvenuto nel Quiz degli Sgorbions !»; «30 articoli»
+      + (it ? '<p class="qz-sottotitolo">Benvenuto nel Quiz degli Sgorbions !</p>'
           + '<h2 class="qz-istruzioni">Istruzioni del gioco</h2>'
-          + '<p>In questo gioco, ti saranno mostrati ' + C.domande + ' personaggi Sgorbions.<br>Dovrai provare a indovinarli tutti.</p>'
-          + '<p class="qz-vuota"><strong>Come funziona il punteggio del gioco ?</strong></p>'
-          + '<ul><li>Se rispondi correttamente alla domanda, senza suggerimenti, fai <strong>' + punti(C.aperta) + '</strong> !</li>'
-          + '<li>Se rispondi correttamente alla domanda, con dei suggerimenti, fai <strong>' + punti(C.chiusa) + '</strong> !</li>'
-          + '<li>Se non rispondi alla domanda, perdi <strong>' + punti(C.saltata) + '</strong> !</li>'
-          + '<li>Se sbagli la risposta alla domanda, perdi <strong>' + punti(C.sbagliata) + '</strong> !</li></ul>'
+          + '<p>In questo gioco ti saranno fatte ' + C.domande + ' domande su articoli Sgorbions.<br>Dovrai provare a indovinarne il più possibile.</p>'
+          + '<p class="qz-vuota"><strong>Come funziona il gioco ?</strong></p>'
+          // 🔄 v7.403 (Franco: i punti sono della domanda; «usa "ottieni" e non "fai"»)
+          + '<ul><li>Ogni domanda vale un certo numero di punti, indicato sopra la domanda.</li>'
+          + '<li>Se rispondi correttamente da solo, ottieni <strong>tutti i punti della domanda</strong>.</li>'
+          + '<li>Se non sai rispondere, puoi chiedere un suggerimento.</li>'
+          + '<li>Se rispondi ma col suggerimento, ottieni <strong>la metà dei punti della domanda</strong>.</li>'
+          + '<li>Se non rispondi alla domanda, perdi <strong>' + punti(C.saltata) + '</strong>.</li>'
+          + '<li>Se sbagli la risposta alla domanda, perdi <strong>' + punti(C.sbagliata) + '</strong>.</li></ul>'
           + '<p>Al termine delle ' + C.domande + ' domande avrai terminato il Quiz.</p>'
-          + '<p>Se rientri tra i migliori Sgorbions quizzer, finirai nella Classifica del Quiz Sgorbions ! (puoi anche rimanere anonimo)</p>'
-        : '<p><strong>Recognise and guess the Sgorbions !</strong></p>'
-          + '<p class="qz-sottotitolo">Welcome to the Sgorbions Quiz game !</p>'
+          + '<p class="qz-vuota">Se rientri tra i migliori Sgorbions quizzer, finirai nella Classifica del Quiz Sgorbions ! (puoi anche rimanere anonimo)</p>'
+        : '<p class="qz-sottotitolo">Welcome to the Sgorbions Quiz !</p>'
           + '<h2 class="qz-istruzioni">Game instructions</h2>'
-          + '<p>In this game you will be shown ' + C.domande + ' Sgorbions characters.<br>You will have to try to guess them all.</p>'
-          + '<p class="qz-vuota"><strong>How does the game score work?</strong></p>'
-          + '<ul><li>If you answer the question correctly, without hints, you score <strong>' + punti(C.aperta) + '</strong> !</li>'
-          + '<li>If you answer the question correctly, with hints, you score <strong>' + punti(C.chiusa) + '</strong> !</li>'
-          + '<li>If you don\'t answer the question, you lose <strong>' + punti(C.saltata) + '</strong> !</li>'
-          + '<li>If you answer the question wrong, you lose <strong>' + punti(C.sbagliata) + '</strong> !</li></ul>'
+          + '<p>In this game you will be asked ' + C.domande + ' questions about Sgorbions items.<br>You will have to try to guess as many as you can.</p>'
+          + '<p class="qz-vuota"><strong>How does the game work?</strong></p>'
+          + '<ul><li>Each question is worth a number of points, shown above the question.</li>'
+          + '<li>If you answer correctly on your own, you get <strong>all the points of the question</strong>.</li>'
+          + '<li>If you don\'t know the answer, you can ask for a hint.</li>'
+          + '<li>If you answer but with the hint, you get <strong>half the points of the question</strong>.</li>'
+          + '<li>If you don\'t answer the question, you lose <strong>' + punti(C.saltata) + '</strong>.</li>'
+          + '<li>If you answer the question wrong, you lose <strong>' + punti(C.sbagliata) + '</strong>.</li></ul>'
           + '<p>At the end of the ' + C.domande + ' questions the Quiz is over.</p>'
-          + '<p>If you are among the best Sgorbions quizzers, you will make it into the Sgorbions Quiz Leaderboard ! (you can also stay anonymous)</p>')
+          + '<p class="qz-vuota">If you are among the best Sgorbions quizzers, you will make it into the Sgorbions Quiz Leaderboard ! (you can also stay anonymous)</p>')
       + '<button type="button" class="btn-primary qz-btn-grande qz-inizia" onclick="avviaQuiz()">' + (it ? 'Inizia' : 'Start') + '</button></div></div>'
       + _qzClassificaHTML();
     return;
@@ -75749,8 +75982,10 @@ function renderQuiz() {
   }
   // 2. la domanda (testi 2, 3 e 4)
   const q = _qzDomanda(), f = q.fig, tot = _qz.domande.length;
+  // v7.403 (Franco: «per ogni domanda, il quiz deve dire quanti punti dà») - «Vale 3 punti»
   const testa = '<div class="qz-testa">' + (it ? 'Domanda ' : 'Question ') + (_qz.i + 1) + (it ? ' di ' : ' of ') + tot
-    + (currentUser ? ' · ' + (it ? 'Punti: ' : 'Points: ') + _qz.punti : '') + '</div>';
+    + ' · ' + (it ? 'Vale ' : 'Worth ') + _codaPunti(_qzPuntiPieni(q))
+    + (currentUser ?' · ' + (it ? 'Punti: ' : 'Points: ') + _qz.punti : '') + '</div>';
   // 🔄 v7.399 - se sulla figurina è stampato il nome, una fascia scura lo copre (`_nomeSullaFigurina`): la disegna il sito,
   //    sopra la foto, nessun ritaglio Cloudinary. La foto sta in `.qz-foto-box`, larga quanto lei, così la fascia la segue.
   const doveNome = typeof _nomeSullaFigurina === 'function' ? _nomeSullaFigurina(f) : '';
@@ -75758,7 +75993,8 @@ function renderQuiz() {
   //    trovata in console (`_qzTarga`) si copre solo lei; senza, la fascia di prima
   // 🔄 v7.401 - e il numero: le coperture le dà `_qzCoperture` (targhetta o fascia; riquadro del numero o i due angoli)
   const foto = '<div class="qz-foto"><span class="qz-foto-box"><img src="' + esc(cloudinaryUrl(f.img)) + '" alt="">'
-    + (typeof _qzCoperture === 'function' ? _qzCoperture(f) : doveNome ? [{ cls: 'qz-copri-' + doveNome, stile: '' }] : [])
+    // 🔄 v7.403 - solo quello che la domanda dice di coprire (una partita sospesa di prima: la regola, dalla risposta)
+    + (typeof _qzCoperture === 'function' ? _qzCoperture(f, null, typeof q.copriNome === 'boolean' ? { nome: q.copriNome, numero: !!q.copriNumero } : _qzCopriDiRegola(q.risposta)) : doveNome ?[{ cls: 'qz-copri-' + doveNome, stile: '' }] : [])
       .map(k => '<span class="qz-copri ' + k.cls + '"' + (k.stile ? ' style="' + k.stile + '"' : '') + '>?</span>').join('') + '</span></div>';
   // 🔄 v7.400 - il testo della domanda viene dall'elenco della console (in inglese, se manca, quello italiano)
   // 🔄 v7.401 (Franco: «la domanda del Quiz deve essere sempre posta in riferimento al nome della tda … nella domanda
@@ -75819,8 +76055,9 @@ function renderAdminQuiz() {
   box.innerHTML = '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;color:var(--info);">🎯 ' + (it ? 'La partita' : 'The game') + '</h4>'
     + '<table style="border-collapse:collapse;">'
     + num('domande', it ? 'Domande per partita' : 'Questions per game')
-    + num('aperta', it ? 'Punti: risposta aperta giusta' : 'Points: right open answer')
-    + num('chiusa', it ? 'Punti: risposta fra 5 nomi giusta' : 'Points: right answer among 5 names')
+    // 🗑️ v7.403 - qui stavano «Punti: risposta aperta giusta» e «… fra 5 nomi giusta»: ora i punti sono della domanda
+    //    (colonna «Score» delle domande, la metà per eccesso con le alternative). I due valori restano nel documento
+    //    solo per le partite sospese di prima (`_qzPuntiPieni`, `_qzPuntiMeta`).
     + num('sbagliata', it ? 'Punti: risposta fra 5 nomi sbagliata' : 'Points: wrong answer among 5 names')
     + num('saltata', it ? 'Punti: domanda saltata' : 'Points: skipped question')
     + '</table>'
@@ -75875,6 +76112,8 @@ function _qzMatriceHTML(cand, th, td) {
 // 🆕 v7.400 (Franco: «nella admin console allestisci una tabella …») - LA TABELLA DELLE DOMANDE: una riga per domanda,
 //    «+ Aggiungi» in alto a destra come le sorelle; un clic sulla riga apre la stessa finestra per cambiarla o toglierla.
 //    «Articoli adatti»: quanti articoli oggi possono uscire con quella domanda (`_qzRisposta`).
+// 🗑️ v7.403 - qui stavano i nomi corti delle tipologie (Olo, Iron On, FPA, FCR): con le domande a blocchi c'è spazio, e
+//    Franco: «torniamo al nome originale delle tda»
 const _qzRispNome = (r, it) => ({ numero: it ? 'Numero' : 'Number', nome: it ? 'Nome' : 'Name', personaggio: it ? 'Personaggio' : 'Character', serie: it ? 'Serie' : 'Series' }[r] || r);
 function _qzDomandeHTML() {
   const it = currentLang === 'it', el = _QZ_CFG.elenco || [];
@@ -75887,38 +76126,43 @@ function _qzDomandeHTML() {
       conta = new Map(el.map(q => [q.id, figs.filter(f => _qzRisposta(f, q, ix, id => serie.get(id))).length]));
     } catch (e) { console.warn('_qzDomandeHTML', e); conta = null; }
   }
-  const tdaTesto = q => Array.isArray(q.tda) ? (q.tda.length ? q.tda.map(s => esc(getSectionLabel(s))).join(', ') : '—') : '<em>' + (it ? 'tutte quelle del Quiz' : 'all quiz types') + '</em>';
+  // 🔄 v7.403 (Franco: «per ogni domanda facciamo una riga con la domanda per esteso, e la sua traduzione sotto; e sotto
+  //    alla riga l'elenco delle tda, con la loro spunta … non mi interessa nemmeno più l'aspetto tabellare») - UN BLOCCO
+  //    PER DOMANDA: la domanda e sotto l'inglese; le tipologie (le stesse caselle della finestra) con la spunta, in sola
+  //    lettura; una riga con il resto (attiva, grado, risposta, articoli adatti, cosa nasconde, Score). Clic = la finestra.
+  //    La domanda senza elenco (= tutte quelle del Quiz) ha la spunta su tutte.
+  const tdaCol = _qzTdaPossibili();
+  const tdaSpunte = q => '<div style="display:flex;flex-wrap:wrap;gap:0.25rem 1rem;margin-top:0.35rem;">' + tdaCol.map(z => '<label style="display:inline-flex;align-items:center;gap:0.3rem;font-size:0.8rem;color:var(--text);pointer-events:none;">'
+    + '<input type="checkbox" disabled' + (!Array.isArray(q.tda) || q.tda.includes(z) ? ' checked' : '') + ' style="width:14px;height:14px;">' + esc(getSectionLabel(z)) + '</label>').join('') + '</div>';
+  const voce = (et, v) => '<span><span style="color:var(--info);">' + et + ':</span> ' + v + '</span>';
+  const resto = q => '<div style="display:flex;flex-wrap:wrap;gap:0.2rem 1.2rem;margin-top:0.35rem;font-size:0.8rem;color:var(--text);">'
+    + voce(it ? 'Attiva' : 'Active', q.attiva ? '✅' : '—')
+    + voce(it ? 'Grado' : 'Level', q.grado)
+    + voce(it ? 'Dove sta la risposta' : 'Where the answer is', esc(_qzRispNome(q.risposta, it)))
+    + voce(it ? 'Articoli adatti' : 'Suitable items', conta ? conta.get(q.id) : '…')
+    + voce(it ? 'Nasconde il nome' : 'Hides name', q.copriNome ? '✅' : '—')
+    + voce(it ? 'Nasconde il numero' : 'Hides number', q.copriNumero ? '✅' : '—')
+    + voce('Score', q.punti) + '</div>';
   return '<div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:1.6rem 0 0.5rem;max-width:1100px;">'
     + '<h4 style="font-family:var(--font-ui);margin:0;color:var(--info);">❓ ' + (it ? 'Le domande del Quiz' : 'Quiz questions') + '</h4>'
     + '<button type="button" class="btn-primary btn-admin" onclick="apriDomandaQuiz(null)">+ ' + (it ? 'Aggiungi' : 'Add') + '</button></div>'
     + '<p style="font-size:0.85rem;color:var(--info);margin-bottom:0.7rem;line-height:1.5;max-width:900px;">' + (it
-      ? 'A ogni turno il Quiz sceglie una domanda attiva e un articolo delle sue tipologie. «Dove sta la risposta»: il campo dell\'articolo che dà la risposta giusta, e da cui vengono le 5 alternative. Il grado (da 1 a 5) per ora si scrive e basta. Un clic sulla riga per cambiarla.'
-      : 'Each turn the quiz picks an active question and an item of its types. «Where the answer is»: the item field with the right answer. Click a row to edit it.') + '</p>'
-    + '<table style="border-collapse:collapse;max-width:1100px;"><tr>'
-    + '<th style="' + th + 'text-align:center;">' + (it ? 'Attiva' : 'Active') + '</th>'
-    + '<th style="' + th + '">' + (it ? 'Tipologie di articolo' : 'Item types') + '</th>'
-    + '<th style="' + th + 'text-align:center;">' + (it ? 'Grado' : 'Level') + '</th>'
-    + '<th style="' + th + '">' + (it ? 'Domanda' : 'Question') + '</th>'
-    + '<th style="' + th + '">' + (it ? 'Domanda (EN)' : 'Question (EN)') + '</th>'
-    + '<th style="' + th + '">' + (it ? 'Dove sta la risposta' : 'Where the answer is') + '</th>'
-    + '<th style="' + th + 'text-align:center;">' + (it ? 'Articoli adatti' : 'Suitable items') + '</th></tr>'
-    + (el.length ? el.map(q => '<tr onclick="apriDomandaQuiz(\'' + esc(q.id) + '\')" style="cursor:pointer;">'
-        + '<td style="' + td + 'text-align:center;">' + (q.attiva ? '✅' : '—') + '</td>'
-        + '<td style="' + td + 'color:var(--text);">' + tdaTesto(q) + '</td>'
-        + '<td style="' + td + 'text-align:center;">' + q.grado + '</td>'
-        + '<td style="' + td + '">' + esc(q.it) + '</td>'
-        + '<td style="' + td + '">' + esc(q.en) + '</td>'
-        + '<td style="' + td + 'white-space:nowrap;">' + esc(_qzRispNome(q.risposta, it)) + '</td>'
-        + '<td style="' + td + 'text-align:center;">' + (conta ? conta.get(q.id) : '…') + '</td></tr>').join('')
-      : '<tr><td colspan="7" style="' + td + '"><em>' + (it ? 'Nessuna domanda: il Quiz non può partire.' : 'No questions: the quiz cannot start.') + '</em></td></tr>')
-    + '</table>';
+      ? 'A ogni turno il Quiz sceglie una domanda attiva e un articolo delle sue tipologie. «Dove sta la risposta»: il campo dell\'articolo che dà la risposta giusta, e da cui vengono le 5 alternative. Il grado (da 1 a 5) per ora si scrive e basta. Un clic sulla domanda per cambiarla.'
+      : 'Each turn the quiz picks an active question and an item of its types. «Where the answer is»: the item field with the right answer. Click a question to edit it.') + '</p>'
+    + '<div style="max-width:1100px;">'
+    + (el.length ? el.map(q => '<div onclick="apriDomandaQuiz(\'' + esc(q.id) + '\')" style="cursor:pointer;padding:0.6rem 0.4rem;border-bottom:1px solid var(--border);">'
+        + '<div style="font-size:0.95rem;font-weight:600;color:var(--text);">' + esc(q.it) + '</div>'
+        + '<div style="font-size:0.85rem;color:var(--text);opacity:0.8;">' + (q.en ? esc(q.en) : '<em>' + (it ? '(manca l\'inglese)' : '(no English)') + '</em>') + '</div>'
+        + tdaSpunte(q) + resto(q) + '</div>').join('')
+      : '<div style="' + td + '"><em>' + (it ? 'Nessuna domanda: il Quiz non può partire.' : 'No questions: the quiz cannot start.') + '</em></div>')
+    + '</div>';
 }
 // la finestra della domanda: `id` null = nuova
 function apriDomandaQuiz(id) {
   if (!currentUser?.isAdmin) return;
   const it = currentLang === 'it';
   const q = id ? (_QZ_CFG.elenco || []).find(x => x.id === id) : null;
-  const d = q || { id: null, attiva: true, tda: [], grado: 1, it: '', en: '', risposta: 'personaggio' };
+  const d = q || { id: null, attiva: true, tda: [], grado: 1, it: '', en: '', risposta: 'personaggio', punti: 3 };
   let ov = document.getElementById('qz-domanda-modal');
   if (!ov) { ov = document.createElement('div'); ov.id = 'qz-domanda-modal'; ov.className = 'modal-overlay hidden'; document.body.appendChild(ov); }
   const tdaSi = sez => Array.isArray(d.tda) ? d.tda.includes(sez) : true;
@@ -75931,10 +76175,18 @@ function apriDomandaQuiz(id) {
     + '<div class="form-hint" style="margin-top:0.25rem;">' + (it ? 'Scrivi [articolo] (in inglese [item]) dove va il nome della tipologia: «Qual è il nome di questo [articolo] ?» diventa «… di questa figurina ?», «… di questa carta ?», «… di questo trasferello ?».'
       : 'Write [item] where the item type goes.') + '</div>'
     + lab(it ? 'Domanda (inglese)' : 'Question (English)') + '<input class="form-input" id="qz-dom-en" value="' + esc(d.en) + '">'
-    + lab(it ? 'Dove sta la risposta' : 'Where the answer is') + '<select class="form-input" id="qz-dom-risposta" style="max-width:14rem;">'
+    // v7.403 - su una domanda nuova, cambiando la risposta le due spunte prendono la regola (`_qzCopriDiRegola`)
+    + lab(it ? 'Dove sta la risposta' : 'Where the answer is') + '<select class="form-input" id="qz-dom-risposta" style="max-width:14rem;"' + (q ? '' : ' onchange="_qzDomandaRegolaCopri(this.value)"') + '>'
     +   _QZ_RISPOSTE.map(r => '<option value="' + r + '"' + (r === d.risposta ? ' selected' : '') + '>' + esc(_qzRispNome(r, it)) + '</option>').join('') + '</select>'
+    // 🆕 v7.403 (Franco) - cosa copre il «?» in questa domanda
+    + lab(it ? 'Cosa nascondere col «?»' : 'What to hide with «?»') + '<div style="display:flex;flex-wrap:wrap;gap:0.3rem 1.2rem;">'
+    +   '<label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.85rem;cursor:pointer;"><input type="checkbox" id="qz-dom-copri-nome"' + ((q ? q.copriNome : _qzCopriDiRegola(d.risposta).nome) ? ' checked' : '') + '>' + (it ? 'Il nome dell\'articolo' : 'The item name') + '</label>'
+    +   '<label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.85rem;cursor:pointer;"><input type="checkbox" id="qz-dom-copri-num"' + ((q ? q.copriNumero : _qzCopriDiRegola(d.risposta).numero) ? ' checked' : '') + '>' + (it ? 'Il numero dell\'articolo' : 'The item number') + '</label></div>'
     + lab(it ? 'Grado di complessità' : 'Complexity level') + '<select class="form-input" id="qz-dom-grado" style="max-width:6rem;">'
     +   [1, 2, 3, 4, 5].map(g => '<option value="' + g + '"' + (g === d.grado ? ' selected' : '') + '>' + g + '</option>').join('') + '</select>'
+    // 🆕 v7.403 (Franco) - i punti della domanda: pieni senza suggerimenti, la metà (per eccesso) con le alternative
+    + lab('Score') + '<input type="number" min="1" step="1" class="form-input" id="qz-dom-punti" value="' + (d.punti || 3) + '" style="max-width:6rem;">'
+    + '<div class="form-hint" style="margin-top:0.25rem;">' + (it ? 'Punti pieni se si indovina senza suggerimenti; con le alternative la metà, arrotondata per eccesso.' : 'Full points without hints; half (rounded up) with the options.') + '</div>'
     + lab(it ? 'Tipologie di articolo' : 'Item types') + '<div style="display:flex;flex-wrap:wrap;gap:0.3rem 1rem;">'
     +   _qzTdaPossibili().map(sez => '<label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.85rem;cursor:pointer;"><input type="checkbox" data-qz-dom-tda="' + esc(sez) + '"' + (tdaSi(sez) ? ' checked' : '') + '>' + esc(getSectionLabel(sez)) + '</label>').join('') + '</div>'
     + '<div id="qz-dom-esito" style="font-size:0.85rem;margin-top:0.8rem;"></div>'
@@ -75942,6 +76194,11 @@ function apriDomandaQuiz(id) {
     + (q ? '<button type="button" class="btn-secondary" style="margin-right:auto;" onclick="_qzDomandaTogli(\'' + esc(q.id) + '\')">🗑️ ' + (it ? 'Elimina' : 'Delete') + '</button>' : '')
     + '<button type="button" class="btn-primary" onclick="_qzDomandaSalva(' + (q ? '\'' + esc(q.id) + '\'' : 'null') + ')">' + (it ? 'Salva' : 'Save') + '</button></div></div>';
   ov.classList.remove('hidden');
+}
+function _qzDomandaRegolaCopri(risposta) {
+  const r = _qzCopriDiRegola(risposta), n = document.getElementById('qz-dom-copri-nome'), u = document.getElementById('qz-dom-copri-num');
+  if (n) n.checked = r.nome;
+  if (u) u.checked = r.numero;
 }
 async function _qzScriviElenco(nuovo) {
   await fsSave('settings', { id: 'quiz', ..._qzCfgDaSalvare(), domandeElenco: nuovo });
@@ -75954,10 +76211,13 @@ async function _qzDomandaSalva(id) {
   const tda = [...document.querySelectorAll('[data-qz-dom-tda]')].filter(i => i.checked).map(i => i.dataset.qzDomTda);
   if (!testo) return dice(it ? '❌ Scrivi la domanda.' : '❌ Write the question.');
   if (!tda.length) return dice(it ? '❌ Scegli almeno una tipologia di articolo.' : '❌ Choose at least one item type.');
+  const punti = Math.round(+document.getElementById('qz-dom-punti')?.value);   // v7.403
+  if (!(punti >= 1)) return dice(it ? '❌ Lo Score è un numero intero da 1 in su.' : '❌ The score is a whole number from 1 up.');
   const q = _qzDomandaValida({
     id: id || ('d' + Date.now().toString(36)), attiva: !!document.getElementById('qz-dom-attiva')?.checked, tda,
     grado: +document.getElementById('qz-dom-grado')?.value, it: testo, en: document.getElementById('qz-dom-en')?.value,
-    risposta: document.getElementById('qz-dom-risposta')?.value
+    risposta: document.getElementById('qz-dom-risposta')?.value, punti,
+    copriNome: !!document.getElementById('qz-dom-copri-nome')?.checked, copriNumero: !!document.getElementById('qz-dom-copri-num')?.checked   // v7.403
   });
   const vecchio = _QZ_CFG.elenco || [];
   const nuovo = id && vecchio.some(x => x.id === id) ? vecchio.map(x => x.id === id ? q : x) : vecchio.concat([q]);
@@ -76029,8 +76289,9 @@ function _qzDaCercare(f) {
 //    sinistra o a destra, e finché non lo si cerca non si sa dove)
 // 🔄 v7.402 - `sopra` = { nome, num }: i riquadri non ancora salvati del tab «🎯 Quiz» della scheda, al posto di quelli
 //    salvati (senza `sopra`, quelli salvati, come prima)
-function _qzCoperture(f, sopra) {
-  const out = [], dn = _nomeSullaFigurina(f), du = _numeroSullaFigurina(f);
+// 🔄 v7.403 - `cosa` = { nome, numero }: cosa coprire (la domanda, `_qzCopriDiRegola`); senza, tutti e due (sfondo, scheda)
+function _qzCoperture(f, sopra, cosa) {
+  const out = [], dn = (!cosa || cosa.nome) ? _nomeSullaFigurina(f) : '', du = (!cosa || cosa.numero) ? _numeroSullaFigurina(f) : '';
   if (dn) { const t = sopra ? sopra.nome : _qzTarga(f); out.push(t ? { cls: 'qz-copri-targa', stile: _qzTargaStile(t) } : { cls: 'qz-copri-' + dn, stile: '' }); }
   if (du) {
     const n = sopra ? sopra.num : _qzNumero(f);
@@ -77747,9 +78008,11 @@ function renderAdminEditingFoto() {
     // 🆕 v7.399 (Franco: «nominare i singoli file … N - NOME PERSONAGGIO … ovviamente ti serve avere la serie, quindi fammi
     //    una domanda in più, prima: Serie») - la serie si sceglie prima del pulsante; «nessuna» = i nomi _01, _02…
     + (puo ? '<div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.8rem;"><label for="ts-serie" style="font-size:0.85rem;font-weight:600;">' + (it ? 'Serie' : 'Series') + '</label>'
-           + '<select id="ts-serie" class="form-input" style="max-width:22rem;padding:0.3rem 0.5rem;"><option value="">' + (it ? '— scegli la serie —' : '— choose the series —') + '</option>'
-           + '<option value="-">' + (it ? 'Nessuna: non rinominare (_01, _02…)' : 'None: do not rename') + '</option>'
-           + _serieOrdinate(getData('series', [])).map(s => '<option value="' + esc(s.id) + '">' + esc(s.name || s.id) + '</option>').join('') + '</select></div>'
+           // 🔄 v7.403 (Franco: «il nome della serie non deve essere obbligatorio; ovviamente, senza, non sarà possibile
+           //    riconciliare la foto con un articolo») - la prima voce, vuota, è «nessuna»: i pezzi restano _01, _02…
+           + '<select id="ts-serie" class="form-input" style="max-width:22rem;padding:0.3rem 0.5rem;"><option value="">' + (it ? 'Nessuna (non obbligatoria)' : 'None (optional)') + '</option>'
+           + _serieOrdinate(getData('series', [])).map(s => '<option value="' + esc(s.id) + '">' + esc(s.name || s.id) + '</option>').join('') + '</select>'
+           + '<span style="font-size:0.8rem;color:var(--info);">' + (it ? 'Senza serie i pezzi si chiamano _01, _02… e non si collegano a un articolo.' : 'Without a series the pieces are named _01, _02… and are not linked to an item.') + '</span></div>'
            + '<button type="button" class="btn-primary" id="ts-bottone" onclick="tagliaScansione()">✂️ ' + (it ? 'Taglia una scansione' : 'Cut a scan') + '</button>'
            : '<p style="font-size:0.85rem;color:var(--warn);">' + (it ? 'Questo browser non può scrivere in una cartella: serve Chrome o Edge da computer.' : 'This browser cannot write to a folder: use Chrome or Edge on a computer.') + '</p>')
     + '<div id="ts-stato" style="margin-top:0.8rem;font-size:0.85rem;color:var(--text);"></div>'
@@ -77759,7 +78022,6 @@ function _tsStato(testo) { const el = document.getElementById('ts-stato'); if (e
 async function tagliaScansione() {
   const it = currentLang === 'it', btn = document.getElementById('ts-bottone'), esito = document.getElementById('ts-esito');
   const serieId = document.getElementById('ts-serie')?.value || '';
-  if (!serieId) { toast(it ? 'Prima scegli la serie' : 'Choose the series first', 'warn'); document.getElementById('ts-serie')?.focus(); return; }
   let fh, dir;
   try {
     [fh] = await window.showOpenFilePicker({ id: 'sgorbions-taglia', types: [{ description: it ? 'Immagini' : 'Images', accept: { 'image/*': ['.jpg', '.jpeg', '.png', '.bmp', '.webp'] } }] });
@@ -77785,7 +78047,7 @@ async function tagliaScansione() {
     // i nomi: «N - NOME» se la serie è scelta e il numero si legge (o il nome), altrimenti quello di sempre
     let nomi = ris.pezzi.map((_, i) => nome + '_' + String(i + 1).padStart(2, '0'));
     let nonLetti = [];
-    if (serieId !== '-') {
+    if (serieId) {
       const letti = await _tsNomina(cv, ris.pezzi, serieId, (i, n) => _tsStato((it ? 'Leggo i numeri… ' : 'Reading numbers… ') + i + '/' + n));
       const usati = new Map();
       nomi = nomi.map((def, i) => {
@@ -80395,6 +80657,11 @@ function _serieSenzaRetro(seriesId) {
 // ⬜ Oggi nessuno la chiama: la riga sulle card arriva con il caricamento dei personaggi, perché
 //    prima non ci sarebbe niente da scriverci. Il campo nasce adesso perché Franco possa già
 //    accenderlo sulle serie giuste (Mega 1 e 2); le sottoserie verranno dopo (sue parole).
+// 🆕 v7.403 - il retro change col tipo «Con nome personaggio» (il tipo di change è del retro stesso): le maiuscole e gli
+//    spazi doppi non contano
+function _retroConNomePersonaggio(f) {
+  return String((f && f.changeType) || '').trim().replace(/\s+/g, ' ').toLowerCase() === 'con nome personaggio';
+}
 function _personaggioInCard(seriesId) {
   if (!seriesId) return false;
   const s = (Array.isArray(_cache.series) ? _cache.series : []).find(x => x.id === seriesId);
@@ -91287,6 +91554,8 @@ async function saveFigFromDetail(figId, opzioni) {
       // totali della home e quelli delle sezioni, che `renderItems()` da solo non tocca.
       try { renderHomeStats(); updateSectionCounts(); } catch(e) { console.error('conteggi (creazione)', e); }
       if (_resta) { try { switchToEditMode(merged.id); } catch(e) { console.error('riaggancio dopo creazione', e); } }
+      // 🆕 v7.403 (Franco) - un retro nuovo in una serie coi retro in comune: si propone di crearlo anche nell'altra
+      try { await _proponiRetroCondiviso(merged); } catch (e) { console.error('_proponiRetroCondiviso', e); }
     }
     // v6.052 - con "Salva e resta" la scheda NON si chiude: si aggiorna solo la griglia dietro.
     if (!_resta) closeModal('fig-detail-modal');
