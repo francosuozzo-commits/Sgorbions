@@ -1,6 +1,31 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.402 - Modificati index.html (solo il cache-buster), css/style.css e js/app.js. Scheda dell'articolo dal computer
+//          (Franco: «se la rimpicciolisco, c'è solo la barra di scorrimento verticale; manca quella orizzontale»): la
+//          colonna dei campi ha un minimo di 380px (`minmax(380px, 1fr) 740px`), quindi con la finestra stretta la scheda
+//          scorre in orizzontale invece di schiacciare i campi sotto le foto. 🎯 Quiz (Franco: «il quiz non deve chiedere il
+//          numero di articoli che non hanno numero. per esempio le fcr White o fpa White»): la domanda sul numero solo
+//          dove il numero è stampato, cioè `_numeroSullaFigurina` non vuoto (`_qzRisposta`). 🎯 Il tab «🎯 Quiz» nella
+//          scheda dell'articolo (Franco: «come admin vorrei un tab nella scheda dell'articolo dove posso vedere la foto
+//          elaborata per il quiz»; scelte: solo col nome o col numero stampato; foto, stato e comandi), in lettura e in
+//          modifica (`_FD_TAB`/`_FE_TAB` + 'quiz', `_qzTabC`, `_qzTabHTML`): la foto del Quiz con le coperture
+//          (`_qzCoperture(f, sopra)`), lo stato di targhetta e riquadro del numero, e Cerca / Traccia a mano / Salva /
+//          Annulla per l'articolo solo (`qzTabCerca`, `qzTabAMano`, `qzTabSalva`, `qzTabAnnulla`). Prova nuova prova-v7402.
+//          Testata della serie: le scritte dei tasti serie/sezione su due righe, e tornano «stessa sezione …» (Franco).
+//          Carosello: «Sottoserie:» nel colore della riga, il nome della sottoserie in bianco (Franco); lo stesso per «Famiglia:».
+//          Navbar (index.html): «🎯 Quiz Sgorbions» diventa «🎯 Quiz» (Franco).
+//          🎯 Quiz: le tipologie che entrano, a doppio ingresso serie/sottoserie × tipologia (`_qzAcceso`, `_qzMatriceHTML`,
+//          `settings/quiz.tdaMatrice`); finché non si salva vale la regola di prima (Franco).
+//          Linguette a destra: in cima l'etichetta «Azioni rapide» (bianca, scritta nera); «📤 Export liste» diventa una
+//          linguetta (la voce della barra resta solo nel panino del telefono). «Classifica» → «Classifiche», e sotto la
+//          classifica della lista quella del Quiz, con lo stesso titolo e le stesse righe (`_renderClassificaQuiz`) (Franco).
+//          🎯 La posizione del numero dice l'angolo (In alto/basso a destra/sinistra; il vecchio «alto» = in alto a destra),
+//          con l'eccezione del singolo articolo nel tab 🎯 Quiz (`numFig` sull'articolo, `qzTabNumFig`); la ricerca guarda
+//          solo quell'angolo (`_qzTrovaNumero(cv, bmp, targa, dove)`): prima prendeva pezzi del logo (Franco).
+//          Pagina del personaggio: sulle card il badge della versione e della sottoserie, come nella griglia (Franco).
+//          🎭 Foto del personaggio: dentro le serie dello stesso anno i retro (e le figurine sue solo per il retro) vanno
+//          dopo gli altri articoli (`_fotoPersonaggio`): 17 personaggi passano dal retro della serie 3 alla fpa della 4 (Franco).
 // v7.401 - Modificati index.html e js/app.js. 🎯 Quiz, IL NUMERO (Franco: «per il numero, hai ragione: va coperto anche
 //          quello … un campo a livello di serie-ss-famiglia, che dica dove sta il numero: in alto; assente»; «fallo
 //          subito»): campo `numFig` («Posizione numero sull'articolo», 'no' / 'alto') su serie (accanto al nome), sottoserie
@@ -33066,7 +33091,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.401';
+const JS_VERSION = 'v7.402';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -35420,7 +35445,7 @@ const i18n = {
   en: {
 
 'cld.down':'⚠️ Photos are temporarily unavailable due to technical maintenance. The catalogue is still available.','cld.fotoNo':'Photo unavailable',
-    'nav.home':'Home','nav.catalog':'Inventory','nav.blog':'Blog','nav.wantlist':'Export lists','nav.questionarioBreve':'Questionnaire','nav.miaListaDsk':'My <em>list</em>','wz.linguetta':'Resume the Sgorbions Questionnaire','wz.lingCorta':'Questionnaire','cc.linguetta':'The stickers you are looking for','br.lingCorta':'Brochure','br.linguetta':'Create the Sgorbions Brochure','inv.linguetta':'Explore the Sgorbions Inventory !','nav.classifica':'🏆 Ranking','nav.contact':'Contacts','nav.search':'Search the site','nav.searchLink':'🔍 Search','sfoglia.vaiAlbum':'Go to the album','sfoglia.indietro':'Back','sfoglia.prima':'First page','sfoglia.ultima':'Last page','sfoglia.precedente':'Previous','sfoglia.successiva':'Next','foto.cambia':'Change photo','pagina.primo':'Go to the first page','pagina.ultimo':'Go to the last page','pagina.elimina':'Delete photo','pagina.spostaSx':'Move one position left','pagina.spostaDx':'Move one position right','sfoglia.tuttiAlbum':'Go to the series albums','modal.rg.title':'Search','modal.rg.go':'Search','nav.privacy':'Privacy Policy','privacy.title':'Privacy Policy','nav.wishlist':'What I\'m looking for','wishlist.desc':'<strong>What I\'m looking for</strong> is your personal space to collect the stickers (or other items) you would like to find.<br><br><strong>How does it work?</strong><br>While browsing the Inventory, press the <strong>❤️</strong> button on any item you are interested in: it will be added to your wanted list.<br><br>When your &quot;What I\'m looking for&quot; list is complete, press the 📨 <strong>Send &quot;What I\'m looking for&quot;</strong> button below: the figurinesgorbions.it team will receive it and do their best to help you find what you are after, using the network of the other collectors registered on the site.','wishlist.submit':'📨 Send \"What I\'m looking for\"','wishlist.reset':'🗑️ Reset my \"What I\'m looking for\" list',
+    'nav.home':'Home','nav.catalog':'Inventory','nav.blog':'Blog','nav.wantlist':'Export lists','nav.questionarioBreve':'Questionnaire','nav.miaListaDsk':'My <em>list</em>','wz.linguetta':'Resume the Sgorbions Questionnaire','wz.lingCorta':'Questionnaire','cc.linguetta':'The stickers you are looking for','br.lingCorta':'Brochure','br.linguetta':'Create the Sgorbions Brochure','inv.linguetta':'Explore the Sgorbions Inventory !','nav.classifica':'🏆 Rankings','ling.titolo':'Quick actions','nav.contact':'Contacts','nav.search':'Search the site','nav.searchLink':'🔍 Search','sfoglia.vaiAlbum':'Go to the album','sfoglia.indietro':'Back','sfoglia.prima':'First page','sfoglia.ultima':'Last page','sfoglia.precedente':'Previous','sfoglia.successiva':'Next','foto.cambia':'Change photo','pagina.primo':'Go to the first page','pagina.ultimo':'Go to the last page','pagina.elimina':'Delete photo','pagina.spostaSx':'Move one position left','pagina.spostaDx':'Move one position right','sfoglia.tuttiAlbum':'Go to the series albums','modal.rg.title':'Search','modal.rg.go':'Search','nav.privacy':'Privacy Policy','privacy.title':'Privacy Policy','nav.wishlist':'What I\'m looking for','wishlist.desc':'<strong>What I\'m looking for</strong> is your personal space to collect the stickers (or other items) you would like to find.<br><br><strong>How does it work?</strong><br>While browsing the Inventory, press the <strong>❤️</strong> button on any item you are interested in: it will be added to your wanted list.<br><br>When your &quot;What I\'m looking for&quot; list is complete, press the 📨 <strong>Send &quot;What I\'m looking for&quot;</strong> button below: the figurinesgorbions.it team will receive it and do their best to help you find what you are after, using the network of the other collectors registered on the site.','wishlist.submit':'📨 Send \"What I\'m looking for\"','wishlist.reset':'🗑️ Reset my \"What I\'m looking for\" list',
 'profile.anon':'Show me as anonymous in the ranking',
 'items.legenda':'LEGEND','items.legendaMiaLista':'In <em>My list</em>',
 'profile.esperta':'Expert view','profile.esperta.hint':'Always show every version of the items, by default, in searches.',
@@ -35442,7 +35467,7 @@ const i18n = {
 'form.username':'Nickname','form.email':'Email','contact.title':'Contact <span class="hi">the administrator</span>',
 'contact.intro':'Found a rare piece not listed on the site?<br>Want more information about Sgorbions?<br>Want to report an error?<br>Or do you just want to compliment the administrator?<br><br>For any of these, send us a message !',
 "contact.privacy":"So that we can reply, we keep your e-mail address and the text of your message. If you do not have an account on the site, after 6 months the message is <strong>deleted entirely</strong>, address included. If you do have one, it stays until you delete your account.",'form.name':'Name','contact.email.ph':'your@email.com','contact.context':'Question context','contact.message':'Question (or message)','contact.send':'Send message 🚀',
-'contact.info':'Contact information','newsletter.title':'Send Newsletter','newsletter.subject':'Subject','newsletter.subject.ph':'e.g. New series added !','newsletter.body':'Message body','newsletter.body.ph':'Write the message for selected users...','newsletter.recipients':'Recipients','newsletter.selectAll':'Select all','newsletter.deselectAll':'Deselect all','newsletter.send':'📧 Send to selected users','newsletter.log':'Latest emails sent','classifica.best':'Whose list has the highest Rarity score?','classifica.levels':'figurinesgorbions.it Levels','admin.levels.addEdit':'Add / edit level','admin.levels.nameIt':'Name (IT)','admin.levels.nameEn':'Name (EN)','admin.levels.minScore':'Min. rarity score','admin.levels.save':'Save level','hero.introNumeri':'On this site you will find...','hero.tagline':'Made with 💚 for collectors.','admin.funzioni':'Functions','catalog.add':'+ Add','form.fig.number':'Number','form.fig.name':'Name','form.fig.subname':'Subname','form.fig.desc':'Description','catalog.stickers':'Stickers with backs','catalog.retros':'Retros','catalog.cards':'Cards','catalog.albums':'Albums','catalog.extras':'Other Items','catalog.spille':'Pins','catalog.attaccare':'Album stickers','catalog.packs':'Wrappers','catalog.loading':'Loading...','catalog.bulkscore':'Assign rarity to results','catalog.haveall':'Add results to your list','catalog.havenone':'Remove results from your list','catalog.sections':'Sections','catalog.backToSeries':'Series','form.series.firstNumber':'First sticker N.','form.series.lastNumber':'Last sticker N.','admin.foto':'📥 Data import','admin.errori':'⚠️ Errors','admin.importVar.tab':'📊 Import variations','admin.importVar.title':'📊 Import variations from XLS','admin.importVar.desc':'Import official/unofficial variations, Changes and print errors from an Excel file.','admin.importVar.series':'Series','admin.importVar.file':'XLS File','admin.importVar.fileHint':'Columns: Serie · Numero Figurina · Nome · Tipo (Ufficiale / Non ufficiale) · Tipo di change · Errore di stampa · Nome errore di stampa · Retro (Categoria) · Retro (Nome)','admin.importVar.start':'▶ Start import','admin.email.tab':'✉️ Communications','admin.settings.tab':'⚙️ General settings','admin.pwdReset.title':'🔑 E-mails sent with Firebase Authentication (password reset)','admin.pwdReset.thisMonth':'requests this month','admin.pwdReset.note':'Our own count, not the official Firebase one (not accessible from the site) — but reliable, since every request still passes through here.','admin.email.recalc':'🔄 Recalculate from log','admin.email.recalc.hint':'Counts this month\'s e-mails recorded in the log as "sent" and realigns the counter. The log keeps the 200 most recent entries: if any from this month were already trimmed, the count would be an underestimate.','admin.email.all':'Sent e-mails','admin.email.newsletterArchive':'Newsletter','admin.email.messagesArchive':'Sent messages','admin.risorse.emailjsTitle':'📧 E-mails sent with EmailJS','admin.email.outgoingTitle':'🔐 Outgoing mail credentials','admin.email.outgoingDesc':'The credentials of the service used to send emails (account, password) are not managed by this site for security reasons. They can be found in the dashboard of','catalog.searchglobal':'Search in Inventory...',
+'contact.info':'Contact information','newsletter.title':'Send Newsletter','newsletter.subject':'Subject','newsletter.subject.ph':'e.g. New series added !','newsletter.body':'Message body','newsletter.body.ph':'Write the message for selected users...','newsletter.recipients':'Recipients','newsletter.selectAll':'Select all','newsletter.deselectAll':'Deselect all','newsletter.send':'📧 Send to selected users','newsletter.log':'Latest emails sent','classifica.best':'Whose list has the highest Rarity score?','classifica.levels':'figurinesgorbions.it Levels','classifica.quiz':'Quiz leaderboard','admin.levels.addEdit':'Add / edit level','admin.levels.nameIt':'Name (IT)','admin.levels.nameEn':'Name (EN)','admin.levels.minScore':'Min. rarity score','admin.levels.save':'Save level','hero.introNumeri':'On this site you will find...','hero.tagline':'Made with 💚 for collectors.','admin.funzioni':'Functions','catalog.add':'+ Add','form.fig.number':'Number','form.fig.name':'Name','form.fig.subname':'Subname','form.fig.desc':'Description','catalog.stickers':'Stickers with backs','catalog.retros':'Retros','catalog.cards':'Cards','catalog.albums':'Albums','catalog.extras':'Other Items','catalog.spille':'Pins','catalog.attaccare':'Album stickers','catalog.packs':'Wrappers','catalog.loading':'Loading...','catalog.bulkscore':'Assign rarity to results','catalog.haveall':'Add results to your list','catalog.havenone':'Remove results from your list','catalog.sections':'Sections','catalog.backToSeries':'Series','form.series.firstNumber':'First sticker N.','form.series.lastNumber':'Last sticker N.','admin.foto':'📥 Data import','admin.errori':'⚠️ Errors','admin.importVar.tab':'📊 Import variations','admin.importVar.title':'📊 Import variations from XLS','admin.importVar.desc':'Import official/unofficial variations, Changes and print errors from an Excel file.','admin.importVar.series':'Series','admin.importVar.file':'XLS File','admin.importVar.fileHint':'Columns: Serie · Numero Figurina · Nome · Tipo (Ufficiale / Non ufficiale) · Tipo di change · Errore di stampa · Nome errore di stampa · Retro (Categoria) · Retro (Nome)','admin.importVar.start':'▶ Start import','admin.email.tab':'✉️ Communications','admin.settings.tab':'⚙️ General settings','admin.pwdReset.title':'🔑 E-mails sent with Firebase Authentication (password reset)','admin.pwdReset.thisMonth':'requests this month','admin.pwdReset.note':'Our own count, not the official Firebase one (not accessible from the site) — but reliable, since every request still passes through here.','admin.email.recalc':'🔄 Recalculate from log','admin.email.recalc.hint':'Counts this month\'s e-mails recorded in the log as "sent" and realigns the counter. The log keeps the 200 most recent entries: if any from this month were already trimmed, the count would be an underestimate.','admin.email.all':'Sent e-mails','admin.email.newsletterArchive':'Newsletter','admin.email.messagesArchive':'Sent messages','admin.risorse.emailjsTitle':'📧 E-mails sent with EmailJS','admin.email.outgoingTitle':'🔐 Outgoing mail credentials','admin.email.outgoingDesc':'The credentials of the service used to send emails (account, password) are not managed by this site for security reasons. They can be found in the dashboard of','catalog.searchglobal':'Search in Inventory...',
 'nav.login':'Login','nav.register':'Sign up','nav.logout':'Logout','rc.title':'Reload the site bypassing the browser cache','nav.mialista':'My Sgorbions list',
 'hero.eyebrow':'🇮🇹 The Grossest Stickers of the \'90s',
 'hero.sub':'The Collectors\' Universe','hero.myvsTotal':'<em>My list</em> / Total Inventory',
@@ -35512,7 +35537,7 @@ const i18n = {
   ,'form.fig.noNumber':'No number/letter','auth.googleBtn':'Sign in with Google','auth.or':'or'},
   it: {
 'cld.down':'⚠️ Le foto sono temporaneamente non disponibili per un intervento tecnico. Il catalogo resta consultabile.','cld.fotoNo':'Foto non disponibile',
-'nav.home':'Home','nav.catalog':'Inventario','nav.blog':'Blog','nav.wantlist':'Export liste','nav.questionarioBreve':'Questionario','nav.miaListaDsk':'La <em>mia lista</em>','wz.linguetta':'Riprendi il Questionario Sgorbions','wz.lingCorta':'Questionario','cc.linguetta':'Le figurine che stai cercando','br.lingCorta':'Brochure','br.linguetta':'Crea la Brochure Sgorbions','inv.linguetta':'Esplora l\'Inventario Sgorbions !','nav.classifica':'🏆 Classifica','nav.contact':'Contatti','nav.search':'Ricerca nel sito','nav.searchLink':'🔍 Ricerca','sfoglia.vaiAlbum':'Vai all\u0027album','sfoglia.indietro':'Indietro','sfoglia.prima':'Prima pagina','sfoglia.ultima':'Ultima pagina','sfoglia.precedente':'Precedente','sfoglia.successiva':'Successiva','foto.cambia':'Cambia foto','pagina.primo':'Vai a prima pagina','pagina.ultimo':'Vai a ultima pagina','pagina.elimina':'Elimina foto','pagina.spostaSx':'Sposta a sinistra di una posizione','pagina.spostaDx':'Sposta a destra di una posizione','sfoglia.tuttiAlbum':'Vai agli album della serie','modal.rg.title':'Ricerca','modal.rg.go':'Cerca','nav.privacy':'Informativa sulla Privacy','privacy.title':'Informativa sulla Privacy','nav.wishlist':'Ciò che cerco',
+'nav.home':'Home','nav.catalog':'Inventario','nav.blog':'Blog','nav.wantlist':'Export liste','nav.questionarioBreve':'Questionario','nav.miaListaDsk':'La <em>mia lista</em>','wz.linguetta':'Riprendi il Questionario Sgorbions','wz.lingCorta':'Questionario','cc.linguetta':'Le figurine che stai cercando','br.lingCorta':'Brochure','br.linguetta':'Crea la Brochure Sgorbions','inv.linguetta':'Esplora l\'Inventario Sgorbions !','nav.classifica':'🏆 Classifiche','ling.titolo':'Azioni rapide','nav.contact':'Contatti','nav.search':'Ricerca nel sito','nav.searchLink':'🔍 Ricerca','sfoglia.vaiAlbum':'Vai all\u0027album','sfoglia.indietro':'Indietro','sfoglia.prima':'Prima pagina','sfoglia.ultima':'Ultima pagina','sfoglia.precedente':'Precedente','sfoglia.successiva':'Successiva','foto.cambia':'Cambia foto','pagina.primo':'Vai a prima pagina','pagina.ultimo':'Vai a ultima pagina','pagina.elimina':'Elimina foto','pagina.spostaSx':'Sposta a sinistra di una posizione','pagina.spostaDx':'Sposta a destra di una posizione','sfoglia.tuttiAlbum':'Vai agli album della serie','modal.rg.title':'Ricerca','modal.rg.go':'Cerca','nav.privacy':'Informativa sulla Privacy','privacy.title':'Informativa sulla Privacy','nav.wishlist':'Ciò che cerco',
 'wishlist.desc':'<strong>Ciò che cerco</strong> è il tuo spazio personale per raccogliere le figurine (o altro materiale) Sgorbions che vorresti trovare.<br><br><strong>Come si usa ?</strong><br>Navigando nell\'Inventario, premi il tasto <strong>❤️</strong> su ogni articolo che ti interessa: verrà aggiunto alla lista di ciò che cerchi.<br><br>Quando la tua lista &quot;Ciò che cerco&quot; è completa, premi il pulsante 📨 <strong>Invia &quot;Ciò che cerco&quot;</strong> presente qui sotto: il team di figurinesgorbions.it la riceverà e farà del suo meglio per aiutarti a trovare ciò che cerchi, sfruttando la rete degli altri collezionisti iscritti al sito.',
 'wishlist.submit':'📨 Invia "Ciò che cerco"','wishlist.reset':'🗑️ Resetta lista "Ciò che cerco"',
 'profile.anon':'Mostrami come utente anonimo nella classifica',
@@ -35542,7 +35567,7 @@ const i18n = {
 'contact.email.ph':'la-tua@e-mail.com',
 'contact.info':'Informazioni di contatto',
 'newsletter.title':'Invia Newsletter','newsletter.subject':'Articolo','newsletter.subject.ph':'es. Nuova serie aggiunta !','newsletter.body':'Corpo del messaggio','newsletter.body.ph':'Scrivi il messaggio per gli utenti selezionati...','newsletter.recipients':'Destinatari','newsletter.selectAll':'Seleziona tutti','newsletter.deselectAll':'Deseleziona tutti','newsletter.send':'📧 Invia agli utenti selezionati','newsletter.log':'Ultime e-mail inviate',
-'classifica.best':'Di chi è la lista con punteggio rarità maggiore ?','classifica.levels':'Livelli di Collezionista Sgorbions',
+'classifica.best':'Di chi è la lista con punteggio rarità maggiore ?','classifica.levels':'Livelli di Collezionista Sgorbions','classifica.quiz':'Classifica del Quiz',
 'admin.levels.addEdit':'Aggiungi / modifica livello','admin.levels.nameIt':'Nome (IT)','admin.levels.nameEn':'Nome (EN)','admin.levels.minScore':'Punteggio rarità minimo','admin.levels.save':'Salva livello',
 'hero.introNumeri':'In questo sito troverai...','hero.tagline':'Fatto con 💚 per collezionisti.',
 
@@ -36940,9 +36965,15 @@ function _caroselloRighe(f, nomeSerie, mostraSerie, conSottoserie, conNumero, re
     // 🔄 v7.151 (Franco: «caroselli polimorfici: FAMIGLIA: diventa Famiglia:») - l'etichetta in minuscolo, e nei due
     //    caroselli polimorfici: la home e la pagina della serie
     const _famHome = ['caroHome', 'caroSerie'].includes(retroOpz && retroOpz.posto);
-    if (!g && _fam) return [{ t: _famHome ? (currentLang === 'it' ? 'Famiglia: ' : 'Family: ') + esc(_fam.toLocaleUpperCase('it')) : esc(_fam),
+    // 🔄 v7.402 (Franco: «sul carosello, fai la stessa cosa col campo Famiglia: il nome della famiglia in bianco») -
+    //    dove c'è l'etichetta «Famiglia: » resta fucsia lei e il nome va in bianco, come la sottoserie; dove la riga è il
+    //    solo nome (senza etichetta) resta fucsia, o non si capirebbe più che è una famiglia
+    if (!g && _fam) return [{ t: _famHome ? (currentLang === 'it' ? 'Famiglia: ' : 'Family: ') + '<span style="color:var(--text);">' + esc(_fam.toLocaleUpperCase('it')) + '</span>' : esc(_fam),
       col: COL_FAMIGLIA, dim, alt: '1.2em', k: 'sottoserie' }];
-    return [{ t: g ? _parolaSottoserie() + ' ' + esc(g) : (_vuota ? '' : esc(getSectionLabel(f.section))),
+    // 🔄 v7.402 (Franco: «nelle card del carosello … lascia in arancio solo "Sottoserie :"; il nome della serie fallo
+    //    bianco come il nome della serie») - la parola coi due punti nel colore della riga, il nome in bianco (`--text`,
+    //    lo stesso della riga della serie, v6.277)
+    return [{ t: g ? _parolaSottoserie() + ': <span style="color:var(--text);">' + esc(g) + '</span>' : (_vuota ? '' : esc(getSectionLabel(f.section))),
               col: COL_CATEGORIA, dim, alt: '1.2em', k: 'sottoserie' }];
   };
   // v6.080 (Franco) - SU TELEFONO una riga sola: il nome. Era il testo, non la foto, a fare il "box
@@ -39554,7 +39585,7 @@ function updateNavUser() {
   //    l'utente NON admin, gli altri per l'admin - e `nav-quota-warning-btn` da
   //    `_checkReadQuotaWarning()`, che gira dopo.
   ['nav-msg-btn', 'nav-reply-btn', 'nav-bell-btn', 'nav-newsletter-btn', 'nav-annunci', 'nav-copie' /* v7.312 */, 'nav-cerca-var' /* v7.304 */, 'nav-brochure' /* v7.341 */, 'br-linguetta' /* v7.347 */, 'nav-quota-warning-btn',
-   'admin-add-series-btn', 'nav-wantlist', 'nav-js-version-wrap'].forEach(id => {
+   'admin-add-series-btn', 'nav-wantlist', 'exp-linguetta' /* v7.402 */, 'nav-js-version-wrap'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -39592,6 +39623,9 @@ function updateNavUser() {
     guestNav.style.display = 'none';
     userNav.style.display = 'flex';
     if (wantlistLink) wantlistLink.style.display = '';
+    // v7.402 (Franco: «Il pulsante Export Liste lo spostiamo li, come bottone laterale») - la linguetta, agli stessi
+    //    utenti della voce della barra (che sul computer ora è spenta dal CSS dell'index)
+    { const _exp = document.getElementById('exp-linguetta'); if (_exp) _exp.style.display = 'flex'; }
     ['nav-catalog','nav-blog','nav-classifica','nav-mialista-link','nav-mialista-dsk' /* v7.210 */,'nav-logout-link'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = ''; });
     const navBlogEl = document.getElementById('nav-blog');
     // 🔄 v6.834 - admin e visitatori leggono la stessa voce: «Blog / D&R» è diventato «Blog» per tutti.
@@ -40931,7 +40965,7 @@ function _sottoserieDef(s) {
       //    i banchi delle prove ritagliano questa funzione da sola
       ? Object.assign({ nome: String(v.nome || '').trim(), img: v.img || null, fpaDiverse: !!v.fpaDiverse },
           ['no', 'alto', 'basso', 'centro'].includes(v.nomeFig) ? { nomeFig: v.nomeFig } : {},
-          ['no', 'alto'].includes(v.numFig) ? { numFig: v.numFig } : {})   // v7.401: e il numero
+          ['no', 'alto', 'alto-dx', 'alto-sx', 'basso-dx', 'basso-sx'].includes(v.numFig) ? { numFig: v.numFig } : {})   // v7.401: e il numero; v7.402: i quattro angoli (il vecchio 'alto' lo legge `_numFigValido`)
       : { nome: String(v || '').trim(), img: null, fpaDiverse: false })
     .filter(v => v.nome);
 }
@@ -40940,7 +40974,7 @@ function _sottoserieDef(s) {
 // v7.401 - quinto argomento `numFig`, la posizione del numero (vuoto = come la serie)
 function _ssVoce(nome, img, fpaDiverse, nomeFig, numFig) {
   const nf = ['no', 'alto', 'basso', 'centro'].includes(nomeFig) ? nomeFig : '';   // come `_nomeFigValido` (banchi delle prove)
-  const nu = ['no', 'alto'].includes(numFig) ? numFig : '';   // come `_numFigValido`
+  const nu = numFig === 'alto' ? 'alto-dx' : (['no', 'alto-dx', 'alto-sx', 'basso-dx', 'basso-sx'].includes(numFig) ? numFig : '');   // come `_numFigValido` (v7.402: i quattro angoli)
   if (!img && !fpaDiverse && !nf && !nu) return nome;
   const o = { nome };
   if (img) o.img = img;
@@ -40988,15 +41022,30 @@ function _nomeSullaFigurina(f) {
 //    sx che a dx all'interno della stessa serie); assente»; «fallo subito») - LA POSIZIONE DEL NUMERO (`numFig`), gemella
 //    di quella del nome: 'no' (assente) o 'alto'; su sottoserie e famiglia anche '' = come la serie. Vince la famiglia,
 //    poi la sottoserie, poi la serie. Sinistra o destra non si dice: la trova la ricerca del riquadro (`_qzTrovaNumero`).
-const _NUM_FIG = ['no', 'alto'];
-function _numFigValido(v) { return _NUM_FIG.includes(v) ? v : ''; }
-function _numFigOpzioniHTML(val, eredita) {
+// 🔄 v7.402 (Franco: «la copertura del numero non sta funzionando; stai coprendo parte del logo Sgorbions»; «possiamo
+//    essere più precisi … se sia a dx o a sx, oltre che in alto o in basso … a meno di mettere questa impostazione anche a
+//    livello di singolo articolo (override del valore della serie/ss/famiglia)»; scelte di Franco: «In alto» diventa «In
+//    alto a destra», l'eccezione dell'articolo nel tab 🎯 Quiz) - QUATTRO ANGOLI: 'alto-dx', 'alto-sx', 'basso-dx',
+//    'basso-sx'. Il vecchio 'alto' (v7.401) si legge 'alto-dx' (`_numFigValido`): i dati non si toccano, al primo Salva
+//    diventano 'alto-dx'. Sull'articolo `numFig` (vuoto = come famiglia / sottoserie / serie) vince su tutti.
+const _NUM_FIG = ['no', 'alto-dx', 'alto-sx', 'basso-dx', 'basso-sx'];
+function _numFigValido(v) { if (v === 'alto') return 'alto-dx'; return _NUM_FIG.includes(v) ? v : ''; }
+function _numFigOpzioniHTML(val, eredita, etEredita) {
   const it = currentLang === 'it', v = _numFigValido(val);
-  const voci = (eredita ? [['', it ? 'Come la serie' : 'Same as series']] : [])
-    .concat([['no', it ? 'Numero assente' : 'No number'], ['alto', it ? 'Numero in alto' : 'Number at the top']]);
+  const voci = (eredita ? [['', etEredita || (it ? 'Come la serie' : 'Same as series')]] : [])
+    .concat([['no', it ? 'Numero assente' : 'No number'], ['alto-dx', it ? 'In alto a destra' : 'Top right'], ['alto-sx', it ? 'In alto a sinistra' : 'Top left'],
+      ['basso-dx', it ? 'In basso a destra' : 'Bottom right'], ['basso-sx', it ? 'In basso a sinistra' : 'Bottom left']]);
   return voci.map(([k, t]) => '<option value="' + k + '"' + (k === (v || (eredita ? '' : 'no')) ? ' selected' : '') + '>' + t + '</option>').join('');
 }
 function _numeroSullaFigurina(f) {
+  if (!f) return '';
+  // v7.402 - l'eccezione scritta sull'articolo (tab 🎯 Quiz della scheda)
+  const proprio = _numFigValido(f.numFig);
+  if (proprio) return proprio === 'no' ? '' : proprio;
+  return _numeroDaSopra(f);
+}
+// la posizione del numero che l'articolo eredita: famiglia, poi sottoserie, poi serie (senza la sua eccezione)
+function _numeroDaSopra(f) {
   if (!f) return '';
   const s = (getData('series', []) || []).find(x => x.id === f.seriesId);
   if (!s) return '';
@@ -41005,7 +41054,7 @@ function _numeroSullaFigurina(f) {
   const dFam = fam ? _famiglieDati(s).find(d => d.nome === fam) : null;
   const ss = String(f.subseries || (base && base.subseries) || '').trim();
   const dSs = ss ? _sottoserieDef(s).find(v => v.nome === ss) : null;
-  const v = (dFam && _numFigValido(dFam.numFig)) || (dSs && dSs.numFig) || _numFigValido(s.numFig) || 'no';
+  const v = (dFam && _numFigValido(dFam.numFig)) || (dSs && _numFigValido(dSs.numFig)) || _numFigValido(s.numFig) || 'no';
   return v === 'no' ? '' : v;
 }
 // 🆕 v7.387 (Franco: «il flag "Figurine per album diverse da figurine con retro" va spostato a livello di sottoserie; ci
@@ -54992,7 +55041,18 @@ function _fotoPersonaggio(arts, pid, ix) {
   //    l'ordine delle tipologie è la scala dei personaggi (`_rangoScala`); prima era fpa, fcr e tutto il resto alla pari
   const pesoSez = _rangoScala;
   const figs = getData('figurines', []);
-  const cand = arts.slice().sort((a, b) => (ordine.get(a.seriesId) ?? 9999) - (ordine.get(b.seriesId) ?? 9999)
+  // 🔄 v7.402 (Franco: «le fpa/fcr/carta/card/etc vengono prima dei retro ma solo per serie dello stesso anno … una card
+  //    kakkones viene dopo un retro sg3 perché la kakkones è del 2008 mentre la serie 3 è del 1990») - PRIMA L'ANNO, come
+  //    gruppo di serie: il gruppo di un anno sta dove sta la sua prima serie (`order`), così fra anni diversi vale ancora
+  //    l'ordine delle serie (la 2018 prima delle Kakkones 2008). Dentro l'anno i retro vanno DOPO, e con loro le figurine
+  //    che sono sue solo per il retro (davanti c'è un altro: ALESSIO RIFLESSIO prendeva il retro SADDAM SALAM della serie
+  //    3, e senza questa seconda parte avrebbe preso la fcr 522 ERMINIO ALLUMINIO). Poi serie e scala come prima.
+  const _tutte = getData('series', []) || [], _primaDellAnno = new Map();
+  _tutte.forEach(s => { const y = s.year || ''; _primaDellAnno.set(y, Math.min(_primaDellAnno.get(y) ?? 9999, s.order ?? 9999)); });
+  const gruppoAnno = new Map(_tutte.map(s => [s.id, _primaDellAnno.get(s.year || '')]));
+  const dopo = a => (a.section === 'retros' || (pid && !personaggiDiArticolo(a, ix).includes(pid))) ? 1 : 0;
+  const cand = arts.slice().sort((a, b) => (gruppoAnno.get(a.seriesId) ?? 9999) - (gruppoAnno.get(b.seriesId) ?? 9999)
+    || dopo(a) - dopo(b) || (ordine.get(a.seriesId) ?? 9999) - (ordine.get(b.seriesId) ?? 9999)
     || pesoSez(a) - pesoSez(b) || (_eBase(b) - _eBase(a)) || ((+a.number || 9999) - (+b.number || 9999)));
   for (const f of cand) { const u = _fotoFigurina(f, figs); if (u) return u; }
   return '';
@@ -55728,8 +55788,12 @@ function renderPaginaPersonaggio(grid, pid) {
     return '<div class="card personaggio-articolo' + (_comune ? ' pers-in-comune' : '') + '" style="position:relative;display:flex;flex-direction:column;cursor:pointer;' + (_aCapo.has(f.id) ? 'grid-column-start:1;' : '')
       + (_comune ? 'box-shadow:0 0 0 3px var(--accent);' : '') + '" onclick="openFigDetail(\'' + f.id + '\', _elencoPersonaggio)">'
       + (_comune ? '<div style="position:absolute;top:6px;left:6px;z-index:1;background:var(--accent);color:#111;font-size:0.75rem;font-weight:700;padding:2px 8px;border-radius:999px;">🔗 ' + (it ? 'In comune' : 'Shared') + '</div>' : '')
-      + '<div style="aspect-ratio:1;background:var(--card2);display:flex;align-items:center;justify-content:center;">'
+      // 🔄 v7.402 (Franco: «i badge SLIM-CHANGE-OMAGGIO etc non si vedono sulle card mostrate nella scheda del personaggio») -
+      //    il badge della versione e quello della sottoserie, gli stessi della card della griglia (`_badgeVersioneHTML`,
+      //    `_badgeSottoserieHTML`), in basso al centro della foto: per questo il riquadro della foto fa da riferimento
+      + '<div style="position:relative;aspect-ratio:1;background:var(--card2);display:flex;align-items:center;justify-content:center;">'
       + (_foto || _senzaFotoHTML(!!f.fotoNonDisponibile, 'position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:0.7rem;padding:4px;'))   // v6.977
+      + _badgeVersioneHTML(f, sec) + _badgeSottoserieHTML(f)
       + '</div>'
       + '<div class="card-body" style="padding:0.45rem 0.55rem 0.5rem;">'
       // 🔄 v6.980 (Franco: «il nome della serie, nelle card, da quando è in versione breve? ok per il
@@ -63259,7 +63323,9 @@ function _disegnaNavSezione() {
     for (let k = i + passo; k >= 0 && k < tutte.length; k += passo) if (ha(tutte[k])) return tutte[k];
     return null;
   };
-  const parolaSS = verso => verso === 'prec' ? (it ? 'stessa sezione serie precedente' : 'same section previous series') : (it ? 'stessa sezione prossima serie' : 'same section next series');
+  // v7.402 (Franco: «prova a scrivere "Prossima serie" e "Prossima sezione" su due righe … restringendo la larghezza») -
+  //    qui le parole sono quattro: si va a capo a metà, col <br>; le altre scritte vanno a capo col CSS (`min-content`)
+  const parolaSS = verso => verso === 'prec' ? (it ? 'stessa sezione<br>serie precedente' : 'same section<br>previous series') : (it ? 'stessa sezione<br>prossima serie' : 'same section<br>next series');
   const bottSS = (s2, verso) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -63928,7 +63994,7 @@ function _famiglieDati(s) {
                  // v7.399 - il nome sulla figurina, solo se scritto (assente = come la serie); il controllo qui per i banchi delle prove
                  ['no', 'alto', 'basso', 'centro'].includes(d.nomeFig) ? { nomeFig: d.nomeFig } : {},
                  // v7.401 - e il numero, allo stesso modo
-                 ['no', 'alto'].includes(d.numFig) ? { numFig: d.numFig } : {},
+                 ['no', 'alto', 'alto-dx', 'alto-sx', 'basso-dx', 'basso-sx'].includes(d.numFig) ? { numFig: d.numFig } : {},   // v7.402: i quattro angoli
                  // v7.400 - FCR diverse da FPA della famiglia, solo se accesa
                  d.fpaDiverse === true ? { fpaDiverse: true } : {}));
 }
@@ -73538,7 +73604,8 @@ function _pareggiaLinguette() {
   try {
     // v7.392 - + «Mancolista», ora nella stessa colonna, sotto Brochure (Franco)
     // v7.395 - + «🎯 Quiz», sotto Brochure
-    const ll = ['wz-linguetta', 'inv-linguetta', 'cc-linguetta', 'br-linguetta', 'qz-linguetta', 'mcl-linguetta'].map(id => document.getElementById(id)).filter(Boolean);
+    // v7.402 - + «📤 Export liste» (Franco)
+    const ll = ['wz-linguetta', 'inv-linguetta', 'cc-linguetta', 'br-linguetta', 'exp-linguetta', 'qz-linguetta', 'mcl-linguetta'].map(id => document.getElementById(id)).filter(Boolean);
     ll.forEach(l => { l.style.minWidth = ''; });
     const viste = ll.filter(l => l.offsetWidth > 0 && !l.matches(':hover'));
     // v7.392 - sotto i 2100px le linguette chiuse sono la sola icona: la larghezza si ricorda a parte (chiave `:icona`)
@@ -73882,7 +73949,7 @@ function renderProfile() {
       home: currentLang === 'it' ? 'Home' : 'Home',
       catalog: currentLang === 'it' ? 'Inventario' : 'Inventory',
       blog: currentLang === 'it' ? 'Blog / D&R' : 'Blog / Q&A',
-      classifica: currentLang === 'it' ? 'Classifica' : 'Leaderboard',
+      classifica: currentLang === 'it' ? 'Classifiche' : 'Rankings',   // v7.402 (Franco: «Classifica diventa Classifiche»)
       // v7.159 (Franco) - come la voce della barra
       wantlist: currentLang === 'it' ? 'Export liste' : 'Export lists',
       wishlist: currentLang === 'it' ? 'Ciò che cerco' : 'What I\'m looking for',
@@ -75027,17 +75094,52 @@ function _impostaQuiz(d) {
     aperta: n(d && d.aperta, _QZ_CFG_DI_SEMPRE.aperta), chiusa: n(d && d.chiusa, _QZ_CFG_DI_SEMPRE.chiusa),
     sbagliata: n(d && d.sbagliata, _QZ_CFG_DI_SEMPRE.sbagliata), saltata: n(d && d.saltata, _QZ_CFG_DI_SEMPRE.saltata),
     tda: (d && Array.isArray(d.tda)) ? d.tda.slice() : null,
+    matrice: _qzMatriceDa(d && d.tdaMatrice),   // v7.402
     elenco: (d && Array.isArray(d.domandeElenco)) ? d.domandeElenco.map(_qzDomandaValida) : [_qzDomandaValida(_QZ_DOMANDA_DI_SEMPRE)]   // v7.400
   };
 }
 // v7.400 - il documento `settings/quiz` intero, com'è adesso (le due strade che lo scrivono lo scrivono tutto)
 function _qzCfgDaSalvare() {
   const C = _QZ_CFG;
-  return { id: 'quiz', domande: C.domande, aperta: C.aperta, chiusa: C.chiusa, sbagliata: C.sbagliata, saltata: C.saltata, tda: C.tda, domandeElenco: C.elenco };
+  return { id: 'quiz', domande: C.domande, aperta: C.aperta, chiusa: C.chiusa, sbagliata: C.sbagliata, saltata: C.saltata, tda: C.tda,
+    tdaMatrice: _qzMatriceDaSalvare(C.matrice), domandeElenco: C.elenco };
 }
 // le tipologie che possono entrare nel quiz: quelle di serie dell'Inventario
 function _qzTdaPossibili() { return PRODOTTI_INVENTARIO.filter(sez => ARTICOLI[sez]); }
 function _qzTdaAttiva(sez) { return Array.isArray(_QZ_CFG.tda) ? _QZ_CFG.tda.includes(sez) : true; }
+// 🆕 v7.402 (Franco: «la cfg delle tda pro Quiz facciamola a doppio ingresso … Serie/Sottoserie e tda; sempre a due
+//    ingressi, ma tratta la SS come serie»; scelte di Franco: righe nuove spente, si parte dalla configurazione di oggi,
+//    la sottoserie segue solo la sua riga, nelle caselle spunta + numero) - LA TABELLA A DOPPIO INGRESSO.
+//    Una riga per serie (gli articoli senza sottoserie) e una per ogni sottoserie (`_qzChiaveRiga`: id della serie, e
+//    «|nome» per la sottoserie), una colonna per tipologia. `settings/quiz.tdaMatrice` = [{ r: riga, tda: [...] }]: una
+//    lista e non una mappa, perché i nomi delle sottoserie hanno punti e virgole.
+// 📌 Finché la tabella non è mai stata salvata (`matrice` null) vale la regola di prima, una casella per tipologia
+//    (`_qzTdaAttiva`), ed è anche quello che la tabella mostra spuntato: al primo Salva diventa la tabella. Dopo, una riga
+//    che non c'è (serie o sottoserie nuova) è tutta spenta.
+function _qzMatriceDa(v) {
+  if (!Array.isArray(v)) return null;
+  const m = {};
+  v.forEach(x => { if (x && typeof x.r === 'string' && Array.isArray(x.tda)) m[x.r] = x.tda.filter(t => typeof t === 'string' && t); });
+  return m;
+}
+function _qzMatriceDaSalvare(m) {
+  return m ? Object.keys(m).filter(r => m[r].length).map(r => ({ r, tda: m[r].slice() })) : null;
+}
+function _qzChiaveRiga(f) {
+  const ss = String((f && f.subseries) || '').trim();
+  return String((f && f.seriesId) || '') + (ss ? '|' + ss : '');
+}
+let _qzSenzaFiltro = false;   // i conteggi della console: tutti gli articoli, accesi o no
+function _qzAcceso(f) {
+  if (_qzSenzaFiltro) return true;
+  const sez = (f && f.section) || 'figurines';
+  return _QZ_CFG.matrice ? (_QZ_CFG.matrice[_qzChiaveRiga(f)] || []).includes(sez) : _qzTdaAttiva(sez);
+}
+function _qzSenzaAccensioni(fn) {
+  const prima = _qzSenzaFiltro;
+  _qzSenzaFiltro = true;
+  try { return fn(); } finally { _qzSenzaFiltro = prima; }
+}
 // Il nome come si confronta: niente maiuscole, accenti, apostrofi, trattini, punti, spazi né altri segni
 function _qzNorm(s) { return _perRicerca(s).replace(/[^a-z0-9]/g, ''); }
 // quanti caratteri separano due nomi (inserire, togliere, cambiare)
@@ -75056,7 +75158,7 @@ function _qzDistanza(a, b) {
 function _qzPersonaggioDi(f, ix, serieDi) {
   if (!f || !f.img || f.fotoNonDisponibile || f.invisibile || f.isSlim) return null;
   const sez = f.section || 'figurines';
-  if (!_qzTdaAttiva(sez)) return null;
+  if (!_qzAcceso(f)) return null;   // v7.402: serie/sottoserie × tipologia
   const s = serieDi(f.seriesId);
   if (!s || !_serieStatoContabile(s)) return null;
   const white = _eSottoserieWhite(f.subseries);
@@ -75094,12 +75196,16 @@ function _qzRisposta(f, q, ix, serieDi) {
     const pid = _qzPersonaggioDi(f, ix, serieDi);
     return pid ? { chiave: 'p:' + pid, testo: _qzNomePers(pid), pid } : null;
   }
-  if (!f.img || f.fotoNonDisponibile || f.invisibile || f.isSlim || !_qzTdaAttiva(sez)) return null;
+  if (!f.img || f.fotoNonDisponibile || f.invisibile || f.isSlim || !_qzAcceso(f)) return null;   // v7.402: _qzAcceso
   const s = serieDi(f.seriesId);
   if (!s || !_serieStatoContabile(s)) return null;
   if (q.risposta === 'serie') { const n = String(_nomeSerie(s) || '').trim(); return n ? { chiave: 's:' + s.id, testo: n } : null; }
   if (q.risposta === 'nome') { const n = String(f.name || '').trim(); return _qzNorm(n) ? { chiave: 'n:' + _qzNorm(n), testo: n } : null; }
   if (q.risposta !== 'numero') return null;
+  // 🔄 v7.402 (Franco: «il quiz non deve chiedere il numero di articoli che non hanno numero. per esempio le fcr White o
+  //    fpa White») - il numero nell'Inventario non basta: deve essere stampato sull'articolo, cioè «Posizione numero
+  //    sull'articolo» (famiglia > sottoserie > serie) diversa da «Numero assente»
+  if (!_numeroSullaFigurina(f)) return null;
   const l = _letteraDi(f);
   if (!l && !_haNumero(f)) return null;
   const t = String(l || (f.number != null ? f.number : '')).trim();
@@ -75704,10 +75810,8 @@ function renderAdminQuiz() {
   if (!box) return;
   const it = currentLang === 'it', C = _QZ_CFG;
   let cand = null;
-  try { if (_personaggiDati) { const tutte = _QZ_CFG.tda; _QZ_CFG.tda = null; cand = _qzCandidati(); _QZ_CFG.tda = tutte; } } catch (e) { cand = null; }
+  try { if (_personaggiDati) cand = _qzSenzaAccensioni(_qzCandidati); } catch (e) { cand = null; }   // v7.402: accesi o no
   if (!_personaggiDati) caricaPersonaggi().then(d => { if (d) renderAdminQuiz(); }).catch(() => {});
-  const perTda = {};
-  if (cand) cand.forEach(arts => arts.forEach(f => { const s = f.section || 'figurines'; perTda[s] = (perTda[s] || 0) + 1; }));
   const th = 'padding:5px 8px;font-size:0.76rem;color:var(--info);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
   const td = 'padding:5px 8px;font-size:0.82rem;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--border);';
   const st = 'width:5em;text-align:center;padding:2px 4px;background:var(--bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;';
@@ -75722,16 +75826,51 @@ function renderAdminQuiz() {
     + '</table>'
     + '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;color:var(--info);">🧩 ' + (it ? 'Tipologie che entrano nel quiz' : 'Item types in the quiz') + '</h4>'
     + '<p style="font-size:0.85rem;color:var(--info);margin-bottom:0.7rem;line-height:1.5;max-width:900px;">' + (it
-      ? 'Entrano gli articoli con la foto e con un personaggio solo, delle serie pubblicate. Fuori le figurine con retro White; delle figurine per album White solo quelle di Tipologia figurina «Personaggio». «Articoli adatti»: quanti ce ne sono oggi.'
-      : 'Items with a photo and exactly one character, in published series. White stickers with back are out; of the White album stickers only those with sticker type «Character». «Suitable items»: how many there are today.') + '</p>'
-    + '<table style="border-collapse:collapse;"><tr><th style="' + th + '">' + (it ? 'Tipologia di articolo' : 'Item type') + '</th><th style="' + th + 'text-align:center;">' + (it ? 'Nel quiz' : 'In the quiz') + '</th><th style="' + th + 'text-align:center;">' + (it ? 'Articoli adatti' : 'Suitable items') + '</th></tr>'
-    + _qzTdaPossibili().map(sez => '<tr><td style="' + td + '">' + esc(getSectionLabel(sez)) + '</td><td style="' + td + 'text-align:center;"><input type="checkbox" data-qz-tda="' + esc(sez) + '"' + (_qzTdaAttiva(sez) ? ' checked' : '') + ' style="width:16px;height:16px;cursor:pointer;"></td>'
-      + '<td style="' + td + 'text-align:center;">' + (cand ? (perTda[sez] || 0) : '…') + '</td></tr>').join('')
-    + '</table>'
+      ? 'Entrano gli articoli con la foto e con un personaggio solo, delle serie pubblicate. Fuori le figurine con retro White; delle figurine per album White solo quelle di Tipologia figurina «Personaggio». Una riga per serie (i suoi articoli senza sottoserie) e una per ogni sottoserie, che vale per conto suo; una colonna per tipologia. Accanto alla spunta, quanti articoli adatti ci sono oggi; la casella c\'è solo dove la riga ha articoli di quella tipologia. Una serie o una sottoserie nuova parte spenta.'
+      : 'Items with a photo and exactly one character, in published series. White stickers with back are out; of the White album stickers only those with sticker type «Character». One row per series (its items without subseries) and one per subseries, which counts on its own; one column per item type. Next to the tick, how many suitable items there are today; the box is there only where the row has items of that type. A new series or subseries starts off.') + '</p>'
+    + _qzMatriceHTML(cand, th, td)   // v7.402 - serie/sottoserie × tipologia
     + '<div style="display:flex;align-items:center;gap:0.9rem;margin-top:0.9rem;"><button class="btn-primary btn-admin" onclick="salvaQuizCfg()">' + (it ? 'Salva' : 'Save') + '</button><span id="admin-quiz-esito" style="font-size:0.85rem;"></span></div>'
     + _qzDomandeHTML()   // v7.400 - le domande
     + '<div id="qz-targhe"></div>';
   _qzTargheDisegna();
+}
+// 🆕 v7.402 - la tabella a doppio ingresso (vedi `_qzAcceso`): righe = serie pubblicate nell'ordine di sempre, sotto
+//    ognuna le sue sottoserie (rientrate); colonne = le tipologie che hanno articoli in almeno una riga. Nella casella la
+//    spunta (`data-qz-riga` + `data-qz-tda`) e quanti articoli adatti ci sono (`cand`, contato senza le accensioni).
+function _qzMatriceHTML(cand, th, td) {
+  const it = currentLang === 'it';
+  const adatti = {};
+  if (cand) cand.forEach(arts => arts.forEach(f => { const k = _qzChiaveRiga(f) + '#' + (f.section || 'figurines'); adatti[k] = (adatti[k] || 0) + 1; }));
+  const possibili = _qzTdaPossibili();
+  const perSerie = new Map();   // id serie → Map riga → Set tipologie presenti
+  getData('figurines', []).forEach(f => {
+    const sez = f.section || 'figurines';
+    if (!possibili.includes(sez) || !f.seriesId) return;
+    if (!perSerie.has(f.seriesId)) perSerie.set(f.seriesId, new Map());
+    const righe = perSerie.get(f.seriesId), k = _qzChiaveRiga(f);
+    if (!righe.has(k)) righe.set(k, new Set());
+    righe.get(k).add(sez);
+  });
+  const serie = _serieOrdinate(getData('series', []) || []).filter(s => perSerie.has(s.id) && _serieStatoContabile(s));
+  const usate = new Set();
+  serie.forEach(s => perSerie.get(s.id).forEach(set => set.forEach(z => usate.add(z))));
+  const colonne = possibili.filter(z => usate.has(z));
+  const acceso = (k, z) => _QZ_CFG.matrice ? (_QZ_CFG.matrice[k] || []).includes(z) : _qzTdaAttiva(z);
+  const cella = (k, set) => colonne.map(z => '<td style="' + td + 'text-align:center;">' + (set.has(z)
+    ? '<label style="display:inline-flex;align-items:center;gap:0.35rem;cursor:pointer;"><input type="checkbox" data-qz-riga="' + esc(k) + '" data-qz-tda="' + esc(z) + '"' + (acceso(k, z) ? ' checked' : '') + ' style="width:16px;height:16px;cursor:pointer;">'
+      + '<span style="color:var(--muted);font-size:0.78rem;min-width:2.2em;text-align:left;">' + (cand ? (adatti[k + '#' + z] || 0) : '…') + '</span></label>'
+    : '') + '</td>').join('');
+  let righe = '';
+  serie.forEach(s => {
+    const mappa = perSerie.get(s.id);
+    if (mappa.has(String(s.id))) righe += '<tr><td style="' + td + 'font-weight:600;">' + esc(_nomeSerie(s) || s.name || '') + '</td>' + cella(String(s.id), mappa.get(String(s.id))) + '</tr>';
+    else righe += '<tr><td style="' + td + 'font-weight:600;" colspan="' + (colonne.length + 1) + '">' + esc(_nomeSerie(s) || s.name || '') + '</td></tr>';
+    [...mappa.keys()].filter(k => k !== String(s.id)).sort((a, b) => a.localeCompare(b, 'it'))
+      .forEach(k => { righe += '<tr><td style="' + td + 'padding-left:1.6rem;color:' + COL_CATEGORIA + ';">↳ ' + esc(k.slice(k.indexOf('|') + 1)) + '</td>' + cella(k, mappa.get(k)) + '</tr>'; });
+  });
+  return '<div style="overflow-x:auto;max-width:100%;"><table style="border-collapse:collapse;"><tr><th style="' + th + '">' + (it ? 'Serie / sottoserie' : 'Series / subseries') + '</th>'
+    + colonne.map(z => '<th style="' + th + 'text-align:center;white-space:normal;max-width:8rem;">' + esc(getSectionLabel(z)) + '</th>').join('') + '</tr>'
+    + righe + '</table></div>';
 }
 // 🆕 v7.400 (Franco: «nella admin console allestisci una tabella …») - LA TABELLA DELLE DOMANDE: una riga per domanda,
 //    «+ Aggiungi» in alto a destra come le sorelle; un clic sulla riga apre la stessa finestra per cambiarla o toglierla.
@@ -75861,7 +76000,10 @@ function _qzTarga(f) {
 //    mano). Vale finché la foto è quella e la posizione del numero non è cambiata.
 function _qzNumero(f) {
   const b = f && f.numBox;
-  return b && b.img === f.img && b.w > 0 && b.h > 0 && b.dove === _numeroSullaFigurina(f) ? b : null;
+  // 🔄 v7.402 - i riquadri trovati dalla ricerca della v7.401 (`dove` 'alto') cadevano sul logo (Franco): non valgono più,
+  //    e tornano «da cercare»; quelli tracciati a mano restano buoni finché il numero resta in alto
+  const qui = _numeroSullaFigurina(f);
+  return b && b.img === f.img && b.w > 0 && b.h > 0 && (b.dove === qui || (b.dove === 'alto' && b.mano && /^alto/.test(qui))) ? b : null;
 }
 // 🆕 v7.401 - IL NOME DELLA TIPOLOGIA NELLA DOMANDA. «[articolo]» (e «[item]» in inglese) diventa il nome al singolare
 //    della tipologia dell'articolo mostrato (`itSing`/`enSing` del descrittore); «questo [articolo]» / «quest[a] [articolo]»
@@ -75885,13 +76027,16 @@ function _qzDaCercare(f) {
 // 🆕 v7.401 - le coperture dell'articolo nel Quiz, per la domanda e per lo sfondo: [{ cls, stile }]. Il nome: la targhetta
 //    trovata o la fascia; il numero: il riquadro trovato o, se non c'è, i due angoli in alto (il numero può stare a
 //    sinistra o a destra, e finché non lo si cerca non si sa dove)
-function _qzCoperture(f) {
+// 🔄 v7.402 - `sopra` = { nome, num }: i riquadri non ancora salvati del tab «🎯 Quiz» della scheda, al posto di quelli
+//    salvati (senza `sopra`, quelli salvati, come prima)
+function _qzCoperture(f, sopra) {
   const out = [], dn = _nomeSullaFigurina(f), du = _numeroSullaFigurina(f);
-  if (dn) { const t = _qzTarga(f); out.push(t ? { cls: 'qz-copri-targa', stile: _qzTargaStile(t) } : { cls: 'qz-copri-' + dn, stile: '' }); }
+  if (dn) { const t = sopra ? sopra.nome : _qzTarga(f); out.push(t ? { cls: 'qz-copri-targa', stile: _qzTargaStile(t) } : { cls: 'qz-copri-' + dn, stile: '' }); }
   if (du) {
-    const n = _qzNumero(f);
+    const n = sopra ? sopra.num : _qzNumero(f);
     if (n) out.push({ cls: 'qz-copri-targa qz-copri-num', stile: _qzTargaStile(n) });
-    else out.push({ cls: 'qz-copri-num qz-copri-num-sx', stile: '' }, { cls: 'qz-copri-num qz-copri-num-dx', stile: '' });
+    // v7.402 - senza riquadro si copre l'angolo che dice la posizione (prima i due angoli in alto)
+    else out.push({ cls: 'qz-copri-num qz-copri-num-' + (/-sx$/.test(du) ? 'sx' : 'dx') + (/^basso/.test(du) ? ' qz-copri-num-basso' : ''), stile: '' });
   }
   return out;
 }
@@ -75929,12 +76074,9 @@ const _qzPct = v => (Math.round(v * 10000) / 100) + '%';
 function _qzTargaStile(b) { return 'left:' + _qzPct(b.x) + ';top:' + _qzPct(b.y) + ';width:' + _qzPct(b.w) + ';height:' + _qzPct(b.h) + ';'; }
 // gli articoli del Quiz (tutte le tipologie) col nome stampato sopra
 function _qzConNome() {
-  const ix = _indiciPersonaggi(), serie = new Map(getData('series', []).map(s => [s.id, s])), tutte = _QZ_CFG.tda;
-  _QZ_CFG.tda = null;
-  try {
-    // v7.401 - col nome o col numero stampato
-    return getData('figurines', []).filter(f => _qzPersonaggioDi(f, ix, id => serie.get(id)) && (_nomeSullaFigurina(f) || _numeroSullaFigurina(f)));
-  } finally { _QZ_CFG.tda = tutte; }
+  const ix = _indiciPersonaggi(), serie = new Map(getData('series', []).map(s => [s.id, s]));
+  // v7.401 - col nome o col numero stampato · v7.402 - accesi o no (`_qzSenzaAccensioni`)
+  return _qzSenzaAccensioni(() => getData('figurines', []).filter(f => _qzPersonaggioDi(f, ix, id => serie.get(id)) && (_nomeSullaFigurina(f) || _numeroSullaFigurina(f))));
 }
 let _qzTg = null;   // { trovate: Map id → box|null, mano: Set id, lavoro: bool }
 function _qzTargheDisegna() {
@@ -75994,7 +76136,7 @@ async function qzTroveTarghette(tutte, soli) {
         const bmp = await createImageBitmap(await (await fetch(_qzUrlTarga(f), { mode: 'cors' })).blob());
         if (dn) b = _qzTrovaTarga(cv, bmp, dn);
         // v7.401 - il numero: con la targhetta del nome in alto, il riquadro non può stare dentro di lei
-        if (du) bn = _qzTrovaNumero(cv, bmp, dn === 'alto' ? b : null);
+        if (du) bn = _qzTrovaNumero(cv, bmp, b, du);   // v7.402: l'angolo; la targhetta da evitare comunque
       } catch (e) { console.warn('qzTroveTarghette', f.id, e); }
       _qzTg.trovate.set(f.id, b);
       _qzTg.numeri.set(f.id, bn);
@@ -76055,52 +76197,60 @@ function _qzTrovaTarga(cv, bmp, dove) {
 //    quadrata, chiara dentro un bordo scuro (riquadro o cerchio col numero scuro) oppure scura e piena (cerchio scuro col
 //    numero chiaro). Più soglie, come per la targhetta. `targa`: la targhetta del nome in alto, da non prendere.
 //    📏 Misure a occhio, da verificare sulle foto vere: per questo il tracciato a mano resta lì.
-function _qzTrovaNumero(cv, bmp, targa) {
+// 🔄 v7.402 (Franco: «stai coprendo parte del logo Sgorbions anziché il numero della figurina») - L'ANGOLO. Misurato sui
+//    riquadri salvati: in serie 1, 2 e 4 la ricerca prendeva gli anelli delle O e i nastri del logo, che stanno nel terzo
+//    alto e vicino ai lati come il numero. Il numero sta proprio nell'angolo: ora si dice quale (`dove`: 'alto-dx',
+//    'alto-sx', 'basso-dx', 'basso-sx') e si cerca solo lì: nella fascia del 20% (alta o bassa), con il riquadro che
+//    arriva entro il 12% dal bordo alto o basso e dal lato giusto; fra più zone la più vicina all'angolo.
+//    📏 Provato in pagina su 24 foto delle serie 1-4 (cercando su tutti e due i lati, quindi peggio di così): gli errori
+//    erano quasi tutti del lato sbagliato o del nastro del logo, che il lato scritto toglie.
+function _qzTrovaNumero(cv, bmp, targa, dove) {
   const tela = document.createElement('canvas'); tela.width = bmp.width; tela.height = bmp.height;
   tela.getContext('2d').drawImage(bmp, 0, 0);
-  const W = tela.width, H = tela.height, zh = Math.ceil(H * 0.32);
-  const rgba = cv.imread(tela), zona = rgba.roi(new cv.Rect(0, 0, W, zh)), g = new cv.Mat();
+  const W = tela.width, H = tela.height, zh = Math.ceil(H * 0.2);
+  const basso = /^basso/.test(dove || ''), sx = /-sx$/.test(dove || '');
+  const y0 = basso ? H - zh : 0;
+  const rgba = cv.imread(tela), zona = rgba.roi(new cv.Rect(0, y0, W, zh)), g = new cv.Mat();
   cv.cvtColor(zona, g, cv.COLOR_RGBA2GRAY);
+  // la targhetta del nome, nelle coordinate della fascia
+  const tg = targa ? { x: targa.x * W, y: targa.y * H - y0, w: targa.w * W, h: targa.h * H } : null;
   let best = null;
   for (const soglia of [75, 50, 35, 100]) {
     const scuro = new cv.Mat(), chiaro = new cv.Mat(), k = cv.Mat.ones(3, 3, cv.CV_8U);
     cv.threshold(g, scuro, soglia, 255, cv.THRESH_BINARY_INV);
     cv.morphologyEx(scuro, scuro, cv.MORPH_CLOSE, k);
     cv.bitwise_not(scuro, chiaro);
-    // prima il chiaro chiuso dal bordo, poi il disco scuro pieno
-    best = _qzNumeroInMaschera(cv, chiaro, W, H, zh, targa, 0.45) || _qzNumeroInMaschera(cv, scuro, W, H, zh, targa, 0.6);
+    // prima il chiaro chiuso dal bordo (riquadro bianco col numero nero), poi lo scuro pieno (riquadro nero col numero chiaro)
+    best = _qzNumeroInMaschera(cv, chiaro, W, H, zh, tg, 0.45, basso, sx) || _qzNumeroInMaschera(cv, scuro, W, H, zh, tg, 0.6, basso, sx);
     [scuro, chiaro, k].forEach(x => x.delete());
     if (best) break;
   }
   [rgba, zona, g].forEach(x => x.delete());
   if (!best) return null;
   const m = Math.max(2, Math.round(W * 0.015));
-  const x = Math.max(0, best.x - m), y = Math.max(0, best.y - m);
+  const x = Math.max(0, best.x - m), y = Math.max(0, y0 + best.y - m);
   const w = Math.min(W - x, best.width + 2 * m), h = Math.min(H - y, best.height + 2 * m);
   const r4 = v => Math.round(v * 10000) / 10000;
   return { x: r4(x / W), y: r4(y / H), w: r4(w / W), h: r4(h / H) };
 }
-// nella maschera, la zona con la forma del riquadro del numero: piccola, quasi quadrata, piena almeno `pieno`, vicina a un
-// lato, nella parte alta. Fra più zone la più grande. Il bordo della figurina può toccarla solo in alto o di lato.
-function _qzNumeroInMaschera(cv, maschera, W, H, zh, targa, pieno) {
+// nella maschera (la fascia alta o bassa), la zona con la forma del riquadro del numero: piccola, quasi quadrata, piena
+// almeno `pieno`, nell'angolo indicato (`basso`, `sx`). Fra più zone la più vicina all'angolo.
+function _qzNumeroInMaschera(cv, maschera, W, H, zh, targa, pieno, basso, sx) {
   const lab = new cv.Mat(), stats = new cv.Mat(), cen = new cv.Mat();
   const n = cv.connectedComponentsWithStats(maschera, lab, stats, cen, 4, cv.CV_32S);
   const S = stats.data32S;
-  let best = null;
+  let best = null, dBest = Infinity;
   for (let i = 1; i < n; i++) {
     const r = { x: S[i * 5], y: S[i * 5 + 1], width: S[i * 5 + 2], height: S[i * 5 + 3] }, area = S[i * 5 + 4];
-    if (r.y + r.height >= zh - 1) continue;   // scende fuori dal terzo alto: è sfondo o figura
-    if (r.width < W * 0.07 || r.width > W * 0.3 || r.height < H * 0.04 || r.height > H * 0.22) continue;
+    if (r.width < W * 0.05 || r.width > W * 0.22 || r.height < H * 0.03 || r.height > H * 0.12) continue;
     const rap = r.width / r.height;
-    if (rap < 0.5 || rap > 2.6) continue;
+    if (rap < 0.6 || rap > 2.8) continue;
     if (area < r.width * r.height * pieno) continue;
-    const cx = (r.x + r.width / 2) / W;
-    if (cx > 0.36 && cx < 0.64) continue;   // vicino a un lato, non in mezzo
-    if (targa) {
-      const tx = targa.x * W, ty = targa.y * H, tw = targa.w * W, th = targa.h * H;
-      if (r.x < tx + tw && r.x + r.width > tx && r.y < ty + th && r.y + r.height > ty) continue;   // dentro la targhetta del nome
-    }
-    if (!best || r.width * r.height > best.width * best.height) best = r;
+    const dy = basso ? zh - (r.y + r.height) : r.y;               // dal bordo alto (o basso) della figurina
+    const dx = sx ? r.x : W - (r.x + r.width);                    // dal lato indicato
+    if (dy > H * 0.12 || dx > W * 0.12) continue;
+    if (targa && r.x < targa.x + targa.w && r.x + r.width > targa.x && r.y < targa.y + targa.h && r.y + r.height > targa.y) continue;   // dentro la targhetta del nome
+    if (dy + dx < dBest) { dBest = dy + dx; best = r; }
   }
   [lab, stats, cen].forEach(x => x.delete());
   return best;
@@ -76192,7 +76342,8 @@ function _qzTargaAMano(id) {
   ov.querySelector('#qz-mano-ok').onclick = () => {
     if (toccati.has('nome')) { _qzTg.trovate.set(id, sel.nome); _qzTg.mano.add(id); }
     if (toccati.has('num')) { _qzTg.numeri.set(id, sel.num); _qzTg.manoNum.add(id); }
-    ov.remove(); _qzTargheDisegna();
+    // v7.402 - e il tab «🎯 Quiz» della scheda, se è aperto
+    ov.remove(); _qzTargheDisegna(); _qzTabRidisegna();
   };
 }
 async function _qzTargheSalva() {
@@ -76235,12 +76386,128 @@ async function _qzTargheSalva() {
     if (esito) { esito.style.color = 'var(--danger)'; esito.textContent = (it ? '❌ Salvataggio fallito: ' : '❌ Save failed: ') + (e?.code || e?.message || ''); }
   }
 }
+// 🆕 v7.402 (Franco: «come admin vorrei un tab nella scheda dell'articolo dove posso vedere la foto elaborata per il quiz»;
+//    scelte: solo sugli articoli col nome o col numero stampato; foto, stato e comandi) - IL TAB «🎯 Quiz» DELLA SCHEDA, in
+//    lettura (`figdetail-tab-quiz`) e in modifica (`fe-tab-quiz`). La foto è quella del Quiz (`cloudinaryUrl(f.img)`:
+//    nessuna trasformazione nuova) con le coperture di `_qzCoperture`. I comandi sono quelli della console › Quiz per un
+//    articolo solo, e lavorano sullo stesso `_qzTg` (con `scheda` = l'id): cerca, traccia a mano, Salva, Annulla.
+//    📌 Quello che non è ancora salvato si vede nella foto e lo dice la riga dello stato («da salvare»).
+function _qzTabC(f) {
+  return !!(currentUser?.isAdmin && f && f.id && f.img && (_nomeSullaFigurina(f) || _numeroSullaFigurina(f)));
+}
+function _qzTabHTML(f) { return '<div id="qz-tab-art" data-id="' + esc(f.id) + '">' + _qzTabDentro(f) + '</div>'; }
+function _qzTabDentro(f) {
+  const it = currentLang === 'it', id = f.id, dn = _nomeSullaFigurina(f), du = _numeroSullaFigurina(f);
+  const pend = _qzTg && _qzTg.scheda === id ? _qzTg : null;
+  const sopra = pend ? { nome: pend.trovate.get(id) || null, num: (pend.numeri && pend.numeri.get(id)) || null } : null;
+  const FASCIA = { alto: it ? 'la fascia alta' : 'the top band', basso: it ? 'la fascia bassa' : 'the bottom band', centro: it ? 'la fascia centrale' : 'the middle band' };
+  // lo stato di una delle due cose: salvata (trovata o a mano), da salvare, non trovata, da cercare (e perché)
+  const stato = (b, salvata, vecchio, aMano, ripiego) => {
+    if (pend) {
+      if (!b) return '❌ ' + (it ? 'non trovata: il Quiz copre ' + ripiego + '. Tracciala a mano.' : 'not found: the quiz covers ' + ripiego + '. Draw it by hand.');
+      return '🟡 ' + (aMano ? (it ? 'tracciata a mano' : 'drawn by hand') : (it ? 'trovata' : 'found')) + (it ? ', da salvare' : ', not saved yet');
+    }
+    if (salvata) return '✅ ' + (salvata.mano ? (it ? 'tracciata a mano' : 'drawn by hand') : (it ? 'trovata' : 'found'));
+    return '⬜ ' + (it ? 'da cercare' : 'to be found') + (vecchio ? (it ? ' (la foto o la posizione sono cambiate)' : ' (photo or position changed)') : '')
+      + (it ? ': il Quiz copre ' : ': the quiz covers ') + ripiego + '.';
+  };
+  const riga = (et, v) => '<div class="detail-row"><span class="detail-label">' + et + '</span><span class="detail-value" style="text-align:right;">' + v + '</span></div>';
+  // la foto mai più larga della colonna della scheda
+  let h = '<div class="qz-foto" style="margin:0.4rem 0 0.9rem;"><span class="qz-foto-box" style="max-width:100%;"><img src="' + esc(cloudinaryUrl(f.img)) + '" alt="" style="max-width:100%;">'
+    + _qzCoperture(f, sopra).map(k => '<span class="qz-copri ' + k.cls + '"' + (k.stile ? ' style="' + k.stile + '"' : '') + '>?</span>').join('') + '</span></div>';
+  if (dn) h += riga(it ? 'Targhetta del nome' : 'Name plate', stato(sopra && sopra.nome, _qzTarga(f), !!f.nomeBox && !_qzTarga(f), pend && pend.mano.has(id), FASCIA[dn] || FASCIA.alto));
+  if (du) h += riga(it ? 'Riquadro del numero' : 'Number box', stato(sopra && sopra.num, _qzNumero(f), !!f.numBox && !_qzNumero(f), pend && pend.manoNum && pend.manoNum.has(id), it ? 'l\'angolo ' + ({ 'alto-dx': 'in alto a destra', 'alto-sx': 'in alto a sinistra', 'basso-dx': 'in basso a destra', 'basso-sx': 'in basso a sinistra' }[du] || '') : 'the ' + du + ' corner'));
+  const sid = esc(id);
+  // 🆕 v7.402 (Franco: «a meno di mettere questa impostazione della posizione anche a livello di singolo articolo (override
+  //    del valore della serie/ss/famiglia)»; scelta sua: qui nel tab) - L'ECCEZIONE DELL'ARTICOLO: vuota = come sopra
+  //    (detto fra parentesi), se no vince lei. Si salva subito (`qzTabNumFig`); poi «Cerca» trova il riquadro nell'angolo nuovo.
+  const sopraNum = _numeroDaSopra(f);
+  const etSopra = (it ? 'Come la serie' : 'Same as series') + ' (' + (_numFigOpzioniHTML(sopraNum || 'no', false).match(/selected>([^<]*)</) || [])[1] + ')';
+  h += riga(it ? 'Posizione numero su questo articolo' : 'Number position on this item',
+    '<select class="form-input" style="width:auto;font-size:0.85rem;padding:0.2rem 0.4rem;" onchange="qzTabNumFig(\'' + sid + '\', this.value)">' + _numFigOpzioniHTML(f.numFig, true, etSopra) + '</select>');
+  h += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.6rem;margin-top:0.9rem;">'
+    + '<button type="button" class="btn-secondary btn-admin" onclick="qzTabCerca(\'' + sid + '\')">🔍 ' + (it ? 'Cerca' : 'Find') + '</button>'
+    + '<button type="button" class="btn-secondary btn-admin" onclick="qzTabAMano(\'' + sid + '\')">✏️ ' + (it ? 'Traccia a mano' : 'Draw by hand') + '</button>'
+    + (pend ? '<button type="button" class="btn-primary btn-admin" onclick="qzTabSalva()">' + (it ? 'Salva' : 'Save') + '</button>'
+      + '<button type="button" class="btn-secondary btn-admin" onclick="qzTabAnnulla()">' + (it ? 'Annulla' : 'Cancel') + '</button>' : '')
+    + '<span id="qz-tab-stato" style="font-size:0.85rem;"></span><span id="qz-targhe-esito" style="font-size:0.85rem;"></span></div>';
+  return h;
+}
+// v7.402 - salva l'eccezione della posizione del numero sull'articolo (vuota = la si toglie), come salva i riquadri
+async function qzTabNumFig(id, val) {
+  const it = currentLang === 'it';
+  const f = getData('figurines', []).find(x => x.id === id);
+  const s = f && getData('series', []).find(x => x.id === f.seriesId);
+  const crudo = s && (s.items || []).find(x => x.id === id);
+  if (!crudo) return;
+  const v = _numFigValido(val);
+  const rec = { ...crudo, seriesId: crudo.seriesId || f.seriesId };
+  if (v) rec.numFig = v; else delete rec.numFig;
+  try {
+    await _salvaFigurineInBlocco([rec]);
+    if (v) f.numFig = v; else delete f.numFig;
+    if (_qzTg && _qzTg.scheda === id) _qzTg = null;   // quello trovato prima era per l'angolo di prima
+    toast(it ? '✅ Posizione del numero salvata: ora premi «Cerca»' : '✅ Number position saved: now press «Find»', 'success');
+  } catch (e) {
+    console.error('qzTabNumFig', e);
+    toast((it ? '❌ Salvataggio fallito: ' : '❌ Save failed: ') + (e?.code || e?.message || ''), 'error');
+  }
+  _qzTabRidisegna();
+}
+function _qzTabRidisegna() {
+  const el = document.getElementById('qz-tab-art');
+  if (!el) return;
+  const f = getData('figurines', []).find(x => x.id === el.dataset.id);
+  if (f) el.innerHTML = _qzTabDentro(f);
+}
+// il lavoro della scheda: un articolo solo, partendo da quello che è salvato (così «a mano» ritocca uno dei due e tiene l'altro)
+function _qzTabLavoro(f) {
+  if (_qzTg && _qzTg.scheda === f.id) return _qzTg;
+  const t = _qzTarga(f), n = _qzNumero(f);
+  _qzTg = { trovate: new Map([[f.id, t]]), mano: new Set(t && t.mano ? [f.id] : []), numeri: new Map([[f.id, n]]), manoNum: new Set(n && n.mano ? [f.id] : []), scheda: f.id };
+  return _qzTg;
+}
+async function qzTabCerca(id) {
+  const f = getData('figurines', []).find(x => x.id === id);
+  if (!f) return;
+  const it = currentLang === 'it', st = document.getElementById('qz-tab-stato');
+  if (st) st.textContent = it ? 'Cerco…' : 'Searching…';
+  let b = null, bn = null;
+  try {
+    const { cv } = await _tsOpenCV();
+    const bmp = await createImageBitmap(await (await fetch(_qzUrlTarga(f), { mode: 'cors' })).blob());
+    const dn = _nomeSullaFigurina(f), du = _numeroSullaFigurina(f);
+    if (dn) b = _qzTrovaTarga(cv, bmp, dn);
+    if (du) bn = _qzTrovaNumero(cv, bmp, b, du);   // v7.402: l'angolo
+  } catch (e) { console.warn('qzTabCerca', id, e); }
+  _qzTg = { trovate: new Map([[id, b]]), mano: new Set(), numeri: new Map([[id, bn]]), manoNum: new Set(), scheda: id };
+  _qzTabRidisegna();
+}
+function qzTabAMano(id) {
+  const f = getData('figurines', []).find(x => x.id === id);
+  if (!f) return;
+  _qzTabLavoro(f);
+  _qzTargaAMano(id);
+}
+async function qzTabSalva() {
+  if (!_qzTg || !_qzTg.scheda) return;
+  await _qzTargheSalva();
+  _qzTabRidisegna();
+}
+function qzTabAnnulla() {
+  if (_qzTg && _qzTg.scheda) _qzTg = null;
+  _qzTabRidisegna();
+}
 async function salvaQuizCfg() {
   const it = currentLang === 'it', esito = document.getElementById('admin-quiz-esito');
   const d = { id: 'quiz', domandeElenco: _QZ_CFG.elenco || [] };   // v7.400: le domande restano com'erano
   document.querySelectorAll('[data-qz-cfg]').forEach(i => { const v = String(i.value).trim(); d[i.dataset.qzCfg] = v === '' ? _QZ_CFG_DI_SEMPRE[i.dataset.qzCfg] : Math.round(+v); });
   if (!(d.domande >= 1)) { if (esito) { esito.style.color = 'var(--danger)'; esito.textContent = it ? '❌ Le domande per partita devono essere almeno 1.' : '❌ At least 1 question per game.'; } return; }
-  d.tda = [...document.querySelectorAll('[data-qz-tda]')].filter(i => i.checked).map(i => i.dataset.qzTda);
+  // 🔄 v7.402 - le spunte sono della tabella serie/sottoserie × tipologia (`tdaMatrice`); `tda` resta com'era
+  d.tda = _QZ_CFG.tda;
+  const m = {};
+  document.querySelectorAll('[data-qz-riga][data-qz-tda]').forEach(i => { if (i.checked) (m[i.dataset.qzRiga] = m[i.dataset.qzRiga] || []).push(i.dataset.qzTda); });
+  d.tdaMatrice = _qzMatriceDaSalvare(m);
   try {
     await fsSave('settings', { id: 'quiz', ...d });
     _impostaQuiz(d);
@@ -79621,7 +79888,7 @@ function updateBellBadge() {
 // si dimenticherebbe. E' il difetto che questo file ha registrato piu' volte di ogni altro.
 // 📌 L'elenco e' SEPARATO da `_FE_TAB`: sono due schede diverse e possono avere tab diversi -
 // in lettura non c'e' niente da modificare, in modifica non c'e' niente da sfogliare.
-const _FD_TAB = ['generale', 'pagine', 'ebay', 'vendita'];   // v7.322: + «Ebay» (chiave `vendita`: `ebay` è già il tab Annunci)   // v7.258: + Doppi (solo admin); 🔄 v7.312: le Copie hanno una sezione loro (`_copieInRiga`)
+const _FD_TAB = ['generale', 'pagine', 'ebay', 'vendita', 'quiz'];   // v7.402: + «🎯 Quiz» (solo admin, `_qzTabC`)   // v7.322: + «Ebay» (chiave `vendita`: `ebay` è già il tab Annunci)   // v7.258: + Doppi (solo admin); 🔄 v7.312: le Copie hanno una sezione loro (`_copieInRiga`)
 
 // 🆕 v6.888 - LA BARRA DEI TAB DELLA VISTA IN LETTURA SI COSTRUISCE DA UN ELENCO.
 // 🔴 Era scritta a mano con due bottoni, e i tab adesso possono essere due o tre secondo il
@@ -79634,7 +79901,9 @@ const _FD_TAB = ['generale', 'pagine', 'ebay', 'vendita'];   // v7.322: + «Ebay
 //    per primo, e non c'e' un secondo posto che lo dichiara.
 function _tabNavLettura(voci) {
   if (voci.length < 2) return '';
-  return '<div style="display:flex;gap:0.5rem;border-bottom:1px solid var(--border);margin-bottom:1rem;">'
+  // 🔄 v7.402 (Franco: «non vedo il tab quiz») - la fila va a capo, come in modifica dalla v7.334: con «🎯 Quiz» i tab
+  //    sono cinque e nella colonna stretta della scheda l'ultimo finiva fuori, invisibile
+  return '<div style="display:flex;flex-wrap:wrap;gap:0.5rem;border-bottom:1px solid var(--border);margin-bottom:1rem;">'
     + voci.map((v, n) =>
         '<button type="button" id="figdetail-tab-btn-' + v.k + '" onclick="switchFigDetailTab(\'' + v.k + '\')" '
         + 'style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid '
@@ -81361,6 +81630,8 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     // 🔄 v7.318 (Franco: «rinomina il tab "eBay" in "Annunci"») - solo il nome: la chiave resta `ebay`
     _voci.push({ k: 'ebay', et: '🏷️ ' + (currentLang === 'it' ? 'Annunci' : 'Listings') });
     _voci.push({ k: 'vendita', et: '🛒 Ebay' });   // v7.322
+    const _quizTab = _qzTabC(f);   // v7.402 - «🎯 Quiz»: solo col nome o col numero stampato
+    if (_quizTab) _voci.push({ k: 'quiz', et: '🎯 Quiz' });
     const _doppi1 = _doppiTabC(f);   // v7.262 - con tutti e due i campi spenti (Doppioni) il tab non c'è
     // 🗑️ v7.312 - qui il tab «🧾 Copie» entrava nella barra (v7.258): adesso ha la sua sezione sotto le foto (`_copieInRiga`)
     const tabNav = _tabNavLettura(_voci);
@@ -81370,6 +81641,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
       (_pagLett ? '<div id="figdetail-tab-pagine" style="display:none;">' + _pagLett + '</div>' : '') +
       '<div id="figdetail-tab-ebay" style="display:none;">' + ebayRows.join('') + '</div>' +
       '<div id="figdetail-tab-vendita" style="display:none;">' + venditaRows.join('') + '</div>' +   // v7.322
+      (_quizTab ? '<div id="figdetail-tab-quiz" style="display:none;">' + _qzTabHTML(f) + '</div>' : '') +   // v7.402
       _sfogliaCodaDetail() + _codaAzioniDetail(bottomButtons);
     _copieInRiga(_doppi1 ? _bloccoDoppiLettura(f) : '', 'figdetail-tab-doppi');   // v7.312
     // v6.103 - dopo l'innerHTML, altrimenti i due contenitori non esistono ancora.
@@ -83580,7 +83852,7 @@ let editingFeEbayImgFileSave = null;
 // mano; al terzo sarebbero diventate tre, e il giorno del quarto una si dimenticherebbe - e' il
 // difetto che questo file ha registrato piu' volte di ogni altro: due elenchi che devono dire per
 // forza la stessa cosa. Qui si cicla, e un tab nuovo si aggiunge a questa riga.
-const _FE_TAB = ['generale', 'pagine', 'ebay', 'vendita'];   // v7.322: + «Ebay», come in lettura (`_FD_TAB`)   // v7.258: + Doppi; 🔄 v7.312: le Copie hanno una sezione loro (`_copieInRiga`)
+const _FE_TAB = ['generale', 'pagine', 'ebay', 'vendita', 'quiz'];   // v7.402: + «🎯 Quiz», come in lettura   // v7.322: + «Ebay», come in lettura (`_FD_TAB`)   // v7.258: + Doppi; 🔄 v7.312: le Copie hanno una sezione loro (`_copieInRiga`)
 
 // 🆕 v7.258 (Franco) - IL TAB «DOPPI» DELLA SCHEDA IN MODIFICA: la Disponibilità (un numero, `disponibili`, su ogni
 //    articolo; il clone non la copia) e, solo sulle fcr base, la Disponibilità totale in sola lettura (`_dispTotaleFcr`),
@@ -86037,6 +86309,8 @@ function switchToEditMode(figId) {
     '<button type="button" id="fe-tab-btn-ebay" onclick="switchFeTab(\'ebay\')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🏷️ ' + (currentLang === 'it' ? 'Annunci' : 'Listings') + '</button>' +
     // 🆕 v7.322 - il tab «Ebay» dopo «Annunci», come in lettura (Franco: «per me non ci sono mai differenze tra un form in lettura ed in modifica»)
     '<button type="button" id="fe-tab-btn-vendita" onclick="switchFeTab(\'vendita\')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🛒 Ebay</button>' +
+    // 🆕 v7.402 - «🎯 Quiz», solo admin e solo col nome o col numero stampato (`_qzTabC`)
+    (_qzTabC(f) ? '<button type="button" id="fe-tab-btn-quiz" onclick="switchFeTab(\'quiz\')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🎯 Quiz</button>' : '') +
     // 🆕 v7.258 - il tab «Doppi», su ogni tipologia; v7.262: se la matrice dei Doppioni accende almeno un campo
     // 🗑️ v7.312 - qui c'era il tab «🧾 Copie» (v7.258, v7.263): adesso ha la sua sezione sotto le foto (`_copieInRiga`)
     // 🆕 v7.392 - la rotellina delle impostazioni della scheda, in fondo a destra della fila dei tab
@@ -86853,6 +87127,8 @@ function switchToEditMode(figId) {
     '<button id="fe-ebay-remove-bg-btn" type="button" onclick="removeBgFromEbay()" class="btn-foto" style="width:100%;margin-top:0.4rem;">\u2728 ' + (currentLang === 'it' ? 'Rimuovi sfondo' : 'Remove background') + '</button>' +
     '</div>';
   html += '</div>'; // chiude fe-tab-ebay
+  // 🆕 v7.402 - il tab «🎯 Quiz», come in lettura: la foto del Quiz con le coperture, lo stato e i comandi
+  if (_qzTabC(f)) html += '<div id="fe-tab-quiz" style="display:none;">' + _qzTabHTML(f) + '</div>';
   // 🆕 v7.258 (Franco: «crea un tab nella form di dettaglio di ogni tipologia di articolo, chiamato "Doppi", e metti il
   //    campo Disponibilità qui») - dopo Ebay
   // 🔄 v7.312 - le Copie non stanno più qui: la loro sezione sotto le foto la riempie `_copieInRiga`, dopo il disegno
@@ -99948,6 +100224,7 @@ async function deleteLevelClassifica(id) {
 async function renderClassifica() {
   const el = document.getElementById('classifica-list');
   if (!el) return;
+  try { _renderClassificaQuiz(); } catch (e) { console.error('_renderClassificaQuiz', e); }   // v7.402 - sotto, quella del Quiz
   el.innerHTML = '<div class="empty-state"><div class="empty-icon">⏳</div><p class="empty-title">' + (currentLang === 'it' ? 'Caricamento...' : 'Loading...') + '</p></div>';
   // Show anon info banner for logged-in non-admin users
   const anonBanner = document.getElementById('classifica-anon-banner');
@@ -100087,6 +100364,67 @@ async function renderClassifica() {
         ${isTop3 ? trophies[idx] : (medal ? `<span style="font-size:1.5rem;">${medal}</span>` : '')}
       </div>
     </div>`;
+  }).join('');
+}
+// 🆕 v7.402 (Franco: «mettiamo qui anche la classifica del Quiz; dopo quella della mia lista … falle praticamente uguali al
+//    netto del mero contenuto informativo») - LA CLASSIFICA DEL QUIZ NELLA PAGINA DELLE CLASSIFICHE. Chi c'è e in che
+//    ordine lo dice `_qzClassifica` (record, poi chi l'ha fatto prima), come nella pagina del Quiz. La riga è quella della
+//    lista (`cl-row`: posizione, avatar, nome con bandiera e «utente dal», punteggio, coppe e medaglie, gli stessi colori
+//    e le stesse regole per gli anonimi); cambia il contenuto: sotto il nome la data del record, a destra i punti.
+function _renderClassificaQuiz() {
+  const el = document.getElementById('classifica-quiz-list');
+  if (!el) return;
+  const it = currentLang === 'it';
+  const righe = _qzClassifica().map(u => {
+    if (u.username) return u;
+    if (currentUser && u.id === currentUser.id) return { ...u, username: currentUser.username, avatar: currentUser.avatar };
+    if (currentUser?.isAdmin) { const vero = getData('users', []).find(x => x && x.id === u.id); if (vero) return { ...u, username: vero.username, avatar: vero.avatar }; }
+    return { ...u, username: '' };
+  });
+  if (!righe.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">🎯</div><p class="empty-title">' + (it ? 'Ancora nessuna partita in classifica.' : 'No games in the leaderboard yet.') + '</p></div>';
+    return;
+  }
+  const medals = ['🥇', '🥈', '🥉', '🏅', '🏅', '🏅', '🏅', '🏅', '🏅', '🏅'];
+  const trophies = [
+    '<span style="font-size:2rem;">🏆</span>',
+    '<span style="font-size:2rem;filter:grayscale(1) brightness(1.8);">🏆</span>',
+    '<span style="font-size:2rem;filter:sepia(1) saturate(0.5) brightness(0.8);">🏆</span>'
+  ];
+  let anonCount = 0;
+  el.innerHTML = righe.map((user, idx) => {
+    const position = idx + 1, isTop3 = position <= 3, medal = position <= 10 ? medals[idx] : '';
+    const isMe = currentUser && user.id === currentUser.id;
+    const isAnon = user.isAnonymous && !currentUser?.isAdmin && !isMe;
+    if (user.isAnonymous && !isMe) anonCount++;
+    const nome = isAnon || !user.username ? (it ? 'Collezionista Anonimo ' : 'Anonymous Collector ') + (anonCount || 1) : user.username;
+    const bordoAv = isTop3 ? 'var(--accent)' : 'var(--border)';
+    const avatar = isAnon
+      ? '<div style="width:40px;height:40px;border-radius:50%;background:var(--card2);border:2px solid ' + bordoAv + ';display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;">🕵️</div>'
+      : (user.avatar
+        ? '<div style="width:40px;height:40px;border-radius:50%;background:url(\'' + esc(user.avatar) + '\') center/cover;border:2px solid ' + bordoAv + ';flex-shrink:0;"></div>'
+        : '<div style="width:40px;height:40px;border-radius:50%;background:var(--card2);border:2px solid ' + bordoAv + ';display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:var(--muted);flex-shrink:0;">' + esc((user.username || '?')[0].toUpperCase()) + '</div>');
+    const notaAdmin = user.isAnonymous && currentUser?.isAdmin ? ' <span style="font-size:0.75rem;color:var(--warn);">🕵️ ' + (it ? 'anonimo' : 'anonymous') + '</span>' : '';
+    const notaIo = isMe && user.isAnonymous
+      ? ' <span style="font-size:0.78rem;color:var(--warn);font-family:var(--font-ui);">' + (it ? '(tu 🕵️ — nome anonimizzato)' : '(you 🕵️ — anonymous name)') + '</span>'
+      : isMe ? ' <span style="font-size:0.78rem;color:var(--accent);font-family:var(--font-ui);">' + (it ? '(tu)' : '(you)') + '</span>' : '';
+    const sfondo = isMe ? (isTop3 ? 'rgba(181,255,46,0.1)' : 'rgba(181,255,46,0.04)') : (isTop3 ? 'rgba(181,255,46,0.05)' : 'var(--card)');
+    const bordo = isMe ? 'rgba(181,255,46,0.5)' : (isTop3 ? 'rgba(181,255,46,0.2)' : 'var(--border)');
+    const loc = it ? 'it-IT' : 'en-GB';
+    const dal = !isAnon ? '<span style="font-size:0.92rem;color:var(--text);font-family:var(--font-body);font-weight:400;">(' + (it ? 'utente dal' : 'member since') + ' ' + (user.joined ? new Date(user.joined).toLocaleDateString(loc) : '—') + ')</span>' : '';
+    const bandiera = !isAnon && user.nationalityCode ? '<img src="' + flagUrl(user.nationalityCode) + '" title="' + esc(user.nationalityName || '') + '" style="width:22px;height:15px;object-fit:cover;border-radius:2px;">' : '';
+    const quando = user.quizRecordData ? new Date(user.quizRecordData).toLocaleDateString(loc) : '—';
+    return '<div class="cl-row" style="background:' + sfondo + ';border:1px solid ' + bordo + ';border-radius:var(--radius-lg);padding:0.4rem 1rem;margin-bottom:0.3rem;display:flex;align-items:center;gap:1rem;">'
+      + '<div class="cl-pos" style="font-size:1.1rem;width:40px;text-align:center;flex-shrink:0;font-family:var(--font-ui);color:' + (isTop3 ? 'var(--accent)' : 'var(--text)') + ';">#' + position + '</div>'
+      + '<div class="cl-avatar">' + avatar + '</div>'
+      + '<div style="flex:1;">'
+      + '<div style="font-family:var(--font-ui);font-size:1.15rem;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span style="color:var(--nome-entita);">' + esc(nome) + '</span>' + notaAdmin + notaIo + bandiera + dal + '</div>'
+      + '<div style="font-size:0.82rem;color:var(--text);margin-top:2px;">' + (it ? 'record del ' : 'record set on ') + esc(quando) + '</div>'
+      + '</div>'
+      + '<div style="display:flex;align-items:center;gap:0.75rem;">'
+      + '<div style="text-align:right;"><div style="font-family:var(--font-ui);font-size:1.1rem;color:var(--accent);">' + _codaPunti(user.quizRecord.toLocaleString(it ? 'it-IT' : 'en-US')) + '</div></div>'
+      + (isTop3 ? trophies[idx] : (medal ? '<span style="font-size:1.5rem;">' + medal + '</span>' : ''))
+      + '</div></div>';
   }).join('');
 }
 
