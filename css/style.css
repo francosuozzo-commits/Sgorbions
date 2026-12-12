@@ -2162,8 +2162,12 @@ footer {
      pari — se restassero 1fr/1.4fr i due quadrati sarebbero di lato diverso e il difetto
      tornerebbe piu' grosso di prima. Il modale resta largo: le foto crescono tutte e due. */
   #fig-detail-modal .modal { max-width: min(1320px, 97vw) !important; }
+  /* 🐞 v7.402 (Franco: «se la rimpicciolisco, c'è solo la barra di scorrimento verticale; manca quella orizzontale») -
+     con la finestra stretta la colonna delle foto resta di 740px e si stringeva solo quella dei campi, fino a 130px:
+     i tasti e i tab finivano sotto le foto e niente sbordava, quindi la barra orizzontale non serviva mai. Con un minimo
+     di 380px la griglia sborda, e la scheda (`overflow-y: auto`, che vale anche in orizzontale) mostra la barra. */
   #fig-detail-modal .modal > div:nth-child(2) {
-    grid-template-columns: 1fr 740px !important;
+    grid-template-columns: minmax(380px, 1fr) 740px !important;
   }
   /* \U0001F534 v6.637 — ANCORATE ALLA CLASSE, NON ALLA POSIZIONE.
      Qui c'era «#fig-detail-photo > div» e «#fig-detail-photo > div > div:last-child».
@@ -2602,7 +2606,12 @@ footer {
   .cl-row > .cl-avatar { grid-column: 1; grid-row: 2; display: flex; justify-content: center; }
   .cl-row > div:nth-child(3) { grid-column: 2; grid-row: 1 / 3; min-width: 0; }
   .cl-row > div:nth-child(4) { grid-column: 3; grid-row: 1 / 3; }
+  /* v7.402 - la classifica del Quiz, come quella della lista: una colonna (a destra non ha i livelli) */
+  .classifica-quiz-grid { grid-template-columns: 1fr !important; gap: 1.2rem !important; }
+  .classifica-quiz-grid > div:last-child { display: none; }
 }
+/* v7.402 - con il Quiz nascosto agli utenti (v7.399) anche la sua classifica */
+body.qz-nascosto #classifica-quiz-wrap { display: none !important; }
 
 /* ---- v5.823 — INVENTARIO: 4 SERIE PER RIGA SU TELEFONO ----
    La griglia delle serie (.grid-3 = auto-fill minmax(300px,1fr)) su telefono cadeva a una
@@ -3073,6 +3082,14 @@ footer {
 .serie-nav-col > .serie-nav-btn { margin: 0 !important; align-self: stretch; }
 /* il posto di una freccia che non c'è: occupa la sua misura e non si vede né si clicca */
 .serie-nav-posto { visibility: hidden; pointer-events: none; }
+/* 🔄 v7.402 PROVA (Franco: «prova a scrivere "Prossima serie" e "Prossima sezione" su due righe. Stessa cosa per
+   precedente. Restringendo la larghezza del quadrato contenitore») - nella testata della serie le scritte dei tasti
+   vanno a capo a ogni parola (`min-content`: due parole, due righe), e il tasto si stringe con loro. I tasti «stessa
+   sezione …» (v7.400, prima spenti per prova) hanno quattro parole: vanno a capo a metà col <br> di `parolaSS`. */
+@media (min-width: 861px) {
+  #series-detail div:has(> #detail-name) .serie-nav-btn .serie-nav-scritta { white-space: normal; width: min-content; }
+  #series-detail div:has(> #detail-name) .sez-nav-serie .serie-nav-scritta { white-space: nowrap; width: auto; }
+}
 @media (min-width: 861px) { .serie-nav-col-prec { margin-right: 1.5rem; } .serie-nav-col-succ { margin-left: 1.5rem; } }
 @media (max-width: 860px) { .serie-nav-col { display: contents; } .sez-nav-btn { display: none !important; } }
 @media (min-width: 861px) { .serie-nav-btn.serie-nav-prec { margin-right: 1.5rem; } .serie-nav-btn.serie-nav-succ { margin-left: 1.5rem; } }
