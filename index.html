@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.401">
+<link rel="stylesheet" href="css/style.css?v=7.402">
 
 
 <style>
@@ -799,6 +799,25 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 #qz-linguetta:hover .wz-ling-corta, #qz-linguetta:focus-visible .wz-ling-corta { display: none; }
 #qz-linguetta:hover .wz-ling-lunga, #qz-linguetta:focus-visible .wz-ling-lunga { max-width: 26rem; opacity: 1; }
 @media (max-width: 860px) { #qz-linguetta { display: none !important; } }
+/* 🆕 v7.402 (Franco) - «📤 Export liste» passa dalla barra alla colonna delle linguette: blu come le sorelle dell'utente.
+   Sul computer la voce della barra si spegne; sul telefono resta nel panino (lì le linguette non ci sono). */
+#exp-linguetta { align-items: center; gap: 0.5rem; padding: 0.6rem 0.8rem 0.6rem 0.9rem; border: none; cursor: pointer;
+  background: var(--action); color: #fff; font-family: var(--font-ui); font-weight: 700;
+  font-size: 0.9rem; white-space: nowrap; box-shadow: 3px 3px 12px rgba(0,0,0,0.45); box-sizing: border-box; }
+#exp-linguetta:hover { filter: brightness(1.12); }
+#exp-linguetta .wz-ling-lunga { display: inline-block; max-width: 0; overflow: hidden; opacity: 0; transition: opacity 0.2s ease; }
+#exp-linguetta:not(:hover):not(:focus-visible) .wz-ling-lunga { position: absolute; }
+#exp-linguetta:hover .wz-ling-corta, #exp-linguetta:focus-visible .wz-ling-corta { display: none; }
+#exp-linguetta:hover .wz-ling-lunga, #exp-linguetta:focus-visible .wz-ling-lunga { max-width: 26rem; opacity: 1; }
+@media (max-width: 860px) { #exp-linguetta { display: none !important; } }
+@media (min-width: 861px) { #nav-wantlist { display: none !important; } }
+/* 🆕 v7.402 (Franco: «sopra le linguette … una etichetta con scritto "Azioni rapide"; sfondo bianco e scritta nera») -
+   fissa in cima al bordo destro, dove stava «Impersona»; Impersona, la sua finestrella e la colonna scendono della sua
+   altezza (regole di v7.118 e v7.120 più sotto, ritoccate). Solo sul desktop. */
+#linguette-titolo { position: fixed; right: 0; top: 80px; z-index: 900; background: #fff; color: #000;
+  font-family: var(--font-ui); font-weight: 700; font-size: 0.8rem; line-height: 1; padding: 0.4rem 0.8rem;
+  border-radius: 8px 0 0 8px; box-shadow: -3px 3px 12px rgba(0,0,0,0.45); white-space: nowrap; pointer-events: none; }
+@media (max-width: 860px) { #linguette-titolo { display: none !important; } }
 /* 🆕 v7.400 (Franco) - sotto «serie precedente/prossima serie», la freccia della sezione e accanto, verso l'esterno,
    «stessa sezione serie precedente/prossima serie» (`_disegnaNavSezione`); la scritta lunga va su due righe. Sul
    telefono le frecce delle sezioni sono spente (style.css), e con loro la coppia */
@@ -857,6 +876,10 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 .qz-copri-num-sx, .qz-copri-num-dx { top: 0; width: 24%; height: 17%; }
 .qz-copri-num-sx { right: auto; border-radius: 8px 0 6px 0; }
 .qz-copri-num-dx { left: auto; border-radius: 0 8px 0 6px; }
+/* 🆕 v7.402 - il numero in basso (Franco: «in alto o in basso»): l'angolo coperto quando il riquadro non è trovato */
+.qz-copri-num-basso { top: auto; bottom: 0; }
+.qz-copri-num-sx.qz-copri-num-basso { border-radius: 0 6px 0 8px; }
+.qz-copri-num-dx.qz-copri-num-basso { border-radius: 6px 0 8px 0; }
 .qz-domanda { font-family: var(--font-ui); font-size: 1.15rem; text-align: center; margin-bottom: 0.8rem; }
 .qz-casella { width: 100%; font-size: 1.05rem; margin-bottom: 0.8rem; }
 .qz-tasti { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 0.6rem; }
@@ -1047,6 +1070,11 @@ details.br-passo[open] > summary.br-passo-tit { margin-bottom: 0.7rem; }
 #linguette { left: auto; right: 0; align-items: flex-end; }
 #linguette > button { border-radius: 12px 0 0 12px !important; padding: 0.6rem 0.9rem 0.6rem 0.8rem !important; box-shadow: -3px 3px 12px rgba(0,0,0,0.45) !important; }
 body:has(#imp-linguetta[style*="flex"]) #linguette { top: 130px; }
+/* 🔄 v7.402 - sopra tutte c'è l'etichetta «Azioni rapide» (`#linguette-titolo`, 80px): tutto scende di 36px */
+#imp-linguetta { top: 116px; }
+#imp-pannello { top: 166px; }
+#linguette { top: 116px; }
+body:has(#imp-linguetta[style*="flex"]) #linguette { top: 166px; }
 /* 🆕 v7.120 (Franco: «una linguetta admin arancio sulla dx, chiamala "Togli macchie"») - in cima alla colonna, quindi
    subito sotto «Impersona»; la accende `_aggiornaLinguettaImpersona` solo per l'admin. */
 #mac-linguetta { display: none; align-items: center; gap: 0.5rem; border: none; cursor: pointer;
@@ -2814,6 +2842,9 @@ button.back-btn { color:#ffffff; }
 <!-- 🔄 v7.107 (Franco: «chiamala "Riprendi il Questionario"; e mostrala solo quando lo mostreresti come "Riprendi"») -
      il nome nuovo (chiave sua, `wz.lingCorta`: «Questionario» resta la voce della barra) e, al passaggio del mouse,
      «Riprendi il Questionario Sgorbions»; c'è solo con `body.wz-ripresa` (vedi `_wzNomePulsanti`). -->
+<!-- 🆕 v7.402 (Franco: «sopra le linguette che ci sono nel lato dx dello schermo, metti una etichetta con scritto
+     "Azioni rapide"; sfondo bianco e scritta nera») - sopra tutte, anche sopra «🎭 Impersona»; solo sul desktop, come loro -->
+<div id="linguette-titolo" data-i18n="ling.titolo">Azioni rapide</div>
 <!-- 🆕 v7.110 - le linguette in una colonna (`#linguette`, regola nell'index): si impilano da sole -->
 <div id="linguette">
 <!-- 🆕 v7.120 (Franco) - «Togli macchie»: solo admin, arancio, prima della colonna blu (sotto «Impersona») -->
@@ -2850,6 +2881,13 @@ button.back-btn { color:#ffffff; }
 <button type="button" id="br-linguetta" onclick="apriBrochureNav()" aria-label="Crea la Brochure Sgorbions" style="display:none;">
   <span class="wz-ling-corta">📖 <span data-i18n="br.lingCorta">Brochure</span></span>
   <span class="wz-ling-lunga" data-i18n="br.linguetta">Crea la Brochure Sgorbions</span>
+</button>
+<!-- 🆕 v7.402 (Franco: «Il pulsante Export Liste lo spostiamo li, come bottone laterale solamente») - a chi ha fatto
+     l'accesso, come era la voce della barra (la accende `updateNavUser`); sul computer la voce della barra non c'è più,
+     sul telefono (dove le linguette non ci sono) resta nel panino -->
+<button type="button" id="exp-linguetta" onclick="showPage('wantlist')" aria-label="Export liste" style="display:none;">
+  <span class="wz-ling-corta">📤 <span data-i18n="nav.wantlist">Export liste</span></span>
+  <span class="wz-ling-lunga">📤 <span data-i18n="nav.wantlist">Export liste</span></span>
 </button>
 <!-- 🆕 v7.395 (Franco: il Quiz Sgorbions, «una voce nel menu e una linguetta a sinistra sul computer, come per la Brochure») -
      per tutti, anche senza accesso; sul telefono c'è la voce del panino `#nav-quiz` -->
@@ -2940,13 +2978,14 @@ button.back-btn { color:#ffffff; }
     <a onclick="apriWizardLista()" id="nav-questionario" class="solo-wz" data-i18n-html="nav.questionarioBreve" style="text-align:center;line-height:1.15;">Questionario</a>
     <a onclick="apriMiaLista()" data-page="lamialista" id="nav-mialista-dsk" data-i18n-html="nav.miaListaDsk" style="display:none;">La <em>mia lista</em></a>
     <a onclick="showPage('wishlist')" data-page="wishlist" id="nav-wishlist" style="display:none;position:relative;"><span data-i18n="nav.wishlist">Ciò che cerco</span><span id="nav-wishlist-badge" style="display:none;position:absolute;top:-6px;right:-10px;background:var(--danger);color:#fff;font-size:0.65rem;font-weight:bold;border-radius:50%;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 3px;"></span></a>
-    <a onclick="showPage('classifica')" data-page="classifica" id="nav-classifica" style="display:none;" data-i18n="nav.classifica">🏆 Classifica</a>
+    <a onclick="showPage('classifica')" data-page="classifica" id="nav-classifica" style="display:none;" data-i18n="nav.classifica">🏆 Classifiche</a>
     <a onclick="showPage('newsletter')" id="nav-newsletter-btn" style="display:none;">📧 Newsletter</a>
     <!-- 🆕 v7.395 - «🎯 Quiz Sgorbions» nel panino del telefono, per tutti; nel panino sotto Brochure (`order` 14) -->
     <!-- 🔄 v7.399 (Franco: «nella navbar, aggiungere la voce "Quiz Sgorbions" prima di Contatti») - anche sul computer:
          spostata qui dal fondo delle voci del panino e tolta la regola che la spegneva sopra gli 860px. Nel panino il
          posto resta quello di `order` (style.css). La linguetta `#qz-linguetta` resta. -->
-    <a onclick="showPage('quiz')" id="nav-quiz">🎯 Quiz Sgorbions</a>
+    <!-- 🔄 v7.402 (Franco: «nella navbar, Quiz Sgorbions diventa solo Quiz») - l'icona resta, come 🏆 Classifica -->
+    <a onclick="showPage('quiz')" id="nav-quiz">🎯 Quiz</a>
     <a onclick="showPage('contact')" data-page="contact" data-i18n="nav.contact">Contatti</a>
     </div>
     <!-- 🆕 v6.341 (Franco) — LA RICERCA GLOBALE IN NAVBAR, dopo Contatti. Solo admin, solo desktop.
@@ -5494,6 +5533,21 @@ di tutte le serie</button>
         </div>
       </div>
 
+      <!-- 🆕 v7.402 (Franco: «Classifica diventa Classifiche e mettiamo qui anche la classifica del Quiz; dopo quella della mia
+           lista; per il titolo, usa lo stesso font della classifica superiore; anzi, un po per tutto; falle praticamente uguali
+           al netto del mero contenuto informativo») - LA CLASSIFICA DEL QUIZ: stesso titolo (`section-title titolo-pagina`),
+           stessa colonna a sinistra, righe disegnate come quelle della lista (`_renderClassificaQuiz`). Spenta con il Quiz
+           (`body.qz-nascosto`). -->
+      <div id="classifica-quiz-wrap" style="margin-top:2.5rem;">
+        <div class="section-header">
+          <h2 class="section-title titolo-pagina">🎯 <span data-i18n="classifica.quiz">Classifica del Quiz</span></h2>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 360px;gap:2rem;align-items:start;" class="classifica-quiz-grid">
+          <div id="classifica-quiz-list"></div>
+          <div></div>
+        </div>
+      </div>
+
       <!-- Visibile solo all'admin: ricalcolo una tantum dei punteggi pubblici -->
       <div id="classifica-admin-backfill" style="display:none;margin-top:2.5rem;background:var(--card2);border-radius:12px;padding:1.25rem;border:1px solid rgba(var(--warn-rgb),0.3);">
         <h4 style="font-family:var(--font-ui);margin-bottom:0.75rem;">🏆 Ricalcolo punteggi rarità pubblici</h4>
@@ -6097,7 +6151,8 @@ di tutte le serie</button>
           <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.88rem;margin-top:0.6rem;" class="form-label">
             <span>Posizione numero sull'articolo</span>
             <select id="series-num-fig-input" class="form-input" style="width:auto;font-size:0.85rem;padding:0.2rem 0.4rem;">
-              <option value="no">Numero assente</option><option value="alto">Numero in alto</option>
+              <!-- 🔄 v7.402 (Franco) - i quattro angoli; il vecchio «alto» si legge «In alto a destra» (`_numFigValido`) -->
+              <option value="no">Numero assente</option><option value="alto-dx">In alto a destra</option><option value="alto-sx">In alto a sinistra</option><option value="basso-dx">In basso a destra</option><option value="basso-sx">In basso a sinistra</option>
             </select>
           </label>
           </div>
@@ -7759,7 +7814,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.401"></script>
+<script src="js/app.js?v=7.402"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7783,7 +7838,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.401'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.402'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
