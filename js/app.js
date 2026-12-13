@@ -1,6 +1,17 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.406 - Modificati index.html (cache-buster) e js/app.js. SET DOPPI (Franco): (1) «Dettagli set doppi», la serie 3 sulle
+//          fcr («sono fcr»): le righe sono le fcr base; i valori salvati fino alla v7.405 sotto l'id della fpa li prende la
+//          fcr collegata, set per set, solo in memoria (`_dsDaFpa`, `daFpa`; 256 fpa → 256 fcr, una a una). (2) MANCOLISTE:
+//          nella tendina delle serie solo quelle con la Quantità scritta (oggi Serie 1, 2, 3). Nuova prova-v7406; adattate
+//          prova-v7255 e v7257 (la meccanica della tabella si prova sulla serie 3 vestita da fpa). (3) I SET COI NOMI:
+//          «Aggiungi set» chiede il nome (suggerito il numero più alto + 1; anche «R1»), l'elenco sta in `set` del
+//          documento (senza: «1» … `nSet` come prima); ✎ rinomina e 🗑 elimina (con conferma) in testa a ogni colonna; la
+//          serie 2 parte da zero set. (4) «📋 Incolla valori» si chiama «📋 Applica valori massivamente» (Franco).
+//          LOGIN (Franco: «l'occhio che mostra cosa si sta digitando»): 👁/🙈 nella casella della password di login e
+//          registrazione (`.pwd-occhio`, `mostraNascondiPassword`). 🐞 «Azioni rapide» (`#linguette-titolo`) la vedevano
+//          tutti, anche i non autenticati: nasce spenta e la accende `_aggiornaLinguettaImpersona` solo per l'admin.
 // v7.405 - Modificati index.html (cache-buster) e js/app.js. QUIZ (Franco): (1) il titolo subito sotto la barra, anche da
 //          telefono (`#page-quiz .qz-sopra`); (2) risposta giusta su tre righe: «Esatto !», «È proprio NOME.» (`.qz-a-capo`),
 //          «+ n punti» (`.qz-delta` a capo, anche per «Peccato» ed «Era»); (3) «Domanda successiva» blu (`.btn-primary`)
@@ -30999,6 +31010,19 @@ function toggleLangDropdown() {
   _apriChiudiTendina(dd, document.getElementById('lang-switcher'));
 }
 
+// 🆕 v7.406 (Franco: «nella pagina di login, rispetto al campo password, puoi mettere l'occhio che mostra cosa si sta
+//    digitando?») - il tasto accanto alla casella la passa da password a testo e indietro; 👁 nascosta, 🙈 in chiaro
+function mostraNascondiPassword(btn) {
+  const inp = btn && btn.previousElementSibling;
+  if (!inp) return;
+  const it = currentLang === 'it', vedi = inp.type === 'password';
+  inp.type = vedi ? 'text' : 'password';
+  btn.textContent = vedi ? '🙈' : '👁';
+  const t = vedi ? (it ? 'Nascondi la password' : 'Hide the password') : (it ? 'Mostra la password' : 'Show the password');
+  btn.title = t;
+  btn.setAttribute('aria-label', t);
+  inp.focus();
+}
 function openAuth(tab) {
   document.getElementById('auth-modal').classList.remove('hidden');
   switchAuthTab(tab);
@@ -33165,7 +33189,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.405';
+const JS_VERSION = 'v7.406';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -50696,7 +50720,11 @@ function renderAdminMancoliste() {
   const box = document.getElementById('admin-mancoliste-box');
   if (!box) return;
   const it = currentLang === 'it';
-  const serie = getData('series', []).slice().sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
+  // 🔄 v7.406 (Franco: «nella tendina che ti permette di selezionare la serie, non ha senso mostrare serie per le quali non
+  //    sono definiti set doppi») - solo le serie con almeno un articolo che ha la «Quantità» scritta e sopra zero (oggi
+  //    Serie 1, 2 e 3). Una serie nuova entra quando le si scrive la Quantità dalla scheda di un suo articolo
+  const conSet = new Set(getData('figurines', []).filter(f => typeof f.quante === 'number' && f.quante > 0).map(f => f.seriesId));
+  const serie = getData('series', []).filter(s => conSet.has(s.id)).sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
   if (!serie.some(s => s.id === _ml.sid)) _ml.sid = '';
   const s = serie.find(x => x.id === _ml.sid);
   const tipi = s ? _mlTipiDi(s.id) : [];
@@ -50783,8 +50811,11 @@ const _DS_SERIE = [
   { k: 's1', nome: 'Serie 1', sid: 'B8YNfd4pqHtf3UIqcvef' },
   // 🆕 v7.405 (Franco: «in Dettagli set doppi, aggiungi un tab chiamato "Serie 2", che sia dedicato alla Serie 2»; «la tda è
   //    fcr») - le righe sono le figurine con retro base; si parte da un set, gli altri si aggiungono con «Aggiungi set»
-  { k: 's2', nome: 'Serie 2', sid: 'jHhmIp2y5duQseZcRHsK', tipo: 'figurines', set: 1 },
-  { k: 's3', nome: 'Serie 3', sid: '0UqtlWyqCJtFliPTLk8Y', tipo: 'attaccare', set: 9 },
+  // 🔄 v7.406 (Franco: «il bottone aggiungi set vedo che parte da 1. no») - zero set: il primo lo nomina «Aggiungi set»
+  { k: 's2', nome: 'Serie 2', sid: 'jHhmIp2y5duQseZcRHsK', tipo: 'figurines', set: 0 },
+  // 🔄 v7.406 (Franco: «sono fcr») - le righe sono le figurine con retro base; i valori già salvati sulle fpa li porta
+  //    `_dsDaFpa` (`daFpa`)
+  { k: 's3', nome: 'Serie 3', sid: '0UqtlWyqCJtFliPTLk8Y', tipo: 'figurines', set: 9, daFpa: true },
   { k: 's4', nome: 'Serie 4', sid: 'WVfuV0mSvyNkLcPQYnCk' },
 ];
 // (Franco: «"pox defect" scrivilo in azzurro, "recupero" scrivilo in rosso») - `testo` è il colore della scritta
@@ -50803,8 +50834,17 @@ const _DS_VALORI = [
 // `filtri`: per ogni set il valore che le righe devono avere ('*' = tutti)
 // `spDa`, `spA`: i set di «Sposta set» (v7.256)
 // `tabella`: il filtro su tutta la tabella ('*' = nessuno; v7.257)
-let _ds = { sub: 's3', dati: {}, nSet: {}, filtri: {}, tabella: '*', spDa: '1', spA: '2' };
-const _dsNumSet = conf => _ds.nSet[conf.sid] || conf.set;
+let _ds = { sub: 's3', dati: {}, nSet: {}, nomi: {}, filtri: {}, tabella: '*', spDa: '1', spA: '2' };
+// 🔄 v7.406 (Franco: «quando premo Aggiungi set, me ne deve chiedere il numero. Il numero preimpostato (max + 1) deve essere
+//    solo un suggerimento. Inoltre il set deve potersi chiamare anche R1, non solo un numero») - I SET SONO UN ELENCO DI
+//    NOMI: `set` nel documento della serie (['1', …, '9', 'R1']), nell'ordine in cui sono stati aggiunti. Chi non l'ha
+//    ancora scritto vale come prima: «1» … `nSet` (o `conf.set`). Le celle restano `celle.<id articolo>.<nome del set>`,
+//    e per i set numerati il nome è il numero di sempre: i valori salvati non cambiano chiave.
+// `_dsNomi` accetta anche un numero (n set, «1» … «n»): così chi passa ancora un conteggio continua a funzionare
+const _dsNumeri = k => Array.from({ length: k || 0 }, (_, i) => String(i + 1));
+const _dsNomi = s => Array.isArray(s) ? s : _dsNumeri(s);
+const _dsSetDi = conf => _ds.nomi[conf.sid] || _dsNumeri(_ds.nSet[conf.sid] || conf.set || 0);
+const _dsNumSet = conf => _dsSetDi(conf).length;
 const _dsDocId = sid => 'dettagliSet_' + sid;
 const _dsValore = (celle, id, n) => { const r = celle[id]; return r && Object.prototype.hasOwnProperty.call(r, n) ? r[n] : 'Ho'; };
 const _dsStile = v => { const x = _DS_VALORI.find(y => y.v === v) || {};
@@ -50814,7 +50854,7 @@ const _dsStile = v => { const x = _DS_VALORI.find(y => y.v === v) || {};
 //    dov'è anche se non rispetta più il filtro, finché non si cambia un filtro
 // 🆕 v7.257 (Franco: «un filtro anche a livello di tutta la tabella: se seleziono "recupero" deve mostrare le sole righe
 //    nelle quali almeno una colonna ha il valore "recupero"»; «chiamalo "Filtra tabella"») - vale insieme ai filtri dei set
-const _dsPassaTabella = (celle, id, nSet) => _ds.tabella === '*' || Array.from({ length: nSet || 0 }, (_, i) => String(i + 1)).some(n => _dsValore(celle, id, n) === _ds.tabella);
+const _dsPassaTabella = (celle, id, nSet) => _ds.tabella === '*' || _dsNomi(nSet).some(n => _dsValore(celle, id, n) === _ds.tabella);
 const _dsPassa = (celle, id, nSet) => Object.entries(_ds.filtri).every(([n, v]) => v === '*' || _dsValore(celle, id, n) === v) && _dsPassaTabella(celle, id, nSet);
 function _dsFiltraTabella(v) {
   _ds.tabella = v;
@@ -50822,7 +50862,7 @@ function _dsFiltraTabella(v) {
 }
 // per la tendina di «Filtra tabella»: quante righe hanno almeno una volta ogni valore, fra quelle che passano i filtri dei set
 function _dsContiTabella(arts, celle, nSet) {
-  const set = Array.from({ length: nSet }, (_, i) => String(i + 1)), conti = {};
+  const set = _dsNomi(nSet), conti = {};
   arts.filter(f => Object.entries(_ds.filtri).every(([n, v]) => v === '*' || _dsValore(celle, f.id, n) === v)).forEach(f => {
     new Set(set.map(n => _dsValore(celle, f.id, n))).forEach(v => { conti[v] = (conti[v] || 0) + 1; });
   });
@@ -50854,28 +50894,157 @@ async function _dsCarica(sid) {
   const { doc, getDoc } = window._fb;
   const snap = await getDoc(doc(db, 'settings', _dsDocId(sid))), dati = (snap.exists() && snap.data()) || {};
   if (Number.isInteger(dati.nSet) && dati.nSet > 0) _ds.nSet[sid] = dati.nSet;
-  return (_ds.dati[sid] = dati.celle || {});
+  if (Array.isArray(dati.set)) _ds.nomi[sid] = dati.set.map(String);   // v7.406: l'elenco dei nomi vince sul conteggio
+  const celle = dati.celle || {}, conf = _DS_SERIE.find(x => x.sid === sid);
+  if (conf && conf.daFpa) _dsDaFpa(celle, sid);
+  return (_ds.dati[sid] = celle);
+}
+// 🆕 v7.406 (Franco: la serie 3 «sono fcr») - LA SERIE 3 PASSA DALLE FPA ALLE FCR. I valori salvati fino alla v7.405 stanno
+//    sotto l'id della fpa; ogni fpa base della serie 3 è collegata alla sua fcr (`baseFigurineId`, 256 su 256, una a una,
+//    stesso numero: misurato il 14/12). Qui, solo in memoria, ogni fcr prende set per set il valore della sua fpa dove il
+//    suo manca: nel database non si riscrive niente, e quello che si scrive da ora va sotto l'id della fcr e vince.
+function _dsDaFpa(celle, sid) {
+  getData('figurines', []).forEach(f => {
+    if (f.seriesId !== sid || _aggTipoDi(f) !== 'attaccare' || !f.baseFigurineId || !celle[f.id]) return;
+    const suo = celle[f.baseFigurineId] || (celle[f.baseFigurineId] = {});
+    Object.keys(celle[f.id]).forEach(n => { if (!Object.prototype.hasOwnProperty.call(suo, n)) suo[n] = celle[f.id][n]; });
+  });
 }
 // «Aggiungi set»: una colonna in più, dopo la conferma; le sue celle nascono «Ho» come le altre
 async function _dsAggiungiSet() {
   if (!currentUser?.isAdmin) return;
   const it = currentLang === 'it', conf = _DS_SERIE.find(x => x.k === _ds.sub);
-  if (!conf || !conf.set) return;
-  const n = _dsNumSet(conf) + 1;
-  if (!await _finestraConferma({ titolo: '🧾 ' + (it ? 'Set doppi' : 'Duplicate sets'),
-    testo: it ? conf.nome + '\nAggiungi il set ' + n + ': la tabella avrà una colonna in più, «Set ' + n + '», con tutte le celle a «Ho».\n\nConfermi ?'
-              : conf.nome + '\nAdd set ' + n + ': one more column, all cells «Ho».\n\nConfirm?',
-    aCapo: true, ok: it ? 'Aggiungi' : 'Add' })) return;
+  if (!conf || !conf.tipo) return;
+  // 🔄 v7.406 (Franco: «me ne deve chiedere il numero … il numero preimpostato (max + 1) deve essere solo un suggerimento …
+  //    il set deve potersi chiamare anche R1») - si chiede il nome, col più alto dei numeri + 1 già scritto; si salva
+  //    l'elenco intero dei nomi (`set`), e la colonna nasce con tutte le celle a «Ho»
+  const attuali = _dsSetDi(conf);
+  const n = await _dsChiediNomeSet(conf, attuali, _dsSuggerito(attuali));
+  if (!n) return;
+  const nuovi = attuali.concat(n);
   try {
     const { doc, setDoc } = window._fb;
-    await setDoc(doc(db, 'settings', _dsDocId(conf.sid)), { nSet: n }, { merge: true });
+    await setDoc(doc(db, 'settings', _dsDocId(conf.sid)), { set: nuovi }, { merge: true });
   } catch (e) {
     console.error('_dsAggiungiSet', e);
     toast((it ? '❌ Salvataggio fallito: ' : '❌ Save failed: ') + (e?.code || e?.message || 'errore'), 'error');
     return;
   }
-  _ds.nSet[conf.sid] = n;
+  _ds.nomi[conf.sid] = nuovi;
   toast(it ? '✅ Aggiunto il set ' + n : '✅ Set ' + n + ' added', 'success');
+  renderAdminDettagliSet();
+}
+// il suggerimento: il più alto dei set con un nome tutto numero, più uno (nessuno: 1)
+function _dsSuggerito(nomi) {
+  const num = nomi.filter(x => /^\d+$/.test(x)).map(Number);
+  return String((num.length ? Math.max(...num) : 0) + 1);
+}
+// un nome va bene se è corto, fatto di lettere, cifre, spazi, «-» o «_», e non c'è già (maiuscole e minuscole uguali)
+function _dsNomeSetErrore(nome, nomi, it) {
+  if (!nome) return it ? 'Scrivi il nome del set' : 'Write the set name';
+  if (!/^[A-Za-z0-9][A-Za-z0-9 _-]{0,11}$/.test(nome)) return it ? 'Solo lettere, cifre, spazi, «-» e «_», al massimo 12' : 'Letters, digits, spaces, «-» and «_» only, 12 at most';
+  if (nomi.some(x => x.toLowerCase() === nome.toLowerCase())) return it ? 'Il set «' + nome + '» c\'è già' : 'Set «' + nome + '» already exists';
+  return '';
+}
+// la finestra che chiede il nome: torna il nome scritto, o null (✕, Esc, clic sullo sfondo)
+// v7.406 - `vecchio`: c'è quando si rinomina (titolo e frase cambiano, il tasto dice «Rinomina»)
+function _dsChiediNomeSet(conf, nomi, suggerito, vecchio) {
+  return new Promise(resolve => {
+    const it = currentLang === 'it';
+    document.getElementById('ds-nome-modal')?.remove();
+    const ov = document.createElement('div');
+    ov.className = 'modal-overlay';
+    ov.id = 'ds-nome-modal';
+    ov.innerHTML = '<div class="modal" style="max-width:460px;width:94vw;">'
+      + '<div class="modal-header"><h2 class="modal-title">🧾 ' + (vecchio ? (it ? 'Rinomina il set ' : 'Rename set ') + esc(vecchio) : (it ? 'Aggiungi set' : 'Add set')) + '</h2>'
+      + '<button type="button" class="modal-close" data-ds-esci>✕</button></div>'
+      + '<div style="padding:0 1.2rem 1.2rem;">'
+      + '<p style="font-size:0.88rem;color:var(--text);margin:0 0 0.8rem;line-height:1.5;">' + esc(conf.nome) + '<br>'
+      + (vecchio ? (it ? 'Il nome nuovo del set: un numero o un nome come R1. I valori delle celle restano.' : 'The new set name: a number or a name like R1. The cell values stay.')
+        : (it ? 'Il nome del set nuovo: un numero o un nome come R1. La colonna nasce con tutte le celle a «Ho».' : 'The new set name: a number or a name like R1. All cells start as «Ho».')) + '</p>'
+      + '<input id="ds-nome-set" class="form-input" type="text" maxlength="12" value="' + esc(suggerito) + '" style="max-width:12rem;">'
+      + '<div id="ds-nome-errore" style="font-size:0.85rem;min-height:1.2rem;margin-top:0.4rem;color:var(--danger);"></div>'
+      + '<div style="display:flex;justify-content:flex-end;margin-top:0.6rem;"><button type="button" class="btn-primary btn-admin" data-ds-ok>' + (vecchio ? (it ? 'Rinomina' : 'Rename') : (it ? 'Aggiungi' : 'Add')) + '</button></div>'
+      + '</div></div>';
+    const fine = v => { document.removeEventListener('keydown', tasto); ov.remove(); resolve(v); };
+    const prova = () => {
+      const nome = String(ov.querySelector('#ds-nome-set').value || '').trim(), err = _dsNomeSetErrore(nome, nomi, it);
+      if (err) { ov.querySelector('#ds-nome-errore').textContent = err; return; }
+      fine(nome);
+    };
+    const tasto = e => { if (e.key === 'Escape') fine(null); else if (e.key === 'Enter') prova(); };
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.hasAttribute('data-ds-esci')) fine(null); else if (e.target.hasAttribute('data-ds-ok')) prova(); });
+    document.addEventListener('keydown', tasto);
+    document.body.appendChild(ov);
+    const inp = ov.querySelector('#ds-nome-set');
+    inp.focus();
+    inp.select();
+  });
+}
+// 🆕 v7.406 (Franco: «dammi la possibilità di eliminare un set già creato e di cambiarne il nome») - I DUE TASTINI
+//    ✎ e 🗑 nell'intestazione di ogni colonna. Si lavora sulle celle in memoria, che contengono anche le chiavi delle fpa
+//    della serie 3 (`_dsDaFpa` copia e non toglie): rinominando o eliminando si sistemano tutte, così un set rifatto con
+//    lo stesso nome non si ritrova i valori vecchi. Una scrittura sola: l'elenco dei nomi e le celle toccate.
+function _dsDopoCambioNome(vecchio, nuovo) {
+  if (Object.prototype.hasOwnProperty.call(_ds.filtri, vecchio)) {
+    if (nuovo) _ds.filtri[nuovo] = _ds.filtri[vecchio];
+    delete _ds.filtri[vecchio];
+  }
+  ['spDa', 'spA', 'incSet'].forEach(k => { if (_ds[k] === vecchio) _ds[k] = nuovo || undefined; });
+}
+async function _dsRinominaSet(vecchio) {
+  if (!currentUser?.isAdmin) return;
+  const it = currentLang === 'it', conf = _DS_SERIE.find(x => x.k === _ds.sub);
+  if (!conf || !conf.tipo) return;
+  const attuali = _dsSetDi(conf);
+  if (!attuali.includes(vecchio)) return;
+  const nuovo = await _dsChiediNomeSet(conf, attuali.filter(x => x !== vecchio), vecchio, vecchio);
+  if (!nuovo || nuovo === vecchio) return;
+  const celle = _ds.dati[conf.sid] || (_ds.dati[conf.sid] = {}), nomi = attuali.map(x => x === vecchio ? nuovo : x);
+  const scritte = {};
+  try {
+    const { doc, setDoc, deleteField } = window._fb;
+    Object.keys(celle).forEach(id => {
+      if (Object.prototype.hasOwnProperty.call(celle[id], vecchio)) scritte[id] = { [nuovo]: celle[id][vecchio], [vecchio]: deleteField() };
+    });
+    await setDoc(doc(db, 'settings', _dsDocId(conf.sid)), { set: nomi, celle: scritte }, { merge: true });
+  } catch (e) {
+    console.error('_dsRinominaSet', e);
+    toast((it ? '❌ Salvataggio fallito: ' : '❌ Save failed: ') + (e?.code || e?.message || 'errore'), 'error');
+    return;
+  }
+  Object.keys(scritte).forEach(id => { celle[id][nuovo] = celle[id][vecchio]; delete celle[id][vecchio]; });
+  _ds.nomi[conf.sid] = nomi;
+  _dsDopoCambioNome(vecchio, nuovo);
+  toast(it ? '✅ Il set ' + vecchio + ' ora si chiama ' + nuovo : '✅ Set ' + vecchio + ' renamed ' + nuovo, 'success');
+  renderAdminDettagliSet();
+}
+async function _dsEliminaSet(nome) {
+  if (!currentUser?.isAdmin) return;
+  const it = currentLang === 'it', conf = _DS_SERIE.find(x => x.k === _ds.sub);
+  if (!conf || !conf.tipo) return;
+  const attuali = _dsSetDi(conf);
+  if (!attuali.includes(nome)) return;
+  const celle = _ds.dati[conf.sid] || (_ds.dati[conf.sid] = {});
+  const arts = _dsArticoli(conf), diversi = arts.filter(f => _dsValore(celle, f.id, nome) !== 'Ho').length;
+  if (!await _finestraConferma({ titolo: '🧾 ' + (it ? 'Elimina set' : 'Delete set'),
+    testo: it ? conf.nome + '\nElimini il set ' + nome + ': la colonna sparisce, e con lei i suoi valori (' + diversi + ' celle diverse da «Ho»).\nNon si può annullare.\n\nConfermi ?'
+              : conf.nome + '\nDelete set ' + nome + ': the column and its values go (' + diversi + ' cells other than «Ho»). This cannot be undone.\n\nConfirm?',
+    aCapo: true, ok: it ? 'Elimina' : 'Delete' })) return;
+  const nomi = attuali.filter(x => x !== nome), scritte = {};
+  try {
+    const { doc, setDoc, deleteField } = window._fb;
+    Object.keys(celle).forEach(id => { if (Object.prototype.hasOwnProperty.call(celle[id], nome)) scritte[id] = { [nome]: deleteField() }; });
+    await setDoc(doc(db, 'settings', _dsDocId(conf.sid)), { set: nomi, celle: scritte }, { merge: true });
+  } catch (e) {
+    console.error('_dsEliminaSet', e);
+    toast((it ? '❌ Salvataggio fallito: ' : '❌ Save failed: ') + (e?.code || e?.message || 'errore'), 'error');
+    return;
+  }
+  Object.keys(scritte).forEach(id => { delete celle[id][nome]; });
+  _ds.nomi[conf.sid] = nomi;
+  _dsDopoCambioNome(nome, null);
+  toast(it ? '✅ Eliminato il set ' + nome : '✅ Set ' + nome + ' deleted', 'success');
   renderAdminDettagliSet();
 }
 function _dsScegli(k) {
@@ -50923,7 +51092,7 @@ function _dsDaIncollare(arts, celle, testo, n, v) {
 async function _dsIncolla() {
   if (!currentUser?.isAdmin) return;
   const it = currentLang === 'it', conf = _DS_SERIE.find(x => x.k === _ds.sub);
-  if (!conf || !conf.set) return;
+  if (!conf || !conf.tipo) return;
   const n = (document.getElementById('ds-inc-set') || {}).value, v = (document.getElementById('ds-inc-val') || {}).value ?? 'Ho';
   const casella = document.getElementById('ds-inc-numeri');
   const celle = _ds.dati[conf.sid] || (_ds.dati[conf.sid] = {});
@@ -50964,7 +51133,7 @@ function _dsDaSpostare(arts, celle, da, a) {
 async function _dsSposta() {
   if (!currentUser?.isAdmin) return;
   const it = currentLang === 'it', conf = _DS_SERIE.find(x => x.k === _ds.sub);
-  if (!conf || !conf.set) return;
+  if (!conf || !conf.tipo) return;
   const da = (document.getElementById('ds-sp-da') || {}).value, a = (document.getElementById('ds-sp-a') || {}).value;
   if (!da || !a || da === a) { toast(it ? 'Scegli due set diversi' : 'Pick two different sets', 'error'); return; }
   const celle = _ds.dati[conf.sid] || (_ds.dati[conf.sid] = {});
@@ -50989,7 +51158,7 @@ async function _dsSposta() {
   renderAdminDettagliSet();
 }
 function _dsTabellaHTML(conf, celle, it) {
-  const arts = _dsArticoli(conf), set = Array.from({ length: _dsNumSet(conf) }, (_, i) => String(i + 1));
+  const arts = _dsArticoli(conf), set = _dsSetDi(conf);   // v7.406: i nomi dei set ('1', …, 'R1')
   const th = 'padding:5px 8px;font-size:0.76rem;color:var(--accent2);font-weight:600;text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
   const td = 'padding:3px 6px;font-size:0.82rem;color:var(--text);border-bottom:1px solid var(--border);';
   const tendina = 'padding:2px 2px;font-size:0.78rem;border:1px solid var(--border2);border-radius:6px;';
@@ -50999,16 +51168,16 @@ function _dsTabellaHTML(conf, celle, it) {
   //    i valori che ci sono in quel set fra le righe che passano GLI ALTRI filtri, col numero di righe; quella scelta
   //    resta sempre. (Franco, baco: «il colore delle celle filtrate si applica come sfondo alla tendina del filtro
   //    stesso») - la tendina del filtro resta neutra; un filtro acceso si vede dal bordo azzurro.
-  const filtro = n => { const f = _ds.filtri[n] ?? '*', conti = _dsContiFiltro(arts, celle, n, set.length);
+  const filtro = n => { const f = _ds.filtri[n] ?? '*', conti = _dsContiFiltro(arts, celle, n, set);
     const voci = _DS_VALORI.filter(x => conti[x.v] || x.v === f);
     return '<select onchange="_dsFiltra(\'' + n + '\', this.value)" title="' + (it ? 'Filtra per questo set' : 'Filter by this set') + '" style="' + tendina + _dsStile('Ho')
       + (f === '*' ? '' : 'border-color:var(--info);box-shadow:0 0 0 1px var(--info);') + '">'
       + '<option value="*"' + (f === '*' ? ' selected' : '') + '>' + (it ? 'Tutti' : 'All') + '</option>'
       + voci.map(x => '<option value="' + esc(x.v) + '"' + (x.v === f ? ' selected' : '') + '>' + esc(x.v || (it ? x.it : x.en)) + ' (' + (conti[x.v] || 0) + ')</option>').join('') + '</select>'; };
-  const visibili = arts.filter(f => _dsPassa(celle, f.id, set.length)).length;
+  const visibili = arts.filter(f => _dsPassa(celle, f.id, set)).length;
   // v7.257 - «Filtra tabella», prima della riga di «Filtra set»: stesse regole delle voci (solo i valori presenti, col
   //    numero delle righe che li hanno almeno una volta), stessa tendina neutra
-  const contiT = _dsContiTabella(arts, celle, set.length), ft = _ds.tabella;
+  const contiT = _dsContiTabella(arts, celle, set), ft = _ds.tabella;
   const filtroTabella = '<label style="font-size:0.88rem;color:var(--info);margin-right:0.3rem;">' + (it ? 'Filtra tabella' : 'Filter table') + '</label>'
     + '<select onchange="_dsFiltraTabella(this.value)" style="' + tendina + _dsStile('Ho') + (ft === '*' ? '' : 'border-color:var(--info);box-shadow:0 0 0 1px var(--info);') + '">'
     + '<option value="*"' + (ft === '*' ? ' selected' : '') + '>' + (it ? 'Tutti' : 'All') + '</option>'
@@ -51017,7 +51186,7 @@ function _dsTabellaHTML(conf, celle, it) {
   // v7.256 - il riquadro «Incolla valori» (vedi `_dsIncolla`); set e valore restano quelli scelti l'ultima volta
   const et = 'font-size:0.88rem;color:var(--info);margin-right:0.3rem;';
   const incolla = '<details style="margin-bottom:0.9rem;"' + (_ds.incollaAperto ? ' open' : '') + ' ontoggle="_ds.incollaAperto = this.open">'
-    + '<summary style="cursor:pointer;font-family:var(--font-ui);font-weight:700;font-size:0.9rem;">' + (it ? '📋 Incolla valori' : '📋 Paste values') + '</summary>'
+    + '<summary style="cursor:pointer;font-family:var(--font-ui);font-weight:700;font-size:0.9rem;">' + (it ? '📋 Applica valori massivamente' : '📋 Apply values in bulk')   /* 🔄 v7.406 (Franco: «"Incolla valori" -> "Applica valori massivamente"») */ + '</summary>'
     + '<div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:0.8rem;margin-top:0.6rem;">'
     + '<label style="' + et + '">Set</label><select id="ds-inc-set" onchange="_ds.incSet = this.value" style="' + tendina + _dsStile('Ho') + '">'
     + set.map(n => '<option value="' + n + '"' + (n === _ds.incSet ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>'
@@ -51050,12 +51219,15 @@ function _dsTabellaHTML(conf, celle, it) {
     + '<div style="overflow:auto;max-height:78vh;"><table style="border-collapse:collapse;">'
     + '<thead style="position:sticky;top:0;z-index:2;">'
     + '<tr><th style="' + th + 'background:var(--bg);">N.</th><th style="' + th + 'background:var(--bg);">' + (it ? 'Nome' : 'Name') + '</th>'
-    + set.map(n => '<th style="' + th + 'background:var(--bg);">Set ' + n + '</th>').join('') + '</tr>'
+    // v7.406 - accanto al nome, ✎ rinomina e 🗑 elimina (`_dsRinominaSet`, `_dsEliminaSet`)
+    + set.map(n => '<th style="' + th + 'background:var(--bg);">Set ' + esc(n)
+      + ' <button type="button" title="' + (it ? 'Rinomina questo set' : 'Rename this set') + '" onclick="_dsRinominaSet(\'' + esc(n) + '\')" style="background:none;border:none;cursor:pointer;color:var(--action-admin);font-size:0.8rem;padding:0 2px;">✎</button>'
+      + '<button type="button" title="' + (it ? 'Elimina questo set' : 'Delete this set') + '" onclick="_dsEliminaSet(\'' + esc(n) + '\')" style="background:none;border:none;cursor:pointer;font-size:0.75rem;padding:0 2px;">🗑</button></th>').join('') + '</tr>'
     // v7.256 (Franco: «non trovo il filtro per valore della tendina») - la riga dei filtri si dichiara
     // 🔄 v7.257 (Franco: «quello attuale lo rinomini in "filtra set"»)
     + '<tr><th style="' + th + 'background:var(--bg);"></th><th style="' + th + 'background:var(--bg);text-align:right;color:var(--info);">' + (it ? 'Filtra set ▸' : 'Filter set ▸') + '</th>' + set.map(n => '<th style="' + th + 'background:var(--bg);">' + filtro(n) + '</th>').join('') + '</tr>'
     + '</thead>'
-    + arts.map(f => '<tr' + (_dsPassa(celle, f.id, set.length) ? '' : ' style="display:none;"') + '><td style="' + td + 'font-variant-numeric:tabular-nums;">' + (f.number || '') + '</td><td style="' + td + 'white-space:nowrap;">' + esc(_mlNome(f)) + '</td>'
+    + arts.map(f => '<tr' + (_dsPassa(celle, f.id, set) ? '' : ' style="display:none;"') + '><td style="' + td + 'font-variant-numeric:tabular-nums;">' + (f.number || '') + '</td><td style="' + td + 'white-space:nowrap;">' + esc(_mlNome(f)) + '</td>'
       + set.map(n => { const v = _dsValore(celle, f.id, n);
         return '<td style="' + td + '"><select data-ds-serie="' + esc(conf.sid) + '" data-ds-id="' + esc(f.id) + '" data-ds-set="' + n + '" onchange="_dsCambia(this)" style="' + tendina + _dsStile(v) + '">' + opzioni(v) + '</select></td>'; }).join('')
       + '</tr>').join('')
@@ -51069,7 +51241,8 @@ function renderAdminDettagliSet() {
   const conf = _DS_SERIE.find(x => x.k === _ds.sub) || _DS_SERIE.find(x => x.k === 's3');
   const testa = '<div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:1rem;">'
     + _DS_SERIE.map(x => '<button type="button" class="admin-subtab' + (x.k === conf.k ? ' active' : '') + '" onclick="_dsScegli(\'' + x.k + '\')">' + esc(x.nome) + '</button>').join('') + '</div>';
-  if (!conf.set) { box.innerHTML = testa + '<p style="color:var(--text);">' + (it ? 'Da definire.' : 'To be defined.') + '</p>'; return; }
+  // 🔄 v7.406 - «da definire» chi non ha la tipologia (la serie 2 parte da zero set ed è già definita)
+  if (!conf.tipo) { box.innerHTML = testa + '<p style="color:var(--text);">' + (it ? 'Da definire.' : 'To be defined.') + '</p>'; return; }
   box.innerHTML = testa + '<p style="color:var(--text);">' + (it ? 'Carico…' : 'Loading…') + '</p>';
   _dsCarica(conf.sid).then(celle => {
     if (_ds.sub === conf.k) box.innerHTML = testa + _dsTabellaHTML(conf, celle, it);
@@ -74103,6 +74276,10 @@ function _aggiornaLinguettaImpersona() {
   ling.innerHTML = '<span class="wz-ling-corta">🎭</span><span class="wz-ling-lunga">' + (imp ? (currentLang === 'it' ? '🎭 Torna admin' : '🎭 Back to admin') : (currentLang === 'it' ? '🎭 Impersona' : '🎭 Impersonate')) + '</span>';
   const pan = document.getElementById('imp-pannello');
   if (pan && (imp || !admin)) pan.style.display = 'none';
+  // 🐞 v7.406 (Franco: «il tasto "Azioni rapide" lo vediamo tutti e anche da non autenticati. era un tasto admin») -
+  //    l'etichetta nasce spenta (index.html) e si accende con Impersona: admin, o admin che sta impersonando
+  const tit = document.getElementById('linguette-titolo');
+  if (tit) tit.style.display = (admin || imp) ? '' : 'none';
   // v7.120 - la linguetta delle macchie, solo per l'admin (impersonando le macchie si vedono comunque)
   const mac = document.getElementById('mac-linguetta');
   if (mac) {
