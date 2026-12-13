@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.404">
+<link rel="stylesheet" href="css/style.css?v=7.405">
 
 
 <style>
@@ -834,6 +834,11 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 #qz-sfondo::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(5,2,15,0.75) 100%); }
 @keyframes qz-raggi { to { transform: rotate(360deg); } }
 .qz-sopra { position: relative; z-index: 1; }
+/* 🔄 v7.405 (Franco: «il Quiz: fallo iniziare alla stessa altezza del Questionario»; «anche da mobile il Quiz deve
+   cominciare più in alto, perché c'è uno spazio vuoto prima») - la sezione perde il suo margine alto (40px da computer):
+   il titolo sta subito sotto la barra, dove il Questionario mette il suo. L'id batte le regole di `.section` dei tagli
+   da telefono, quindi vale per tutte le misure */
+#page-quiz .qz-sopra { padding-top: 0.4rem; }
 .qz-simbolo { position: absolute; bottom: -12vh; line-height: 1; opacity: 0.45; z-index: 1; animation: qz-sale linear infinite; filter: drop-shadow(0 0 8px rgba(255,209,102,0.35)); }
 @keyframes qz-sale { 0% { transform: translateY(0) rotate(-15deg) scale(0.9); } 50% { transform: translateY(-62vh) rotate(15deg) scale(1.1); } 100% { transform: translateY(-125vh) rotate(-15deg) scale(0.9); } }
 .qz-volo { position: absolute; left: 0; z-index: 1; height: auto; opacity: 0.5; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.5); display: block; line-height: 0; }
@@ -886,7 +891,10 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 .qz-msg { text-align: center; font-size: 1.05rem; margin: 0.4rem 0 0.6rem; }
 .qz-si { color: var(--success); }
 .qz-no { color: var(--danger); }
-.qz-delta { font-family: var(--font-ui); margin-left: 0.4rem; }
+/* 🔄 v7.405 (Franco: «quando dici "Esatto ! + n punti!" vai a capo, per dire "+ n punti!"») - il punteggio della risposta
+   su una riga sua, sotto la frase; vale per tutti e tre gli esiti (giusta, sbagliata, non risposta) */
+.qz-delta { display: block; font-family: var(--font-ui); margin-top: 0.2rem; }
+.qz-a-capo { display: block; margin-top: 0.2rem; }
 .qz-opzioni { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.4rem 0 0.6rem; }
 .qz-opzione { padding: 0.6rem 1rem; border-radius: 10px; border: 1px solid var(--border2); background: var(--bg2); color: var(--text); font-family: var(--font-ui); font-size: 1rem; cursor: pointer; }
 .qz-opzione:hover { border-color: var(--action); }
@@ -1964,6 +1972,8 @@ button.back-btn { color:#ffffff; }
    sulla stessa riga») - resta dov'è in altezza, si centra nella testata (larga 1100px e centrata, quindi nello schermo).
    Il `display` inline `none` di `_applicaChiusuraTestata` vince ancora: qui si decide solo quando è acceso. */
 @media (min-width:861px) { #series-hero-toggle { display:block; width:fit-content; margin-left:auto; margin-right:auto; } }
+/* 🆕 v7.405 - «📖 Legenda» sotto di lui, centrato allo stesso modo */
+@media (min-width:861px) { #serie-legenda-tasto { display:block; width:fit-content; margin-left:auto; margin-right:auto; } }
 
 /* v5.954 → v5.955 — TELEFONO: la versione sotto la fascia "SITO WEB IN COSTRUZIONE" (Franco).
    Vive dentro il contenitore sticky del banner (vedi il commento nel markup): e' l'unico posto
@@ -2852,8 +2862,12 @@ button.back-btn { color:#ffffff; }
 <!-- 🆕 v7.254 (Franco) - «Mancoliste»: solo admin, arancio, sotto «Macchie»; apre la sezione della console -->
 <!-- 🔄 v7.267 (Franco: «lo shortcut a linguetta "set doppi", rinominalo in "copie doppie" e fallo puntare a questa sezione,
      primo tab») - apre «Copie doppie», che entrando mostra sempre il primo tab -->
-<button type="button" id="ml-linguetta" onclick="showAdminTab('doppioni')" aria-label="Copie doppie"><span class="wz-ling-corta">🧾</span><span class="wz-ling-lunga">🧾 Copie doppie</span></button>
-<!-- 🆕 v7.254 (Franco: «anche per gli annunci») - all'admin e al venditore, come la voce della barra che sul desktop sparisce -->
+<!-- 🗑️ v7.405 (Franco: «voglio eliminare gli shortcut "Annunci" e "Copie doppie" della home page») - qui c'era la linguetta
+     `#ml-linguetta` «🧾 Copie doppie»: la sezione si apre dal tab della console (Dati per amministratore) e, dal telefono,
+     dalla voce del panino `#nav-copie`. Le regole css col suo nome restano: non toccano più niente -->
+<!-- 🆕 v7.254 (Franco: «anche per gli annunci») - all'admin e al venditore, come la voce della barra che sul desktop sparisce
+     🔄 v7.405 (Franco, come sopra) - all'admin non si mostra più (Annunci sta nella console, Dati per amministratore ›
+     Copie doppie › ANNUNCI); resta al venditore, perché sul desktop è la sua unica strada per gli Annunci -->
 <button type="button" id="ann-linguetta" onclick="apriAnnunciNav()" aria-label="Annunci"><span class="wz-ling-corta">📢</span><span class="wz-ling-lunga">📢 Annunci</span></button>
 <button type="button" id="wz-linguetta" class="solo-wz" onclick="apriWizardLista()" aria-label="Riprendi il Questionario Sgorbions">
   <span class="wz-ling-corta">📝 <span data-i18n="wz.lingCorta">Questionario</span></span>
@@ -3829,6 +3843,10 @@ di tutte le serie</button>
            🔄 v7.382 (Franco) - nella pagina della serie c'è sempre, anche senza famiglie, e sta subito SOPRA il
            carosello della serie (lo mette lì `_applicaChiusuraTestata`); dentro una sezione resta l'ultimo. -->
       <button id="series-hero-toggle" type="button" onclick="toggleTestataSerie()" style="display:none;margin-top:0.5rem;background:none;border:none;padding:0.3rem 0;color:var(--action);font-family:var(--font-ui);font-size:0.85rem;font-weight:600;cursor:pointer;text-align:left;text-decoration:underline;"></button>
+      <!-- 🆕 v7.405 (Franco: «una legenda tassonomica del sito, disponibile a tutti»; «dentro a un tasto "Legenda" … nella
+           pagina della serie», «sotto le numeriche») - piccolo, vestito come «Nascondi dettagli serie» e subito sotto di lui
+           (lo mette lì `_applicaChiusuraTestata`); solo nella pagina della serie. Apre `apriLegenda` -->
+      <button id="serie-legenda-tasto" type="button" onclick="apriLegenda()" style="display:none;margin-top:0.2rem;background:none;border:none;padding:0.3rem 0;color:var(--action);font-family:var(--font-ui);font-size:0.85rem;font-weight:600;cursor:pointer;text-align:left;text-decoration:underline;">📖 Legenda</button>
     </div>
   </div>
   <!-- SECTION SELECTOR -->
@@ -7819,7 +7837,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.404"></script>
+<script src="js/app.js?v=7.405"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7843,7 +7861,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.404'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.405'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
