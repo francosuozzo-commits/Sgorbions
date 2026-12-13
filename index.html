@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.405">
+<link rel="stylesheet" href="css/style.css?v=7.406">
 
 
 <style>
@@ -1972,6 +1972,11 @@ button.back-btn { color:#ffffff; }
    sulla stessa riga») - resta dov'è in altezza, si centra nella testata (larga 1100px e centrata, quindi nello schermo).
    Il `display` inline `none` di `_applicaChiusuraTestata` vince ancora: qui si decide solo quando è acceso. */
 @media (min-width:861px) { #series-hero-toggle { display:block; width:fit-content; margin-left:auto; margin-right:auto; } }
+/* 🆕 v7.406 - l'occhio della password (login e registrazione): dentro la casella, a destra; la casella lascia il posto */
+.pwd-occhio { position: relative; }
+.pwd-occhio .form-input { padding-right: 2.6rem; }
+.pwd-occhio button { position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 1.05rem; line-height: 1; padding: 0.2rem; opacity: 0.75; }
+.pwd-occhio button:hover { opacity: 1; }
 /* 🆕 v7.405 - «📖 Legenda» sotto di lui, centrato allo stesso modo */
 @media (min-width:861px) { #serie-legenda-tasto { display:block; width:fit-content; margin-left:auto; margin-right:auto; } }
 
@@ -2854,7 +2859,7 @@ button.back-btn { color:#ffffff; }
      «Riprendi il Questionario Sgorbions»; c'è solo con `body.wz-ripresa` (vedi `_wzNomePulsanti`). -->
 <!-- 🆕 v7.402 (Franco: «sopra le linguette che ci sono nel lato dx dello schermo, metti una etichetta con scritto
      "Azioni rapide"; sfondo bianco e scritta nera») - sopra tutte, anche sopra «🎭 Impersona»; solo sul desktop, come loro -->
-<div id="linguette-titolo" data-i18n="ling.titolo">Azioni rapide</div>
+<div id="linguette-titolo" data-i18n="ling.titolo" style="display:none;">Azioni rapide</div>
 <!-- 🆕 v7.110 - le linguette in una colonna (`#linguette`, regola nell'index): si impilano da sole -->
 <div id="linguette">
 <!-- 🆕 v7.120 (Franco) - «Togli macchie»: solo admin, arancio, prima della colonna blu (sotto «Impersona») -->
@@ -5660,7 +5665,10 @@ di tutte le serie</button>
       </div>
       <div class="form-group">
         <label class="form-label" style="color:var(--text);" data-i18n="form.password">Password</label>
-        <input class="form-input" type="password" id="login-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+        <!-- 🆕 v7.406 (Franco: «nella pagina di login, rispetto al campo password, puoi mettere l'occhio che mostra cosa si sta
+             digitando?») - l'occhio dentro la casella, a destra (`.pwd-occhio`, `mostraNascondiPassword`); anche nella
+             registrazione, che sta nella stessa finestra -->
+        <div class="pwd-occhio"><input class="form-input" type="password" id="login-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"><button type="button" onclick="mostraNascondiPassword(this)" aria-label="Mostra la password" title="Mostra la password">👁</button></div>
       </div>
       <button class="btn-primary" style="width:100%;margin-top:0.5rem;" onclick="doLogin()" data-i18n="auth.login.btn">Sign In</button>
       <div style="text-align:center;margin-top:0.75rem;"><button onclick="openResetModal()" style="background:none;border:none;color:var(--accent);font-size:0.85rem;cursor:pointer;text-decoration:underline;" data-i18n="auth.forgotPassword">Password dimenticata ?</button></div>
@@ -5679,7 +5687,7 @@ di tutte le serie</button>
       </div>
       <div class="form-group">
         <label class="form-label" style="color:var(--text);" data-i18n="form.password">Password</label>
-        <input class="form-input" type="password" id="reg-password" placeholder="Min. 6 characters">
+        <div class="pwd-occhio"><input class="form-input" type="password" id="reg-password" placeholder="Min. 6 characters"><button type="button" onclick="mostraNascondiPassword(this)" aria-label="Mostra la password" title="Mostra la password">👁</button></div>
       </div>
       <div class="form-group">
         <label class="form-label" style="color:var(--text);" data-i18n="form.nationality">Nazionalità *</label>
@@ -7837,7 +7845,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.405"></script>
+<script src="js/app.js?v=7.406"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7861,7 +7869,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.405'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.406'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
