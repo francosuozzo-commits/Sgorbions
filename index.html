@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.408">
+<link rel="stylesheet" href="css/style.css?v=7.409">
 
 
 <style>
@@ -818,6 +818,20 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
   font-family: var(--font-ui); font-weight: 700; font-size: 0.8rem; line-height: 1; padding: 0.4rem 0.8rem;
   border-radius: 8px 0 0 8px; box-shadow: -3px 3px 12px rgba(0,0,0,0.45); white-space: nowrap; pointer-events: none; }
 @media (max-width: 860px) { #linguette-titolo { display: none !important; } }
+/* 🔄 v7.409 (Franco: «i bottoni admin visibili sulla dx, invece di mostrarli piccoli e grandi al passaggio del mouse, non
+   mostrarmeli mai piccoli, ma nascondili sempre, mostrandoli solo alla pressione dell'unica etichetta che lasciamo, Azioni
+   rapide; quella la fai arancio admin») - per chi vede l'etichetta (admin, o admin che impersona: `body.ling-admin`, la
+   mette `_aggiornaLinguettaImpersona`) la colonna di destra e «Impersona» restano spente finché un clic sull'etichetta non
+   accende `body.ling-aperte` (`_azioniRapide`); accese, le linguette mostrano sempre la scritta lunga */
+#linguette-titolo { pointer-events: auto; cursor: pointer; background: var(--action-admin); color: #fff; font-size: 0.9rem; padding: 0.55rem 0.9rem; user-select: none; }
+#linguette-titolo:hover { background: var(--action-admin-hover); }
+#linguette-titolo::after { content: ' ▸'; }
+body.ling-aperte #linguette-titolo::after { content: ' ▾'; }
+body.ling-admin:not(.ling-aperte) #linguette,
+body.ling-admin:not(.ling-aperte) #imp-linguetta,
+body.ling-admin:not(.ling-aperte) #imp-pannello { display: none !important; }
+body.ling-admin #linguette .wz-ling-corta { display: none !important; }
+body.ling-admin #linguette .wz-ling-lunga { position: static !important; max-width: 26rem !important; opacity: 1 !important; }
 /* 🆕 v7.400 (Franco) - sotto «serie precedente/prossima serie», la freccia della sezione e accanto, verso l'esterno,
    «stessa sezione serie precedente/prossima serie» (`_disegnaNavSezione`); la scritta lunga va su due righe. Sul
    telefono le frecce delle sezioni sono spente (style.css), e con loro la coppia */
@@ -2871,7 +2885,8 @@ button.back-btn { color:#ffffff; }
      «Riprendi il Questionario Sgorbions»; c'è solo con `body.wz-ripresa` (vedi `_wzNomePulsanti`). -->
 <!-- 🆕 v7.402 (Franco: «sopra le linguette che ci sono nel lato dx dello schermo, metti una etichetta con scritto
      "Azioni rapide"; sfondo bianco e scritta nera») - sopra tutte, anche sopra «🎭 Impersona»; solo sul desktop, come loro -->
-<div id="linguette-titolo" data-i18n="ling.titolo" style="display:none;">Azioni rapide</div>
+<!-- 🔄 v7.409 - è il tasto che apre e chiude la colonna (`_azioniRapide`) -->
+<div id="linguette-titolo" data-i18n="ling.titolo" style="display:none;" role="button" tabindex="0" onclick="_azioniRapide()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_azioniRapide();}">Azioni rapide</div>
 <!-- 🆕 v7.110 - le linguette in una colonna (`#linguette`, regola nell'index): si impilano da sole -->
 <div id="linguette">
 <!-- 🆕 v7.120 (Franco) - «Togli macchie»: solo admin, arancio, prima della colonna blu (sotto «Impersona») -->
@@ -7857,7 +7872,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.408"></script>
+<script src="js/app.js?v=7.409"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7881,7 +7896,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.408'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.409'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
