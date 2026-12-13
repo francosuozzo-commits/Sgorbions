@@ -1,6 +1,22 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.405 - Modificati index.html (cache-buster) e js/app.js. QUIZ (Franco): (1) il titolo subito sotto la barra, anche da
+//          telefono (`#page-quiz .qz-sopra`); (2) risposta giusta su tre righe: «Esatto !», «È proprio NOME.» (`.qz-a-capo`),
+//          «+ n punti» (`.qz-delta` a capo, anche per «Peccato» ed «Era»); (3) «Domanda successiva» blu (`.btn-primary`)
+//          anche con la domanda aperta e con le alternative. AVVIO: `checkUnreadReplies` aspetta `window._fb` (l'errore
+//          «loadMyContactMessages TypeError» in console al caricamento; il controllo lo rifà `updateNavUser` dopo i dati).
+//          LINGUETTE (Franco: «voglio eliminare gli shortcut "Annunci" e "Copie doppie" della home page»): via
+//          `#ml-linguetta`; `#ann-linguetta` solo al venditore (per lui è l'unica strada agli Annunci dal desktop).
+//          TENDINE DELLE SERIE (Franco: «in tutte le tendine per admin che chiedono la serie», il nome breve):
+//          `_nomeSerieTendina` in 23 tendine (Annunci, Set doppi, copia, gemella, Cerca variazioni, Taglia, massivi, import).
+//          CARD DELLE FAMIGLIE nella pagina della serie: via «N figurine con retro» sotto il nome (Franco: la pagina è della
+//          serie, non della tda fcr), in tutte le serie. «Collage per tutte le famiglie» e «Vista tabellare» pieni arancio
+//          (`.btn-primary.btn-admin`, come «⚙️ Opzioni»), non più col contorno (Franco: «non sono nel look and feel admin»).
+//          📖 LEGENDA (Franco: «una legenda tassonomica del sito, disponibile a tutti»): tasto «📖 Legenda» nella pagina
+//          della serie, sotto «Nascondi dettagli serie»; finestra `apriLegenda`, voci in `_LEGENDA` (prima: Sottoserie).
+//          DETTAGLI SET DOPPI: nuovo tab «Serie 2» (da definire, come 1 e 4); il ripiego si cerca per chiave ('s3').
+//          Prove: nuova prova-v7405; adattate prova-v7255 e v7257 (la serie 3 per chiave, non per posizione).
 // v7.404 - Modificati index.html (cache-buster) e js/app.js. BROCHURE (Franco): (1) «Usa layout griglia» in «Layout di
 //          stampa», di partenza No (`_br.layoutGriglia`): con Sì la stampa va a capo come la griglia, cioè una famiglia
 //          che non sta nel resto della riga comincia da capo (`_brTagli`, `griglia`). (2) «nella stampa di versioni non
@@ -33149,7 +33165,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.404';
+const JS_VERSION = 'v7.405';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -47773,7 +47789,7 @@ function _annApriFinestra(i, sola) {
     + lab(it ? 'Serie' : 'Series')
     + '<select id="ann-serie" class="form-select" onchange="_annCambiaSerie(this.value)">'
       + '<option value="">' + (it ? '— scegli —' : '— choose —') + '</option>'
-      + _annSerie().map(s => '<option value="' + esc(s.id) + '"' + (s.id === r.seriesId ? ' selected' : '') + '>' + esc(_nomeSerie(s)) + '</option>').join('')
+      + _annSerie().map(s => '<option value="' + esc(s.id) + '"' + (s.id === r.seriesId ? ' selected' : '') + '>' + esc(_nomeSerieTendina(s)) + '</option>').join('')
     + '</select>'
     + lab(it ? 'Tipologia di articolo' : 'Item type')
     + '<select id="ann-tipo" class="form-select" onchange="_annCambiaTipo(this.value)">' + _annOpzioniTipologia(r.seriesId || '', tipoR) + '</select>'
@@ -50695,7 +50711,7 @@ function renderAdminMancoliste() {
     + '<div style="margin-bottom:1rem;">'
     + '<label style="' + et + '">' + (it ? 'Serie' : 'Series') + '</label><select id="ml-serie" onchange="_mlScegli(\'sid\', this.value)" style="' + sel + '">'
     + '<option value="">' + (it ? '— scegli —' : '— choose —') + '</option>'
-    + serie.map(x => '<option value="' + esc(x.id) + '"' + (x.id === _ml.sid ? ' selected' : '') + '>' + esc(x.name || x.id) + '</option>').join('') + '</select>'
+    + serie.map(x => '<option value="' + esc(x.id) + '"' + (x.id === _ml.sid ? ' selected' : '') + '>' + esc(_nomeSerieTendina(x)) + '</option>').join('') + '</select>'
     // 🆕 v7.391 (Franco: «un tasto di export che crea un file xls con la mancolista di tutte le serie») - accanto alla tendina,
     //    c'è anche senza una serie scelta: il file le prende tutte
     + '<button type="button" class="btn-primary btn-admin admin-anche-telefono" onclick="_mlEsportaExcel()" style="margin-left:0.8rem;padding:0.3rem 0.9rem;font-size:0.85rem;">📥 ' + (it ? 'Esporta in Excel' : 'Export to Excel') + '</button></div>';
@@ -50765,6 +50781,9 @@ function _mlVista(v) {
 //    `set` è il numero di partenza; quello vero sta nello stesso documento, campo `nSet`, scritto da «Aggiungi set».
 const _DS_SERIE = [
   { k: 's1', nome: 'Serie 1', sid: 'B8YNfd4pqHtf3UIqcvef' },
+  // 🆕 v7.405 (Franco: «in Dettagli set doppi, aggiungi un tab chiamato "Serie 2", che sia dedicato alla Serie 2»; «la tda è
+  //    fcr») - le righe sono le figurine con retro base; si parte da un set, gli altri si aggiungono con «Aggiungi set»
+  { k: 's2', nome: 'Serie 2', sid: 'jHhmIp2y5duQseZcRHsK', tipo: 'figurines', set: 1 },
   { k: 's3', nome: 'Serie 3', sid: '0UqtlWyqCJtFliPTLk8Y', tipo: 'attaccare', set: 9 },
   { k: 's4', nome: 'Serie 4', sid: 'WVfuV0mSvyNkLcPQYnCk' },
 ];
@@ -51018,7 +51037,8 @@ function _dsTabellaHTML(conf, celle, it) {
     + '<span style="font-size:0.8rem;color:var(--text);opacity:0.8;">' + (it ? 'Il set d\'arrivo prende i valori di quello di partenza, che resta com\'è.' : 'The target set takes the values of the source set.') + '</span>'
     + '</div></details>';
   return '<p style="font-size:0.85rem;color:var(--text);margin-bottom:0.8rem;line-height:1.5;max-width:900px;">'
-    + (it ? 'Una riga per ogni figurina per album base, una colonna per ogni set. Ogni scelta si salva subito, solo quella cella. Sotto ogni set, la tendina filtra le righe.'
+    // 🔄 v7.405 - la tipologia delle righe dalla serie (la serie 2 sta sulle fcr)
+    + (it ? 'Una riga per ogni ' + (conf.tipo === 'figurines' ? 'figurina con retro' : 'figurina per album') + ' base, una colonna per ogni set. Ogni scelta si salva subito, solo quella cella. Sotto ogni set, la tendina filtra le righe.'
           : 'One row per base album sticker, one column per set. Each choice is saved at once, that cell only. Under each set, the drop-down filters the rows.') + '</p>'
     + incolla + sposta
     + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:1rem;margin-bottom:0.8rem;">'
@@ -51045,7 +51065,8 @@ function renderAdminDettagliSet() {
   const box = document.getElementById('admin-dettagli-set-box');
   if (!box) return;
   const it = currentLang === 'it';
-  const conf = _DS_SERIE.find(x => x.k === _ds.sub) || _DS_SERIE[1];
+  // 🔄 v7.405 - il ripiego si cerca per chiave: con «Serie 2» in mezzo, la posizione 1 non è più la serie 3
+  const conf = _DS_SERIE.find(x => x.k === _ds.sub) || _DS_SERIE.find(x => x.k === 's3');
   const testa = '<div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:1rem;">'
     + _DS_SERIE.map(x => '<button type="button" class="admin-subtab' + (x.k === conf.k ? ' active' : '') + '" onclick="_dsScegli(\'' + x.k + '\')">' + esc(x.nome) + '</button>').join('') + '</div>';
   if (!conf.set) { box.innerHTML = testa + '<p style="color:var(--text);">' + (it ? 'Da definire.' : 'To be defined.') + '</p>'; return; }
@@ -56349,7 +56370,7 @@ function _riempiSerieGemella(s) {
   if (!sel) return;
   const it = currentLang === 'it', g = s ? _serieGemellaDi(s.id) : null;
   sel.innerHTML = '<option value="">' + (it ? '— nessuna —' : '— none —') + '</option>'
-    + _serieOrdinate(getData('series', [])).filter(x => !s || x.id !== s.id).map(x => '<option value="' + esc(x.id) + '"' + (g && g.id === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('');
+    + _serieOrdinate(getData('series', [])).filter(x => !s || x.id !== s.id).map(x => '<option value="' + esc(x.id) + '"' + (g && g.id === x.id ? ' selected' : '') + '>' + esc(_nomeSerieTendina(x)) + '</option>').join('');
   const btn = document.getElementById('series-gemella-allinea-btn');
   if (btn) btn.style.display = s && g ? '' : 'none';   // si allinea una serie salvata con la sua gemella salvata
 }
@@ -56485,7 +56506,7 @@ function _riempiRetroCondivisi(s) {
   if (!sel) return;
   const it = currentLang === 'it', c = s ? _serieRetroCondivisiDi(s.id) : null;
   sel.innerHTML = '<option value="">' + (it ? '— nessuna —' : '— none —') + '</option>'
-    + _serieOrdinate(getData('series', [])).filter(x => !s || x.id !== s.id).map(x => '<option value="' + esc(x.id) + '"' + (c && c.id === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('');
+    + _serieOrdinate(getData('series', [])).filter(x => !s || x.id !== s.id).map(x => '<option value="' + esc(x.id) + '"' + (c && c.id === x.id ? ' selected' : '') + '>' + esc(_nomeSerieTendina(x)) + '</option>').join('');
   const btn = document.getElementById('series-retro-condivisi-allinea-btn');
   if (btn) btn.style.display = s && c ? '' : 'none';
 }
@@ -60328,6 +60349,14 @@ function _nomeSerieCard(s, sempreCorto) {
   if (!s) return '';
   const corto = _nomeCortoSerie(s).trim();
   return ((sempreCorto || _isMobileViewport()) && corto) ? corto : _nomeSerie(s);
+}
+// 🆕 v7.405 (Franco: «in tutte le tendine per admin che chiedono la serie [il nome breve]. a titolo di esempio, la tendina
+// nella pagina "Copie doppie"») - IL NOME DI UNA SERIE IN UNA TENDINA DELLA CONSOLE: il breve, e senza breve il nome intero
+// (poi l'id). Lo usano le tendine di Annunci, Set doppi, copia, serie gemella, Cerca variazioni, Taglia una scansione,
+// Aggiornamenti massivi e Data import. 📌 Cambia solo la scritta: `value` e `data-name` restano l'id e il nome intero
+function _nomeSerieTendina(s) {
+  if (!s) return '';
+  return _nomeSerieCard(s, true) || s.name || s.id || '';
 }
 
 // 🆕 v6.585 (Franco: «un timbro alla foto copertina della serie — COMING SOON ! per l'Inglese e
@@ -64304,16 +64333,21 @@ function _rendiFamiglieSerie() {
   if (!s || !nomi.length) { tit.style.display = 'none'; gr.style.display = 'none'; gr.innerHTML = ''; return; }
   const it = currentLang === 'it', adm = !!currentUser?.isAdmin;
   // v7.233 - accanto al titolo, per l'admin, il collage per tutte le famiglie (`apriCollageTutteFamiglie`)
+  // 🔄 v7.405 (Franco: «i 2 tasti "Collage per tutte le famiglie" e "Vista tabellare" non sono nel look and feel admin») -
+  //    da contorno arancio (`.btn-barra-admin`) a tasti pieni `.btn-primary.btn-admin`, come «⚙️ Opzioni» della stessa pagina
   tit.innerHTML = '<span>' + (it ? 'LE FAMIGLIE DELLA SERIE' : 'THE SERIES FAMILIES') + '</span>'
-    + (adm ? ' <button type="button" class="btn-barra-admin" onclick="apriCollageTutteFamiglie()" style="font-family:var(--font-ui);font-size:0.78rem;letter-spacing:0;font-weight:600;padding:0.2rem 0.8rem;margin-left:0.8rem;vertical-align:middle;">🖼️ '
+    + (adm ? ' <button type="button" class="btn-primary btn-admin" onclick="apriCollageTutteFamiglie()" style="font-family:var(--font-ui);letter-spacing:0;margin-left:0.8rem;vertical-align:middle;">🖼️ '
       + (it ? 'Collage per tutte le famiglie' : 'Collage for all families') + '</button>'
       // 🆕 v7.252 (Franco: «un tasto chiamato "Vista tabellare", da mettere affianco al tasto "Collage tutte le famiglie"»)
-      + ' <button type="button" class="btn-barra-admin" onclick="apriTabellaFamiglie()" style="font-family:var(--font-ui);font-size:0.78rem;letter-spacing:0;font-weight:600;padding:0.2rem 0.8rem;margin-left:0.4rem;vertical-align:middle;">📋 '
+      + ' <button type="button" class="btn-primary btn-admin" onclick="apriTabellaFamiglie()" style="font-family:var(--font-ui);letter-spacing:0;margin-left:0.4rem;vertical-align:middle;">📋 '
       + (it ? 'Vista tabellare' : 'Table view') + '</button>' : '');
   tit.style.display = '';
   // 🔴 il nome viaggia in un `data-`, mai dentro l'onclick: può avere un apostrofo (la regola delle sottoserie, v6.682)
   gr.innerHTML = nomi.map(nome => {
-    const d = _famigliaDato(s, nome), n = _contaFcrBaseFamiglia(s.id, nome);
+    // 🔄 v7.405 (Franco: «quella pagina fa riferimento alla serie non alla tda fcr, quindi toglierei quella parte finale
+    //    del nome; fallo in tutte le serie») - sotto il nome non c'è più «N figurine con retro»: la card dice solo il nome.
+    //    `_contaFcrBaseFamiglia` resta (la usa prova-v7232), non la chiama più nessuno qui
+    const d = _famigliaDato(s, nome);
     return '<div class="section-choice-card" data-famiglia="' + esc(nome) + '" onclick="apriFamiglia(this)" style="padding:0;overflow:hidden;position:relative;">'
       + (adm ? '<button type="button" title="' + (it ? 'Modifica questa famiglia' : 'Edit this family') + '" onclick="event.stopPropagation();apriFinestraFamiglia(this.parentNode)" '
         + 'style="position:absolute;top:6px;right:6px;z-index:3;border:none;border-radius:999px;width:30px;height:30px;line-height:1;cursor:pointer;font-size:0.95rem;background:rgba(0,0,0,0.6);color:#fff;">&#9998;</button>'
@@ -64326,8 +64360,7 @@ function _rendiFamiglieSerie() {
       + '<div style="width:100%;aspect-ratio:var(--hub-box-ratio);background:var(--bg3);overflow:hidden;position:relative;background-size:contain;background-repeat:no-repeat;background-position:center;'
       + (d.img ? 'background-image:url(\'' + cloudinaryUrl(d.img, 'w_600,h_600,c_fit,q_auto,f_auto') + '\');' : '') + '">'
       + _segnoAnnuncio({ section: 'albums', testiAccount: d.testiAccount }) + '</div>'
-      + '<div style="padding:1.25rem 1.5rem;"><div class="section-choice-title">' + esc(nome) + '</div>'
-      + '<div class="section-choice-count">' + n + ' ' + (it ? (n === 1 ? 'figurina con retro' : 'figurine con retro') : (n === 1 ? 'sticker with back' : 'stickers with back')) + '</div></div></div>';
+      + '<div style="padding:1.25rem 1.5rem;"><div class="section-choice-title">' + esc(nome) + '</div></div></div>';
   }).join('');
   gr.style.setProperty('--fam-col', String(_famColonne(nomi.length)));   // v7.233: righe il più possibile uguali
   gr.style.display = 'grid';
@@ -65489,6 +65522,14 @@ function _applicaChiusuraTestata() {
   const _car = document.getElementById('serie-carosello-sez');
   if (!currentSection && _car && _car.parentNode === heroInner) heroInner.insertBefore(btn, _car);
   else heroInner.appendChild(btn); // sempre ultimo: i nodi qui sopra vengono spostati
+  // 🆕 v7.405 (Franco: il tasto «📖 Legenda» nella pagina della serie, «sotto le numeriche») - subito dopo questo tasto,
+  //    solo nella pagina della serie (dentro una sezione no); aperta o chiusa la testata, c'è
+  const leg = document.getElementById('serie-legenda-tasto');
+  if (leg) {
+    btn.after(leg);
+    leg.style.display = serieQui ? '' : 'none';
+    leg.textContent = '📖 ' + (it ? 'Legenda' : 'Legend');
+  }
   const chiusa = disponibile && _testataChiusa();
   // v6.004 (Franco) - TESTO nel blu delle azioni, non bottone pieno: apre e chiude, non
   // agisce, e un bottone pieno gli darebbe il peso di un comando che fa qualcosa.
@@ -65503,6 +65544,37 @@ function _applicaChiusuraTestata() {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
+}
+// 🆕 v7.405 (Franco: «secondo me conviene fare un po' di tassonomia; anzi, suggerisco di iniziare a costruire una legenda
+//    tassonomica del sito, disponibile a tutti») - LA LEGENDA: una voce per parola, nell'ordine in cui le definiamo. Il
+//    testo italiano l'ha approvato Franco (14/12: «sì, va bene»), l'inglese è la sua traduzione. Si ragiona per singola tda.
+// 📌 Una voce nuova si aggiunge qui e basta: la finestra le mostra tutte.
+const _LEGENDA = [
+  { it: 'Sottoserie', en: 'Subseries',
+    testoIt: '<p>Dentro una tipologia di articolo di una serie, una sottoserie è un gruppo di articoli che si distingue dagli altri della stessa tipologia per due caratteristiche:</p>'
+      + '<ol style="list-style:decimal;margin:0.4rem 0 0.6rem 1.4rem;"><li><strong>Numerazione propria.</strong> Se la serie è numerata, gli articoli della sottoserie hanno una numerazione loro, indipendente da quella degli altri articoli della stessa tipologia.</li>'
+      + '<li><strong>Caratteristiche proprie.</strong> Gli articoli della sottoserie possono avere caratteristiche fisiche diverse da quelli di un\'altra sottoserie della stessa tipologia, come la misura o il materiale.</li></ol>'
+      + '<p><em>Esempio:</em> nelle Holidays, le figurine per album della sottoserie White sono più grandi di quelle delle sottoserie Clear e Metal.</p>',
+    testoEn: '<p>Within one item type of a series, a subseries is a group of items that stands apart from the others of the same type for two features:</p>'
+      + '<ol style="list-style:decimal;margin:0.4rem 0 0.6rem 1.4rem;"><li><strong>Its own numbering.</strong> If the series is numbered, the items of the subseries have a numbering of their own, independent of the other items of the same type.</li>'
+      + '<li><strong>Its own features.</strong> The items of the subseries may have physical features that differ from those of another subseries of the same type, such as size or material.</li></ol>'
+      + '<p><em>Example:</em> in Holidays, the album stickers of the White subseries are larger than those of the Clear and Metal subseries.</p>' }
+];
+function apriLegenda() {
+  const it = currentLang === 'it';
+  document.getElementById('legenda-modal')?.remove();
+  const ov = document.createElement('div');
+  ov.className = 'modal-overlay';
+  ov.id = 'legenda-modal';
+  ov.onclick = e => { if (e.target === ov) ov.remove(); };
+  ov.innerHTML = '<div class="modal" style="max-width:720px;width:94vw;">'
+    + '<div class="modal-header"><h2 class="modal-title">📖 ' + (it ? 'Legenda' : 'Legend') + '</h2>'
+    + '<button type="button" class="modal-close" onclick="document.getElementById(\'legenda-modal\').remove()">✕</button></div>'
+    + '<div class="legenda-testo" style="padding:0 1.2rem 1.2rem;line-height:1.6;">'
+    + _LEGENDA.map(v => '<h3 style="font-family:var(--font-ui);color:var(--info);margin:0.8rem 0 0.3rem;">' + (it ? v.it : v.en) + '</h3>'
+      + (it ? v.testoIt : v.testoEn)).join('')
+    + '</div></div>';
+  document.body.appendChild(ov);
 }
 // 🆕 v6.719 (Franco: «dai piu' enfasi alla foto della sottoserie, che metterei dove ora c'e' la
 //    foto della serie; sotto al titolo della serie metterei, piu' piccolo, quello della
@@ -73929,6 +74001,11 @@ async function renderMyMessages() {
 async function checkUnreadReplies() {
   const badge = document.getElementById('nav-reply-badge');
   if (!badge || !currentUser || currentUser.isAdmin) return;
+  // 🔄 v7.405 (Franco: «sistema l'errore all'avvio») - la prima `updateNavUser()`, in fondo alla sua definizione, gira
+  // al caricamento dello script, prima di `initFirebase`: senza `window._fb` la lettura finiva in console come
+  // «loadMyContactMessages TypeError». Qui si aspetta: il controllo lo rifà la `updateNavUser()` di fine caricamento
+  // dei dati, quando Firebase c'è e `currentUser` è quello fresco del database
+  if (!window._fb) return;
   const myMsgs = await loadMyContactMessages();
   const unread = myMsgs.filter(m => m.replied && !m.userReadReply).length;
   if (unread > 0) {
@@ -74039,10 +74116,12 @@ function _aggiornaLinguettaImpersona() {
     mac.innerHTML = '<span class="wz-ling-corta">' + corta + '</span><span class="wz-ling-lunga">' + lunga + '</span>';
   }
   // v7.254 - la linguetta delle Mancoliste, solo per l'admin; quella degli Annunci anche per il venditore
+  // 🔄 v7.405 (Franco: «voglio eliminare gli shortcut "Annunci" e "Copie doppie" della home page») - la linguetta delle
+  // Copie doppie non c'è più (la riga resta, senza danni, se un giorno tornasse); quella degli Annunci solo al venditore
   const ml = document.getElementById('ml-linguetta');
   if (ml) ml.style.display = admin ? 'flex' : 'none';
   const ann = document.getElementById('ann-linguetta');
-  if (ann) ann.style.display = _puoAnnunci() ? 'flex' : 'none';
+  if (ann) ann.style.display = (_puoAnnunci() && !admin) ? 'flex' : 'none';
   // v7.325 - «Inviaci la tua mancolista» (dalla v7.392 a destra, sotto Brochure): a chi ha fatto l'accesso e non è admin (anche a chi impersona, per provarla)
   const mcl = document.getElementById('mcl-linguetta');
   if (mcl) mcl.style.display = (currentUser && !admin) ? 'flex' : 'none';
@@ -74802,7 +74881,7 @@ function apriCercaVariazioni() {
     + (it ? 'Due foto: nella prima i fronti, nella seconda i retro delle stesse figurine, in righe e colonne. Le foto restano sul telefono o sul PC: non si salva niente.'
           : 'Two photos: the fronts in the first, the backs of the same stickers in the second, in rows and columns. Nothing is saved.') + '</p>'
     + '<label style="' + et + '" for="cv-serie">' + (it ? 'Serie' : 'Series') + '</label>'
-    + '<select id="cv-serie" class="form-select" style="max-width:100%;">' + serie.map(s => '<option value="' + esc(s.id) + '">' + esc(s.name || s.id) + '</option>').join('') + '</select>'
+    + '<select id="cv-serie" class="form-select" style="max-width:100%;">' + serie.map(s => '<option value="' + esc(s.id) + '">' + esc(_nomeSerieTendina(s)) + '</option>').join('') + '</select>'
     + '<div style="display:flex;gap:1.2rem;flex-wrap:wrap;">'
     + '<div><label style="' + et + '" for="cv-righe">' + (it ? 'Righe' : 'Rows') + '</label>' + num('cv-righe') + '</div>'
     + '<div><label style="' + et + '" for="cv-colonne">' + (it ? 'Colonne' : 'Columns') + '</label>' + num('cv-colonne') + '</div>'
@@ -76179,7 +76258,9 @@ function renderQuiz() {
       + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizConferma()">' + (it ? 'Conferma' : 'Confirm') + '</button>'
       // 🔄 v7.399 (Franco: «"Scegli tra 5 nomi" diventa "Non lo so, dammi delle alternative"»)
       + '<button type="button" class="btn-secondary" onclick="quizCinqueNomi()">' + (it ? 'Non lo so, dammi delle alternative' : 'I don\'t know, give me some options') + '</button>'
-      + '<button type="button" class="btn-secondary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
+      // 🔄 v7.405 (Franco: «il tasto "domanda successiva" fallo blu anche lui») - `.btn-primary` come «Conferma»,
+      // anche qui sotto con le alternative
+      + '<button type="button" class="btn-primary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
       + _qzTastoEsci(it) + '</div>';
   } else if (_qz.stato === 'intendevi') {
     sotto = '<div class="qz-msg">' + (it ? 'Intendevi ' : 'Did you mean ') + '<strong>' + esc(_qz.proposto) + '</strong>' + (it ? ' ?' : '?') + '</div>'
@@ -76190,14 +76271,16 @@ function renderQuiz() {
     const _nonE = { numero: it ? 'Non è questo il numero.' : 'That is not the number.', serie: it ? 'Non è questa la serie.' : 'That is not the series.' }[q.risposta] || (it ? 'Non è questo il nome.' : 'That is not the name.');
     sotto = (_qz.sbagliataAperta ? '<div class="qz-msg qz-no"><span class="qz-emo" data-esito="no">👎</span> ' + _nonE + ' ' + (it ? 'Riprova scegliendo fra questi 5:' : 'Try again choosing among these 5:') + '</div>' : '')
       + '<div class="qz-opzioni">' + _qz.opzioni.map((t, i) => '<button type="button" class="qz-opzione" onclick="quizScegliNome(' + i + ')">' + esc(t) + '</button>').join('') + '</div>'
-      + '<div class="qz-tasti"><button type="button" class="btn-secondary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
+      + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
       + _qzTastoEsci(it) + '</div>';
   } else {
     const e = _qz.esito, nome = '<strong>' + esc(e.nome) + '</strong>';
     const coda = currentUser ? ' <span class="qz-delta">' + _qzPunti(e.delta, it) + '</span>' : '';
     // v7.399 - l'emoticon in `.qz-emo`: grande il triplo e animata (`_qzAnimaEmo`, dopo il disegno)
+    // 🔄 v7.405 (Franco: «anche la frase che dice "è proprio nome personaggio!" falla cominciare a capo») - «Esatto !» accanto
+    // all'emoticon, «È proprio …» su una riga sua (`.qz-a-capo`), e sotto il punteggio (`.qz-delta`, anche lui a capo)
     const msg = (e.tipo === 'giusta' || e.tipo === 'giusta-chiusa')
-      ? '<div class="qz-msg qz-si"><span class="qz-emo" data-esito="si">👏</span> ' + (it ? 'Esatto ! È proprio ' : 'Right ! It is ') + nome + '.' + coda + '</div>'
+      ? '<div class="qz-msg qz-si"><span class="qz-emo" data-esito="si">👏</span> ' + (it ? 'Esatto !' : 'Right !') + '<span class="qz-a-capo">' + (it ? 'È proprio ' : 'It is ') + nome + '.</span>' + coda + '</div>'
       : e.tipo === 'sbagliata'
         ? '<div class="qz-msg qz-no"><span class="qz-emo" data-esito="no">👎</span> ' + (it ? 'Peccato: era ' : 'Too bad: it was ') + nome + '.' + coda + '</div>'
         : '<div class="qz-msg">' + (it ? 'Era ' : 'It was ') + nome + '.' + coda + '</div>';
@@ -78325,7 +78408,7 @@ function renderAdminEditingFoto() {
            // 🔄 v7.403 (Franco: «il nome della serie non deve essere obbligatorio; ovviamente, senza, non sarà possibile
            //    riconciliare la foto con un articolo») - la prima voce, vuota, è «nessuna»: i pezzi restano _01, _02…
            + '<select id="ts-serie" class="form-input" style="max-width:22rem;padding:0.3rem 0.5rem;"><option value="">' + (it ? 'Nessuna (non obbligatoria)' : 'None (optional)') + '</option>'
-           + _serieOrdinate(getData('series', [])).map(s => '<option value="' + esc(s.id) + '">' + esc(s.name || s.id) + '</option>').join('') + '</select>'
+           + _serieOrdinate(getData('series', [])).map(s => '<option value="' + esc(s.id) + '">' + esc(_nomeSerieTendina(s)) + '</option>').join('') + '</select>'
            + '<span style="font-size:0.8rem;color:var(--info);">' + (it ? 'Senza serie i pezzi si chiamano _01, _02… e non si collegano a un articolo.' : 'Without a series the pieces are named _01, _02… and are not linked to an item.') + '</span></div>'
            + '<button type="button" class="btn-primary" id="ts-bottone" onclick="tagliaScansione()">✂️ ' + (it ? 'Taglia una scansione' : 'Cut a scan') + '</button>'
            : '<p style="font-size:0.85rem;color:var(--warn);">' + (it ? 'Questo browser non può scrivere in una cartella: serve Chrome o Edge da computer.' : 'This browser cannot write to a folder: use Chrome or Edge on a computer.') + '</p>')
@@ -85480,7 +85563,7 @@ function _cpSceltaArticoloHTML(art, sola, nomeVer) {
   const apri = ' <a href="#" style="color:var(--info);font-weight:400;" onclick="document.getElementById(\'copia-modal\').remove();openFigDetail(\'' + esc(art.id) + '\');return false;">↗ ' + (it ? 'apri' : 'open') + '</a>';
   return '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">'
     + sel('cp-serie', it ? 'Serie' : 'Series', '<option value="">' + (it ? '— scegli —' : '— choose —') + '</option>'
-      + _annSerie().map(s => '<option value="' + esc(s.id) + '"' + (s.id === sid ? ' selected' : '') + '>' + esc(_nomeSerie(s)) + '</option>').join(''), '_cpCambiaSerie(this.value)')
+      + _annSerie().map(s => '<option value="' + esc(s.id) + '"' + (s.id === sid ? ' selected' : '') + '>' + esc(_nomeSerieTendina(s)) + '</option>').join(''), '_cpCambiaSerie(this.value)')
     // 🔄 v7.317 (Franco: «il campo "tipologia di articolo" rinominalo come "tipologia articolo"»)
     + sel('cp-tipo', it ? 'Tipologia articolo' : 'Item type', _cpOpzioniTipologia(sid, tipo), '_cpCambiaTipo(this.value)')
     // v7.279 - la Versione è quella dell'articolo (v7.263, Franco): si legge e non si sceglie
@@ -96778,7 +96861,7 @@ function renderAdminFunzioni() {
         '<label class="form-label">' + (it ? 'Serie' : 'Series') + '</label>' +
         '<select id="allinea-serie" class="form-select" style="margin-bottom:0.75rem;">' +
           '<option value="">' + (it ? 'Tutte le serie' : 'All series') + '</option>' +
-          serie.map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') +
+          serie.map(x => '<option value="' + x.id + '">' + esc(_nomeSerieTendina(x)) + '</option>').join('') +
         '</select>' +
         '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
           '<button class="btn-primary btn-admin" onclick="anteprimaAllineaFigli()">&#128269; ' + (it ? 'Anteprima' : 'Preview') + '</button>' +
@@ -96809,7 +96892,7 @@ function renderAdminFunzioni() {
         '<label class="form-label">' + (it ? 'Serie' : 'Series') + '</label>' +
         '<select id="reset-retro-series-select" class="form-select" style="margin-bottom:0.75rem;">' +
           '<option value="">' + (it ? '— scegli una serie —' : '— choose a series —') + '</option>' +
-          serie.map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') +
+          serie.map(x => '<option value="' + x.id + '">' + esc(_nomeSerieTendina(x)) + '</option>').join('') +
         '</select>' +
         '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
           '<button class="btn-primary btn-admin" onclick="resetRetroLinksForSeries()" style="">&#129529; ' + (it ? 'Azzera collegamenti' : 'Reset links') + '</button>' +
@@ -96837,7 +96920,7 @@ function renderAdminFunzioni() {
         '<label class="form-label">' + (it ? 'Serie' : 'Series') + '</label>' +
         '<select id="fixretro-serie" class="form-select" style="margin-bottom:0.75rem;">' +
           '<option value="">' + (it ? 'Tutte le serie' : 'All series') + '</option>' +
-          serie.map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') +
+          serie.map(x => '<option value="' + x.id + '">' + esc(_nomeSerieTendina(x)) + '</option>').join('') +
         '</select>' +
         '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
           '<button class="btn-primary btn-admin" onclick="anteprimaFixRetroChange()">&#128269; ' + (it ? 'Anteprima' : 'Preview') + '</button>' +
@@ -96863,7 +96946,7 @@ function renderAdminFunzioni() {
         '<label class="form-label">' + (it ? 'Serie' : 'Series') + '</label>' +
         '<select id="recompute-fullnames-series-select" class="form-select" style="margin-bottom:0.75rem;">' +
           '<option value="">-- ' + (it ? 'Seleziona una serie' : 'Select a series') + ' --</option>' +
-          serie.map(x => '<option value="' + x.id + '" data-name="' + esc(x.name) + '">' + esc(x.name) + '</option>').join('') +
+          serie.map(x => '<option value="' + x.id + '" data-name="' + esc(x.name) + '">' + esc(_nomeSerieTendina(x)) + '</option>').join('') +
         '</select>' +
         '<button class="btn-primary btn-admin" onclick="previewRecomputeFullNames()" id="recompute-fullnames-btn">&#128269; ' + (it ? 'Conta e mostra anteprima' : 'Count and preview') + '</button>' +
         '<div id="recompute-fullnames-progress" style="display:none;font-size:0.85rem;color:var(--text);margin-top:1rem;"></div>' +
@@ -96901,7 +96984,7 @@ function renderAdminFunzioni() {
           //    per album») — il menu elencava tutte le serie, anche quelle la cui mappa delle
           //    tipologie non prevede `attaccare`. Il filtro è lo stesso che usa il resto del sito.
           serie.filter(x => _serieAmmetteTipologia(x, 'attaccare'))
-            .map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') +
+            .map(x => '<option value="' + x.id + '">' + esc(_nomeSerieTendina(x)) + '</option>').join('') +
         '</select>' +
         '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
           '<button class="btn-primary btn-admin" onclick="anteprimaDaAttaccare()">&#128269; ' + (it ? 'Anteprima' : 'Preview') + '</button>' +
@@ -96928,12 +97011,12 @@ function renderAdminFunzioni() {
         '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.75rem;margin-bottom:0.75rem;">' +
           '<div><label class="form-label">' + (it ? 'Serie di partenza' : 'Source series') + '</label>' +
             '<select id="copia-da" class="form-select" onchange="_copiaTipologieDisponibili()"><option value="">—</option>' +
-            serie.map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') + '</select></div>' +
+            serie.map(x => '<option value="' + x.id + '">' + esc(_nomeSerieTendina(x)) + '</option>').join('') + '</select></div>' +
           '<div><label class="form-label">' + (it ? 'Tipologia' : 'Type') + '</label>' +
             '<select id="copia-sez" class="form-select"><option value="">—</option></select></div>' +
           '<div><label class="form-label">' + (it ? 'Serie di arrivo' : 'Target series') + '</label>' +
             '<select id="copia-a" class="form-select"><option value="">—</option>' +
-            serie.map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') + '</select></div>' +
+            serie.map(x => '<option value="' + x.id + '">' + esc(_nomeSerieTendina(x)) + '</option>').join('') + '</select></div>' +
         '</div>' +
         '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
           '<button class="btn-primary btn-admin" onclick="anteprimaCopiaSerie()">&#128269; ' + (it ? 'Anteprima' : 'Preview') + '</button>' +
@@ -96959,7 +97042,7 @@ function renderAdminFunzioni() {
         '<label class="form-label">' + (it ? 'Serie' : 'Series') + '</label>' +
         '<select id="varretro-serie" class="form-select" style="margin-bottom:0.75rem;"><option value="">—</option>' +
           serie.filter(x => getData('figurines', []).some(f => f.seriesId === x.id && f.section === 'retros'))
-            .map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') +
+            .map(x => '<option value="' + x.id + '">' + esc(_nomeSerieTendina(x)) + '</option>').join('') +
         '</select>' +
         '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
           '<button class="btn-primary btn-admin" onclick="anteprimaVariazioniRetro()">&#128269; ' + (it ? 'Anteprima' : 'Preview') + '</button>' +
@@ -96991,7 +97074,7 @@ function renderAdminFunzioni() {
         '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.75rem;margin-bottom:0.75rem;">' +
           '<div><label class="form-label">' + (it ? 'Serie' : 'Series') + '</label>' +
             '<select id="copiass-serie" class="form-select" onchange="_copiaSsSottoserie()"><option value="">—</option>' +
-            serie.filter(x => _sottoserieDef(x).length >= 2).map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') + '</select></div>' +
+            serie.filter(x => _sottoserieDef(x).length >= 2).map(x => '<option value="' + x.id + '">' + esc(_nomeSerieTendina(x)) + '</option>').join('') + '</select></div>' +
           '<div><label class="form-label">' + (it ? 'Sottoserie di partenza' : 'Source subseries') + '</label>' +
             '<select id="copiass-da" class="form-select"><option value="">—</option></select></div>' +
           '<div><label class="form-label">' + (it ? 'Sottoserie di arrivo' : 'Target subseries') + '</label>' +
@@ -97040,7 +97123,7 @@ function renderAdminFunzioni() {
         '<label class="form-label">' + (it ? 'Serie' : 'Series') + '</label>' +
         '<select id="vignette-serie" class="form-select" style="margin-bottom:0.75rem;">' +
           '<option value="">' + (it ? '— scegli una serie —' : '— choose a series —') + '</option>' +
-          serie.filter(x => x.haVignette).map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') +
+          serie.filter(x => x.haVignette).map(x => '<option value="' + x.id + '">' + esc(_nomeSerieTendina(x)) + '</option>').join('') +
         '</select>' +
         '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
           '<button class="btn-primary btn-admin" onclick="anteprimaVignette()">&#128269; ' + (it ? 'Anteprima' : 'Preview') + '</button>' +
@@ -97976,7 +98059,7 @@ function renderAdminFoto() {
         <label class="form-label">${currentLang==='it'?'Serie':'Series'}</label>
         <select id="import-fig-series-select" class="form-select" style="margin-bottom:0.75rem;">
           <option value="">-- ${currentLang==='it'?'Seleziona una serie':'Select a series'} --</option>
-          ${series.filter(s => _importTipologiaAmmessa('figurines', s.id)).map(s => `<option value="${s.id}" data-name="${s.name}">${s.name}</option>`).join('')}
+          ${series.filter(s => _importTipologiaAmmessa('figurines', s.id)).map(s => `<option value="${s.id}" data-name="${s.name}">${esc(_nomeSerieTendina(s))}</option>`).join('')}
         </select>
 
         <label class="form-label">${currentLang==='it'?'File XLS (.xlsx, .xls)':'XLS File (.xlsx, .xls)'}</label>
@@ -98017,7 +98100,7 @@ function renderAdminFoto() {
         <label class="form-label">${currentLang==='it'?'Serie':'Series'}</label>
         <select id="import-retro-series-select" class="form-select" style="margin-bottom:0.75rem;">
           <option value="">-- ${currentLang==='it'?'Seleziona una serie':'Select a series'} --</option>
-          ${series.filter(s => _importTipologiaAmmessa('retros', s.id)).map(s => `<option value="${s.id}" data-name="${s.name}">${s.name}</option>`).join('')}
+          ${series.filter(s => _importTipologiaAmmessa('retros', s.id)).map(s => `<option value="${s.id}" data-name="${s.name}">${esc(_nomeSerieTendina(s))}</option>`).join('')}
         </select>
 
         <label class="form-label">${currentLang==='it'?'File XLS (.xlsx, .xls)':'XLS File (.xlsx, .xls)'}</label>
@@ -98057,7 +98140,7 @@ function renderAdminFoto() {
         <label class="form-label">${currentLang==='it'?'Serie':'Series'}</label>
         <select id="foto-series-select" class="form-select" style="margin-bottom:0.75rem;">
           <option value="">-- ${currentLang==='it'?'Seleziona una serie':'Select a series'} --</option>
-          ${series.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+          ${series.map(s => `<option value="${s.id}">${esc(_nomeSerieTendina(s))}</option>`).join('')}
         </select>
 
         <label class="form-label">${currentLang==='it'?'Foto (JPG, JPEG, PNG)':'Photos (JPG, JPEG, PNG)'}</label>
@@ -98106,7 +98189,7 @@ function renderAdminFoto() {
       <label class="form-label">${currentLang==='it'?'Serie':'Series'}</label>
       <select id="fotonn-series-select" class="form-select" style="margin-bottom:0.75rem;">
         <option value="">-- ${currentLang==='it'?'Seleziona una serie':'Select a series'} --</option>
-        ${series.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+        ${series.map(s => `<option value="${s.id}">${esc(_nomeSerieTendina(s))}</option>`).join('')}
       </select>
 
       <label class="form-label">${currentLang==='it'?'Cosa stai caricando ?':'What are you uploading?'}</label>
@@ -98161,14 +98244,14 @@ function renderAdminFoto() {
           <label class="form-label">${currentLang==='it'?'Serie di partenza':'Source series'}</label>
           <select id="move-src-series-select" class="form-select" style="margin-bottom:0.75rem;" onchange="renderMoveFigList()">
             <option value="">-- ${currentLang==='it'?'Seleziona una serie':'Select a series'} --</option>
-            ${series.map(s => `<option value="${s.id}" data-name="${s.name}">${s.name}</option>`).join('')}
+            ${series.map(s => `<option value="${s.id}" data-name="${s.name}">${esc(_nomeSerieTendina(s))}</option>`).join('')}
           </select>
           <div id="move-fig-info" style="font-size:0.8rem;color:var(--text);margin-bottom:0.4rem;"></div>
           <div id="move-fig-list" style="display:none;max-height:340px;overflow:auto;border:1px solid var(--border2);border-radius:var(--radius);padding:0.6rem;margin-bottom:0.9rem;"></div>
           <label class="form-label">${currentLang==='it'?'Serie di destinazione':'Target series'}</label>
           <select id="move-dst-series-select" class="form-select" style="margin-bottom:0.9rem;">
             <option value="">-- ${currentLang==='it'?'Seleziona una serie':'Select a series'} --</option>
-            ${series.map(s => `<option value="${s.id}" data-name="${s.name}">${s.name}</option>`).join('')}
+            ${series.map(s => `<option value="${s.id}" data-name="${s.name}">${esc(_nomeSerieTendina(s))}</option>`).join('')}
           </select>
           <button class="btn-primary btn-admin" onclick="moveFigurinesToSeries()" id="move-start-btn">🔀 ${currentLang==='it'?'Sposta selezionate':'Move selected'}</button>
         </div>
