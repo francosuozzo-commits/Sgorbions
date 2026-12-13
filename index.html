@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.403">
+<link rel="stylesheet" href="css/style.css?v=7.404">
 
 
 <style>
@@ -6142,7 +6142,10 @@ di tutte le serie</button>
                form della serie mettilo sopra "Serie gemella"») -->
           <!-- 🆕 v7.401 (Franco: «per il numero serve la stessa struttura: un campo a livello di serie-ss-famiglia, che dica
                dove sta il numero; possibili valori: in alto … ; assente») - `numFig`, sulla stessa riga del nome -->
-          <div style="display:flex;flex-wrap:wrap;gap:0 1.5rem;">
+          <!-- 🔄 v7.404 (Franco: «i campi che delineano la posizione di nome e numero sugli articoli, spostiamoli nel pannello
+               di cfg del quiz») - si scrivono in Console › Quiz › Particolari nascosti; qui restano nascosti, riempiti dalla
+               serie all'apertura, così il Salva della serie li riscrive uguali -->
+          <div style="display:none;flex-wrap:wrap;gap:0 1.5rem;">
           <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.88rem;margin-top:0.6rem;" class="form-label">
             <span>Posizione nome sull'articolo</span>
             <select id="series-nome-fig-input" class="form-input" style="width:auto;font-size:0.85rem;padding:0.2rem 0.4rem;">
@@ -7816,7 +7819,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.403"></script>
+<script src="js/app.js?v=7.404"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7840,7 +7843,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.403'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.404'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
