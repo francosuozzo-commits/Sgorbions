@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.406">
+<link rel="stylesheet" href="css/style.css?v=7.407">
 
 
 <style>
@@ -865,7 +865,16 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 .qz-inizia { margin-top: 3.2em; }
 .qz-btn-grande { font-size: 1.05rem; padding: 0.6rem 2rem; }
 .qz-testa { font-family: var(--font-ui); font-size: 0.95rem; color: var(--info); margin-bottom: 0.8rem; text-align: center; }   /* v7.400 (Franco): al centro */
-.qz-foto { display: flex; justify-content: center; margin-bottom: 0.9rem; }
+/* 🔄 v7.407 - tre colonne: il punteggio a metà dello spazio a sinistra della foto, la foto sempre in mezzo */
+.qz-foto { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 0.9rem; }
+.qz-foto .qz-foto-box { grid-column: 2; }
+.qz-punteggio { grid-column: 1; justify-self: center; text-align: center; color: var(--success, #22c55e); font-family: var(--font-ui); font-weight: 800; line-height: 1.2; padding: 0 0.3rem; }
+/* sul telefono lo spazio ai lati non basta: punteggio e foto affiancati al centro, la foto si stringe per starci */
+@media (max-width: 600px) {
+  .qz-foto { grid-template-columns: auto auto; justify-content: center; column-gap: 0.8rem; }
+  .qz-foto .qz-foto-box { grid-column: auto; }
+  .qz-foto img { max-width: calc(100vw - 10rem); }
+}
 .qz-foto img { max-width: 300px; max-height: 300px; width: auto; height: auto; border-radius: 8px; }
 /* 🆕 v7.399 - la fascia che copre il nome stampato sulla figurina (`_nomeSullaFigurina`); 📏 18% dell'altezza, a occhio */
 .qz-foto-box { position: relative; display: inline-block; line-height: 0; }
@@ -885,7 +894,8 @@ body:not(.wz-ripresa) #inv-linguetta { top: 80px; }
 .qz-copri-num-basso { top: auto; bottom: 0; }
 .qz-copri-num-sx.qz-copri-num-basso { border-radius: 0 6px 0 8px; }
 .qz-copri-num-dx.qz-copri-num-basso { border-radius: 6px 0 8px 0; }
-.qz-domanda { font-family: var(--font-ui); font-size: 1.15rem; text-align: center; margin-bottom: 0.8rem; }
+/* 🔄 v7.407 (Franco: «aumenta un po' il font usato per le domande del quiz») - da 1.15rem a 1.35rem */
+.qz-domanda { font-family: var(--font-ui); font-size: 1.35rem; text-align: center; margin-bottom: 0.8rem; }
 .qz-casella { width: 100%; font-size: 1.05rem; margin-bottom: 0.8rem; }
 .qz-tasti { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 0.6rem; }
 .qz-msg { text-align: center; font-size: 1.05rem; margin: 0.4rem 0 0.6rem; }
@@ -7845,7 +7855,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.406"></script>
+<script src="js/app.js?v=7.407"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7869,7 +7879,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.406'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.407'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
