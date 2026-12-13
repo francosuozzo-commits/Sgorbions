@@ -1,6 +1,28 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.408 - Modificati index.html (cache-buster), css/style.css e js/app.js. La barra di scorrimento della pagina (viola)
+//          spessa il doppio: `html::-webkit-scrollbar` 12px; quelle dei riquadri interni restano a 6px. 🐞 Il tab
+//          «🎯 Quiz» della scheda mancava sui retro (niente stampato): ora c'è per ogni articolo con foto di una tipologia
+//          del Quiz (`_qzTabC`); senza nome né numero stampato dice che il Quiz non copre niente. Le alternative del Quiz
+//          per numero e anno un po' più grandi (`.qz-opzioni-num`, 1.2rem). RETRO (Franco: «coperture sempre manuali …
+//          sempre nome personaggio»): una copertura sola tracciata a mano (`nomeBox` con `mano`, `_qzSoloAMano`), coperta
+//          quando la domanda copre il nome; niente ricerca, posizioni o fascia. Console › domande del Quiz: le spunte
+//          delle tipologie blu (non più `disabled`, sola lettura lo stesso). Nuova risposta «N. di figurine della
+//          serie» (il set base della pagina serie, `_qzQuanteDiSerie`; alternative vicine). Finestra della domanda: prima
+//          le tipologie, poi «Dove sta la risposta» con solo i campi che hanno articoli adatti (`_qzDomandaRisposte`).
+//          Console › Quiz › «🙈 Particolari nascosti»: la ricerca delle targhette («🔍 Trova le targhette da cercare»)
+//          in cima. «🧪 Prova la domanda» accanto a ogni domanda (`quizProvaDomanda`): una partita di quella domanda
+//          sola, senza classifica; in cima «🧪 Prova della domanda N» e «🚪 Esci dal quiz», che riporta alla console. «Cosa nascondere col ?»: niente default, e solo se le tipologie scelte hanno nome o
+//          numero da coprire (`_qzCopribili`). Ambito: la cella conta gli articoli che almeno una domanda attiva può
+//          usare, non più solo quelli col personaggio (gli album davano 0). Domande numerate: il numero è la posizione
+//          nell'elenco (la nuova in fondo; togliendone una le altre scalano). Scheda dell'album: «N. di figurine»
+//          (`nFigurine`), scritto a mano solo sulla base; le versioni lo ereditano (`_nFigurineAlbum`). Pagina della
+//          serie, desktop: «Clicca qui per sfogliare l'album» sotto la foto e più basso (style.css). Card delle
+//          tipologie: solo le prime 3 serie, poi «▸ Mostra altre serie» che le apre in tutte le card (`_tdaSerieTutte`).
+//          Pagina della tipologia: «Tutte in tabella / Tutte in griglia», tutte le serie insieme in sola lettura, per
+//          serie e numero, al massimo 500 (`_rtMultiApri`). Quiz: risposta «N. di figurine dell'album» (`figalbum`,
+//          da `_nFigurineAlbum`). Nuova prova-v7408; adattate v7399, v7402, v7407.
 // v7.407 - Modificati index.html (cache-buster, CSS del Quiz) e js/app.js. QUIZ (Franco): (1) «Punteggio / corrente» su due
 //          righe, a metà fra il bordo del riquadro e la foto (`.qz-foto` griglia 1fr · foto · 1fr; sul telefono
 //          affiancati al centro). (2) Nomi inventati delle alternative solo con parole vere (`_qzNomeInventato`: una parola
@@ -33197,7 +33219,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.407';
+const JS_VERSION = 'v7.408';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -55010,6 +55032,8 @@ function _serieUnicaDiTDA(sec, tutti) {
   return uno;
 }
 
+// v7.408 - apre o chiude le serie in più di TUTTE le card delle tipologie insieme
+function _tdaSerieTutte() { document.body.classList.toggle('tda-serie-tutte'); }
 function prodottoCardHTML(sec, tutti, serieOrdinate) {
   const miei = _diTipo(tutti, sec);
   const basi = miei.filter(_eBase);
@@ -55033,12 +55057,19 @@ function prodottoCardHTML(sec, tutti, serieOrdinate) {
   // v6.073 (Franco) — le serie che di quel prodotto non hanno NIENTE non si mostrano affatto.
   // Uno zero occupa una riga per dire che non c'e' niente da dire: l'elenco cambia lunghezza da
   // una card all'altra, ma dice solo cose vere.
+  // 🔄 v7.408 (Franco: «le serie sono molte, alcune liste sono divenute molto lunghe: mostriamo solo le prime 3 serie e
+  //    sotto, al quarto posto, un triangolino che dice "Mostra altre serie"; se premuto si apre tutta la lista; in quel
+  //    caso apri la lista di tutte le tda delle altre card») - dalla quarta serie in poi la pillola porta `.tda-serie-in-piu`,
+  //    spenta finché il body non ha `.tda-serie-tutte`: un clic su uno qualsiasi dei triangolini apre (o chiude) tutte le
+  //    card insieme, senza ridisegnare (`_tdaSerieTutte`)
+  let _kSerie = 0;
   const righe = serieOrdinate.map(s => {
     const n = basi.filter(f => f.seriesId === s.id).length;
     if (!n) return '';
+    const _inPiu = ++_kSerie > 3;
     // v6.206 - via `width:100%`: dentro una griglia la larghezza la da' la colonna, e un 100%
     // cablato la scavalcherebbe.
-    return '<span style="display:flex;align-items:center;gap:0.5rem;min-width:0;padding:4px 10px 4px 4px;border-radius:20px;font-size:0.78rem;font-family:var(--font-ui);' +
+    return '<span' + (_inPiu ? ' class="tda-serie-in-piu"' : '') + ' style="display:flex;align-items:center;gap:0.5rem;min-width:0;padding:4px 10px 4px 4px;border-radius:20px;font-size:0.78rem;font-family:var(--font-ui);' +
       'background:rgba(181,255,46,0.08);border:1px solid rgba(181,255,46,0.18);color:var(--text);">' +
       (s.img
         ? '<img src="' + cloudinaryUrl(s.img, 'w_80,h_80,c_fit,q_auto,f_auto') + '" loading="lazy" alt="" style="width:22px;height:22px;object-fit:contain;border-radius:50%;background:var(--bg3);flex:0 0 auto;">'
@@ -55083,7 +55114,12 @@ function prodottoCardHTML(sec, tutti, serieOrdinate) {
       // una card larga ~320px due colonne non ci stavano: quasi tutte le serie sarebbero finite a
       // puntini. E' per questo che le due cose - due colonne e nome corto - sono una sola
       // modifica e non due.
-      '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0.35rem;padding-top:0.2rem;flex:1 1 auto;align-content:start;">' + righe + '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0.35rem;padding-top:0.2rem;flex:1 1 auto;align-content:start;">' + righe
+      // v7.408 - il triangolino, solo se le serie sono più di 3; il clic non apre la tipologia (`stopPropagation`)
+      + (_kSerie > 3 ? '<button type="button" class="tda-serie-tasto" onclick="event.stopPropagation(); _tdaSerieTutte()">'
+        + '<span class="tda-serie-apri">▸ ' + (currentLang === 'it' ? 'Mostra altre serie' : 'Show more series') + ' (' + (_kSerie - 3) + ')</span>'
+        + '<span class="tda-serie-chiudi">▾ ' + (currentLang === 'it' ? 'Mostra meno serie' : 'Show fewer series') + '</span></button>' : '')
+      + '</div>' +
       '<div class="card-desc" style="margin-top:0.45rem;padding-top:0.45rem;border-top:1px solid rgba(255,255,255,0.06);color:var(--type-base);">' + esc(desc) + '</div>' +
     '</div>' +
   '</div>';
@@ -59724,7 +59760,13 @@ function renderCatalogSearch(q) {
     ? `<p style="color:var(--text);font-size:1.1rem;margin-bottom:1rem;">Trovat${totalFigs === 1 ? 'o' : 'i'} ${_frasePerQuesta(totalFigs)} in ${results.length} serie</p>`
     : `<p style="color:var(--text);font-size:1.1rem;margin-bottom:1rem;">Found ${_frasePerQuesta(totalFigs)} in ${results.length} series</p>`;
 
-  resultsEl.innerHTML = summary + _barraTdaRG + results.map(r => {   // v7.381: la barra sotto la frase dei risultati
+  // 🆕 v7.408 - nella pagina della tipologia: i due tasti per tutte le serie insieme (`_rtMultiApri`), nella riga della frase
+  let _tastiMulti = '';
+  if (_dentro && typeof _rtMultiTastiHTML === 'function') {
+    _rtMulti = results.flatMap(r => r.figs);
+    _tastiMulti = _rtMultiTastiHTML(totalFigs);
+  }
+  resultsEl.innerHTML = (_tastiMulti ? summary.replace(/<\/p>$/, _tastiMulti + '</p>') : summary) + _barraTdaRG + results.map(r => {   // v7.381: la barra sotto la frase dei risultati
     const s = r.series;
     const desc = _descSerie(s);
     // Nome serie sempre in cima, cliccabile per aprire la serie
@@ -60397,6 +60439,90 @@ function _categorieDaPortare(seriesId, section) {
 //    tipologia a schermo sbagliava con la RG aperta sopra di lei: testo e categorie sarebbero stati quelli della pagina
 //    sotto. Senza il quarto argomento (chiamate vecchie) si deduce come prima. Si legge da `arguments` perché la firma resta
 //    quella di sempre (le prove la cercano così, come `_figMatchRicerca`).
+// 🆕 v7.408 (Franco: «nella ricerca per tda, i tasti "Mostra in griglia" e "Mostra in vista tabellare" li abbiamo messi
+//    per serie e sottoserie; proviamo a metterli anche complessivi, quindi multi-serie»; «in safe mode: nessuna modifica
+//    massiva da lista; un semplice ordine per serie-numero; un limite massimo al numero di risultati: 500») - LA VISTA DI
+//    TUTTE LE SERIE INSIEME. Una finestra sopra la pagina della tipologia, in SOLA LETTURA: griglia di card o tabella, gli
+//    articoli trovati da `renderCatalogSearch` (`_rtMulti`), ordinati per serie (l'ordine dell'Inventario) e numero, al
+//    massimo `_RT_MULTI_MAX`. Un clic apre la scheda, con le frecce su questo stesso elenco. La finestra sta un gradino
+//    sotto le altre (z-index 1990): la scheda le si apre sopra, e chiusa la scheda si torna qui.
+//    Le foto chiedono a Cloudinary la misura di sempre (`cloudinaryUrl` senza misura, come le card della griglia): nessuna
+//    trasformazione nuova.
+var _rtMulti = [];
+const _RT_MULTI_MAX = 500;
+function _rtMultiOrdinati() {
+  const ord = new Map((getData('series', []) || []).map(s => [s.id, s.order ?? 9999]));
+  const num = f => { const m = String(f.number ?? '').match(/\d+/); return m ? +m[0] : Infinity; };
+  return _rtMulti.slice().sort((a, b) =>
+    (ord.get(a.seriesId) ?? 9999) - (ord.get(b.seriesId) ?? 9999)
+    || String(a.seriesId || '').localeCompare(String(b.seriesId || ''))
+    || num(a) - num(b)
+    || String(a.number ?? '').localeCompare(String(b.number ?? ''), 'it', { numeric: true }));
+}
+function _rtMultiTastiHTML(n) {
+  if (n < 2) return '';
+  const it = currentLang === 'it';
+  const st = 'border-radius:8px;font-size:0.85rem;padding:0.15rem 0.6rem;line-height:1.4;display:inline-flex;align-items:center;gap:0.3rem;white-space:nowrap;';
+  return '<span id="rt-multi-tasti" style="display:inline-flex;gap:0.35rem;flex-wrap:wrap;margin-left:0.6rem;vertical-align:middle;">'
+    + '<button type="button" class="btn-primary rg-mostra-tabella" onclick="_rtMultiApri(true)" title="' + (it ? 'Tutte le serie insieme, in sola lettura' : 'All series together, read only') + '" style="' + st + '"><span>▤</span>' + (it ? 'Tutte in tabella' : 'All in a table') + '</button>'
+    + '<button type="button" class="btn-primary" onclick="_rtMultiApri(false)" title="' + (it ? 'Tutte le serie insieme, in sola lettura' : 'All series together, read only') + '" style="' + st + '"><span>⊞</span>' + (it ? 'Tutte in griglia' : 'All in a grid') + '</button>'
+    + '</span>';
+}
+function _rtMultiApri(tabellare) {
+  const it = currentLang === 'it';
+  const tutti = _rtMultiOrdinati();
+  const elenco = tutti.slice(0, _RT_MULTI_MAX);
+  const serie = new Map((getData('series', []) || []).map(s => [s.id, s]));
+  const figsAll = getData('figurines', []);
+  const ids = elenco.map(f => f.id);
+  const nome = f => (f.section || 'figurines') === 'retros' && typeof _retroNomeCompleto === 'function' ? _retroNomeCompleto(f) : (f.name || '');
+  const versione = f => (typeof _etichettaTipo === 'function' ? _etichettaTipo(f, false) : '') || '';
+  const foto = f => { const u = _fotoFigurina(f, figsAll); return u ? cloudinaryUrl(u) : ''; };
+  // il nome della serie nella lingua di chi guarda, come nella ricerca (`_nomeSerie`)
+  const nomeS = f => { const s = serie.get(f.seriesId); return s ? String(_nomeSerie(s) || '') : ''; };
+  let corpo;
+  if (tabellare) {
+    corpo = '<table class="rt-multi-tab"><thead><tr><th></th><th>' + (it ? 'Serie' : 'Series') + '</th><th>N.</th><th>' + (it ? 'Nome' : 'Name') + '</th><th>' + (it ? 'Versione' : 'Version') + '</th></tr></thead><tbody>'
+      + elenco.map(f => '<tr onclick="_rtMultiScheda(\'' + f.id + '\')">'
+        + '<td>' + (foto(f) ? '<img src="' + foto(f) + '" loading="lazy" alt="">' : '') + '</td>'
+        + '<td>' + esc(nomeS(f)) + '</td><td>' + esc(String(f.number ?? '')) + '</td><td>' + esc(nome(f)) + '</td><td>' + esc(versione(f)) + '</td></tr>').join('')
+      + '</tbody></table>';
+  } else {
+    corpo = '<div class="rt-multi-griglia">' + elenco.map(f => '<div class="rt-multi-card" onclick="_rtMultiScheda(\'' + f.id + '\')">'
+      + '<div class="rt-multi-foto">' + (foto(f) ? '<img src="' + foto(f) + '" loading="lazy" alt="">' : '<span>🎴</span>') + '</div>'
+      + '<div class="rt-multi-serie">' + esc(nomeS(f)) + '</div>'
+      + '<div class="rt-multi-nome">' + (f.number != null && f.number !== '' ? '<b>' + esc(String(f.number)) + '</b> ' : '') + esc(nome(f)) + '</div>'
+      + (versione(f) ? '<div class="rt-multi-ver">' + esc(versione(f)) + '</div>' : '')
+      + '</div>').join('') + '</div>';
+  }
+  document.getElementById('rt-multi-modal')?.remove();
+  const ov = document.createElement('div');
+  ov.className = 'modal-overlay';
+  ov.id = 'rt-multi-modal';
+  ov.style.zIndex = '1990';
+  ov._ids = ids;
+  ov.innerHTML = '<div class="modal" style="max-width:1200px;width:96vw;">'
+    + '<div class="modal-header"><h2 class="modal-title">' + (tabellare ? '▤ ' : '⊞ ') + (it ? 'Tutte le serie' : 'All series') + '</h2>'
+    + '<button type="button" class="modal-close" onclick="_rtMultiChiudi()">✕</button></div>'
+    + '<div style="padding:0 1.2rem 1.2rem;">'
+    + '<p style="font-size:0.9rem;color:var(--text);margin:0 0 0.8rem;">'
+    + (it ? 'Sola lettura, in ordine di serie e numero. ' : 'Read only, by series and number. ')
+    + (tutti.length > _RT_MULTI_MAX
+      ? '<b style="color:var(--accent);">' + (it ? 'Mostrati i primi ' + _RT_MULTI_MAX + ' di ' + tutti.length + ' risultati: restringi la ricerca per vederli tutti.' : 'Showing the first ' + _RT_MULTI_MAX + ' of ' + tutti.length + ' results: narrow the search to see them all.') + '</b>'
+      : (it ? tutti.length + ' risultati.' : tutti.length + ' results.'))
+    + '</p>' + corpo + '</div></div>';
+  ov.addEventListener('click', e => { if (e.target === ov) _rtMultiChiudi(); });
+  document.body.appendChild(ov);
+}
+function _rtMultiChiudi() { document.getElementById('rt-multi-modal')?.remove(); }
+function _rtMultiScheda(id) {
+  const f = (getData('figurines', []) || []).find(x => x.id === id);
+  if (!f) return;
+  const ov = document.getElementById('rt-multi-modal');
+  currentSeriesId = f.seriesId;
+  currentSection = f.section || 'figurines';
+  openFigDetail(id, (ov && ov._ids) || [id]);
+}
 function apriTabellaDaRicerca(seriesId, section, tabellare) {
   const daTda = arguments[3];
   const _pagTda = document.getElementById('prodotto-detail');
@@ -75599,7 +75725,7 @@ const _QZ_CFG_DI_SEMPRE = { domande: 30, aperta: 3, chiusa: 1, sbagliata: -2, sa
 //    `settings/quiz.domandeElenco`: { id, attiva, tda: [sez…] (null = tutte quelle del Quiz), grado 1-5, it, en, risposta }.
 //    📌 Il grado per ora si scrive e basta: nessuno lo legge, né la scelta delle domande né la classifica.
 //    📌 Senza elenco salvato vale la domanda di sempre, «Di quale personaggio si tratta ?».
-const _QZ_RISPOSTE = ['numero', 'nome', 'personaggio', 'serie', 'anno'];   // v7.407: + anno (della serie)
+const _QZ_RISPOSTE = ['numero', 'nome', 'personaggio', 'serie', 'anno', 'quante', 'figalbum'];   // v7.407: + anno (della serie) · v7.408: + quante, + figalbum
 // 🆕 v7.403 (Franco: «dai una versione al quiz … Usciremo con la v1.0») - la versione del gioco, scritta accanto al titolo
 const _QZ_VERSIONE = '1.0';
 const _QZ_DOMANDA_DI_SEMPRE = { id: 'personaggio', attiva: true, tda: null, grado: 1, it: 'Di quale personaggio si tratta ?', en: 'Which character is it?', risposta: 'personaggio' };
@@ -75752,6 +75878,20 @@ function _qzNomePers(pid) { const p = _personaggiDati && _personaggiDati.perId.g
 //    · personaggio: le regole di sempre (`_qzPersonaggioDi`: un personaggio solo, le White, …);
 //    · nome: il campo Nome; · serie: il nome della serie (`_nomeSerie`); · numero: il Numero stampato, o la Lettera
 //      (`_letteraDi`); fuori chi un numero vero non ce l'ha (`_haNumero`: ordinamento, «senza numero», serie senza numeri).
+// v7.408 - le figurine del set base di ogni serie, contate una volta per elenco di articoli (l'elenco cambia quando si
+//    ricaricano i dati: allora si ricontano)
+const _qzQuanteCache = new WeakMap();
+function _qzQuanteDiSerie(sid) {
+  const figs = getData('figurines', []) || [];
+  let m = _qzQuanteCache.get(figs);
+  if (!m) {
+    const per = new Map();
+    figs.forEach(f => { if (!per.has(f.seriesId)) per.set(f.seriesId, []); per.get(f.seriesId).push(f); });
+    m = new Map([...per].map(([k, l]) => [k, (_conteggiSerie(l) || {}).base || 0]));
+    _qzQuanteCache.set(figs, m);
+  }
+  return m.get(sid) || 0;
+}
 function _qzRisposta(f, q, ix, serieDi) {
   if (!f || !q) return null;
   const sez = f.section || 'figurines';
@@ -75770,6 +75910,16 @@ function _qzRisposta(f, q, ix, serieDi) {
   // 🆕 v7.407 (Franco: «una domanda circa l'anno di pubblicazione di un articolo … è l'anno della serie collegata») - l'anno
   //    della serie (`s.year`), solo se è un anno vero di 4 cifre: le serie senza anno restano fuori
   if (q.risposta === 'anno') { const y = String(s.year == null ? '' : s.year).trim(); return /^\d{4}$/.test(y) ? { chiave: 'a:' + y, testo: y } : null; }
+  // 🆕 v7.408 (Franco: «la domanda sul numero di figurine di una serie»; scelta: «quello della pagina serie») - il numero
+  //    di figurine del set base che la pagina della serie mostra (`_conteggiSerie(...).base`, `_qzQuanteDiSerie`)
+  if (q.risposta === 'quante') { const n = _qzQuanteDiSerie(s.id); return n > 0 ? { chiave: 'q:' + s.id, testo: String(n) } : null; }
+  // 🆕 v7.408 (Franco: «non vedo il nuovo campo "Numero figurine album" spuntando la tda Album») - «N. di figurine» della
+  //    scheda dell'album, scritto a mano sulla base e ereditato dalle versioni (`_nFigurineAlbum`). Solo album, solo se c'è.
+  if (q.risposta === 'figalbum') {
+    if (sez !== 'albums' || typeof _nFigurineAlbum !== 'function') return null;
+    const n = _nFigurineAlbum(f);
+    return n > 0 ? { chiave: 'fa:' + n, testo: String(n) } : null;
+  }
   if (q.risposta === 'nome') { const n = String(f.name || '').trim(); return _qzNorm(n) ? { chiave: 'n:' + _qzNorm(n), testo: n } : null; }
   if (q.risposta !== 'numero') return null;
   // 🔄 v7.402 (Franco: «il quiz non deve chiedere il numero di articoli che non hanno numero. per esempio le fcr White o
@@ -75786,10 +75936,11 @@ function _qzRisposta(f, q, ix, serieDi) {
 //    📌 Per la domanda sul personaggio si sceglie prima il personaggio e poi un suo articolo, come prima della v7.400: ogni
 //    personaggio ha la stessa probabilità, anche quello con un articolo solo.
 //    `voci`: le risposte possibili di ogni domanda, per «Intendevi …?» e per le 5 alternative (`_qzOpzioniTesto`).
-function _qzPartita(n) {
+// v7.408 - `solo`: l'id di una domanda, per «Prova la domanda» della console (anche se non è attiva)
+function _qzPartita(n, solo) {
   const ix = _indiciPersonaggi(), serie = new Map(getData('series', []).map(s => [s.id, s])), serieDi = id => serie.get(id);
   const figs = getData('figurines', []);
-  const attive = (_QZ_CFG.elenco || []).filter(q => q.attiva && _QZ_RISPOSTE.includes(q.risposta));
+  const attive = (_QZ_CFG.elenco || []).filter(q => (solo ? q.id === solo : q.attiva) && _QZ_RISPOSTE.includes(q.risposta));
   const per = new Map(), voci = new Map();
   attive.forEach(q => {
     const a = [];
@@ -75845,6 +75996,11 @@ function _qzOpzioniTesto(d, voci) {
   if (d.risposta === 'numero' && typeof _qzNumeriVicini === 'function') {
     const s = (getData('series', []) || []).find(x => x.id === (d.fig && d.fig.seriesId));
     const vicini = _qzNumeriVicini(d.giusto, s && +s.count > 0 ? +s.count : 0);
+    if (vicini.length === 4) return _qzCaso([d.giusto, ...vicini]);
+  }
+  // 🆕 v7.408 - per quante figurine ha la serie: numeri vicini, come per il numero (±10, ±1, ±2, cifre scambiate), senza tetto
+  if (d.risposta === 'quante' || d.risposta === 'figalbum') {   // v7.408: anche le figurine dell'album
+    const vicini = _qzNumeriVicini(d.giusto, 0);
     if (vicini.length === 4) return _qzCaso([d.giusto, ...vicini]);
   }
   // 🆕 v7.407 - per l'anno 4 anni vicini al giusto (`_qzAnniVicini`)
@@ -75944,7 +76100,7 @@ function _qzNomiSimili(giusto, pool) {
 // 🆕 v7.400 - «Intendevi …?»: la risposta possibile più vicina a quella scritta (1 o 2 caratteri); col numero mai
 function _qzPiuVicinoTesto(d, scritto, voci) {
   if (d.risposta === 'personaggio') { const pid = _qzPiuVicino(scritto); return pid ? _qzNomePers(pid) : null; }
-  if (d.risposta === 'numero' || d.risposta === 'anno') return null;   // v7.407: nemmeno con l'anno
+  if (d.risposta === 'numero' || d.risposta === 'anno' || d.risposta === 'quante' || d.risposta === 'figalbum') return null;   // v7.407: nemmeno con l'anno · v7.408: e quante, figalbum
   const k = _qzNorm(scritto);
   if (k.length < 3) return null;
   let meglio = null, dm = 3;
@@ -75995,6 +76151,22 @@ async function avviaQuiz() {
   renderQuiz();
 }
 function _qzDomanda() { return _qz && _qz.domande[_qz.i]; }
+// 🆕 v7.408 (Franco: «vicino alle domande, nella admin console Quiz, metti un tasto "Prova la domanda" che lancia una
+//    esecuzione della domanda») - UNA PARTITA DI UNA DOMANDA SOLA, quella, con un suo articolo a caso; anche se la domanda
+//    non è attiva. `prova` = l'id: alla fine niente classifica né partita sospesa (`_qzFine`), e i tasti «Prova di
+//    nuovo» e «Torna alla console».
+async function quizProvaDomanda(id) {
+  if (!currentUser?.isAdmin) return;
+  const it = currentLang === 'it';
+  try { await caricaPersonaggi(); } catch (e) { console.error('caricaPersonaggi (prova)', e); }
+  if (!_personaggiDati) { toast(it ? 'Non riesco a caricare i personaggi. Riprova.' : 'Could not load the characters. Try again.', 'error'); return; }
+  const p = _qzPartita(1, id);
+  if (!p.domande.length) { toast(it ? 'Nessun articolo adatto a questa domanda.' : 'No item suitable for this question.', 'error'); return; }
+  _QZS.cand = _qzCandidati();
+  _qz = { fase: 'domanda', i: 0, punti: 0, domande: p.domande, voci: p.voci, stato: 'aperta', opzioni: null, esito: null, proposto: null, scritto: '', prova: id };
+  showPage('quiz');
+  renderQuiz();
+}
 function _qzEsito(tipo, delta) {
   _qz.punti += delta;
   _qz.esito = { tipo, delta, nome: _qzDomanda().giusto };   // v7.400: la risposta giusta, qualunque campo sia
@@ -76054,7 +76226,12 @@ function quizSuccessiva() {
   if (_qz.i >= _qz.domande.length) return _qzFine();
   renderQuiz();
 }
-function quizEsci() { _qz = null; renderQuiz(); }
+function quizEsci() {
+  // 🔄 v7.408 (Franco: «quando premo "prova la domanda" devo poter uscire da quella finestra di prova») - dalla prova
+  //    si torna alla console › Quiz, non all'inizio del Quiz
+  if (_qz && _qz.prova) { _qz = null; showPage('admin'); adminTab('quiz'); return; }
+  _qz = null; renderQuiz();
+}
 // 🆕 v7.404 (Franco: «nella casella di risposta utente, converti direttamente in maiuscolo ciò che viene digitato») - il
 //    cursore resta dov'era
 function _qzMaiuscolo(inp) {
@@ -76301,6 +76478,7 @@ function _qzAnimaEmo(el, giusta) {
 async function _qzFine() {
   _qz.fase = 'fine';
   _qzSuono('fine');   // v7.400
+  if (_qz.prova) { renderQuiz(); return; }   // v7.408 - la prova della console non entra in classifica né resta sospesa
   if (!currentUser) {
     try { localStorage.setItem(_QZ_SOSPESO, JSON.stringify({ punti: _qz.punti, data: new Date().toISOString() })); } catch (e) {}
     renderQuiz();
@@ -76415,6 +76593,15 @@ function renderQuiz() {
   // 3. la fine (testo 5)
   if (_qz.fase === 'fine') {
     let corpo;
+    // v7.408 - la fine di «Prova la domanda»: i punti presi, e di nuovo la stessa domanda o la console
+    if (_qz.prova) {
+      corpo = '<p>' + (it ? 'Prova finita: ' : 'Test over: ') + '<strong>' + _qzPunti(_qz.punti, it) + '</strong>. ' + (it ? 'Non entra in classifica.' : 'Not on the leaderboard.') + '</p>'
+        + '<div class="qz-tasti"><button type="button" class="btn-primary btn-admin" onclick="quizProvaDomanda(\'' + esc(_qz.prova) + '\')">' + (it ? 'Prova di nuovo' : 'Try again') + '</button>'
+        + '<button type="button" class="btn-secondary btn-admin" onclick="showPage(\'admin\'); adminTab(\'quiz\');">' + (it ? 'Torna alla console' : 'Back to the console') + '</button></div>';
+      const nP = (_QZ_CFG.elenco || []).findIndex(x => x.id === _qz.prova) + 1;   // v7.408 - il numero della domanda
+      box.innerHTML = h1 + '<div class="qz-centro"><div class="qz-scheda"><h2 class="qz-fine-tit">🧪 ' + (it ? 'Prova della domanda' : 'Question test') + (nP ? ' ' + nP : '') + '</h2>' + corpo + '</div></div>';
+      return;
+    }
     if (!currentUser) {
       corpo = '<p>' + (it ? 'Per scoprire il tuo punteggio, accedi o registrati: la partita entrerà anche in classifica.' : 'To find out your score, log in or sign up: the game will also enter the leaderboard.') + '</p>'
         + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="openAuth(\'login\')">' + (it ? 'Accedi' : 'Log in') + '</button>'
@@ -76435,7 +76622,12 @@ function renderQuiz() {
   // 2. la domanda (testi 2, 3 e 4)
   const q = _qzDomanda(), f = q.fig, tot = _qz.domande.length;
   // v7.403 (Franco: «per ogni domanda, il quiz deve dire quanti punti dà») - «Vale 3 punti»
-  const testa = '<div class="qz-testa">' + (it ? 'Domanda ' : 'Question ') + (_qz.i + 1) + (it ? ' di ' : ' of ') + tot
+  // 🆕 v7.408 (Franco: «Esci dal quiz non lo vedo, quando faccio una prova») - nella prova, in cima e in ogni momento della
+  //    domanda, «🧪 Prova della domanda N» e il tasto per uscire (torna alla console, `quizEsci`)
+  const nPr = _qz.prova ? (_QZ_CFG.elenco || []).findIndex(x => x.id === _qz.prova) + 1 : 0;
+  const testa = (_qz.prova ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.8rem;margin-bottom:0.6rem;">'
+      + '<span style="font-family:var(--font-ui);font-weight:700;color:var(--action-admin);">🧪 ' + (it ? 'Prova della domanda' : 'Question test') + (nPr ? ' ' + nPr : '') + '</span>' + _qzTastoEsci(it) + '</div>' : '')
+    + '<div class="qz-testa">' + (it ? 'Domanda ' : 'Question ') + (_qz.i + 1) + (it ? ' di ' : ' of ') + tot
     + ' · ' + (it ? 'Vale ' : 'Worth ') + _codaPunti(_qzPuntiPieni(q)) + '</div>';
   // 🔄 v7.404 (Franco: «il punteggio corrente scrivilo in verde e mettilo a sx a mezza altezza rispetto alla area della
   //    figurina … "Punteggio" / valore») - fuori dalla riga in alto, accanto alla foto (`.qz-punteggio`, dentro `.qz-foto-box`)
@@ -76464,7 +76656,7 @@ function renderQuiz() {
   //    scrivo [articolo] o [item]») - il segnaposto diventa il nome della tipologia dell'articolo (`_qzTestoDomanda`)
   const domanda = '<div class="qz-domanda">' + esc(_qzTestoDomanda((it ? q.it : (q.en || q.it)) || (it ? 'Di quale personaggio si tratta ?' : 'Which character is it?'), f, it)) + '</div>';
   // v7.400 - cosa si scrive, secondo il campo della risposta
-  const _cosa = { numero: it ? 'il numero' : 'the number', serie: it ? 'la serie' : 'the series', anno: it ? 'l\'anno' : 'the year' }[q.risposta] || (it ? 'il nome' : 'the name');
+  const _cosa = { numero: it ? 'il numero' : 'the number', serie: it ? 'la serie' : 'the series', anno: it ? 'l\'anno' : 'the year', quante: it ? 'quante sono' : 'how many', figalbum: it ? 'quante sono' : 'how many' }[q.risposta] || (it ? 'il nome' : 'the name');
   let sotto = '';
   if (_qz.stato === 'aperta') {
     sotto = '<input type="text" id="qz-risposta" class="form-input qz-casella" autocomplete="off" placeholder="' + (it ? 'scrivi ' : 'write ') + _cosa + '…" value="' + esc(_qz.scritto || '') + '" oninput="_qzMaiuscolo(this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();quizConferma();}">'
@@ -76481,9 +76673,11 @@ function renderQuiz() {
       + '<button type="button" class="btn-secondary" onclick="quizIntendevi(false)">No</button></div>';
   } else if (_qz.stato === 'chiusa') {
     // v7.400 - «il nome», «il numero» o «la serie», secondo la domanda; le alternative sono testi (`quizScegliNome(i)`)
-    const _nonE = { numero: it ? 'Non è questo il numero.' : 'That is not the number.', serie: it ? 'Non è questa la serie.' : 'That is not the series.', anno: it ? 'Non è questo l\'anno.' : 'That is not the year.' }[q.risposta] || (it ? 'Non è questo il nome.' : 'That is not the name.');
+    const _nonE = { numero: it ? 'Non è questo il numero.' : 'That is not the number.', serie: it ? 'Non è questa la serie.' : 'That is not the series.', anno: it ? 'Non è questo l\'anno.' : 'That is not the year.', quante: it ? 'Non è questo il numero di figurine.' : 'That is not the number of stickers.', figalbum: it ? 'Non è questo il numero di figurine.' : 'That is not the number of stickers.' }[q.risposta] || (it ? 'Non è questo il nome.' : 'That is not the name.');
     sotto = (_qz.sbagliataAperta ? '<div class="qz-msg qz-no"><span class="qz-emo" data-esito="no">👎</span> ' + _nonE + ' ' + (it ? 'Riprova scegliendo fra questi 5:' : 'Try again choosing among these 5:') + '</div>' : '')
-      + '<div class="qz-opzioni">' + _qz.opzioni.map((t, i) => '<button type="button" class="qz-opzione" onclick="quizScegliNome(' + i + ')">' + esc(t) + '</button>').join('') + '</div>'
+      // 🔄 v7.408 (Franco: «le alternative numeriche scrivile aumentando un minimo il font usato per il numero») - numero e
+      //    anno: `.qz-opzioni-num`, un po' più grandi
+      + '<div class="qz-opzioni' + (q.risposta === 'numero' || q.risposta === 'anno' || q.risposta === 'quante' || q.risposta === 'figalbum' ? ' qz-opzioni-num' : '') + '">' + _qz.opzioni.map((t, i) => '<button type="button" class="qz-opzione" onclick="quizScegliNome(' + i + ')">' + esc(t) + '</button>').join('') + '</div>'
       + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
       + _qzTastoEsci(it) + '</div>';
   } else {
@@ -76552,14 +76746,17 @@ function renderAdminQuiz() {
     + esc((C.pilota || []).join('\n')) + '</textarea>'
     + '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;color:var(--info);">🧩 ' + (it ? 'Tipologie che entrano nel quiz' : 'Item types in the quiz') + '</h4>'
     + '<p style="font-size:0.85rem;color:var(--info);margin-bottom:0.7rem;line-height:1.5;max-width:900px;">' + (it
-      ? 'Entrano gli articoli con la foto e con un personaggio solo, delle serie pubblicate. Fuori le figurine con retro White; delle figurine per album White solo quelle di Tipologia figurina «Personaggio». Una riga per serie (i suoi articoli senza sottoserie) e una per ogni sottoserie, che vale per conto suo; una colonna per tipologia. Accanto alla spunta, quanti articoli adatti ci sono oggi; la casella c\'è solo dove la riga ha articoli di quella tipologia. Una serie o una sottoserie nuova parte spenta.'
+      ? 'Entrano gli articoli delle serie pubblicate che almeno una domanda attiva può usare (per la domanda sul personaggio, quelli con un personaggio solo). Fuori le figurine con retro White; delle figurine per album White solo quelle di Tipologia figurina «Personaggio». Una riga per serie (i suoi articoli senza sottoserie) e una per ogni sottoserie, che vale per conto suo; una colonna per tipologia. Accanto alla spunta, quanti articoli adatti ci sono oggi; la casella c\'è solo dove la riga ha articoli di quella tipologia. Una serie o una sottoserie nuova parte spenta.'
       : 'Items with a photo and exactly one character, in published series. White stickers with back are out; of the White album stickers only those with sticker type «Character». One row per series (its items without subseries) and one per subseries, which counts on its own; one column per item type. Next to the tick, how many suitable items there are today; the box is there only where the row has items of that type. A new series or subseries starts off.') + '</p>'
     + _qzMatriceHTML(cand, th, td)   // v7.402 - serie/sottoserie × tipologia
     + salva('-2')
     + '</div>' + pan('nascosti')
+    // 🔄 v7.408 (Franco: «il bottone che cerca le targhette da cercare mettilo all'inizio del tab; ora è in fondo») - la
+    //    ricerca delle targhette (titolo, conti, «🔍 Trova le targhette da cercare», griglia) sale in cima
+    + '<div id="qz-targhe"></div>'
     + _qzNonOscurateHTML()   // v7.404 - in sola lettura
     + _qzPosizioniHTML(th, td)   // v7.404 - le posizioni di nome e numero
-    + '<div id="qz-targhe"></div></div>';
+    + '</div>';
   _qzTargheDisegna();
 }
 let _qzScheda = 'domande';   // v7.404 - il sotto-tab aperto della console del Quiz
@@ -76672,8 +76869,22 @@ async function qzPosizioniSalva() {
 //    spunta (`data-qz-riga` + `data-qz-tda`) e quanti articoli adatti ci sono (`cand`, contato senza le accensioni).
 function _qzMatriceHTML(cand, th, td) {
   const it = currentLang === 'it';
+  // 🔄 v7.408 (Franco: «come mai nella colonna album degli zero per tutte le serie a parte una, quando ogni serie ha almeno
+  //    1 album ?»; «sì, cambia così») - si contavano solo gli articoli con un personaggio (la regola del primo Quiz). Ora la
+  //    cella conta gli articoli che almeno una domanda attiva può usare (`_qzRisposta`), accesi o no: è il numero che la
+  //    spunta accende. `cand` (i candidati col personaggio) dice solo se i personaggi sono già caricati.
   const adatti = {};
-  if (cand) cand.forEach(arts => arts.forEach(f => { const k = _qzChiaveRiga(f) + '#' + (f.section || 'figurines'); adatti[k] = (adatti[k] || 0) + 1; }));
+  if (cand) {
+    try {
+      const ix = _indiciPersonaggi(), sm = new Map(getData('series', []).map(s => [s.id, s])), serieDi = id => sm.get(id);
+      const domande = (_QZ_CFG.elenco || []).filter(q => q.attiva && _QZ_RISPOSTE.includes(q.risposta));
+      _qzSenzaAccensioni(() => getData('figurines', []).forEach(f => {
+        if (!domande.some(q => _qzRisposta(f, q, ix, serieDi))) return;
+        const k = _qzChiaveRiga(f) + '#' + (f.section || 'figurines');
+        adatti[k] = (adatti[k] || 0) + 1;
+      }));
+    } catch (e) { console.warn('_qzMatriceHTML', e); }
+  }
   const possibili = _qzTdaPossibili();
   const perSerie = new Map();   // id serie → Map riga → Set tipologie presenti
   getData('figurines', []).forEach(f => {
@@ -76710,7 +76921,7 @@ function _qzMatriceHTML(cand, th, td) {
 //    «Articoli adatti»: quanti articoli oggi possono uscire con quella domanda (`_qzRisposta`).
 // 🗑️ v7.403 - qui stavano i nomi corti delle tipologie (Olo, Iron On, FPA, FCR): con le domande a blocchi c'è spazio, e
 //    Franco: «torniamo al nome originale delle tda»
-const _qzRispNome = (r, it) => ({ numero: it ? 'Numero' : 'Number', nome: it ? 'Nome' : 'Name', personaggio: it ? 'Personaggio' : 'Character', serie: it ? 'Serie' : 'Series', anno: it ? 'Anno' : 'Year' }[r] || r);
+const _qzRispNome = (r, it) => ({ numero: it ? 'Numero' : 'Number', nome: it ? 'Nome' : 'Name', personaggio: it ? 'Personaggio' : 'Character', serie: it ? 'Serie' : 'Series', anno: it ? 'Anno' : 'Year', quante: it ? 'N. di figurine della serie' : 'Number of stickers in the series', figalbum: it ? 'N. di figurine dell\'album' : 'Number of stickers in the album' }[r] || r);
 function _qzDomandeHTML() {
   const it = currentLang === 'it', el = _QZ_CFG.elenco || [];
   const th = 'padding:5px 8px;font-size:0.76rem;color:var(--info);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
@@ -76729,7 +76940,10 @@ function _qzDomandeHTML() {
   //    La domanda senza elenco (= tutte quelle del Quiz) ha la spunta su tutte.
   const tdaCol = _qzTdaPossibili();
   const tdaSpunte = q => '<div style="display:flex;flex-wrap:wrap;gap:0.25rem 1rem;margin-top:0.35rem;">' + tdaCol.map(z => '<label style="display:inline-flex;align-items:center;gap:0.3rem;font-size:0.8rem;color:var(--text);pointer-events:none;">'
-    + '<input type="checkbox" disabled' + (!Array.isArray(q.tda) || q.tda.includes(z) ? ' checked' : '') + ' style="width:14px;height:14px;">' + esc(getSectionLabel(z)) + '</label>').join('') + '</div>';
+    // 🔄 v7.408 (Franco: «faccio fatica a leggere la spunta sulla casella; se clicco sulla domanda si legge bene, perché è
+    //    in blu: usa sempre il blu») - non più `disabled` (che la sbiadisce): spunta blu come nella finestra; resta in sola
+    //    lettura perché l'etichetta non prende i clic (`pointer-events:none`) e la casella non prende il fuoco
+    + '<input type="checkbox" tabindex="-1" onclick="return false;"' + (!Array.isArray(q.tda) || q.tda.includes(z) ? ' checked' : '') + ' style="width:14px;height:14px;">' + esc(getSectionLabel(z)) + '</label>').join('') + '</div>';
   const voce = (et, v) => '<span><span style="color:var(--info);">' + et + ':</span> ' + v + '</span>';
   const resto = q => '<div style="display:flex;flex-wrap:wrap;gap:0.2rem 1.2rem;margin-top:0.35rem;font-size:0.8rem;color:var(--text);">'
     + voce(it ? 'Attiva' : 'Active', q.attiva ? '✅' : '—')
@@ -76749,7 +76963,13 @@ function _qzDomandeHTML() {
     + (el.length ? el.map(q => '<div onclick="apriDomandaQuiz(\'' + esc(q.id) + '\')" style="cursor:pointer;padding:0.6rem 0.4rem;border-bottom:1px solid var(--border);">'
         // 🔄 v7.407 (Franco: «nel tab delle domande Sgorbions, il testo della domanda mettilo in rosa») - la domanda e la
         //    sua traduzione, nel rosa del sito (#ff9ecb, quello di «change»)
-        + '<div style="font-size:0.95rem;font-weight:600;color:#ff9ecb;">' + esc(q.it) + '</div>'
+        // v7.408 - «🧪 Prova la domanda» accanto al testo; il clic non apre la finestra (`stopPropagation`)
+        + '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;">'
+        // 🆕 v7.408 (Franco: «aggiungiamo un numero alle domande … una domanda nuova il primo disponibile … se si cancella
+        //    una domanda, il numero viene ricalcolato … colmando solo il buco») - il numero è la posizione nell'elenco, che
+        //    è l'ordine di creazione (la nuova va in fondo, `_qzDomandaSalva`): togliendone una, quelle dopo scalano di uno
+        + '<div style="font-size:0.95rem;font-weight:600;color:#ff9ecb;"><span style="color:var(--info);">' + (it ? 'Domanda ' : 'Question ') + (el.indexOf(q) + 1) + ' ·</span> ' + esc(q.it) + '</div>'
+        + '<button type="button" class="btn-secondary btn-admin" style="flex-shrink:0;font-size:0.8rem;padding:0.25rem 0.7rem;" onclick="event.stopPropagation(); quizProvaDomanda(\'' + esc(q.id) + '\')">🧪 ' + (it ? 'Prova la domanda' : 'Try the question') + '</button></div>'
         + '<div style="font-size:0.85rem;color:#ff9ecb;opacity:0.8;">' + (q.en ? esc(q.en) : '<em>' + (it ? '(manca l\'inglese)' : '(no English)') + '</em>') + '</div>'
         + tdaSpunte(q) + resto(q) + '</div>').join('')
       : '<div style="' + td + '"><em>' + (it ? 'Nessuna domanda: il Quiz non può partire.' : 'No questions: the quiz cannot start.') + '</em></div>')
@@ -76765,7 +76985,9 @@ function apriDomandaQuiz(id) {
   if (!ov) { ov = document.createElement('div'); ov.id = 'qz-domanda-modal'; ov.className = 'modal-overlay hidden'; document.body.appendChild(ov); }
   const tdaSi = sez => Array.isArray(d.tda) ? d.tda.includes(sez) : true;
   const lab = t => '<label class="form-label" style="margin-top:0.8rem;">' + t + '</label>';
-  ov.innerHTML = '<div class="modal"><div class="modal-header"><h2 class="modal-title">' + (q ? (it ? 'Domanda del Quiz' : 'Quiz question') : (it ? 'Aggiungi domanda' : 'Add question')) + '</h2>'
+  // v7.408 - il numero della domanda nel titolo: la sua posizione, o per la nuova quella che prenderà (in fondo)
+  const elQ = _QZ_CFG.elenco || [], nQ = q ? elQ.indexOf(q) + 1 : elQ.length + 1;
+  ov.innerHTML = '<div class="modal"><div class="modal-header"><h2 class="modal-title">' + (q ? (it ? 'Domanda ' : 'Question ') + nQ + (it ? ' del Quiz' : '') : (it ? 'Aggiungi la domanda ' : 'Add question ') + nQ) + '</h2>'
     + '<button class="modal-close" onclick="closeModal(\'qz-domanda-modal\')">&#10005;</button></div>'
     + '<label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.9rem;"><input type="checkbox" id="qz-dom-attiva"' + (d.attiva ? ' checked' : '') + ' style="width:16px;height:16px;">' + (it ? 'Attiva (in uso nel Quiz)' : 'Active (used in the quiz)') + '</label>'
     + lab(it ? 'Domanda' : 'Question') + '<input class="form-input" id="qz-dom-it" value="' + esc(d.it) + '" placeholder="' + (it ? 'es. Di quale personaggio si tratta ?' : 'e.g. Which character is it?') + '">'
@@ -76773,25 +76995,71 @@ function apriDomandaQuiz(id) {
     + '<div class="form-hint" style="margin-top:0.25rem;">' + (it ? 'Scrivi [articolo] (in inglese [item]) dove va il nome della tipologia: «Qual è il nome di questo [articolo] ?» diventa «… di questa figurina ?», «… di questa carta ?», «… di questo trasferello ?».'
       : 'Write [item] where the item type goes.') + '</div>'
     + lab(it ? 'Domanda (inglese)' : 'Question (English)') + '<input class="form-input" id="qz-dom-en" value="' + esc(d.en) + '">'
+    // 🔄 v7.408 (Franco: «prima di indicare dove sta la risposta, dovrei indicare le tda coinvolte nella domanda e solo
+    //    dopo, in base ad esse, mi mostri i campi compatibili»; scelta: «quelli con articoli adatti») - le tipologie salgono
+    //    qui, e a ogni spunta la tendina sotto si rifà (`_qzDomandaRisposte`)
+    + lab(it ? 'Tipologie di articolo' : 'Item types') + '<div style="display:flex;flex-wrap:wrap;gap:0.3rem 1rem;">'
+    +   _qzTdaPossibili().map(sez => '<label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.85rem;cursor:pointer;"><input type="checkbox" data-qz-dom-tda="' + esc(sez) + '"' + (tdaSi(sez) ? ' checked' : '') + ' onchange="_qzDomandaRisposte(' + (q ? 'false' : 'true') + ')">' + esc(getSectionLabel(sez)) + '</label>').join('') + '</div>'
     // v7.403 - su una domanda nuova, cambiando la risposta le due spunte prendono la regola (`_qzCopriDiRegola`)
-    + lab(it ? 'Dove sta la risposta' : 'Where the answer is') + '<select class="form-input" id="qz-dom-risposta" style="max-width:14rem;"' + (q ? '' : ' onchange="_qzDomandaRegolaCopri(this.value)"') + '>'
-    +   _QZ_RISPOSTE.map(r => '<option value="' + r + '"' + (r === d.risposta ? ' selected' : '') + '>' + esc(_qzRispNome(r, it)) + '</option>').join('') + '</select>'
+    // 🔄 v7.408 (Franco: «non mettere il default a true alla domanda "Cosa nascondo col ?" sul Nome. Nessun default») - su
+    //    una domanda nuova le due spunte partono spente e cambiando la risposta non si accendono più da sole
+    + lab(it ? 'Dove sta la risposta' : 'Where the answer is') + '<select class="form-input" id="qz-dom-risposta" data-scelta="' + esc(d.risposta) + '" style="max-width:18rem;"></select>'
+    + '<div class="form-hint" id="qz-dom-risposta-nota" style="margin-top:0.25rem;"></div>'
     // 🆕 v7.403 (Franco) - cosa copre il «?» in questa domanda
-    + lab(it ? 'Cosa nascondere col «?»' : 'What to hide with «?»') + '<div style="display:flex;flex-wrap:wrap;gap:0.3rem 1.2rem;">'
-    +   '<label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.85rem;cursor:pointer;"><input type="checkbox" id="qz-dom-copri-nome"' + ((q ? q.copriNome : _qzCopriDiRegola(d.risposta).nome) ? ' checked' : '') + '>' + (it ? 'Il nome dell\'articolo' : 'The item name') + '</label>'
-    +   '<label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.85rem;cursor:pointer;"><input type="checkbox" id="qz-dom-copri-num"' + ((q ? q.copriNumero : _qzCopriDiRegola(d.risposta).numero) ? ' checked' : '') + '>' + (it ? 'Il numero dell\'articolo' : 'The item number') + '</label></div>'
+    // 🔄 v7.408 (Franco: «in base alla tda selezionata, se il campo nome o numero non ci sono, quella domanda manco si
+    //    applica») - il blocco e le sue due spunte si vedono solo se fra le tipologie spuntate c'è un articolo col nome (o,
+    //    sui retro, col nome del personaggio tracciato) o col numero da coprire (`_qzDomandaRisposte`)
+    + '<div id="qz-dom-copri-box">' + lab(it ? 'Cosa nascondere col «?»' : 'What to hide with «?»') + '<div style="display:flex;flex-wrap:wrap;gap:0.3rem 1.2rem;">'
+    +   '<label id="qz-dom-copri-nome-lab" style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.85rem;cursor:pointer;"><input type="checkbox" id="qz-dom-copri-nome"' + (q && q.copriNome ? ' checked' : '') + '>' + (it ? 'Il nome dell\'articolo' : 'The item name') + '</label>'
+    +   '<label id="qz-dom-copri-num-lab" style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.85rem;cursor:pointer;"><input type="checkbox" id="qz-dom-copri-num"' + (q && q.copriNumero ? ' checked' : '') + '>' + (it ? 'Il numero dell\'articolo' : 'The item number') + '</label></div></div>'
     + lab(it ? 'Grado di complessità' : 'Complexity level') + '<select class="form-input" id="qz-dom-grado" style="max-width:6rem;">'
     +   [1, 2, 3, 4, 5].map(g => '<option value="' + g + '"' + (g === d.grado ? ' selected' : '') + '>' + g + '</option>').join('') + '</select>'
     // 🆕 v7.403 (Franco) - i punti della domanda: pieni senza suggerimenti, la metà (per eccesso) con le alternative
     + lab('Score') + '<input type="number" min="1" step="1" class="form-input" id="qz-dom-punti" value="' + (d.punti || 3) + '" style="max-width:6rem;">'
     + '<div class="form-hint" style="margin-top:0.25rem;">' + (it ? 'Punti pieni se si indovina senza suggerimenti; con le alternative la metà, arrotondata per eccesso.' : 'Full points without hints; half (rounded up) with the options.') + '</div>'
-    + lab(it ? 'Tipologie di articolo' : 'Item types') + '<div style="display:flex;flex-wrap:wrap;gap:0.3rem 1rem;">'
-    +   _qzTdaPossibili().map(sez => '<label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.85rem;cursor:pointer;"><input type="checkbox" data-qz-dom-tda="' + esc(sez) + '"' + (tdaSi(sez) ? ' checked' : '') + '>' + esc(getSectionLabel(sez)) + '</label>').join('') + '</div>'
     + '<div id="qz-dom-esito" style="font-size:0.85rem;margin-top:0.8rem;"></div>'
     + '<div style="display:flex;gap:0.6rem;justify-content:flex-end;margin-top:1rem;">'
     + (q ? '<button type="button" class="btn-secondary" style="margin-right:auto;" onclick="_qzDomandaTogli(\'' + esc(q.id) + '\')">🗑️ ' + (it ? 'Elimina' : 'Delete') + '</button>' : '')
     + '<button type="button" class="btn-primary" onclick="_qzDomandaSalva(' + (q ? '\'' + esc(q.id) + '\'' : 'null') + ')">' + (it ? 'Salva' : 'Save') + '</button></div></div>';
   ov.classList.remove('hidden');
+  _qzDomandaRisposte(false);   // v7.408 - la tendina, dalle tipologie spuntate
+}
+// 🆕 v7.408 - I CAMPI COMPATIBILI CON LE TIPOLOGIE SPUNTATE: quelli per cui almeno un articolo di quelle tipologie dà una
+//    risposta (`_qzRisposta`, la stessa regola degli «Articoli adatti»). Quello scelto resta, se c'è ancora; la risposta
+//    salvata della domanda resta comunque in elenco (segnata «nessun articolo adatto»), per non perderla aprendo.
+//    Senza personaggi caricati non si filtra (non si saprebbe dire). `nuova`: su una domanda nuova, cambiando la scelta,
+//    le spunte «Cosa nascondere» prendono la regola come col cambio a mano.
+function _qzRisposteCompatibili(tda) {
+  if (!_personaggiDati || !tda.length) return tda.length ? _QZ_RISPOSTE.slice() : [];
+  const ix = _indiciPersonaggi(), serie = new Map(getData('series', []).map(s => [s.id, s])), figs = getData('figurines', []);
+  return _QZ_RISPOSTE.filter(r => figs.some(f => _qzRisposta(f, { risposta: r, tda }, ix, id => serie.get(id))));
+}
+function _qzDomandaRisposte(nuova) {
+  const sel = document.getElementById('qz-dom-risposta'), nota = document.getElementById('qz-dom-risposta-nota');
+  if (!sel) return;
+  const it = currentLang === 'it';
+  const tda = [...document.querySelectorAll('[data-qz-dom-tda]')].filter(i => i.checked).map(i => i.dataset.qzDomTda);
+  let ok = [];
+  try { ok = _qzRisposteCompatibili(tda); } catch (e) { console.warn('_qzRisposteCompatibili', e); ok = _QZ_RISPOSTE.slice(); }
+  const salvata = sel.dataset.scelta || '', prima = sel.value || salvata;
+  const voci = ok.slice();
+  if (salvata && !voci.includes(salvata) && _QZ_RISPOSTE.includes(salvata)) voci.push(salvata);
+  const scelta = voci.includes(prima) ? prima : (voci[0] || '');
+  sel.innerHTML = voci.map(r => '<option value="' + r + '"' + (r === scelta ? ' selected' : '') + '>' + esc(_qzRispNome(r, it)) + (ok.includes(r) ? '' : (it ? ' (nessun articolo adatto)' : ' (no suitable item)')) + '</option>').join('');
+  sel.disabled = !voci.length;
+  if (nota) nota.textContent = !tda.length ? (it ? 'Spunta prima le tipologie: qui compaiono i campi che hanno articoli adatti.' : 'Tick the item types first.') : '';
+  // v7.408 - «Cosa nascondere col ?»: ogni spunta solo se le tipologie scelte hanno qualcosa da coprire (`_qzCopribili`)
+  const cop = _qzCopribili(tda), vedi = (id, si) => { const el = document.getElementById(id); if (el) el.style.display = si ? '' : 'none'; };
+  vedi('qz-dom-copri-nome-lab', cop.nome); vedi('qz-dom-copri-num-lab', cop.numero); vedi('qz-dom-copri-box', cop.nome || cop.numero);
+}
+// v7.408 - c'è qualcosa da coprire fra gli articoli di queste tipologie ? il nome (stampato, o sui retro il nome del
+//    personaggio tracciato a mano) e il numero stampato
+function _qzCopribili(tda) {
+  const figs = (getData('figurines', []) || []).filter(f => tda.includes(f.section || 'figurines'));
+  return {
+    nome: figs.some(f => _qzSoloAMano(f) ? !!_qzTarga(f) : !!_nomeSullaFigurina(f)),
+    numero: figs.some(f => !_qzSoloAMano(f) && !!_numeroSullaFigurina(f))
+  };
 }
 function _qzDomandaRegolaCopri(risposta) {
   const r = _qzCopriDiRegola(risposta), n = document.getElementById('qz-dom-copri-nome'), u = document.getElementById('qz-dom-copri-num');
@@ -76815,7 +77083,9 @@ async function _qzDomandaSalva(id) {
     id: id || ('d' + Date.now().toString(36)), attiva: !!document.getElementById('qz-dom-attiva')?.checked, tda,
     grado: +document.getElementById('qz-dom-grado')?.value, it: testo, en: document.getElementById('qz-dom-en')?.value,
     risposta: document.getElementById('qz-dom-risposta')?.value, punti,
-    copriNome: !!document.getElementById('qz-dom-copri-nome')?.checked, copriNumero: !!document.getElementById('qz-dom-copri-num')?.checked   // v7.403
+    // v7.403 · v7.408: una spunta nascosta (niente da coprire in quelle tipologie) vale spenta
+    copriNome: !!document.getElementById('qz-dom-copri-nome')?.checked && document.getElementById('qz-dom-copri-nome-lab')?.style.display !== 'none',
+    copriNumero: !!document.getElementById('qz-dom-copri-num')?.checked && document.getElementById('qz-dom-copri-num-lab')?.style.display !== 'none'
   });
   const vecchio = _QZ_CFG.elenco || [];
   const nuovo = id && vecchio.some(x => x.id === id) ? vecchio.map(x => x.id === id ? q : x) : vecchio.concat([q]);
@@ -76848,8 +77118,14 @@ async function _qzDomandaTogli(id) {
 //       sulla miniatura la apre grande e il rettangolo si traccia col mouse.
 // 🔄 v7.400 - la targhetta ricorda anche DOVE stava il nome quando è stata trovata (`dove`): se la posizione cambia
 //    (serie, sottoserie o famiglia) non vale più e torna «da cercare». Le targhette salvate prima, senza `dove`, valgono.
+// 🆕 v7.408 (Franco: «sui retro le coperture saranno sempre manuali … parliamo di nome personaggio, sempre: sui retro è sempre
+//    un personaggio, mai nome o numero») - I RETRO: UNA COPERTURA SOLA, TRACCIATA A MANO, sul nome del personaggio. Sta in
+//    `nomeBox` come la targhetta (con `mano: true`), vale finché la foto è quella; niente ricerca automatica, niente
+//    posizioni da serie, sottoserie o famiglia, niente fascia di ripiego: senza rettangolo il Quiz non copre niente.
+const _qzSoloAMano = f => ((f && f.section) || 'figurines') === 'retros';
 function _qzTarga(f) {
   const b = f && f.nomeBox;
+  if (_qzSoloAMano(f)) return b && b.img === f.img && b.w > 0 && b.h > 0 && b.mano ? b : null;   // v7.408
   return b && b.img === f.img && b.w > 0 && b.h > 0 && (!b.dove || b.dove === _nomeSullaFigurina(f)) ? b : null;
 }
 // 🆕 v7.401 (Franco: «per il numero, hai ragione: va coperto anche quello. Modifica la funzione affinché vi siano anche le
@@ -76889,6 +77165,11 @@ function _qzDaCercare(f) {
 //    salvati (senza `sopra`, quelli salvati, come prima)
 // 🔄 v7.403 - `cosa` = { nome, numero }: cosa coprire (la domanda, `_qzCopriDiRegola`); senza, tutti e due (sfondo, scheda)
 function _qzCoperture(f, sopra, cosa) {
+  // v7.408 - i retro: solo il rettangolo tracciato a mano, quando la domanda copre il nome (personaggio)
+  if (_qzSoloAMano(f)) {
+    const t = (!cosa || cosa.nome) ? (sopra ? sopra.nome : _qzTarga(f)) : null;
+    return t ? [{ cls: 'qz-copri-targa', stile: _qzTargaStile(t) }] : [];
+  }
   const out = [], dn = (!cosa || cosa.nome) ? _nomeSullaFigurina(f) : '', du = (!cosa || cosa.numero) ? _numeroSullaFigurina(f) : '';
   if (dn) { const t = sopra ? sopra.nome : _qzTarga(f); out.push(t ? { cls: 'qz-copri-targa', stile: _qzTargaStile(t) } : { cls: 'qz-copri-' + dn, stile: '' }); }
   if (du) {
@@ -77163,12 +77444,13 @@ function _qzTargaAMano(id) {
   // 🔄 v7.401 - due cose da tracciare: la targhetta del nome (rossa) e il riquadro del numero (giallo); si sceglie quale
   //    coi due tasti in alto, e «Usa questi» li tiene tutti e due
   if (!_qzTg.numeri) { _qzTg.numeri = new Map(); _qzTg.manoNum = new Set(); }
-  const conNome = !!_nomeSullaFigurina(f), conNum = !!_numeroSullaFigurina(f);
+  // v7.408 - sul retro solo il nome del personaggio
+  const retro = _qzSoloAMano(f), conNome = retro || !!_nomeSullaFigurina(f), conNum = !retro && !!_numeroSullaFigurina(f);
   let cosa = conNome ? 'nome' : 'num';
   const sel = { nome: _qzTg.trovate.get(id) || null, num: _qzTg.numeri.get(id) || null }, toccati = new Set();
   const tastoCosa = (k, testo) => '<button type="button" class="btn-secondary" data-cosa="' + k + '" style="font-size:0.85rem;padding:0.25rem 0.8rem;">' + testo + '</button>';
   ov.innerHTML = '<div style="color:#eeeeee;font-family:var(--font-ui);font-size:0.95rem;">' + esc((f.number != null ? f.number + ' - ' : '') + (f.name || '')) + ' — ' + (it ? 'trascina col mouse sul riquadro scelto' : 'drag over the chosen box') + '</div>'
-    + '<div style="display:flex;gap:0.5rem;">' + (conNome ? tastoCosa('nome', it ? '🟥 Targhetta del nome' : '🟥 Name plate') : '') + (conNum ? tastoCosa('num', it ? '🟨 Riquadro del numero' : '🟨 Number box') : '') + '</div>'
+    + '<div style="display:flex;gap:0.5rem;">' + (conNome ? tastoCosa('nome', retro ? (it ? '🟥 Nome del personaggio' : '🟥 Character name') : (it ? '🟥 Targhetta del nome' : '🟥 Name plate')) : '') + (conNum ? tastoCosa('num', it ? '🟨 Riquadro del numero' : '🟨 Number box') : '') + '</div>'
     + '<span id="qz-mano-box" style="position:relative;display:inline-block;line-height:0;cursor:crosshair;user-select:none;">'
     + '<img src="' + esc(cloudinaryUrl(f.img, 'w_700,h_700,c_fit,q_auto,f_auto')) + '" alt="" draggable="false" style="max-height:70vh;max-width:90vw;border-radius:6px;">'
     + '<span id="qz-mano-r" style="position:absolute;display:none;outline:2px solid #ff3b3b;background:rgba(20,22,31,0.6);"></span>'
@@ -77251,8 +77533,11 @@ async function _qzTargheSalva() {
 //    nessuna trasformazione nuova) con le coperture di `_qzCoperture`. I comandi sono quelli della console › Quiz per un
 //    articolo solo, e lavorano sullo stesso `_qzTg` (con `scheda` = l'id): cerca, traccia a mano, Salva, Annulla.
 //    📌 Quello che non è ancora salvato si vede nella foto e lo dice la riga dello stato («da salvare»).
+// 🐞 v7.408 (Franco: «nel Quiz includiamo i retro ma nella scheda di dettaglio di un retro non ho il tab Quiz») - il tab
+//    c'è per ogni articolo con foto di una tipologia del Quiz, anche senza nome né numero stampato: si vede la foto com'è
+//    nel Quiz, e da qui si può dare all'articolo la sua posizione del numero (senza tab non c'era modo)
 function _qzTabC(f) {
-  return !!(currentUser?.isAdmin && f && f.id && f.img && (_nomeSullaFigurina(f) || _numeroSullaFigurina(f)));
+  return !!(currentUser?.isAdmin && f && f.id && f.img && _qzTdaPossibili().includes(f.section || 'figurines'));
 }
 function _qzTabHTML(f) { return '<div id="qz-tab-art" data-id="' + esc(f.id) + '">' + _qzTabDentro(f) + '</div>'; }
 function _qzTabDentro(f) {
@@ -77280,10 +77565,27 @@ function _qzTabDentro(f) {
   // 🆕 v7.402 (Franco: «a meno di mettere questa impostazione della posizione anche a livello di singolo articolo (override
   //    del valore della serie/ss/famiglia)»; scelta sua: qui nel tab) - L'ECCEZIONE DELL'ARTICOLO: vuota = come sopra
   //    (detto fra parentesi), se no vince lei. Si salva subito (`qzTabNumFig`); poi «Cerca» trova il riquadro nell'angolo nuovo.
+  // v7.408 - i retro: una riga per il nome del personaggio e solo «Traccia a mano» (`_qzSoloAMano`)
+  if (_qzSoloAMano(f)) {
+    const salvata = _qzTarga(f), nuova = sopra && sopra.nome;
+    const st = pend ? (nuova ? '🟡 ' + (it ? 'tracciata a mano, da salvare' : 'drawn by hand, not saved yet') : '⬜ ' + (it ? 'tolta, da salvare' : 'removed, not saved yet'))
+      : salvata ? '✅ ' + (it ? 'tracciata a mano' : 'drawn by hand') : '⬜ ' + (it ? 'da tracciare: il Quiz non copre niente.' : 'to be drawn: the quiz covers nothing.');
+    return h + riga(it ? 'Nome del personaggio' : 'Character name', st)
+      + '<p style="font-size:0.85rem;color:var(--text);margin-top:0.6rem;">' + (it ? 'Sui retro la copertura si traccia sempre a mano, e nasconde il nome del personaggio.' : 'On backs the cover is always drawn by hand and hides the character name.') + '</p>'
+      + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.6rem;margin-top:0.9rem;">'
+      + '<button type="button" class="btn-secondary btn-admin" onclick="qzTabAMano(\'' + sid + '\')">✏️ ' + (it ? 'Traccia a mano' : 'Draw by hand') + '</button>'
+      + (pend ? '<button type="button" class="btn-primary btn-admin" onclick="qzTabSalva()">' + (it ? 'Salva' : 'Save') + '</button>'
+        + '<button type="button" class="btn-secondary btn-admin" onclick="qzTabAnnulla()">' + (it ? 'Annulla' : 'Cancel') + '</button>' : '')
+      + '<span id="qz-tab-stato" style="font-size:0.85rem;"></span><span id="qz-targhe-esito" style="font-size:0.85rem;"></span></div>';
+  }
+  // v7.408 - le tipologie che il Quiz non copre mai (`_qzTdaOscurate`): niente posizione da scegliere
+  if (!_qzTdaOscurata(f)) return h + '<p style="font-size:0.85rem;color:var(--text);margin-top:0.6rem;">' + (it ? 'Il Quiz non copre mai niente su questa tipologia di articolo: la foto si vede intera.' : 'The quiz never covers anything on this item type.') + '</p>';
   const sopraNum = _numeroDaSopra(f);
   const etSopra = (it ? 'Come la serie' : 'Same as series') + ' (' + (_numFigOpzioniHTML(sopraNum || 'no', false).match(/selected>([^<]*)</) || [])[1] + ')';
   h += riga(it ? 'Posizione numero su questo articolo' : 'Number position on this item',
     '<select class="form-input" style="width:auto;font-size:0.85rem;padding:0.2rem 0.4rem;" onchange="qzTabNumFig(\'' + sid + '\', this.value)">' + _numFigOpzioniHTML(f.numFig, true, etSopra) + '</select>');
+  // v7.408 - niente stampato: lo si dice, e i tasti per cercare non servono
+  if (!dn && !du) return h + '<p style="font-size:0.85rem;color:var(--text);margin-top:0.6rem;">' + (it ? 'Su questo articolo non sono stampati né il nome né il numero: il Quiz non copre niente.' : 'No name or number printed on this item: the quiz covers nothing.') + '</p>';
   h += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.6rem;margin-top:0.9rem;">'
     + '<button type="button" class="btn-secondary btn-admin" onclick="qzTabCerca(\'' + sid + '\')">🔍 ' + (it ? 'Cerca' : 'Find') + '</button>'
     + '<button type="button" class="btn-secondary btn-admin" onclick="qzTabAMano(\'' + sid + '\')">✏️ ' + (it ? 'Traccia a mano' : 'Draw by hand') + '</button>'
@@ -82136,6 +82438,11 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     }
   }
 
+  // 🆕 v7.408 (Franco: «mi serve un campo, sulla scheda dell'album, chiamato "N. di figurine"; lo popolo io a mano; non
+  //    propormi di calcolarlo in base alle fpa perché non funzionerebbe per le Holidays») - `nFigurine`, scritto a mano
+  // 🔄 (Franco: «si popola solo sulle versioni base e le versioni non base lo ereditano dalla base») - `_nFigurineAlbum`
+  const _nfA = f.section === 'albums' ? _nFigurineAlbum(f) : 0;
+  if (_nfA) rows.push(`<div class="detail-row"><span class="detail-label">${currentLang === 'it' ? 'N. di figurine' : 'No. of stickers'}</span><span class="detail-value">${_nfA}${f.baseFigurineId ? ' <span style="font-size:0.8rem;">' + (currentLang === 'it' ? '(dalla base)' : '(from the base)') + '</span>' : ''}</span></div>`);
   // 🆕 v7.053 - il cartoncino dell'album variazione, cliccabile (e in rosso se punta a un record sparito,
   //    come fa la riga del retro qui sopra)
   if (f.cartoncinoId) {
@@ -86928,6 +87235,14 @@ function _bozzaNuovoItem(sezione, seriesId) {
 // c'e' -> la bozza. Sta in una funzione sola perche' i due chiamanti devono per forza dire la stessa
 // cosa: se `switchToEditMode` disegnasse la bozza e `saveFigFromDetail` cercasse il record vero, la
 // form si compilerebbe e il salvataggio scriverebbe altro.
+// 🆕 v7.408 - «N. DI FIGURINE» DELL'ALBUM: si scrive sulla base, le versioni lo ereditano risalendo `baseFigurineId` fino
+//    alla base (al massimo 10 passi, contro i giri chiusi). 0 = non scritto.
+function _nFigurineAlbum(f) {
+  const tutte = getData('figurines', []) || [];
+  let x = f, passi = 0;
+  while (x && x.baseFigurineId && passi++ < 10) x = tutte.find(y => y.id === x.baseFigurineId) || null;
+  return x && Number.isInteger(x.nFigurine) && x.nFigurine > 0 ? x.nFigurine : 0;
+}
 function _recordInModifica(figId) {
   if (!figId) return _bozzaCorrente;
   return getData('figurines', []).find(x => x.id === figId) || null;
@@ -87751,6 +88066,12 @@ function switchToEditMode(figId) {
   //    spuntata (lo accende e spegne `toggleFeBaseFigurineGroup`). Una tendina e non una ricerca: i
   //    Cartoncini sono venticinque, divisi per categoria come i retro.
   if (f.section === 'albums') {
+    // 🆕 v7.408 - «N. di figurine», scritto a mano (`nFigurine`); vuoto = non detto. Solo sulla base: una versione lo
+    //    mostra, in sola lettura, preso dalla sua base (`_nFigurineAlbum`)
+    html += '<div class="detail-row"><span class="detail-label">' + (currentLang === 'it' ? 'N. di figurine' : 'No. of stickers') + '</span>'
+      + (f.baseFigurineId
+        ? '<span class="detail-value">' + (_nFigurineAlbum(f) || '—') + ' <span style="font-size:0.8rem;">' + (currentLang === 'it' ? '(dalla base)' : '(from the base)') + '</span></span></div>'
+        : '<span class="detail-value"><input type="number" min="1" step="1" class="form-input" id="fe-n-figurine" value="' + (Number.isInteger(f.nFigurine) && f.nFigurine > 0 ? f.nFigurine : '') + '" style="padding:0.3rem 0.5rem;font-size:0.9rem;max-width:7rem;"></span></div>');
     html += '<div class="detail-row" id="fe-cartoncino-group" style="' + (_vuoleCartoncino(f.section, f.isSealed) ? '' : 'display:none;') + '">'
       + '<span class="detail-label">' + (currentLang === 'it' ? 'Cartoncino associato' : 'Associated card') + '</span>'
       + '<span class="detail-value"><select class="form-input" id="fe-cartoncino" style="padding:0.3rem 0.5rem;font-size:0.9rem;max-width:100%;">'
@@ -91961,6 +92282,13 @@ async function saveFigFromDetail(figId, opzioni) {
     // solo sugli album: sulle altre tipologie il campo non nasce nemmeno vuoto
     if (existingForCheck?.section === 'albums') updates.cartoncinoId = _vuoleCartoncino('albums', updates.isSealed)
       ? (document.getElementById('fe-cartoncino')?.value || null) : null;
+    // 🆕 v7.408 - «N. di figurine» dell'album: intero da 1 in su, vuoto = null
+    if (existingForCheck?.section === 'albums' && document.getElementById('fe-n-figurine')) {
+      const nf = String(document.getElementById('fe-n-figurine').value || '').trim();
+      if (nf && !(/^\d+$/.test(nf) && +nf > 0)) { toast(currentLang === 'it' ? '«N. di figurine» è un numero intero da 1 in su.' : '«No. of stickers» is a whole number from 1 up.', 'error'); return; }
+      // solo una base lo tiene: se nello stesso Salva l'album diventa una versione, il numero non si scrive
+      updates.nFigurine = nf && !updates.baseFigurineId ? +nf : null;
+    }
     // 🆕 v7.376 - la carta d'identità della White: si scrive solo dove la tendina c'era (fpa di una serie con carte)
     if (existingForCheck?.section === 'attaccare' && document.getElementById('fe-carta-identita'))
       updates.cartaIdentitaId = document.getElementById('fe-carta-identita').value || null;
