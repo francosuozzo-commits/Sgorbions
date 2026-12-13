@@ -1,6 +1,24 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.409 - Modificati index.html e js/app.js. «Azioni rapide» (Franco: «nascondili sempre, mostrandoli solo alla pressione
+//          dell'unica etichetta che lasciamo, Azioni rapide; quella la fai arancio admin»): l'etichetta è un tasto arancio
+//          (`_azioniRapide`, ▸/▾); per admin e impersonando la colonna di destra e Impersona restano spente finché non la si
+//          preme (`body.ling-admin`, `body.ling-aperte`); aperte, le linguette mostrano sempre la scritta lunga. VISTA DI
+//          TUTTE LE SERIE (pagina della tipologia, Franco): tasti col plurale della tipologia («Album in tabella»); in cima
+//          il numero dei risultati e, a capo, «Ecco gli articoli selezionati, ordinati per Serie e Numero/Nome» (niente
+//          «sola lettura»); ordine per nome dove la tipologia non ha numero (`_rtMultiConNumero`); la tabella è quella
+//          della tipologia, disegnata da `renderBulkEditView` col nuovo argomento `_mx` (niente da modificare, colonna
+//          Serie dopo la Foto). SCHEDA DELL'ARTICOLO (Franco): via il tab «🛒 Ebay» (righe Ebay, Prezzo, In coda; in modifica
+//          il suo contenuto resta nascosto perché il Salva lo legge); in cima ad «Annunci» «Titolo annuncio base»
+//          («Sgorbions - [tda]») e «Descrizione annuncio base» («SGORBIONS - [tda] - [Nome]»), in sola lettura, ognuno col
+//          tasto 📋 che lo copia (`_rigaTitoloAnnuncioBase`); account e
+//          stato eBay salgono in «Annunci»; «Foto Ebay» / «Foto per Ebay» → «Foto per annuncio». «CREA ANNUNCIO» (Franco):
+//          scelto l'account, la foto per l'annuncio si crea da sola: fronte e retro affiancati sul tessuto del venditore,
+//          in anteprima con «Scarica» e «Rifai», niente Cloudinary (`_annFotoAuto`); non sugli album. Il tetto della vista
+//          di tutte le serie passa a 1000 e diventa un'impostazione (console › Colonne vista tabellare,
+//          `settings/limiteTutteSerie`). 🐛 In quella tabella, con le fcr, Versione e Tipologia sparivano (la regola
+//          chiedeva alla serie corrente, che lì non c'è): ora alle serie delle righe. Nuova prova-v7409.
 // v7.408 - Modificati index.html (cache-buster), css/style.css e js/app.js. La barra di scorrimento della pagina (viola)
 //          spessa il doppio: `html::-webkit-scrollbar` 12px; quelle dei riquadri interni restano a 6px. 🐞 Il tab
 //          «🎯 Quiz» della scheda mancava sui retro (niente stampato): ora c'è per ogni articolo con foto di una tipologia
@@ -33219,7 +33237,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.408';
+const JS_VERSION = 'v7.409';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -43983,6 +44001,7 @@ async function _caricaLegendeDefinizioni() {
     _impostaDoppioni(docs.find(x => x.id === 'doppioni'));   // v7.262 - idem
     _impostaScalaPersonaggi(docs.find(x => x.id === 'scalaPersonaggi'));   // v7.331 - idem
     _impostaLimiteMultitabPers(docs.find(x => x.id === 'limiteMultitabPers'));   // v7.386 - idem
+    _impostaLimiteTutteSerie(docs.find(x => x.id === 'limiteTutteSerie'));   // v7.409 - idem
     _impostaCercaVariazioni(docs.find(x => x.id === 'cercaVariazioni'));   // v7.331 - idem
     _impostaNFoto(docs.find(x => x.id === 'nFotoTDA'), docs.find(x => x.id === 'fotoRetroTDA'));   // v7.333 - idem
     _impostaAltreFoto(docs.find(x => x.id === 'altreFotoTDA'));   // v7.384 - idem
@@ -48000,6 +48019,93 @@ async function creaAnnuncioDaArticolo(id) {
     const nome = _annNomeArticolo(f);
     v('ann-titolo').value = nome;
     v('ann-titolo-en').value = nome;
+    // 🆕 v7.409 (Franco: «dopo che scelgo Sito ed account deve creare in automatico la foto per annuncio … con lo sfondo
+    //    texture del venditore selezionato») - sotto i campi il riquadro della foto; si rifà a ogni cambio di sito o account
+    const st = v('ann-stato');
+    if (st) st.insertAdjacentHTML('beforebegin', '<div id="ann-foto-auto" style="margin-top:0.8rem;"></div>');
+    ['ann-sito', 'ann-account'].forEach(x => v(x)?.addEventListener('change', _annFotoAuto));
+    _annFotoAuto();
+  }
+}
+// 🆕 v7.409 - LA FOTO PER L'ANNUNCIO DI UN ARTICOLO SINGOLO (non gli album: per loro c'è «Crea foto per annuncio album»).
+//    Scelte di Franco: fronte e retro affiancati (il solo fronte se il retro non c'è), sul tessuto del venditore
+//    (`COLLAGE_TEXTURE_VENDITORE`) con ombra, luce e l'usura bassa delle foto per annunci, come `_faSulTessuto`; il
+//    risultato resta in anteprima col tasto «Scarica»: tutto nel browser, niente caricato su Cloudinary. Le foto si leggono
+//    ORIGINALI (nessuna trasformazione). Si parte quando c'è l'account: il sito ha sempre un valore.
+let _annFotoGiro = 0, _annFotoUrl = null;
+function _annFotoLeggi(src) {
+  return new Promise(ok => {
+    if (!src) { ok(null); return; }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';   // se no la tela resta «sporca» e non si scarica
+    img.onload = () => ok(img);
+    img.onerror = () => ok(null);
+    img.src = src;
+  });
+}
+async function _annFotoAuto() {
+  const box = document.getElementById('ann-foto-auto');
+  if (!box) return;
+  const it = currentLang === 'it', giro = ++_annFotoGiro;
+  const sito = (document.getElementById('ann-sito') || {}).value || '';
+  const acc = (document.getElementById('ann-account') || {}).value || '';
+  const tutti = getData('figurines', []) || [];
+  const f = tutti.find(x => x.id === (document.getElementById('ann-articolo') || {}).value);
+  if (_annFotoUrl) { URL.revokeObjectURL(_annFotoUrl); _annFotoUrl = null; }
+  const tit = '<label class="detail-label" style="display:block;margin-bottom:0.3rem;">📷 ' + (it ? 'Foto per annuncio' : 'Listing photo') + '</label>';
+  const nota = t => tit + '<div style="font-size:0.8rem;color:var(--text);">' + t + '</div>';
+  if (!f || f.section === 'albums') { box.innerHTML = ''; return; }
+  if (!acc) { box.innerHTML = nota(it ? 'Scegli sito e account: la foto si crea da sola, sul tessuto del venditore.' : 'Choose site and account: the photo is created on the seller\'s fabric.'); return; }
+  const tx = COLLAGE_TEXTURE.find(t => t.k === COLLAGE_TEXTURE_VENDITORE[acc]);
+  const fronte = _fotoFigurina(f, tutti), retro = _collageRetroBase(f, tutti);
+  if (!fronte) { box.innerHTML = nota(it ? '⚠️ L\'articolo non ha la foto: niente da posare sul tessuto.' : '⚠️ The item has no photo.'); return; }
+  box.innerHTML = nota(it ? '⏳ Creo la foto…' : '⏳ Creating the photo…');
+  try {
+    const [a, b, sfondo] = await Promise.all([_annFotoLeggi(fronte), _annFotoLeggi(retro), tx && tx.file ? _collageLeggiTexture(tx) : null]);
+    if (giro !== _annFotoGiro) return;   // nel frattempo è cambiato sito o account: vale il giro dopo
+    if (!a) throw new Error(it ? 'foto del fronte non leggibile' : 'front photo not readable');
+    const lati = [a, b].filter(Boolean);
+    // i due lati alla stessa altezza (quella del più basso, senza ingrandire), uno accanto all'altro
+    const h = Math.min(...lati.map(x => x.naturalHeight), _FA_LATO);
+    const larg = lati.map(x => Math.round(x.naturalWidth * h / x.naturalHeight));
+    const spazio = lati.length > 1 ? Math.round(h * 0.06) : 0;
+    const cw = larg.reduce((s, x) => s + x, 0) + spazio, m = Math.round(Math.max(cw, h) * 0.1);
+    const W = cw + 2 * m, H = h + 2 * m;
+    const out = document.createElement('canvas');
+    out.width = W; out.height = H;
+    const ctx = out.getContext('2d'), s = W / COLLAGE_W;
+    if (sfondo) {
+      const pat = ctx.createPattern(sfondo, 'repeat');
+      const ang = (Math.random() * 2 - 1) * 6, vic = 0.9 + Math.random() * 0.2;
+      const dx = Math.random() * sfondo.width * s, dy = Math.random() * sfondo.height * s;
+      if (pat.setTransform) pat.setTransform(new DOMMatrix().translate(W / 2, H / 2).rotate(ang).translate(-W / 2 + dx, -H / 2 + dy).scale(s * vic));
+      ctx.fillStyle = pat;
+    } else ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, W, H);
+    const da = Math.random() * 2 * Math.PI, r = Math.hypot(W, H) / 2;
+    const luce = ctx.createLinearGradient(W / 2 - r * Math.cos(da), H / 2 - r * Math.sin(da), W / 2 + r * Math.cos(da), H / 2 + r * Math.sin(da));
+    luce.addColorStop(0, 'rgba(255,255,255,0.07)'); luce.addColorStop(1, 'rgba(0,0,0,0.12)');
+    ctx.fillStyle = luce; ctx.fillRect(0, 0, W, H);
+    if (sfondo) _collageUsura(ctx, W, H);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 14 * s; ctx.shadowOffsetY = 3 * s;
+    let x = m;
+    lati.forEach((img, i) => { ctx.drawImage(img, x, m, larg[i], h); x += larg[i] + spazio; });
+    ctx.restore();
+    const blob = await new Promise(ok => out.toBlob(ok, 'image/jpeg', 0.92));
+    out.width = 0; out.height = 0;
+    if (giro !== _annFotoGiro) return;
+    if (!blob) throw new Error('toBlob');
+    _annFotoUrl = URL.createObjectURL(blob);
+    const nomeFile = (_titoloAnnuncioBase(f) + ' - ' + (f.name || '') + ' - ' + acc + ' - ' + sito).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.jpg';
+    box.innerHTML = tit
+      + '<img src="' + _annFotoUrl + '" alt="" style="display:block;max-width:100%;max-height:340px;border-radius:8px;margin-bottom:0.5rem;">'
+      + '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">'
+      + '<a class="btn-secondary" href="' + _annFotoUrl + '" download="' + esc(nomeFile) + '" style="text-decoration:none;padding:0.3rem 0.8rem;font-size:0.85rem;">⬇️ ' + (it ? 'Scarica' : 'Download') + '</a>'
+      + '<button type="button" class="btn-secondary" onclick="_annFotoAuto()" style="padding:0.3rem 0.8rem;font-size:0.85rem;">🔄 ' + (it ? 'Rifai' : 'Redo') + '</button></div>';
+  } catch (e) {
+    console.error('_annFotoAuto', e);
+    if (giro === _annFotoGiro) box.innerHTML = nota('⚠️ ' + (it ? 'Foto non creata: ' : 'Photo not created: ') + esc(e?.message || String(e)));
   }
 }
 // 🗑️ v7.201 - via `_annCaricaZip` (lo zip su Cloudinary come file «raw»): vedi `_annSalva`.
@@ -52447,7 +52553,17 @@ function renderAdminColonneVT() {
             'Nome, Commento album e Retro oggi si allargano per prendere lo spazio che avanza: con un numero smettono di farlo.'
           : 'Empty = as today; the grey number is today\'s size.') +
     '</p>' + tabella('larg') +
-    '<div style="display:flex;align-items:center;gap:0.9rem;margin-top:0.9rem;">' + tasto + '</div>';
+    '<div style="display:flex;align-items:center;gap:0.9rem;margin-top:0.9rem;">' + tasto + '</div>' +
+    // 🆕 v7.409 (Franco) - il tetto della vista di tutte le serie (`_RT_MULTI_MAX`), col suo Salva
+    '<h4 style="font-family:var(--font-ui);margin:2rem 0 0.5rem;color:var(--info);">🔢 ' + (it ? 'Limite articoli nella vista di tutte le serie' : 'Item limit in the all-series view') + '</h4>' +
+    '<p style="font-size:0.85rem;color:var(--text);margin-bottom:0.9rem;line-height:1.5;">' +
+      (it ? 'Nella ricerca per tipologia, i tasti «… in tabella» e «… in griglia» mostrano al massimo questo numero di articoli. Vuoto: ' + RT_MULTI_MAX_PARTENZA + '.'
+          : 'In the search by item type, the «… table» and «… grid» buttons show at most this many items. Empty: ' + RT_MULTI_MAX_PARTENZA + '.') +
+    '</p>' +
+    '<div style="display:flex;align-items:center;gap:0.9rem;">' +
+      '<input class="form-input" id="vt-limite-tutte-serie" type="number" min="1" step="1" value="' + _RT_MULTI_MAX + '" style="max-width:110px;padding:0.3rem 0.6rem;font-size:0.85rem;">' +
+      '<button class="btn-primary btn-admin" onclick="salvaLimiteTutteSerie()">' + (it ? 'Salva il limite' : 'Save limit') + '</button>' +
+    '</div>';
 }
 async function salvaColonneVT() {
   if (!currentUser?.isAdmin) return;
@@ -52738,7 +52854,7 @@ const _VOCI_CONSOLE = {
   caratteristiche: { docs: ['nFotoTDA', 'altreFotoTDA', 'tipi_prodotto', 'articoli'], it: 'Tipologie di articoli › Caratteristiche tipologie di articoli', en: 'Item types › Item type features' },
   versioni:     { docs: ['versioniTDA'], it: 'Tipologie di articoli › Versioni', en: 'Item types › Versions' },
   eredita:      { docs: ['ereditaBase'], it: 'Tipologie di articoli › Informazioni ereditate dalla base', en: 'Item types › Information inherited from the base' },
-  colonneVT:    { docs: ['colonneVT'], it: 'Tipologie di articoli › Colonne vista tabellare', en: 'Item types › Table view columns' },
+  colonneVT:    { docs: ['colonneVT', 'limiteTutteSerie'], it: 'Tipologie di articoli › Colonne vista tabellare', en: 'Item types › Table view columns' },
   legende:      { docs: ['legende'], it: 'Tipologie di articoli › Definizioni delle legende', en: 'Item types › Legend definitions' },
   massivo:      { docs: ['campi_massivi'], it: 'Tipologie di articoli › Campi aggiornamento massivo', en: 'Item types › Bulk update fields' },
   ordinamento:  { docs: ['ordinamenti'], it: 'Tipologie di articoli › Ordinamento in griglia', en: 'Item types › Grid order' },
@@ -59764,7 +59880,8 @@ function renderCatalogSearch(q) {
   let _tastiMulti = '';
   if (_dentro && typeof _rtMultiTastiHTML === 'function') {
     _rtMulti = results.flatMap(r => r.figs);
-    _tastiMulti = _rtMultiTastiHTML(totalFigs);
+    _rtMultiSez = (_rtMulti[0] && _rtMulti[0].section) || 'figurines';   // v7.409 - la tipologia della pagina
+    _tastiMulti = _rtMultiTastiHTML(totalFigs, _rtMultiSez);
   }
   resultsEl.innerHTML = (_tastiMulti ? summary.replace(/<\/p>$/, _tastiMulti + '</p>') : summary) + _barraTdaRG + results.map(r => {   // v7.381: la barra sotto la frase dei risultati
     const s = r.series;
@@ -60449,23 +60566,55 @@ function _categorieDaPortare(seriesId, section) {
 //    Le foto chiedono a Cloudinary la misura di sempre (`cloudinaryUrl` senza misura, come le card della griglia): nessuna
 //    trasformazione nuova.
 var _rtMulti = [];
-const _RT_MULTI_MAX = 500;
+// 🔄 v7.409 (Franco: «il limite dei 500 articoli portalo a 1000»; «anzi, mettilo in configurazione, nella admin console,
+//    nella sezione dedicata alle viste tabellari») - `settings/limiteTutteSerie`, { n }; vuoto = 1000. Si scrive sotto le
+//    colonne della vista tabellare (`renderAdminColonneVT`, `salvaLimiteTutteSerie`).
+const RT_MULTI_MAX_PARTENZA = 1000;
+let _RT_MULTI_MAX = RT_MULTI_MAX_PARTENZA;
+function _impostaLimiteTutteSerie(d) {
+  const n = d ? parseInt(d.n, 10) : NaN;
+  _RT_MULTI_MAX = n > 0 ? n : RT_MULTI_MAX_PARTENZA;
+}
+async function salvaLimiteTutteSerie() {
+  if (!currentUser?.isAdmin) return;
+  const it = currentLang === 'it', v = String(document.getElementById('vt-limite-tutte-serie')?.value || '').trim();
+  const n = v === '' ? RT_MULTI_MAX_PARTENZA : parseInt(v, 10);
+  if (!(n > 0) || String(n) !== (v === '' ? String(n) : v)) { toast(it ? '❌ Serve un numero intero, da 1 in su' : '❌ A whole number from 1 up is needed', 'error'); return; }
+  try {
+    await fsSave('settings', { id: 'limiteTutteSerie', n });
+    _impostaLimiteTutteSerie({ n });
+    toast(it ? '✅ Limite salvato: ' + n + '. Vale da subito.' : '✅ Limit saved: ' + n + '.', 'success');
+  } catch (e) {
+    console.error('salvaLimiteTutteSerie', e);
+    toast((it ? '⚠️ Limite NON salvato: ' : '⚠️ Limit NOT saved: ') + (e?.message || e), 'error');
+  }
+}
+// 🔄 v7.409 (Franco: «ordinati per Serie e Nome[Numero]: se c'è il numero usi il numero, altrimenti il nome») - la
+//    tipologia della pagina (`_rtMultiSez`) dice se si ordina per numero: `_rtMultiConNumero`
+var _rtMultiSez = 'figurines';
+function _rtMultiConNumero(sec) { return sec !== 'retros' && typeof _mostraCampoNumero === 'function' && _mostraCampoNumero(sec); }
 function _rtMultiOrdinati() {
   const ord = new Map((getData('series', []) || []).map(s => [s.id, s.order ?? 9999]));
+  const conNumero = _rtMultiConNumero(_rtMultiSez);
   const num = f => { const m = String(f.number ?? '').match(/\d+/); return m ? +m[0] : Infinity; };
+  const nome = f => String(f.name || '');
   return _rtMulti.slice().sort((a, b) =>
     (ord.get(a.seriesId) ?? 9999) - (ord.get(b.seriesId) ?? 9999)
     || String(a.seriesId || '').localeCompare(String(b.seriesId || ''))
-    || num(a) - num(b)
-    || String(a.number ?? '').localeCompare(String(b.number ?? ''), 'it', { numeric: true }));
+    || (conNumero ? (num(a) - num(b) || String(a.number ?? '').localeCompare(String(b.number ?? ''), 'it', { numeric: true })) : 0)
+    || nome(a).localeCompare(nome(b), 'it', { numeric: true }));
 }
-function _rtMultiTastiHTML(n) {
+// 🔄 v7.409 (Franco: «il nome dei tasti deve riflettere il plurale della tda in questione») - «▤ Album in tabella»,
+//    «⊞ Figurine con retro in griglia»: il nome della tipologia è già al plurale (`getSectionLabel`)
+function _rtMultiTastiHTML(n, sec) {
   if (n < 2) return '';
   const it = currentLang === 'it';
+  const tda = typeof getSectionLabel === 'function' ? getSectionLabel(sec || 'figurines') : '';
   const st = 'border-radius:8px;font-size:0.85rem;padding:0.15rem 0.6rem;line-height:1.4;display:inline-flex;align-items:center;gap:0.3rem;white-space:nowrap;';
+  const tit = it ? 'Tutte le serie insieme' : 'All series together';
   return '<span id="rt-multi-tasti" style="display:inline-flex;gap:0.35rem;flex-wrap:wrap;margin-left:0.6rem;vertical-align:middle;">'
-    + '<button type="button" class="btn-primary rg-mostra-tabella" onclick="_rtMultiApri(true)" title="' + (it ? 'Tutte le serie insieme, in sola lettura' : 'All series together, read only') + '" style="' + st + '"><span>▤</span>' + (it ? 'Tutte in tabella' : 'All in a table') + '</button>'
-    + '<button type="button" class="btn-primary" onclick="_rtMultiApri(false)" title="' + (it ? 'Tutte le serie insieme, in sola lettura' : 'All series together, read only') + '" style="' + st + '"><span>⊞</span>' + (it ? 'Tutte in griglia' : 'All in a grid') + '</button>'
+    + '<button type="button" class="btn-primary rg-mostra-tabella" onclick="_rtMultiApri(true)" title="' + tit + '" style="' + st + '"><span>▤</span>' + esc(tda) + (it ? ' in tabella' : ' in a table') + '</button>'
+    + '<button type="button" class="btn-primary" onclick="_rtMultiApri(false)" title="' + tit + '" style="' + st + '"><span>⊞</span>' + esc(tda) + (it ? ' in griglia' : ' in a grid') + '</button>'
     + '</span>';
 }
 function _rtMultiApri(tabellare) {
@@ -60481,12 +60630,11 @@ function _rtMultiApri(tabellare) {
   // il nome della serie nella lingua di chi guarda, come nella ricerca (`_nomeSerie`)
   const nomeS = f => { const s = serie.get(f.seriesId); return s ? String(_nomeSerie(s) || '') : ''; };
   let corpo;
+  // 🔄 v7.409 (Franco: «nella visualizzazione a tabella, usa le stesse colonne della visualizzazione a tabella di quella
+  //    tda; l'unica da aggiungere è la Serie») - la tabella la disegna `renderBulkEditView` col suo argomento `_mx`
+  //    (nessuna cella da modificare), dopo aver messo la finestra a schermo
   if (tabellare) {
-    corpo = '<table class="rt-multi-tab"><thead><tr><th></th><th>' + (it ? 'Serie' : 'Series') + '</th><th>N.</th><th>' + (it ? 'Nome' : 'Name') + '</th><th>' + (it ? 'Versione' : 'Version') + '</th></tr></thead><tbody>'
-      + elenco.map(f => '<tr onclick="_rtMultiScheda(\'' + f.id + '\')">'
-        + '<td>' + (foto(f) ? '<img src="' + foto(f) + '" loading="lazy" alt="">' : '') + '</td>'
-        + '<td>' + esc(nomeS(f)) + '</td><td>' + esc(String(f.number ?? '')) + '</td><td>' + esc(nome(f)) + '</td><td>' + esc(versione(f)) + '</td></tr>').join('')
-      + '</tbody></table>';
+    corpo = '<div id="rt-multi-tabella" style="overflow-x:auto;"></div>';
   } else {
     corpo = '<div class="rt-multi-griglia">' + elenco.map(f => '<div class="rt-multi-card" onclick="_rtMultiScheda(\'' + f.id + '\')">'
       + '<div class="rt-multi-foto">' + (foto(f) ? '<img src="' + foto(f) + '" loading="lazy" alt="">' : '<span>🎴</span>') + '</div>'
@@ -60505,14 +60653,34 @@ function _rtMultiApri(tabellare) {
     + '<div class="modal-header"><h2 class="modal-title">' + (tabellare ? '▤ ' : '⊞ ') + (it ? 'Tutte le serie' : 'All series') + '</h2>'
     + '<button type="button" class="modal-close" onclick="_rtMultiChiudi()">✕</button></div>'
     + '<div style="padding:0 1.2rem 1.2rem;">'
-    + '<p style="font-size:0.9rem;color:var(--text);margin:0 0 0.8rem;">'
-    + (it ? 'Sola lettura, in ordine di serie e numero. ' : 'Read only, by series and number. ')
+    // 🔄 v7.409 (Franco: «non dire [che non si modifica]; scrivi prima il numero di risultati; poi, a capo, "Ecco gli articoli
+    //    selezionati, ordinati per Serie e Nome[Numero]"») - il numero se la tipologia lo ha, altrimenti il nome
+    + '<p style="font-size:0.95rem;color:var(--text);margin:0 0 0.8rem;line-height:1.5;">'
+    + '<b>' + (typeof _frasePerQuesta === 'function' ? _frasePerQuesta(tutti.length) : tutti.length + (it ? ' risultati' : ' results')) + '</b>'
     + (tutti.length > _RT_MULTI_MAX
-      ? '<b style="color:var(--accent);">' + (it ? 'Mostrati i primi ' + _RT_MULTI_MAX + ' di ' + tutti.length + ' risultati: restringi la ricerca per vederli tutti.' : 'Showing the first ' + _RT_MULTI_MAX + ' of ' + tutti.length + ' results: narrow the search to see them all.') + '</b>'
-      : (it ? tutti.length + ' risultati.' : tutti.length + ' results.'))
+      ? ' <b style="color:var(--accent);">' + (it ? '(mostrati i primi ' + _RT_MULTI_MAX + ': restringi la ricerca per vederli tutti)' : '(showing the first ' + _RT_MULTI_MAX + ': narrow the search to see them all)') + '</b>'
+      : '')
+    + '<br>' + (it ? 'Ecco gli articoli selezionati, ordinati per Serie e ' + (_rtMultiConNumero(_rtMultiSez) ? 'Numero' : 'Nome') + '.'
+                   : 'Here are the selected items, sorted by Series and ' + (_rtMultiConNumero(_rtMultiSez) ? 'Number' : 'Name') + '.')
     + '</p>' + corpo + '</div></div>';
   ov.addEventListener('click', e => { if (e.target === ov) _rtMultiChiudi(); });
   document.body.appendChild(ov);
+  if (tabellare) {
+    const box = ov.querySelector('#rt-multi-tabella');
+    // la tabella è quella della tipologia, fuori da una serie: le condizioni delle colonne leggono questi due
+    const _sid = currentSeriesId, _sez = currentSection;
+    try {
+      currentSeriesId = null; currentSection = _rtMultiSez;
+      renderBulkEditView({ el: box, items: elenco, ridisegna: () => { if (document.getElementById('rt-multi-modal')) _rtMultiApri(true); } });
+    } catch (e) { console.error('renderBulkEditView (tutte le serie)', e); }
+    finally { currentSeriesId = _sid; currentSection = _sez; }
+    // un clic su una riga apre la scheda (non sui tasti e sui link delle celle: Mia lista, Ciò che cerco, personaggi)
+    box.addEventListener('click', e => {
+      if (e.target.closest('button, a, input, select')) return;
+      const tr = e.target.closest('tr[id^="bulk-row-"]');
+      if (tr) _rtMultiScheda(tr.id.slice('bulk-row-'.length));
+    });
+  }
 }
 function _rtMultiChiudi() { document.getElementById('rt-multi-modal')?.remove(); }
 function _rtMultiScheda(id) {
@@ -64818,6 +64986,48 @@ function _famElTab(a, idBox) {
 }
 // 🆕 v7.288 (Franco: «il tab ebay di un articolo mostra i valori solo in modifica; deve mostrarli anche in visualizzazione») - quello
 //    che il tab Ebay in modifica ha in più sugli album (`_sottoTabEbay`): i testi per account e le caselle di «Foto annuncio»
+// 🆕 v7.409 (Franco: «un campo di sola lettura "SGORBIONS - [tda] - [Nome]"; affianco un tastino per copiarne in memoria
+//    il valore»; «il campo chiamalo "Titolo annuncio base"») - la tipologia col nome del sito (il tipo, per gli articoli
+//    senza serie), il nome dell'articolo. In lettura e in modifica, in cima al tab «Annunci».
+// 🔄 v7.409 (Franco: «il campo chiamalo "Descrizione annuncio base"; crea comunque un campo che si chiama "Titolo annuncio
+//    base", siffatto: "Sgorbions - [nome TDA]"; qui solo la S maiuscola») - due righe, il titolo prima della descrizione
+function _tdaAnnuncio(f) {
+  const t = f.tipoProdotto && typeof _tipiProdotto === 'function' ? _tipiProdotto().find(x => x.id === f.tipoProdotto) : null;
+  return t ? String(t.nome || '').trim() : getSectionLabel(f.section || 'figurines');
+}
+function _titoloAnnuncioBase(f) {
+  if (!f) return '';
+  return ['Sgorbions', _tdaAnnuncio(f)].filter(Boolean).join(' - ');
+}
+function _descrizioneAnnuncioBase(f) {
+  if (!f) return '';
+  return ['SGORBIONS', _tdaAnnuncio(f), String(f.name || '').trim()].filter(Boolean).join(' - ');
+}
+function _rigaDaCopiare(etichetta, v) {
+  const it = currentLang === 'it';
+  return '<div class="detail-row"><span class="detail-label">' + etichetta + '</span>'
+    + '<span class="detail-value" style="display:flex;align-items:center;gap:0.5rem;">'
+    + '<input type="text" class="form-input" readonly value="' + esc(v) + '" style="flex:1 1 auto;min-width:0;padding:0.3rem 0.5rem;font-size:0.9rem;" onfocus="this.select()">'
+    + '<button type="button" class="btn-secondary" data-titolo="' + esc(v) + '" onclick="_copiaTitoloAnnuncio(this)" title="' + (it ? 'Copia' : 'Copy') + '" style="padding:0.3rem 0.6rem;font-size:0.9rem;flex:0 0 auto;">📋</button>'
+    + '</span></div>';
+}
+function _rigaTitoloAnnuncioBase(f) {
+  const it = currentLang === 'it';
+  return _rigaDaCopiare(it ? 'Titolo annuncio base' : 'Base listing title', _titoloAnnuncioBase(f))
+    + _rigaDaCopiare(it ? 'Descrizione annuncio base' : 'Base listing description', _descrizioneAnnuncioBase(f));
+}
+function _copiaTitoloAnnuncio(btn) {
+  const v = (btn && btn.dataset.titolo) || '';
+  const it = currentLang === 'it';
+  const fatto = () => toast(it ? 'Copiato' : 'Copied', 'success');
+  const ripiego = () => {
+    const inp = btn && btn.parentNode && btn.parentNode.querySelector('input');
+    if (inp) { inp.focus(); inp.select(); try { document.execCommand('copy'); fatto(); return; } catch (e) {} }
+    toast(it ? 'Copia non riuscita: selezionalo e copialo a mano' : 'Copy failed: select and copy it by hand', 'error');
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(fatto, ripiego);
+  else ripiego();
+}
 function _bloccoEbayAlbumLettura(f) {
   if (!f || f.section !== 'albums') return '';
   const it = currentLang === 'it';
@@ -74400,6 +74610,11 @@ function impersonaDaProfilo() {
 //    A DESTRA. Si vede all'admin, e si vede anche mentre impersona: lì `currentUser.isAdmin` è falso, quindi la
 //    decide `_realAdmin`, e la scritta diventa «Torna admin». Le persone le sceglie la stessa regola della tendina
 //    del profilo (`_riempiTendinaImpersona`): solo i non-admin, per nickname. Sul telefono la spegne il CSS.
+// 🆕 v7.409 - «Azioni rapide» apre e chiude la colonna di destra (`body.ling-aperte`); chiusa di partenza
+function _azioniRapide() {
+  document.body.classList.toggle('ling-aperte');
+  try { if (typeof _pareggiaLinguette === 'function') _pareggiaLinguette(); } catch (e) { console.warn('_pareggiaLinguette', e); }
+}
 function _aggiornaLinguettaImpersona() {
   const ling = document.getElementById('imp-linguetta');
   if (!ling) return;
@@ -74414,6 +74629,9 @@ function _aggiornaLinguettaImpersona() {
   //    l'etichetta nasce spenta (index.html) e si accende con Impersona: admin, o admin che sta impersonando
   const tit = document.getElementById('linguette-titolo');
   if (tit) tit.style.display = (admin || imp) ? '' : 'none';
+  // 🔄 v7.409 - con l'etichetta a schermo la colonna di destra si apre solo da lei (`_azioniRapide`, regole nell'index)
+  document.body.classList.toggle('ling-admin', !!(admin || imp));
+  if (!(admin || imp)) document.body.classList.remove('ling-aperte');
   // v7.120 - la linguetta delle macchie, solo per l'admin (impersonando le macchie si vedono comunque)
   const mac = document.getElementById('mac-linguetta');
   if (mac) {
@@ -82805,9 +83023,16 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
       venditaRows.push('<div id="figdetail-ebay-account"></div>');
       venditaRows.push('<div id="figdetail-ebay-stato" style="margin-top:0.5rem;"></div>');
     }
+    // 🔄 v7.409 (Franco: «il tab "Ebay" rinominalo in "Annunci"» — si usa quello che c'è; «cancella i campi Ebay, Prezzo e In
+    //    coda»; «un campo di sola lettura "SGORBIONS - [tda] - [Nome]", chiamato "Titolo annuncio base", con un tastino per
+    //    copiarlo») - il tab «🛒 Ebay» non c'è più: in cima ad «Annunci» il titolo base, e sotto (se l'articolo è su eBay)
+    //    account e stato, che stavano con le tre righe tolte. I dati sull'articolo restano tutti.
+    ebayRows.push(_rigaTitoloAnnuncioBase(f));
+    if (f.forSale) ebayRows.push('<div id="figdetail-ebay-account"></div>', '<div id="figdetail-ebay-stato" style="margin-top:0.5rem;"></div>');
     ebayRows.push(_bloccoEbayAlbumLettura(f));   // v7.288 (Franco) - anche senza il flag Ebay: in modifica si vedono comunque
     if (f.section === 'figurines' || f.section === 'retros') {
-      ebayRows.push(`<div class="detail-row" style="align-items:flex-start;"><span class="detail-label">📷 ${currentLang === 'it' ? 'Foto Ebay' : 'Ebay photo'}</span><span class="detail-value">${f.ebayImg ? `<img src="${cloudinaryUrl(f.ebayImg,'w_200,h_200,c_fit,q_auto,f_auto')}" style="max-width:140px;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;">` : '<span style="color:var(--muted);font-style:italic;">' + (currentLang === 'it' ? 'nessuna foto' : 'no photo') + '</span>'}</span></div>`);
+      // v7.409 (Franco: «il campo "Foto ebay" rinominalo in "Foto per annuncio"»)
+      ebayRows.push(`<div class="detail-row" style="align-items:flex-start;"><span class="detail-label">📷 ${currentLang === 'it' ? 'Foto per annuncio' : 'Listing photo'}</span><span class="detail-value">${f.ebayImg ? `<img src="${cloudinaryUrl(f.ebayImg,'w_200,h_200,c_fit,q_auto,f_auto')}" style="max-width:140px;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;">` : '<span style="color:var(--muted);font-style:italic;">' + (currentLang === 'it' ? 'nessuna foto' : 'no photo') + '</span>'}</span></div>`);
     }
     // 🔄 v6.888 - la barra si costruisce dall'elenco delle voci che questo record ha davvero.
     const _pagLett = _bloccoPagineLettura(f);
@@ -82815,7 +83040,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     if (_pagLett) _voci.push({ k: 'pagine', et: '📖 ' + (currentLang === 'it' ? 'Pagine' : 'Pages') });
     // 🔄 v7.318 (Franco: «rinomina il tab "eBay" in "Annunci"») - solo il nome: la chiave resta `ebay`
     _voci.push({ k: 'ebay', et: '🏷️ ' + (currentLang === 'it' ? 'Annunci' : 'Listings') });
-    _voci.push({ k: 'vendita', et: '🛒 Ebay' });   // v7.322
+    // 🗑️ v7.409 - qui entrava il tab «🛒 Ebay» (v7.322): le sue righe se ne vanno, account e stato salgono in «Annunci»
     const _quizTab = _qzTabC(f);   // v7.402 - «🎯 Quiz»: solo col nome o col numero stampato
     if (_quizTab) _voci.push({ k: 'quiz', et: '🎯 Quiz' });
     const _doppi1 = _doppiTabC(f);   // v7.262 - con tutti e due i campi spenti (Doppioni) il tab non c'è
@@ -82826,7 +83051,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
       '<div id="figdetail-tab-generale">' + (typeof _rigaRotellinaHTML === 'function' ? _rigaRotellinaHTML(_vociRotellinaScheda(f)) : '') + rows.join('') + '</div>' +   // v7.392: la rotellina
       (_pagLett ? '<div id="figdetail-tab-pagine" style="display:none;">' + _pagLett + '</div>' : '') +
       '<div id="figdetail-tab-ebay" style="display:none;">' + ebayRows.join('') + '</div>' +
-      '<div id="figdetail-tab-vendita" style="display:none;">' + venditaRows.join('') + '</div>' +   // v7.322
+      // 🗑️ v7.409 - qui stava il contenuto del tab «🛒 Ebay» (`venditaRows`, v7.322): non si mostra più
       (_quizTab ? '<div id="figdetail-tab-quiz" style="display:none;">' + _qzTabHTML(f) + '</div>' : '') +   // v7.402
       _sfogliaCodaDetail() + _codaAzioniDetail(bottomButtons);
     _copieInRiga(_doppi1 ? _bloccoDoppiLettura(f) : '', 'figdetail-tab-doppi');   // v7.312
@@ -87502,7 +87727,9 @@ function switchToEditMode(figId) {
     // 🔄 v7.318 (Franco: «rinomina il tab "eBay" in "Annunci"») - solo il nome: la chiave resta `ebay`
     '<button type="button" id="fe-tab-btn-ebay" onclick="switchFeTab(\'ebay\')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🏷️ ' + (currentLang === 'it' ? 'Annunci' : 'Listings') + '</button>' +
     // 🆕 v7.322 - il tab «Ebay» dopo «Annunci», come in lettura (Franco: «per me non ci sono mai differenze tra un form in lettura ed in modifica»)
-    '<button type="button" id="fe-tab-btn-vendita" onclick="switchFeTab(\'vendita\')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🛒 Ebay</button>' +
+    // 🗑️ v7.409 (Franco: «cancella i campi Ebay, Prezzo e In coda») - qui stava il tasto del tab «🛒 Ebay»: il suo contenuto
+    //    (`fe-tab-vendita`) resta nella pagina, nascosto, perché il Salva lo legge e i valori sull'articolo non cambino
+
     // 🆕 v7.402 - «🎯 Quiz», solo admin e solo col nome o col numero stampato (`_qzTabC`)
     (_qzTabC(f) ? '<button type="button" id="fe-tab-btn-quiz" onclick="switchFeTab(\'quiz\')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🎯 Quiz</button>' : '') +
     // 🆕 v7.258 - il tab «Doppi», su ogni tipologia; v7.262: se la matrice dei Doppioni accende almeno un campo
@@ -88310,10 +88537,11 @@ function switchToEditMode(figId) {
     //    Titolo e Descrizione ITA/ENG (`ebayTitleIt` … `ebayDescEn`): gli album hanno i testi per account (v7.199)
     '</div>';
   html += '</div><div id="fe-tab-ebay" style="display:none;">';   // v7.322: chiuso «Ebay», si apre «Annunci»
+  html += _rigaTitoloAnnuncioBase(f);   // v7.409 - il titolo base, come in lettura
   html += _prelevaTestiTastoHTML(f);   // v7.288
   html += _sottoTabEbay(f);   // v7.200
   html += '<div style="margin-bottom:0.75rem;' + ((f.section === 'figurines' || f.section === 'retros') ? '' : 'display:none;') + '">' +
-    '<label class="detail-label" style="display:block;margin-bottom:0.4rem;">📷 ' + (currentLang==='it'?'Foto per Ebay':'Ebay photo') + '</label>' +
+    '<label class="detail-label" style="display:block;margin-bottom:0.4rem;">📷 ' + (currentLang==='it'?'Foto per annuncio':'Listing photo') + '</label>' +   // v7.409
     '<div style="font-size:0.72rem;color:var(--text);margin-bottom:0.5rem;">' + (currentLang==='it'?'Foto dedicata da usare per l\'annuncio Ebay, indipendente da quella dell\u2019Inventario':'Dedicated photo for the Ebay listing, separate from the catalog one') + '</div>' +
     (f.ebayImg
       ? '<img id="fe-ebay-img-preview" src="' + cloudinaryUrl(f.ebayImg,'w_800,h_800,c_fit,q_auto,f_auto') + '"' + (typeof _origPerSfondo === 'function' ? _origPerSfondo(f.ebayImg) : '') + ' style="width:100%;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;display:block;margin-bottom:0.5rem;">'
@@ -99770,16 +99998,25 @@ function _ETICHETTA_AGGIORNA() {
 }
 
 function renderBulkEditView() {
-  const bulkView = document.getElementById('bulk-edit-view');
+  // 🆕 v7.409 (Franco: «nella visualizzazione a tabella [cross-serie], usa le stesse colonne che usiamo per la
+  //    visualizzazione a tabella di quella tda; l'unica colonna da aggiungere è la Serie») - IL PRIMO ARGOMENTO
+  //    FACOLTATIVO `_mx` = la tabella della vista di tutte le serie (`_rtMultiApri`): { el, items, ridisegna }. Si disegna
+  //    in `el`, con le righe date e nell'ordine dato, SENZA NIENTE DA MODIFICARE (come la vede chi non è admin, e senza
+  //    i comandi della barra), più la colonna Serie dopo la Foto. Chi chiama mette `currentSeriesId` a null e
+  //    `currentSection` alla tipologia: le condizioni delle colonne sono quelle delle pagine fuori da una serie.
+  const _mx = arguments[0] || null;
+  const bulkView = _mx ? _mx.el : document.getElementById('bulk-edit-view');
   if (!bulkView) return;
+  if (!_mx) {
   bulkView.style.width = 'var(--larghezza-centro)';
   bulkView.style.maxWidth = '1800px';
   bulkView.style.marginLeft = '50%';
   bulkView.style.marginRight = '0';
   bulkView.style.transform = 'translateX(-50%)';
   if (_vtMobile && currentUser?.isAdmin) { bulkView.innerHTML = _vistaMobileHTML(); return; }   // v7.174
+  }
 
-  const isAdmin = !!currentUser?.isAdmin;
+  const isAdmin = !_mx && !!currentUser?.isAdmin;   // v7.409 - nella vista di tutte le serie niente si modifica
   // 🆕 v6.378 - LA BARRA STA DENTRO LA TABELLA, e non e' una preferenza di posizione: cosi' non
   // esiste nessuna VISIBILITA' da tenere allineata. Il pulsante nasce quando la tabella si disegna
   // e muore quando `bulkView.innerHTML` si svuota - e i punti che lo svuotano sono gia' TRE
@@ -99834,12 +100071,14 @@ function renderBulkEditView() {
   // 🗑️ v6.362 - QUI STAVA `currentSeriesHasSizes`, e con la colonna Taglia non la usa piu' nessuno.
   // Tolta invece di lasciata: una variabile che nessuno legge sopravvive alle modifiche e prima o
   // poi qualcuno la rilegge credendola la risposta a una domanda che nel frattempo e' cambiata.
-  const currentSeriesHasSubseries = currentSeries?.hasSubseries || false;
+  // v7.409 - nella vista di tutte le serie: se qualche riga ha la sottoserie
+  const currentSeriesHasSubseries = _mx ? _mx.items.some(f => String(f.subseries || '').trim()) : (currentSeries?.hasSubseries || false);
   // v5.918 — l'ordinamento è passato in cmpVistaTabellare(sezione), così la tabella
   // "Titoli eccedenti la taglia ebay" (Vista Ebay) può ordinare ESATTAMENTE come qui
   // senza duplicare le regole: una sola funzione, due chiamanti.
   // v6.079 - l'ordinamento per data di creazione, quando acceso, ha la precedenza (vedi il pulsante)
-  const allItems = getCurrentlyFilteredItems().sort(_ordinaPerCreazione ? cmpPerCreazione(currentSection) : cmpVistaTabellare(currentSection));
+  const allItems = _mx ? _mx.items.slice()   // v7.409 - le righe e l'ordine (serie, poi numero o nome) li dà chi chiama
+    : getCurrentlyFilteredItems().sort(_ordinaPerCreazione ? cmpPerCreazione(currentSection) : cmpVistaTabellare(currentSection));
   // ⚠️ v6.152 - QUESTO BLOCCO STAVA SOPRA `allItems`, e su `const` questo non e' un dettaglio di
   // stile: e' una temporal dead zone, cioe' un ReferenceError al primo click. Ha rotto il tasto
   // "Vista tabellare" IN TUTTO IL SITO per una release intera, e `node --check` non poteva
@@ -99928,9 +100167,12 @@ function renderBulkEditView() {
   //    colonne assenti.
   // 📌 La differenza con la v6.370 e' da dove viene la risposta: li' dalla SEZIONE, qui
   //    dalle sette spunte della SERIE - quelle che fino alla v6.655 non leggeva nessuno.
-  const _cVersione = currentSection !== 'attaccare'
-    && _qualcheVersioneAmmessa(getData('series', []).find(x => x.id === currentSeriesId),
-                               currentSection);
+  // 🐛 v7.409 (Franco: «il campo Versione lo vedo vuoto … sia con gli album che con le fcr») - nella vista di tutte le serie
+  //    non c'è una serie corrente: si chiede alle serie delle righe (con le fcr, senza serie, la colonna spariva)
+  const _cVersione = currentSection !== 'attaccare' && (_mx
+    ? [...new Set(_mx.items.map(f => f.seriesId))].some(id => _qualcheVersioneAmmessa(getData('series', []).find(x => x.id === id), currentSection))
+    : _qualcheVersioneAmmessa(getData('series', []).find(x => x.id === currentSeriesId),
+                               currentSection));
   // 🆕 v6.370 (Franco) - FAMIGLIA e COMMENTO ALBUM, le due colonne nuove: solo nella sezione delle
   // da-incollare e solo dove la modifica e' abilitata.
   // 📌 La domanda si fa alla stessa funzione dei tasti (`_daAttaccareModificaVietata`) su un oggetto
@@ -99993,6 +100235,8 @@ function renderBulkEditView() {
   //    attivale») - di nuovo su tutte le tipologie, fcr e fpa comprese: nelle White e nelle Mega il nome non è il personaggio
   const _cPersonaggio = true;
   if (_cPersonaggio && !_personaggiDati) caricaPersonaggi().then(d => { if (d && d.elenco.length && bulkEditActive) { try { renderBulkEditView(); } catch (e) { console.error('renderBulkEditView (personaggi)', e); } } }).catch(e => console.error('caricaPersonaggi (VT)', e));
+  // v7.409 - e la vista di tutte le serie si ridisegna da sé (`_mx.ridisegna`)
+  if (_mx && _mx.ridisegna && !_personaggiDati) caricaPersonaggi().then(d => { if (d && d.elenco.length) { try { _mx.ridisegna(); } catch (e) { console.error('ridisegna (tutte le serie)', e); } } }).catch(e => console.error('caricaPersonaggi (tutte le serie)', e));
   const _ixPers = _cPersonaggio && _personaggiDati ? _indiciPersonaggi() : null;
   const _cellaPersonaggio = f => {
     const nomi = !_ixPers ? [] : personaggiDiArticolo(f, _ixPers).map(pid => _personaggiDati.perId.get(pid)).filter(Boolean)
@@ -100029,7 +100273,7 @@ function renderBulkEditView() {
     [..._subPerTipo[k]].sort((a, b) => a.localeCompare(b, 'it', { numeric: true }))
       .map(c => '<option value="' + esc(c) + '"></option>').join('') +
     '</datalist>').join('');
-  updateItemsCountDisplay(allItems);
+  if (!_mx) updateItemsCountDisplay(allItems);   // v7.409 - il conto della pagina non è quello della vista di tutte le serie
 
   if (!allItems.length) { bulkView.innerHTML = _barraTabella + `<p style="color:var(--muted);">${currentLang === 'it' ? 'Nessun articolo trovato con i filtri attuali.' : 'No items found with the current filters.'}</p>`; return; }
 
@@ -100269,6 +100513,14 @@ function renderBulkEditView() {
   ].filter(col => col.c);
   // 🆕 v7.207 - ordine e larghezze della tipologia, dalla tabella della console (`_vtDisponi`), sopra le condizioni qui sopra
   const _vtMostrate = _vtDisponi(_vtColonne, _tipoProdottoCorrente ? 'tipo:' + _tipoProdottoCorrente : currentSection);
+  // 🆕 v7.409 - nella vista di tutte le serie: la colonna Serie subito dopo la Foto; all'admin niente Mia lista / Ciò che
+  //    cerco (lì `isAdmin` è spento perché niente si modifica, ma quelle due colonne restano dei soli utenti)
+  if (_mx) {
+    if (currentUser?.isAdmin) for (let i = _vtMostrate.length - 1; i >= 0; i--) if (_vtMostrate[i].k === '_miaLista' || _vtMostrate[i].k === '_cercato') _vtMostrate.splice(i, 1);
+    _vtMostrate.splice(_vtMostrate.findIndex(c => c.k === '_foto') + 1, 0, { k: '_serie',
+      th: `<th style="padding:8px;text-align:left;border-bottom:1px solid var(--border);color:var(--text);">${currentLang === 'it' ? 'Serie' : 'Series'}</th>`,
+      td: f => readCell(esc(_nomeSerie(getData('series', []).find(s => s.id === f.seriesId))), 140) });
+  }
   const _RIGA_INTESTAZIONI = _vtMostrate.map(col => col.th).join('');
 
   bulkView.innerHTML = _barraTabella + _datalist + `
@@ -100315,7 +100567,7 @@ function renderBulkEditView() {
           : 'Booleans, picklists and — on Retros — Category and Subcategory. On Changes and print errors those two are not written: they are inherited from the base.'}
       </div>
     </div>` : ''}
-    <table id="vt-tabella" onclick="_vtClicTitolo(event)" style="width:100%;border-collapse:collapse;font-size:0.82rem;">
+    <table id="${_mx ? 'rt-multi-vt' : 'vt-tabella'}"${_mx ? '' : ' onclick="_vtClicTitolo(event)"'} style="width:100%;border-collapse:collapse;font-size:0.82rem;">
       <thead>
         <tr style="background:var(--card2);">${_RIGA_INTESTAZIONI}</tr>
       </thead>
@@ -100334,7 +100586,7 @@ function renderBulkEditView() {
         <tr style="background:var(--card2);">${_RIGA_INTESTAZIONI}</tr>
       </tfoot>
     </table>`;
-  _vtApplicaOrdine();   // v6.839 - l'ordine scelto sopravvive al ridisegno (modifica, filtro)
+  _vtApplicaOrdine();   // v6.839 - l'ordine scelto sopravvive al ridisegno (modifica, filtro); v7.409: tocca solo `#vt-tabella`
 }
 
 // 🆕 v6.839 (Franco) - L'ORDINAMENTO PER COLONNA DELLA VISTA TABELLARE.
