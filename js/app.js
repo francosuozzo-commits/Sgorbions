@@ -1,6 +1,14 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.407 - Modificati index.html (cache-buster, CSS del Quiz) e js/app.js. QUIZ (Franco): (1) «Punteggio / corrente» su due
+//          righe, a metà fra il bordo del riquadro e la foto (`.qz-foto` griglia 1fr · foto · 1fr; sul telefono
+//          affiancati al centro). (2) Nomi inventati delle alternative solo con parole vere (`_qzNomeInventato`: una parola
+//          del giusto sostituita da una somigliante presa dai nomi di personaggi e articoli; via la vocale cambiata, che
+//          faceva «ASTISTEDE»). (3) Console, domande del Quiz: il testo in rosa (#ff9ecb). (4) Nuova risposta «Anno»: l'anno della serie
+//          (`s.year`, 4 cifre; senza, l'articolo resta fuori); alternative ±1…±3 mai nel futuro (`_qzAnniVicini`); col «?»
+//          niente da coprire, come la serie. (5) La domanda del Quiz più grande (1.35rem). Nuova prova-v7407;
+//          adattata v7404.
 // v7.406 - Modificati index.html (cache-buster) e js/app.js. SET DOPPI (Franco): (1) «Dettagli set doppi», la serie 3 sulle
 //          fcr («sono fcr»): le righe sono le fcr base; i valori salvati fino alla v7.405 sotto l'id della fpa li prende la
 //          fcr collegata, set per set, solo in memoria (`_dsDaFpa`, `daFpa`; 256 fpa → 256 fcr, una a una). (2) MANCOLISTE:
@@ -33189,7 +33197,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.406';
+const JS_VERSION = 'v7.407';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -75591,7 +75599,7 @@ const _QZ_CFG_DI_SEMPRE = { domande: 30, aperta: 3, chiusa: 1, sbagliata: -2, sa
 //    `settings/quiz.domandeElenco`: { id, attiva, tda: [sez…] (null = tutte quelle del Quiz), grado 1-5, it, en, risposta }.
 //    📌 Il grado per ora si scrive e basta: nessuno lo legge, né la scelta delle domande né la classifica.
 //    📌 Senza elenco salvato vale la domanda di sempre, «Di quale personaggio si tratta ?».
-const _QZ_RISPOSTE = ['numero', 'nome', 'personaggio', 'serie'];
+const _QZ_RISPOSTE = ['numero', 'nome', 'personaggio', 'serie', 'anno'];   // v7.407: + anno (della serie)
 // 🆕 v7.403 (Franco: «dai una versione al quiz … Usciremo con la v1.0») - la versione del gioco, scritta accanto al titolo
 const _QZ_VERSIONE = '1.0';
 const _QZ_DOMANDA_DI_SEMPRE = { id: 'personaggio', attiva: true, tda: null, grado: 1, it: 'Di quale personaggio si tratta ?', en: 'Which character is it?', risposta: 'personaggio' };
@@ -75759,6 +75767,9 @@ function _qzRisposta(f, q, ix, serieDi) {
   const s = serieDi(f.seriesId);
   if (!s || !_serieStatoContabile(s)) return null;
   if (q.risposta === 'serie') { const n = String(_nomeSerie(s) || '').trim(); return n ? { chiave: 's:' + s.id, testo: n } : null; }
+  // 🆕 v7.407 (Franco: «una domanda circa l'anno di pubblicazione di un articolo … è l'anno della serie collegata») - l'anno
+  //    della serie (`s.year`), solo se è un anno vero di 4 cifre: le serie senza anno restano fuori
+  if (q.risposta === 'anno') { const y = String(s.year == null ? '' : s.year).trim(); return /^\d{4}$/.test(y) ? { chiave: 'a:' + y, testo: y } : null; }
   if (q.risposta === 'nome') { const n = String(f.name || '').trim(); return _qzNorm(n) ? { chiave: 'n:' + _qzNorm(n), testo: n } : null; }
   if (q.risposta !== 'numero') return null;
   // 🔄 v7.402 (Franco: «il quiz non deve chiedere il numero di articoli che non hanno numero. per esempio le fcr White o
@@ -75836,6 +75847,11 @@ function _qzOpzioniTesto(d, voci) {
     const vicini = _qzNumeriVicini(d.giusto, s && +s.count > 0 ? +s.count : 0);
     if (vicini.length === 4) return _qzCaso([d.giusto, ...vicini]);
   }
+  // 🆕 v7.407 - per l'anno 4 anni vicini al giusto (`_qzAnniVicini`)
+  if (d.risposta === 'anno') {
+    const vicini = _qzAnniVicini(d.giusto, new Date().getFullYear());
+    if (vicini.length === 4) return _qzCaso([d.giusto, ...vicini]);
+  }
   let lista = (voci && voci.get(d.q)) || [];
   if (d.risposta === 'numero') {
     const vicine = lista.filter(v => v.f.seriesId === d.fig.seriesId && (v.f.section || 'figurines') === (d.fig.section || 'figurines'));
@@ -75869,6 +75885,18 @@ function _qzNumeriVicini(giusto, max) {
   metti(_qzCaso([n - 20, n + 20, n - 3, n + 3]));
   return out.length === 4 ? out.map(String) : [];
 }
+// 🆕 v7.407 - 4 ANNI VICINI A QUELLO GIUSTO: ±1 e ±2, poi ±3 se servono; mai dopo `oggi` (l'anno in corso), mai il giusto.
+//    Così il giusto non è mai riconoscibile perché sta in mezzo: vicino al tetto gli anni vengono tutti da prima
+function _qzAnniVicini(giusto, oggi) {
+  const t = String(giusto == null ? '' : giusto).trim();
+  if (!/^\d{4}$/.test(t)) return [];
+  const n = +t, out = [];
+  const metti = arr => arr.forEach(x => { if (out.length < 4 && x !== n && (!oggi || x <= oggi) && !out.includes(x)) out.push(x); });
+  metti(_qzCaso([n - 1, n + 1, n - 2, n + 2]));
+  metti(_qzCaso([n - 3, n + 3]));
+  metti([n - 4, n - 5, n - 6]);
+  return out.length === 4 ? out.map(String) : [];
+}
 function _qzSomiglianza(a, b) {
   const pa = String(a).toUpperCase().split(/\s+/).filter(Boolean), pb = String(b).toUpperCase().split(/\s+/).filter(Boolean);
   if (!pa.length || !pb.length) return 0;
@@ -75882,19 +75910,23 @@ function _qzSomiglianza(a, b) {
   const rima = pa[pa.length - 1].slice(-3) === pb[pb.length - 1].slice(-3) ? 1 : 0;
   return dice * 3 + parole * 2 + rima * 1.5 + (ka[0] === kb[0] ? 0.5 : 0) + (pa.length === pb.length ? 0.5 : 0);
 }
+// 🔄 v7.407 (Franco: «a volte sono imbarazzanti … meri errori di ortografia, le parole del suggerimento non sono parole del
+//    dizionario … ARISTIDE CARIATIDE → non suggerire ASTISTEDE CARIATIDE … alternative più credibili, e quindi più
+//    difficili») - VIA LA VOCALE CAMBIATA: un nome inventato si fa solo con PAROLE VERE, cioè prese dai nomi dei personaggi
+//    e degli articoli. Una parola del giusto (a caso) lascia il posto a una parola di un altro nome che le somiglia (stessa
+//    rima, lettere in comune: `_qzSomiglianza`), scelta a caso fra le 8 più somiglianti: ARISTIDE CARIATIDE → ARTEMIO
+//    CARIATIDE. Un nome di una parola sola non si inventa ('' → `_qzNomiSimili` usa un nome vero in più).
 function _qzNomeInventato(giusto, pool) {
   const w = String(giusto).split(/\s+/).filter(Boolean);
-  if (w.length > 1 && pool.length && Math.random() < 0.7) {
-    const altro = String(pool[Math.floor(Math.random() * pool.length)]).split(/\s+/).filter(Boolean);
-    const i = Math.floor(Math.random() * w.length);
-    if (altro[i] && _qzNorm(altro[i]) !== _qzNorm(w[i])) { const n = w.slice(); n[i] = altro[i]; return n.join(' '); }
-  }
-  const voc = 'AEIOU', s = String(giusto).toUpperCase().split('');
-  const posti = s.map((c, i) => voc.includes(c) ? i : -1).filter(i => i > 0);
-  if (!posti.length) return '';
-  const p = posti[Math.floor(Math.random() * posti.length)];
-  s[p] = voc.replace(s[p], '')[Math.floor(Math.random() * 4)];
-  return s.join('');
+  if (w.length < 2 || !pool.length) return '';
+  const i = Math.floor(Math.random() * w.length), qui = _qzNorm(w[i]);
+  const parole = [...new Map(pool.flatMap(t => String(t).split(/\s+/)).filter(p => p.length > 2 && /^[\p{L}'’-]+$/u.test(p))
+    .map(p => [_qzNorm(p), p])).values()].filter(p => _qzNorm(p) !== qui && !w.some(x => _qzNorm(x) === _qzNorm(p)));
+  if (!parole.length) return '';
+  const migliori = parole.map(p => ({ p, s: _qzSomiglianza(w[i], p) })).sort((a, b) => b.s - a.s).slice(0, 8);
+  const n = w.slice();
+  n[i] = migliori[Math.floor(Math.random() * migliori.length)].p;
+  return n.join(' ');
 }
 function _qzNomiSimili(giusto, pool) {
   const maiu = giusto === String(giusto).toUpperCase();
@@ -75904,14 +75936,15 @@ function _qzNomiSimili(giusto, pool) {
   const unici = [...new Map(pool.filter(Boolean).map(t => [_qzNorm(t), t])).values()].filter(t => _qzNorm(t) !== _qzNorm(giusto));
   const primi = unici.map(t => ({ t, s: _qzSomiglianza(giusto, t) })).sort((a, b) => b.s - a.s).slice(0, 12);
   for (const x of _qzCaso(primi)) { if (out.length >= 2) break; tieni(x.t); }
-  for (let k = 0; out.length < 4 && k < 40; k++) tieni(_qzNomeInventato(giusto, primi.map(x => x.t)));
+  // v7.407 - le parole per inventare vengono da tutti i nomi, non solo dai 12 più simili: più scelta, rime più credibili
+  for (let k = 0; out.length < 4 && k < 40; k++) tieni(_qzNomeInventato(giusto, unici));
   for (const x of _qzCaso(unici)) { if (out.length >= 4) break; tieni(x); }
   return out.length === 4 ? out : [];
 }
 // 🆕 v7.400 - «Intendevi …?»: la risposta possibile più vicina a quella scritta (1 o 2 caratteri); col numero mai
 function _qzPiuVicinoTesto(d, scritto, voci) {
   if (d.risposta === 'personaggio') { const pid = _qzPiuVicino(scritto); return pid ? _qzNomePers(pid) : null; }
-  if (d.risposta === 'numero') return null;
+  if (d.risposta === 'numero' || d.risposta === 'anno') return null;   // v7.407: nemmeno con l'anno
   const k = _qzNorm(scritto);
   if (k.length < 3) return null;
   let meglio = null, dm = 3;
@@ -76407,9 +76440,12 @@ function renderQuiz() {
   // 🔄 v7.404 (Franco: «il punteggio corrente scrivilo in verde e mettilo a sx a mezza altezza rispetto alla area della
   //    figurina … "Punteggio" / valore») - fuori dalla riga in alto, accanto alla foto (`.qz-punteggio`, dentro `.qz-foto-box`)
   // 🔄 v7.404 (Franco, todo 2: «più a sx, e chiamalo "Punteggio corrente"») - staccato dalla foto di 4rem invece di 1.2
-  const punteggio = currentUser ? '<span class="qz-punteggio" style="position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:4rem;'
-    + 'text-align:center;color:var(--success, #22c55e);font-family:var(--font-ui);font-weight:800;line-height:1.2;white-space:nowrap;">'
-    + '<span style="display:block;font-size:0.95rem;">' + (it ? 'Punteggio corrente' : 'Current score') + '</span><span style="display:block;font-size:2rem;">' + _qz.punti + '</span></span>' : '';
+  // 🔄 v7.407 (Franco: «"Punteggio corrente" a volte esce dal riquadro; prova a scrivere "Punteggio" e sotto "corrente"; e
+  //    metti questa scritta esattamente a metà, nello spazio a disposizione tra la foto dell'articolo e il bordo del box») -
+  //    su due righe, e non più appesa alla foto: è la prima colonna della griglia di `.qz-foto` (1fr · foto · 1fr), centrata
+  //    nella sua colonna, cioè a metà tra il bordo del riquadro e la foto
+  const punteggio = currentUser ? '<span class="qz-punteggio">'
+    + '<span style="display:block;font-size:0.95rem;">' + (it ? 'Punteggio<br>corrente' : 'Current<br>score') + '</span><span style="display:block;font-size:2rem;">' + _qz.punti + '</span></span>' : '';
   // 🆕 v7.404 (Franco: «quando la risposta è corretta, prima di passare alla domanda dopo, scopri la parte nascosta della
   //    foto») - con la risposta giusta le coperture non si disegnano più
   const scoperta = _qz.stato === 'esito' && _qz.esito && (_qz.esito.tipo === 'giusta' || _qz.esito.tipo === 'giusta-chiusa');
@@ -76419,7 +76455,7 @@ function renderQuiz() {
   // 🔄 v7.399 (Franco: «devi cercare il rettangolo nel quale c'è il nome … e coprire solo il nome») - con la targhetta
   //    trovata in console (`_qzTarga`) si copre solo lei; senza, la fascia di prima
   // 🔄 v7.401 - e il numero: le coperture le dà `_qzCoperture` (targhetta o fascia; riquadro del numero o i due angoli)
-  const foto = '<div class="qz-foto"><span class="qz-foto-box"><img src="' + esc(cloudinaryUrl(f.img)) + '" alt="">' + punteggio
+  const foto = '<div class="qz-foto">' + punteggio + '<span class="qz-foto-box"><img src="' + esc(cloudinaryUrl(f.img)) + '" alt="">'
     // 🔄 v7.403 - solo quello che la domanda dice di coprire (una partita sospesa di prima: la regola, dalla risposta)
     + (scoperta ? [] : typeof _qzCoperture === 'function' ? _qzCoperture(f, null, typeof q.copriNome === 'boolean' ? { nome: q.copriNome, numero: !!q.copriNumero } : _qzCopriDiRegola(q.risposta)) : doveNome ?[{ cls: 'qz-copri-' + doveNome, stile: '' }] : [])
       .map(k => '<span class="qz-copri ' + k.cls + '"' + (k.stile ? ' style="' + k.stile + '"' : '') + '>?</span>').join('') + '</span></div>';
@@ -76428,7 +76464,7 @@ function renderQuiz() {
   //    scrivo [articolo] o [item]») - il segnaposto diventa il nome della tipologia dell'articolo (`_qzTestoDomanda`)
   const domanda = '<div class="qz-domanda">' + esc(_qzTestoDomanda((it ? q.it : (q.en || q.it)) || (it ? 'Di quale personaggio si tratta ?' : 'Which character is it?'), f, it)) + '</div>';
   // v7.400 - cosa si scrive, secondo il campo della risposta
-  const _cosa = { numero: it ? 'il numero' : 'the number', serie: it ? 'la serie' : 'the series' }[q.risposta] || (it ? 'il nome' : 'the name');
+  const _cosa = { numero: it ? 'il numero' : 'the number', serie: it ? 'la serie' : 'the series', anno: it ? 'l\'anno' : 'the year' }[q.risposta] || (it ? 'il nome' : 'the name');
   let sotto = '';
   if (_qz.stato === 'aperta') {
     sotto = '<input type="text" id="qz-risposta" class="form-input qz-casella" autocomplete="off" placeholder="' + (it ? 'scrivi ' : 'write ') + _cosa + '…" value="' + esc(_qz.scritto || '') + '" oninput="_qzMaiuscolo(this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();quizConferma();}">'
@@ -76445,7 +76481,7 @@ function renderQuiz() {
       + '<button type="button" class="btn-secondary" onclick="quizIntendevi(false)">No</button></div>';
   } else if (_qz.stato === 'chiusa') {
     // v7.400 - «il nome», «il numero» o «la serie», secondo la domanda; le alternative sono testi (`quizScegliNome(i)`)
-    const _nonE = { numero: it ? 'Non è questo il numero.' : 'That is not the number.', serie: it ? 'Non è questa la serie.' : 'That is not the series.' }[q.risposta] || (it ? 'Non è questo il nome.' : 'That is not the name.');
+    const _nonE = { numero: it ? 'Non è questo il numero.' : 'That is not the number.', serie: it ? 'Non è questa la serie.' : 'That is not the series.', anno: it ? 'Non è questo l\'anno.' : 'That is not the year.' }[q.risposta] || (it ? 'Non è questo il nome.' : 'That is not the name.');
     sotto = (_qz.sbagliataAperta ? '<div class="qz-msg qz-no"><span class="qz-emo" data-esito="no">👎</span> ' + _nonE + ' ' + (it ? 'Riprova scegliendo fra questi 5:' : 'Try again choosing among these 5:') + '</div>' : '')
       + '<div class="qz-opzioni">' + _qz.opzioni.map((t, i) => '<button type="button" class="qz-opzione" onclick="quizScegliNome(' + i + ')">' + esc(t) + '</button>').join('') + '</div>'
       + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
@@ -76674,7 +76710,7 @@ function _qzMatriceHTML(cand, th, td) {
 //    «Articoli adatti»: quanti articoli oggi possono uscire con quella domanda (`_qzRisposta`).
 // 🗑️ v7.403 - qui stavano i nomi corti delle tipologie (Olo, Iron On, FPA, FCR): con le domande a blocchi c'è spazio, e
 //    Franco: «torniamo al nome originale delle tda»
-const _qzRispNome = (r, it) => ({ numero: it ? 'Numero' : 'Number', nome: it ? 'Nome' : 'Name', personaggio: it ? 'Personaggio' : 'Character', serie: it ? 'Serie' : 'Series' }[r] || r);
+const _qzRispNome = (r, it) => ({ numero: it ? 'Numero' : 'Number', nome: it ? 'Nome' : 'Name', personaggio: it ? 'Personaggio' : 'Character', serie: it ? 'Serie' : 'Series', anno: it ? 'Anno' : 'Year' }[r] || r);
 function _qzDomandeHTML() {
   const it = currentLang === 'it', el = _QZ_CFG.elenco || [];
   const th = 'padding:5px 8px;font-size:0.76rem;color:var(--info);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);';
@@ -76711,8 +76747,10 @@ function _qzDomandeHTML() {
       : 'Each turn the quiz picks an active question and an item of its types. «Where the answer is»: the item field with the right answer. Click a question to edit it.') + '</p>'
     + '<div style="max-width:1100px;">'
     + (el.length ? el.map(q => '<div onclick="apriDomandaQuiz(\'' + esc(q.id) + '\')" style="cursor:pointer;padding:0.6rem 0.4rem;border-bottom:1px solid var(--border);">'
-        + '<div style="font-size:0.95rem;font-weight:600;color:var(--text);">' + esc(q.it) + '</div>'
-        + '<div style="font-size:0.85rem;color:var(--text);opacity:0.8;">' + (q.en ? esc(q.en) : '<em>' + (it ? '(manca l\'inglese)' : '(no English)') + '</em>') + '</div>'
+        // 🔄 v7.407 (Franco: «nel tab delle domande Sgorbions, il testo della domanda mettilo in rosa») - la domanda e la
+        //    sua traduzione, nel rosa del sito (#ff9ecb, quello di «change»)
+        + '<div style="font-size:0.95rem;font-weight:600;color:#ff9ecb;">' + esc(q.it) + '</div>'
+        + '<div style="font-size:0.85rem;color:#ff9ecb;opacity:0.8;">' + (q.en ? esc(q.en) : '<em>' + (it ? '(manca l\'inglese)' : '(no English)') + '</em>') + '</div>'
         + tdaSpunte(q) + resto(q) + '</div>').join('')
       : '<div style="' + td + '"><em>' + (it ? 'Nessuna domanda: il Quiz non può partire.' : 'No questions: the quiz cannot start.') + '</em></div>')
     + '</div>';
