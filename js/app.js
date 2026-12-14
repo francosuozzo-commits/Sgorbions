@@ -1,6 +1,24 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.411 - Modificati index.html e js/app.js. LE DOMANDE DEL QUIZ PER ENTITÀ (Franco: «per ogni articolo o entità del
+//          sito (eg, serie, sottoserie), deve esserci un tab Quiz, nella sua scheda; il primo sotto tab "Domande"; per ogni
+//          entità devo poter creare una domanda del quiz, da lì»; «perlopiù domande chiuse … io definisco anche le possibili
+//          risposte»): domande `tipo: 'scritta'` con `ent` (gen, serie, ss, tda, art), `alt` e `giusta`; una risposta =
+//          aperta, due o più = si sceglie da subito a punti pieni (`_qzScrittaCandidato`, `apriDomandaScritta`). Tab 🎯
+//          Quiz su ogni articolo (admin) con «❓ Domande» per primo e, dove c'era, «🙈 Particolari nascosti»
+//          (`_qzTabArtHTML`); nella scheda della serie tab «🎯 Quiz» con le domande della serie e delle sottoserie. Console ›
+//          Quiz › Domande: gruppi apribili Sgorbions in generale, Serie, Sottoserie, Tipologia di articolo, Articolo
+//          (`_qzOrdinaPerEntita`); le domande di prima in «Sgorbions in generale». Via il numero delle domande (Franco).
+//          Pagina del Quiz: titolo più in alto, 2rem sotto il titolo, meno spazio sotto «Istruzioni del gioco», righe di
+//          tasti più staccate, «Domanda successiva» più stretto (`.qz-succ`), «Esci dal quiz» più a destra, e un «🚪 Esci
+//          dal quiz» sempre in alto a destra (`quizEsciPagina`, Franco: «come in Questionario»). «Punteggio raggiunto»
+//          (era «Punteggio corrente»); «È proprio NOME !» (era col punto). Risposta numerica (numero, anno, quante):
+//          casella piccola e al centro (`.qz-casella-num`, Franco). Ogni domanda ha una «Spiegazione della risposta»
+//          facoltativa (`spiega`, `spiegaEn`), mostrata solo a chi sbaglia, sotto «Peccato: era …» (`.qz-spiega`).
+//          La partita sceglie la domanda in proporzione ai candidati che le restano (`_qzScegliPesata`, Franco: «le
+//          serie sono 16 mentre gli articoli quasi 2000»), non più tutte con la stessa probabilità. La domanda sulla
+//          serie resta aperta e accetta ogni nome della serie: lungo, inglese, breve e acronimo (`alias`, Franco).
 // v7.410 - Modificati index.html (per la versione), css/style.css e js/app.js. I due tasti della vista di tutte le serie
 //          (Franco) si chiamano «Mostra tutti i risultati in tabella» e «Mostra tutti i risultati in griglia»
 //          (`_rtMultiTastiHTML`). E (Franco: «stacca tra una serie e l'altra … il nome della serie in lime maiuscolo»)
@@ -33242,7 +33260,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.410';
+const JS_VERSION = 'v7.411';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -42159,6 +42177,12 @@ function openAddSeriesModal(seriesId) {
   { const p = document.getElementById('series-chi-ce-lha'); if (p) p.innerHTML = seriesId ? _pannelloChiCeLHa(null, seriesId) : ''; }
   // 🆕 v7.385 (Franco: «metti quella informazione in un tab dedicato») - il tab c'è solo su una serie già salvata
   { const b = document.getElementById('series-tab-btn-chi'); if (b) b.style.display = seriesId ? '' : 'none'; }
+  // 🆕 v7.411 (Franco) - «🎯 Quiz» › «Domande»: la serie e le sue sottoserie; solo admin, solo su una serie già salvata
+  {
+    const si = !!(seriesId && currentUser?.isAdmin), b = document.getElementById('series-tab-btn-quiz'), p = document.getElementById('series-quiz');
+    if (b) b.style.display = si ? '' : 'none';
+    if (p) p.innerHTML = si ? _qzSottoTabHTML([{ k: 'domande', et: '❓ ' + (currentLang === 'it' ? 'Domande' : 'Questions'), html: _qzEntDomandeHTML({ t: 'serie', id: seriesId }) }]) : '';
+  }
   // v6.162 - la form si riusa fra creazione e modifica: i due campi si azzerano sempre, e in
   // modifica vengono riempiti sotto. Senza, creando una serie dopo averne modificata un'altra si
   // ereditavano le sue colonne senza che nessuno l'avesse chiesto.
@@ -75990,8 +76014,33 @@ function _qzDomandaValida(d) {
     // 🆕 v7.403 (Franco: «il numero … va nascosto solo quando la domanda è sul numero; il nome … solo quando la domanda è
     //    sul nome dell'articolo o sul personaggio»; «procedi così», in cfg) - cosa copre il «?»; senza il campo, la regola
     copriNome: d && typeof d.copriNome === 'boolean' ? d.copriNome : (r === 'nome' || r === 'personaggio'),
-    copriNumero: d && typeof d.copriNumero === 'boolean' ? d.copriNumero : r === 'numero'
+    copriNumero: d && typeof d.copriNumero === 'boolean' ? d.copriNumero : r === 'numero',
+    // 🆕 v7.411 (Franco: «per ogni domanda prevedi, opzionale, un campo nel quale metto una spiegazione relativa alla
+    //    risposta; deve essere mostrata se l'utente sbaglia la domanda») - italiano e inglese, vuota = niente
+    spiega: String((d && d.spiega) || '').trim(), spiegaEn: String((d && d.spiegaEn) || '').trim(),
+    // 🆕 v7.411 (Franco: «per ogni articolo o entità del sito … deve esserci un tab Quiz … e per ogni entità devo poter
+    //    creare una domanda del quiz, da lì»; «saranno perlopiù domande chiuse, quindi, per ogni domanda, io definisco anche
+    //    le possibili risposte») - DUE TIPI DI DOMANDA:
+    //    · `campo` (quelle di prima): la risposta viene da un campo dell'articolo (`risposta`), per ogni articolo delle
+    //      tipologie spuntate; stanno in «Sgorbions in generale»;
+    //    · `scritta`: testo e risposte scritti da Franco (`alt` = [{ it, en }], `giusta` = la posizione di quella giusta);
+    //      una risposta sola = domanda aperta (si scrive), due o più = si sceglie.
+    //    `ent` = a cosa si riferisce: { t: 'gen' } Sgorbions in generale, { t: 'serie', id }, { t: 'ss', id: serie, ss: nome },
+    //    { t: 'tda', id: sezione }, { t: 'art', id }. Senza (le domande di prima): Sgorbions in generale.
+    ...(typeof _qzDomandaScrittaValida === 'function' ? _qzDomandaScrittaValida(d) : {})   // il `typeof`: i banchi la provano da sola
   };
+}
+const _QZ_ENT_TIPI = ['gen', 'serie', 'ss', 'tda', 'art'];
+function _qzDomandaScrittaValida(d) {
+  const e = d && d.ent && typeof d.ent === 'object' ? d.ent : null;
+  const t = e && _QZ_ENT_TIPI.includes(e.t) ? e.t : 'gen';
+  const ent = { t };
+  if (t !== 'gen') ent.id = String((e && e.id) || '');
+  if (t === 'ss') ent.ss = String((e && e.ss) || '');
+  if (!(d && d.tipo === 'scritta')) return { tipo: 'campo', ent };
+  const alt = (Array.isArray(d.alt) ? d.alt : []).map(a => ({ it: String((a && a.it) || '').trim(), en: String((a && a.en) || '').trim() })).filter(a => a.it);
+  const g = Math.round(+d.giusta);
+  return { tipo: 'scritta', ent, alt, giusta: g >= 0 && g < alt.length ? g : 0 };
 }
 // v7.403 - la regola di Franco: nome e personaggio coprono il nome, numero il numero, serie niente
 function _qzCopriDiRegola(risposta) {
@@ -76138,6 +76187,7 @@ function _qzQuanteDiSerie(sid) {
 }
 function _qzRisposta(f, q, ix, serieDi) {
   if (!f || !q) return null;
+  if (q.tipo === 'scritta') return null;   // v7.411 - le domande con le risposte scritte non leggono i campi dell'articolo
   const sez = f.section || 'figurines';
   if (Array.isArray(q.tda) && !q.tda.includes(sez)) return null;
   if (q.risposta === 'personaggio') {
@@ -76150,7 +76200,13 @@ function _qzRisposta(f, q, ix, serieDi) {
   if (!f.img || f.fotoNonDisponibile || f.invisibile || f.isSlim || !_qzAcceso(f)) return null;   // v7.402: _qzAcceso
   const s = serieDi(f.seriesId);
   if (!s || !_serieStatoContabile(s)) return null;
-  if (q.risposta === 'serie') { const n = String(_nomeSerie(s) || '').trim(); return n ? { chiave: 's:' + s.id, testo: n } : null; }
+  // 🔄 v7.411 (Franco: «devi accettare tutte le varianti di nome serie che hai: nome lungo, nome breve, e acronimo») -
+  //    `alias`: i nomi della serie (italiano, inglese, breve, acronimo) che valgono come risposta giusta
+  if (q.risposta === 'serie') {
+    const n = String(_nomeSerie(s) || '').trim();
+    const alias = [s.name, s.nameEn, s.nomeCorto, s.nomeCortoEn, s.acronimo].map(x => String(x || '').trim()).filter(Boolean);
+    return n ? { chiave: 's:' + s.id, testo: n, alias } : null;
+  }
   // 🆕 v7.407 (Franco: «una domanda circa l'anno di pubblicazione di un articolo … è l'anno della serie collegata») - l'anno
   //    della serie (`s.year`), solo se è un anno vero di 4 cifre: le serie senza anno restano fuori
   if (q.risposta === 'anno') { const y = String(s.year == null ? '' : s.year).trim(); return /^\d{4}$/.test(y) ? { chiave: 'a:' + y, testo: y } : null; }
@@ -76184,9 +76240,15 @@ function _qzRisposta(f, q, ix, serieDi) {
 function _qzPartita(n, solo) {
   const ix = _indiciPersonaggi(), serie = new Map(getData('series', []).map(s => [s.id, s])), serieDi = id => serie.get(id);
   const figs = getData('figurines', []);
-  const attive = (_QZ_CFG.elenco || []).filter(q => (solo ? q.id === solo : q.attiva) && _QZ_RISPOSTE.includes(q.risposta));
+  const attive = (_QZ_CFG.elenco || []).filter(q => (solo ? q.id === solo : q.attiva) && (q.tipo === 'scritta' || _QZ_RISPOSTE.includes(q.risposta)));
   const per = new Map(), voci = new Map();
   attive.forEach(q => {
+    // 🆕 v7.411 - una domanda con le risposte scritte è un candidato solo, se la sua entità c'è ed è pubblicata
+    if (q.tipo === 'scritta') {
+      const x = _qzScrittaCandidato(q, serieDi, figs);
+      if (x) per.set(q.id, [x]);
+      return;
+    }
     const a = [];
     figs.forEach(f => { const r = _qzRisposta(f, q, ix, serieDi); if (r) a.push(Object.assign({ f }, r)); });
     if (!a.length) return;
@@ -76199,7 +76261,12 @@ function _qzPartita(n, solo) {
   });
   const usate = new Set(), visti = new Set(), out = [];
   while (out.length < n && per.size) {
-    const qid = _qzCaso([...per.keys()])[0], lista = per.get(qid);
+    // 🔄 v7.411 (Franco: «fai troppo spesso la stessa tipologia di domanda … la probabilità non deve essere equamente
+    //    distribuita … mi aspetto molto più spesso domanda sul nome o numero di un articolo; invece mi chiedi spesso quante
+    //    figurine ha una serie, ma le serie sono 16 mentre gli articoli quasi 2000») - LA DOMANDA SI SCEGLIE IN PROPORZIONE
+    //    A QUANTI CANDIDATI LE RESTANO (`_qzScegliPesata`): «quante figurine» ne ha 16, il nome dell'articolo centinaia.
+    //    Una domanda con le risposte scritte vale 1 candidato.
+    const qid = typeof _qzScegliPesata === 'function' ? _qzScegliPesata(per) : _qzCaso([...per.keys()])[0], lista = per.get(qid);   // il `typeof`: i banchi
     let c = null;
     while (lista.length && !c) {
       const x = lista.pop();
@@ -76209,20 +76276,62 @@ function _qzPartita(n, solo) {
     if (!c) continue;
     usate.add(c.chiave); visti.add(c.f.id);
     const q = attive.find(x => x.id === qid);
-    out.push({ q: qid, risposta: q.risposta, grado: q.grado, it: q.it, en: q.en, fig: c.f, giusto: c.testo, chiave: c.chiave, pid: c.pid || null,
-      copriNome: q.copriNome, copriNumero: q.copriNumero, punti: q.punti });   // v7.403
+    if (q.tipo === 'scritta') {   // v7.411 - la foto dell'entità (o nessuna) e le risposte scritte, mischiate
+      const it = currentLang === 'it', testo = a => (it ? a.it : (a.en || a.it));
+      out.push({ q: qid, tipo: 'scritta', risposta: 'scritta', grado: q.grado, it: q.it, en: q.en, fig: c.fig, img: c.img, punti: q.punti, spiega: q.spiega, spiegaEn: q.spiegaEn,
+        giusto: testo(q.alt[q.giusta]), giusti: [q.alt[q.giusta].it, q.alt[q.giusta].en].filter(Boolean),
+        opz: q.alt.length > 1 ? _qzCaso(q.alt.map(testo)) : null, chiave: c.chiave, pid: null, copriNome: false, copriNumero: false });
+      continue;
+    }
+    out.push({ q: qid, risposta: q.risposta, grado: q.grado, it: q.it, en: q.en, fig: c.f, giusto: c.testo, alias: c.alias || null, chiave: c.chiave, pid: c.pid || null,
+      copriNome: q.copriNome, copriNumero: q.copriNumero, punti: q.punti, spiega: q.spiega, spiegaEn: q.spiegaEn });   // v7.403 · v7.411: la spiegazione
   }
   return { domande: out, voci };
+}
+// v7.411 - una chiave di `per` (domanda → candidati rimasti) a caso, pesata sul numero dei candidati; `caso` per le prove
+function _qzScegliPesata(per, caso) {
+  const voci = [...per].filter(([, l]) => l.length);
+  if (!voci.length) return [...per.keys()][0];
+  let r = (caso != null ? caso : Math.random()) * voci.reduce((t, [, l]) => t + l.length, 0);
+  for (const [k, l] of voci) { r -= l.length; if (r < 0) return k; }
+  return voci[voci.length - 1][0];
+}
+// 🆕 v7.411 - IL CANDIDATO DI UNA DOMANDA CON LE RISPOSTE SCRITTE: { f, fig, img, chiave, testo } o null.
+//    · serie e sottoserie: solo se la serie è pubblicata (`_serieStatoContabile`); la foto è quella della card (la
+//      sottoserie senza foto prende quella della serie);
+//    · articolo: solo se c'è, è visibile e la sua serie è pubblicata; la foto è la sua, intera (niente coperture);
+//    · Sgorbions in generale e tipologia: sempre, senza foto.
+//    `f` serve alla partita per non ripetere lo stesso articolo: per le domande senza articolo è un segnaposto.
+function _qzScrittaCandidato(q, serieDi, figs) {
+  if (!q || q.tipo !== 'scritta' || !Array.isArray(q.alt) || !q.alt.length) return null;
+  const e = q.ent || { t: 'gen' }, base = { f: { id: 'qs:' + q.id }, fig: null, img: null, chiave: 'qs:' + q.id, testo: q.alt[q.giusta] ? q.alt[q.giusta].it : '' };
+  if (e.t === 'serie' || e.t === 'ss') {
+    const s = serieDi(e.id);
+    if (!s || !_serieStatoContabile(s)) return null;
+    if (e.t === 'ss' && !_sottoserieDef(s).some(v => v.nome === e.ss)) return null;
+    return Object.assign(base, { img: (e.t === 'ss' && _fotoSottoserie(s, e.ss)) || s.img || null });
+  }
+  if (e.t === 'art') {
+    const f = (figs || []).find(x => x.id === e.id);
+    if (!f || f.invisibile) return null;
+    const s = serieDi(f.seriesId);
+    if (!s || !_serieStatoContabile(s)) return null;
+    return Object.assign(base, { f, fig: f, img: f.img && !f.fotoNonDisponibile ? f.img : null });
+  }
+  return base;
 }
 // 🆕 v7.400 - giusta o no: il numero si confronta senza zeri davanti e senza spazi, il resto come il nome (`_qzNorm`)
 function _qzGiusta(d, scritto) {
   if (!d) return false;
+  // v7.411 - le risposte scritte: vale quella giusta in italiano o in inglese
+  if (d.tipo === 'scritta') { const k = _qzNorm(scritto); return !!k && (d.giusti || [d.giusto]).some(g => _qzNorm(g) === k); }
   if (d.risposta === 'numero') {
     const p = s => String(s || '').toUpperCase().replace(/\s+/g, '').replace(/^0+(?=\d)/, '');
     return !!p(scritto) && p(scritto) === p(d.giusto);
   }
   const k = _qzNorm(scritto);
-  return !!k && k === _qzNorm(d.giusto);
+  // v7.411 - la serie: vale ogni suo nome (lungo, inglese, breve, acronimo)
+  return !!k && (k === _qzNorm(d.giusto) || (Array.isArray(d.alias) && d.alias.some(a => _qzNorm(a) === k)));
 }
 // 🆕 v7.400 - le 5 alternative, come testi: per il personaggio quelle di sempre (`_qzOpzioni`); per gli altri il giusto e 4
 //    a caso fra le risposte possibili della domanda (per il numero, se bastano, della stessa serie e tipologia)
@@ -76432,6 +76541,7 @@ function _qzPuntiMeta(d) { return d && d.punti >= 1 ? Math.ceil(d.punti / 2) : _
 // La risposta aperta: giusta, o sbagliata (si passa alle 5 alternative). v7.400: la risposta è un testo
 function _qzValutaAperta(scelto) {
   if (_qzGiusta(_qzDomanda(), scelto)) _qzEsito('giusta', _qzPuntiPieni(_qzDomanda()));
+  else if (_qzDomanda().tipo === 'scritta') _qzEsito('sbagliata', _QZ_CFG.sbagliata);   // v7.411 - risposta sola: niente alternative
   else _qzPassaAChiusa(true);
 }
 function quizConferma() {
@@ -76442,6 +76552,7 @@ function quizConferma() {
   _qz.scritto = scritto;
   const d = _qzDomanda();
   if (_qzGiusta(d, scritto)) return _qzEsito('giusta', _qzPuntiPieni(d));
+  if (d.tipo === 'scritta') return _qzEsito('sbagliata', _QZ_CFG.sbagliata);   // v7.411 - risposta sola: niente «Intendevi» né alternative
   const vicino = _qzPiuVicinoTesto(d, scritto, _qz.voci);
   if (vicino) { _qz.stato = 'intendevi'; _qz.proposto = vicino; renderQuiz(); return; }
   _qzPassaAChiusa(true);
@@ -76455,10 +76566,14 @@ function quizIntendevi(si) {
 function quizScegliNome(i) {
   if (!_qz || _qz.stato !== 'chiusa') return;
   const t = (_qz.opzioni || [])[+i];
-  if (t != null && _qzGiusta(_qzDomanda(), t)) _qzEsito('giusta-chiusa', _qzPuntiMeta(_qzDomanda()));
+  // v7.411 - una domanda chiusa scritta da Franco si sceglie da subito: chi indovina prende i punti pieni
+  if (t != null && _qzGiusta(_qzDomanda(), t) && typeof _qzSceltaSubito === 'function' && _qzSceltaSubito(_qzDomanda())) _qzEsito('giusta', _qzPuntiPieni(_qzDomanda()));
+  else if (t != null && _qzGiusta(_qzDomanda(), t)) _qzEsito('giusta-chiusa', _qzPuntiMeta(_qzDomanda()));
   else _qzEsito('sbagliata', _QZ_CFG.sbagliata);
 }
-function quizCinqueNomi() { if (_qz && _qz.stato === 'aperta') _qzPassaAChiusa(false); }
+// v7.411 - le domande che si scelgono da subito, senza casella: la scritta con più risposte
+function _qzSceltaSubito(d) { return !!d && d.tipo === 'scritta' && !!d.opz; }
+function quizCinqueNomi() { if (_qz && _qz.stato === 'aperta' && _qzDomanda().tipo !== 'scritta') _qzPassaAChiusa(false); }
 // «Domanda successiva →»: dopo un esito si va avanti; senza aver risposto vale «saltata»
 // 🔄 v7.399 (Franco: «quando si preme "DOMANDA SUCCESSIVA", non dire quale era il nome del personaggio») - la saltata
 //    toglie i suoi punti e passa subito alla domanda dopo, senza il messaggio «Era …»
@@ -76470,10 +76585,17 @@ function quizSuccessiva() {
   if (_qz.i >= _qz.domande.length) return _qzFine();
   renderQuiz();
 }
+// 🆕 v7.411 (Franco: «la finestra del quiz non ha una via di uscita») - il tasto in alto: da una prova si torna alla
+//    console (come «Esci dal quiz» della prova); altrimenti la partita in corso si lascia e si va alla home
+function quizEsciPagina() {
+  if (_qz && _qz.prova) return quizEsci();
+  _qz = null;
+  showPage('home');
+}
 function quizEsci() {
   // 🔄 v7.408 (Franco: «quando premo "prova la domanda" devo poter uscire da quella finestra di prova») - dalla prova
   //    si torna alla console › Quiz, non all'inizio del Quiz
-  if (_qz && _qz.prova) { _qz = null; showPage('admin'); adminTab('quiz'); return; }
+  if (_qz && _qz.prova) { _qz = null; showPage('admin'); adminTab('quiz'); return; }   // (v7.411: anche dalle schede si torna qui)
   _qz = null; renderQuiz();
 }
 // 🆕 v7.404 (Franco: «nella casella di risposta utente, converti direttamente in maiuscolo ciò che viene digitato») - il
@@ -76792,7 +76914,10 @@ function renderQuiz() {
   try { _qzSfondoAccendi(); } catch (e) { console.error('_qzSfondoAccendi', e); }   // v7.400 - sfondo e musica
   // 🆕 v7.403 (Franco: «dai una versione al quiz, mostrandone il nome all'utente. Usciremo con la v1.0») - accanto al titolo
   const h1 = '<h1 class="titolo-pagina" style="font-family:var(--font-ui);font-size:1.9rem;margin-bottom:0.6rem;">🎯 Quiz Sgorbions'
-    + ' <span class="qz-versione" style="font-size:0.9rem;font-weight:400;color:var(--text);opacity:0.6;">v' + _QZ_VERSIONE + '</span>' + (typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('quiz') : '') + '</h1>';
+    + ' <span class="qz-versione" style="font-size:0.9rem;font-weight:400;color:var(--text);opacity:0.6;">v' + _QZ_VERSIONE + '</span>' + (typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('quiz') : '') + '</h1>'
+    // 🆕 v7.411 (Franco: «la finestra del quiz non ha una via di uscita; deve averla, come in Questionario») - in alto a
+    //    destra, in ogni momento (benvenuto, domanda, fine): esce dalla pagina del Quiz (`quizEsciPagina`)
+    + '<div class="qz-esci-alto"><button type="button" class="btn-secondary wz-esci wz-scritta-rossa qz-esci" onclick="quizEsciPagina()">🚪 ' + (it ? 'Esci dal quiz' : 'Leave the quiz') + '</button></div>';
   // 1. il benvenuto (testo 1, approvato da Franco) e la classifica
   if (!_qz) {
     // v7.399 - in `.qz-centro`: il riquadro sta al centro dello schermo (Franco)
@@ -76842,8 +76967,8 @@ function renderQuiz() {
       corpo = '<p>' + (it ? 'Prova finita: ' : 'Test over: ') + '<strong>' + _qzPunti(_qz.punti, it) + '</strong>. ' + (it ? 'Non entra in classifica.' : 'Not on the leaderboard.') + '</p>'
         + '<div class="qz-tasti"><button type="button" class="btn-primary btn-admin" onclick="quizProvaDomanda(\'' + esc(_qz.prova) + '\')">' + (it ? 'Prova di nuovo' : 'Try again') + '</button>'
         + '<button type="button" class="btn-secondary btn-admin" onclick="showPage(\'admin\'); adminTab(\'quiz\');">' + (it ? 'Torna alla console' : 'Back to the console') + '</button></div>';
-      const nP = (_QZ_CFG.elenco || []).findIndex(x => x.id === _qz.prova) + 1;   // v7.408 - il numero della domanda
-      box.innerHTML = h1 + '<div class="qz-centro"><div class="qz-scheda"><h2 class="qz-fine-tit">🧪 ' + (it ? 'Prova della domanda' : 'Question test') + (nP ? ' ' + nP : '') + '</h2>' + corpo + '</div></div>';
+      // 🗑️ v7.411 (Franco) - via il numero della domanda
+      box.innerHTML = h1 + '<div class="qz-centro"><div class="qz-scheda"><h2 class="qz-fine-tit">🧪 ' + (it ? 'Prova della domanda' : 'Question test') + '</h2>' + corpo + '</div></div>';
       return;
     }
     if (!currentUser) {
@@ -76865,12 +76990,14 @@ function renderQuiz() {
   }
   // 2. la domanda (testi 2, 3 e 4)
   const q = _qzDomanda(), f = q.fig, tot = _qz.domande.length;
+  // 🆕 v7.411 - una domanda scritta con due o più risposte si sceglie da subito (punti pieni a chi indovina)
+  if (q.tipo === 'scritta' && q.opz && _qz.stato === 'aperta') { _qz.stato = 'chiusa'; _qz.opzioni = q.opz; _qz.sbagliataAperta = false; }
   // v7.403 (Franco: «per ogni domanda, il quiz deve dire quanti punti dà») - «Vale 3 punti»
   // 🆕 v7.408 (Franco: «Esci dal quiz non lo vedo, quando faccio una prova») - nella prova, in cima e in ogni momento della
-  //    domanda, «🧪 Prova della domanda N» e il tasto per uscire (torna alla console, `quizEsci`)
-  const nPr = _qz.prova ? (_QZ_CFG.elenco || []).findIndex(x => x.id === _qz.prova) + 1 : 0;
+  //    domanda, «🧪 Prova della domanda» e il tasto per uscire (torna alla console, `quizEsci`)
+  // 🗑️ v7.411 (Franco: «il numero delle domande va via: cancellalo») - non più «Prova della domanda N»
   const testa = (_qz.prova ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.8rem;margin-bottom:0.6rem;">'
-      + '<span style="font-family:var(--font-ui);font-weight:700;color:var(--action-admin);">🧪 ' + (it ? 'Prova della domanda' : 'Question test') + (nPr ? ' ' + nPr : '') + '</span>' + _qzTastoEsci(it) + '</div>' : '')
+      + '<span style="font-family:var(--font-ui);font-weight:700;color:var(--action-admin);">🧪 ' + (it ? 'Prova della domanda' : 'Question test') + '</span>' + _qzTastoEsci(it) + '</div>' : '')
     + '<div class="qz-testa">' + (it ? 'Domanda ' : 'Question ') + (_qz.i + 1) + (it ? ' di ' : ' of ') + tot
     + ' · ' + (it ? 'Vale ' : 'Worth ') + _codaPunti(_qzPuntiPieni(q)) + '</div>';
   // 🔄 v7.404 (Franco: «il punteggio corrente scrivilo in verde e mettilo a sx a mezza altezza rispetto alla area della
@@ -76881,17 +77008,20 @@ function renderQuiz() {
   //    su due righe, e non più appesa alla foto: è la prima colonna della griglia di `.qz-foto` (1fr · foto · 1fr), centrata
   //    nella sua colonna, cioè a metà tra il bordo del riquadro e la foto
   const punteggio = currentUser ? '<span class="qz-punteggio">'
-    + '<span style="display:block;font-size:0.95rem;">' + (it ? 'Punteggio<br>corrente' : 'Current<br>score') + '</span><span style="display:block;font-size:2rem;">' + _qz.punti + '</span></span>' : '';
+    + '<span style="display:block;font-size:0.95rem;">' + (it ? 'Punteggio<br>raggiunto' : 'Score<br>so far') + '</span><span style="display:block;font-size:2rem;">' + _qz.punti + '</span></span>' : '';
   // 🆕 v7.404 (Franco: «quando la risposta è corretta, prima di passare alla domanda dopo, scopri la parte nascosta della
   //    foto») - con la risposta giusta le coperture non si disegnano più
   const scoperta = _qz.stato === 'esito' && _qz.esito && (_qz.esito.tipo === 'giusta' || _qz.esito.tipo === 'giusta-chiusa');
   // 🔄 v7.399 - se sulla figurina è stampato il nome, una fascia scura lo copre (`_nomeSullaFigurina`): la disegna il sito,
   //    sopra la foto, nessun ritaglio Cloudinary. La foto sta in `.qz-foto-box`, larga quanto lei, così la fascia la segue.
-  const doveNome = typeof _nomeSullaFigurina === 'function' ? _nomeSullaFigurina(f) : '';
+  const doveNome = f && typeof _nomeSullaFigurina === 'function' ? _nomeSullaFigurina(f) : '';
   // 🔄 v7.399 (Franco: «devi cercare il rettangolo nel quale c'è il nome … e coprire solo il nome») - con la targhetta
   //    trovata in console (`_qzTarga`) si copre solo lei; senza, la fascia di prima
   // 🔄 v7.401 - e il numero: le coperture le dà `_qzCoperture` (targhetta o fascia; riquadro del numero o i due angoli)
-  const foto = '<div class="qz-foto">' + punteggio + '<span class="qz-foto-box"><img src="' + esc(cloudinaryUrl(f.img)) + '" alt="">'
+  // v7.411 - la domanda scritta: la foto della sua entità, intera, o nessuna foto (resta il punteggio)
+  const foto = q.tipo === 'scritta'
+    ? '<div class="qz-foto">' + punteggio + (q.img ? '<span class="qz-foto-box"><img src="' + esc(cloudinaryUrl(q.img)) + '" alt=""></span>' : '') + '</div>'
+    : '<div class="qz-foto">' + punteggio + '<span class="qz-foto-box"><img src="' + esc(cloudinaryUrl(f.img)) + '" alt="">'
     // 🔄 v7.403 - solo quello che la domanda dice di coprire (una partita sospesa di prima: la regola, dalla risposta)
     + (scoperta ? [] : typeof _qzCoperture === 'function' ? _qzCoperture(f, null, typeof q.copriNome === 'boolean' ? { nome: q.copriNome, numero: !!q.copriNumero } : _qzCopriDiRegola(q.risposta)) : doveNome ?[{ cls: 'qz-copri-' + doveNome, stile: '' }] : [])
       .map(k => '<span class="qz-copri ' + k.cls + '"' + (k.stile ? ' style="' + k.stile + '"' : '') + '>?</span>').join('') + '</span></div>';
@@ -76900,16 +77030,19 @@ function renderQuiz() {
   //    scrivo [articolo] o [item]») - il segnaposto diventa il nome della tipologia dell'articolo (`_qzTestoDomanda`)
   const domanda = '<div class="qz-domanda">' + esc(_qzTestoDomanda((it ? q.it : (q.en || q.it)) || (it ? 'Di quale personaggio si tratta ?' : 'Which character is it?'), f, it)) + '</div>';
   // v7.400 - cosa si scrive, secondo il campo della risposta
-  const _cosa = { numero: it ? 'il numero' : 'the number', serie: it ? 'la serie' : 'the series', anno: it ? 'l\'anno' : 'the year', quante: it ? 'quante sono' : 'how many', figalbum: it ? 'quante sono' : 'how many' }[q.risposta] || (it ? 'il nome' : 'the name');
+  const _cosa = { scritta: it ? 'la risposta' : 'the answer', numero: it ? 'il numero' : 'the number', serie: it ? 'la serie' : 'the series', anno: it ? 'l\'anno' : 'the year', quante: it ? 'quante sono' : 'how many', figalbum: it ? 'quante sono' : 'how many' }[q.risposta] || (it ? 'il nome' : 'the name');
   let sotto = '';
   if (_qz.stato === 'aperta') {
-    sotto = '<input type="text" id="qz-risposta" class="form-input qz-casella" autocomplete="off" placeholder="' + (it ? 'scrivi ' : 'write ') + _cosa + '…" value="' + esc(_qz.scritto || '') + '" oninput="_qzMaiuscolo(this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();quizConferma();}">'
+    // v7.411 (Franco) - con la risposta numerica la casella è piccola (`.qz-casella-num`)
+    const _num = ['numero', 'anno', 'quante', 'figalbum'].includes(q.risposta);
+    sotto = '<input type="text" id="qz-risposta" class="form-input qz-casella' + (_num ? ' qz-casella-num' : '') + '" autocomplete="off" placeholder="' + (it ? 'scrivi ' : 'write ') + _cosa + '…" value="' + esc(_qz.scritto || '') + '" oninput="_qzMaiuscolo(this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();quizConferma();}">'
       + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizConferma()">' + (it ? 'Conferma' : 'Confirm') + '</button>'
       // 🔄 v7.399 (Franco: «"Scegli tra 5 nomi" diventa "Non lo so, dammi delle alternative"»)
-      + '<button type="button" class="btn-secondary" onclick="quizCinqueNomi()">' + (it ? 'Non lo so, dammi delle alternative' : 'I don\'t know, give me some options') + '</button>'
+      // v7.411 - non sulla domanda scritta con una risposta sola: non ci sono alternative
+      + (q.tipo === 'scritta' ? '' : '<button type="button" class="btn-secondary" onclick="quizCinqueNomi()">' + (it ? 'Non lo so, dammi delle alternative' : 'I don\'t know, give me some options') + '</button>')
       // 🔄 v7.405 (Franco: «il tasto "domanda successiva" fallo blu anche lui») - `.btn-primary` come «Conferma»,
       // anche qui sotto con le alternative
-      + '<button type="button" class="btn-primary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
+      + '<button type="button" class="btn-primary qz-succ" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
       + _qzTastoEsci(it) + '</div>';
   } else if (_qz.stato === 'intendevi') {
     sotto = '<div class="qz-msg">' + (it ? 'Intendevi ' : 'Did you mean ') + '<strong>' + esc(_qz.proposto) + '</strong>' + (it ? ' ?' : '?') + '</div>'
@@ -76922,7 +77055,7 @@ function renderQuiz() {
       // 🔄 v7.408 (Franco: «le alternative numeriche scrivile aumentando un minimo il font usato per il numero») - numero e
       //    anno: `.qz-opzioni-num`, un po' più grandi
       + '<div class="qz-opzioni' + (q.risposta === 'numero' || q.risposta === 'anno' || q.risposta === 'quante' || q.risposta === 'figalbum' ? ' qz-opzioni-num' : '') + '">' + _qz.opzioni.map((t, i) => '<button type="button" class="qz-opzione" onclick="quizScegliNome(' + i + ')">' + esc(t) + '</button>').join('') + '</div>'
-      + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
+      + '<div class="qz-tasti"><button type="button" class="btn-primary qz-succ" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
       + _qzTastoEsci(it) + '</div>';
   } else {
     const e = _qz.esito, nome = '<strong>' + esc(e.nome) + '</strong>';
@@ -76931,11 +77064,13 @@ function renderQuiz() {
     // 🔄 v7.405 (Franco: «anche la frase che dice "è proprio nome personaggio!" falla cominciare a capo») - «Esatto !» accanto
     // all'emoticon, «È proprio …» su una riga sua (`.qz-a-capo`), e sotto il punteggio (`.qz-delta`, anche lui a capo)
     const msg = (e.tipo === 'giusta' || e.tipo === 'giusta-chiusa')
-      ? '<div class="qz-msg qz-si"><span class="qz-emo" data-esito="si">👏</span> ' + (it ? 'Esatto !' : 'Right !') + '<span class="qz-a-capo">' + (it ? 'È proprio ' : 'It is ') + nome + '.</span>' + coda + '</div>'
+      ? '<div class="qz-msg qz-si"><span class="qz-emo" data-esito="si">👏</span> ' + (it ? 'Esatto !' : 'Right !') + '<span class="qz-a-capo">' + (it ? 'È proprio ' : 'It is ') + nome + ' !</span>' + coda + '</div>'
       : e.tipo === 'sbagliata'
         ? '<div class="qz-msg qz-no"><span class="qz-emo" data-esito="no">👎</span> ' + (it ? 'Peccato: era ' : 'Too bad: it was ') + nome + '.' + coda + '</div>'
+          // 🆕 v7.411 (Franco: «questa spiegazione deve essere mostrata se l'utente sbaglia la domanda») - se c'è
+          + ((it ? q.spiega : (q.spiegaEn || q.spiega)) ? '<div class="qz-spiega">💡 ' + esc(it ? q.spiega : (q.spiegaEn || q.spiega)) + '</div>' : '')
         : '<div class="qz-msg">' + (it ? 'Era ' : 'It was ') + nome + '.' + coda + '</div>';
-    sotto = msg + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button></div>';
+    sotto = msg + '<div class="qz-tasti"><button type="button" class="btn-primary qz-succ" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button></div>';
   }
   // 🔄 v7.400 (Franco: «il box con la domanda deve essere sempre centrato orizzontalmente e verticalmente») - in `.qz-centro`,
   //    come il benvenuto
@@ -77197,27 +77332,245 @@ function _qzDomandeHTML() {
     + voce(it ? 'Nasconde il nome' : 'Hides name', q.copriNome ? '✅' : '—')
     + voce(it ? 'Nasconde il numero' : 'Hides number', q.copriNumero ? '✅' : '—')
     + voce('Score', q.punti) + '</div>';
-  return '<div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:1.6rem 0 0.5rem;max-width:1100px;">'
+  // 🆕 v7.411 (Franco: «dalla cfg del quiz, nella sezione domande, si vedranno tutte le domande, ordinate e raggruppabili,
+  //    per entità: Sgorbions in generale, serie, sottoserie, tipologia di articolo, articolo») - UN GRUPPO PER TIPO DI
+  //    ENTITÀ, che si apre e si chiude (`<details>`), e dentro le domande in ordine di entità, ognuna sotto il nome della
+  //    sua. 🗑️ Via il numero della domanda (Franco: «il numero delle domande va via: cancellalo»).
+  //    «+ Aggiungi» = una domanda con le risposte scritte, per Sgorbions in generale o per una tipologia (le altre entità
+  //    si fanno dalla loro scheda, tab 🎯 Quiz); «+ Domanda sui campi degli articoli» = quelle di prima.
+  const blocco = q => _qzDomandaBloccoHTML(q, { conta, tdaSpunte, resto });
+  const gruppi = _QZ_ENT_TIPI.map(t => {
+    const qui = _qzOrdinaPerEntita(el.filter(q => (q.ent || { t: 'gen' }).t === t));
+    let corpo = '', ultima = null;
+    qui.forEach(q => {
+      const k = _qzEntChiave(q.ent);
+      if (t !== 'gen' && k !== ultima) corpo += '<div style="margin:0.9rem 0 0.1rem;font-size:0.85rem;font-weight:700;color:var(--nome-entita, var(--info));">' + esc(_qzEntNome(q.ent, it)) + '</div>';
+      ultima = k;
+      corpo += blocco(q);
+    });
+    return '<details class="qz-gruppo" open style="margin-top:0.8rem;"><summary style="cursor:pointer;font-family:var(--font-ui);font-size:1rem;font-weight:700;color:var(--accent);text-transform:uppercase;padding:0.3rem 0;border-bottom:1px solid var(--border);">'
+      + esc(_qzEntGruppo(t, it)) + ' (' + qui.length + ')</summary>'
+      + (corpo || '<div style="' + td + '"><em>' + (it ? 'Nessuna domanda.' : 'No questions.') + '</em></div>') + '</details>';
+  }).join('');
+  return '<div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:1.6rem 0 0.5rem;max-width:1100px;flex-wrap:wrap;">'
     + '<h4 style="font-family:var(--font-ui);margin:0;color:var(--info);">❓ ' + (it ? 'Le domande del Quiz' : 'Quiz questions') + '</h4>'
-    + '<button type="button" class="btn-primary btn-admin" onclick="apriDomandaQuiz(null)">+ ' + (it ? 'Aggiungi' : 'Add') + '</button></div>'
+    + '<span style="display:flex;gap:0.5rem;flex-wrap:wrap;"><button type="button" class="btn-secondary btn-admin" onclick="apriDomandaQuiz(null)">+ ' + (it ? 'Domanda sui campi degli articoli' : 'Question on item fields') + '</button>'
+    + '<button type="button" class="btn-primary btn-admin" onclick="apriDomandaScritta(null, \'gen\')">+ ' + (it ? 'Aggiungi' : 'Add') + '</button></span></div>'
     + '<p style="font-size:0.85rem;color:var(--info);margin-bottom:0.7rem;line-height:1.5;max-width:900px;">' + (it
-      ? 'A ogni turno il Quiz sceglie una domanda attiva e un articolo delle sue tipologie. «Dove sta la risposta»: il campo dell\'articolo che dà la risposta giusta, e da cui vengono le 5 alternative. Il grado (da 1 a 5) per ora si scrive e basta. Un clic sulla domanda per cambiarla.'
-      : 'Each turn the quiz picks an active question and an item of its types. «Where the answer is»: the item field with the right answer. Click a question to edit it.') + '</p>'
+      ? 'A ogni turno il Quiz sceglie una domanda attiva. Le domande sui campi degli articoli valgono per ogni articolo delle loro tipologie: «Dove sta la risposta» è il campo che dà la risposta giusta, e da cui vengono le 5 alternative. Le altre hanno le risposte scritte a mano: con una sola si scrive, con due o più si sceglie. Quelle di serie, sottoserie e articoli si aggiungono dalla loro scheda (tab 🎯 Quiz › Domande). Il grado (da 1 a 5) per ora si scrive e basta. Un clic sulla domanda per cambiarla.'
+      : 'Each turn the quiz picks an active question. Questions on item fields apply to every item of their types; the others have hand-written answers. Series, subseries and item questions are added from their page (🎯 Quiz tab › Questions). Click a question to edit it.') + '</p>'
     + '<div style="max-width:1100px;">'
-    + (el.length ? el.map(q => '<div onclick="apriDomandaQuiz(\'' + esc(q.id) + '\')" style="cursor:pointer;padding:0.6rem 0.4rem;border-bottom:1px solid var(--border);">'
-        // 🔄 v7.407 (Franco: «nel tab delle domande Sgorbions, il testo della domanda mettilo in rosa») - la domanda e la
-        //    sua traduzione, nel rosa del sito (#ff9ecb, quello di «change»)
-        // v7.408 - «🧪 Prova la domanda» accanto al testo; il clic non apre la finestra (`stopPropagation`)
-        + '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;">'
-        // 🆕 v7.408 (Franco: «aggiungiamo un numero alle domande … una domanda nuova il primo disponibile … se si cancella
-        //    una domanda, il numero viene ricalcolato … colmando solo il buco») - il numero è la posizione nell'elenco, che
-        //    è l'ordine di creazione (la nuova va in fondo, `_qzDomandaSalva`): togliendone una, quelle dopo scalano di uno
-        + '<div style="font-size:0.95rem;font-weight:600;color:#ff9ecb;"><span style="color:var(--info);">' + (it ? 'Domanda ' : 'Question ') + (el.indexOf(q) + 1) + ' ·</span> ' + esc(q.it) + '</div>'
-        + '<button type="button" class="btn-secondary btn-admin" style="flex-shrink:0;font-size:0.8rem;padding:0.25rem 0.7rem;" onclick="event.stopPropagation(); quizProvaDomanda(\'' + esc(q.id) + '\')">🧪 ' + (it ? 'Prova la domanda' : 'Try the question') + '</button></div>'
-        + '<div style="font-size:0.85rem;color:#ff9ecb;opacity:0.8;">' + (q.en ? esc(q.en) : '<em>' + (it ? '(manca l\'inglese)' : '(no English)') + '</em>') + '</div>'
-        + tdaSpunte(q) + resto(q) + '</div>').join('')
-      : '<div style="' + td + '"><em>' + (it ? 'Nessuna domanda: il Quiz non può partire.' : 'No questions: the quiz cannot start.') + '</em></div>')
+    + (el.length ? gruppi : '<div style="' + td + '"><em>' + (it ? 'Nessuna domanda: il Quiz non può partire.' : 'No questions: the quiz cannot start.') + '</em></div>')
     + '</div>';
+}
+// 🆕 v7.411 - UNA DOMANDA NELL'ELENCO (console e schede): il testo in rosa e sotto l'inglese, «🧪 Prova la domanda»; poi
+//    per quelle sui campi le tipologie e la riga del resto (com'era), per quelle scritte le risposte (✅ la giusta) e il resto
+function _qzDomandaBloccoHTML(q, h) {
+  const it = currentLang === 'it', scritta = q.tipo === 'scritta';
+  const apri = scritta ? 'apriDomandaScritta(\'' + esc(q.id) + '\')' : 'apriDomandaQuiz(\'' + esc(q.id) + '\')';
+  const voce = (et, v) => '<span><span style="color:var(--info);">' + et + ':</span> ' + v + '</span>';
+  const sotto = scritta
+    ? '<div style="display:flex;flex-wrap:wrap;gap:0.2rem 1rem;margin-top:0.35rem;font-size:0.82rem;color:var(--text);">'
+      + (q.alt || []).map((a, i) => '<span>' + (i === q.giusta ? '✅ ' : '▫️ ') + esc(a.it) + (a.en && a.en !== a.it ? ' <span style="opacity:0.7;">/ ' + esc(a.en) + '</span>' : '') + '</span>').join('') + '</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:0.2rem 1.2rem;margin-top:0.35rem;font-size:0.8rem;color:var(--text);">'
+      + voce(it ? 'Attiva' : 'Active', q.attiva ? '✅' : '—') + voce(it ? 'Grado' : 'Level', q.grado)
+      + voce(it ? 'Risposta' : 'Answer', (q.alt || []).length > 1 ? (it ? 'da scegliere' : 'multiple choice') : (it ? 'da scrivere' : 'to type'))
+      + voce('Score', q.punti) + '</div>'
+    : (h && h.tdaSpunte ? h.tdaSpunte(q) + h.resto(q) : '');
+  // 🔄 v7.407 (Franco: «nel tab delle domande Sgorbions, il testo della domanda mettilo in rosa») - nel rosa del sito
+  //    (#ff9ecb, quello di «change»); v7.408 - «🧪 Prova la domanda»: il clic non apre la finestra (`stopPropagation`)
+  return '<div onclick="' + apri + '" style="cursor:pointer;padding:0.6rem 0.4rem;border-bottom:1px solid var(--border);">'
+    + '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;">'
+    + '<div style="font-size:0.95rem;font-weight:600;color:#ff9ecb;">' + esc(q.it) + '</div>'
+    + '<button type="button" class="btn-secondary btn-admin" style="flex-shrink:0;font-size:0.8rem;padding:0.25rem 0.7rem;" onclick="event.stopPropagation(); quizProvaDomanda(\'' + esc(q.id) + '\')">🧪 ' + (it ? 'Prova la domanda' : 'Try the question') + '</button></div>'
+    + '<div style="font-size:0.85rem;color:#ff9ecb;opacity:0.8;">' + (q.en ? esc(q.en) : '<em>' + (it ? '(manca l\'inglese)' : '(no English)') + '</em>') + '</div>'
+    + sotto
+    // v7.411 - la spiegazione, se c'è
+    + (q.spiega ? '<div style="font-size:0.8rem;color:var(--text);opacity:0.85;margin-top:0.3rem;">💡 ' + esc(q.spiega) + '</div>' : '')
+    + '</div>';
+}
+// 🆕 v7.411 - LE ENTITÀ DELLE DOMANDE: il nome del gruppo, il nome dell'entità, la chiave e l'ordine
+function _qzEntGruppo(t, it) {
+  return { gen: it ? 'Sgorbions in generale' : 'Sgorbions in general', serie: it ? 'Serie' : 'Series', ss: _parolaSottoserie(),
+    tda: it ? 'Tipologia di articolo' : 'Item type', art: it ? 'Articolo' : 'Item' }[t] || t;
+}
+function _qzEntChiave(e) { e = e || { t: 'gen' }; return e.t + ':' + (e.id || '') + ':' + (e.ss || ''); }
+function _qzEntNome(e, it) {
+  e = e || { t: 'gen' };
+  if (e.t === 'gen') return _qzEntGruppo('gen', it);
+  if (e.t === 'tda') return getSectionLabel(e.id);
+  const serie = getData('series', []) || [];
+  if (e.t === 'serie' || e.t === 'ss') {
+    const s = serie.find(x => x.id === e.id);
+    const ns = s ? String(_nomeSerie(s) || s.id) : (it ? '(serie non trovata)' : '(series not found)');
+    return e.t === 'ss' ? ns + ' › ' + e.ss : ns;
+  }
+  const f = (getData('figurines', []) || []).find(x => x.id === e.id);
+  if (!f) return it ? '(articolo non trovato)' : '(item not found)';
+  const s = serie.find(x => x.id === f.seriesId);
+  return getSectionLabel(f.section || 'figurines') + ' · ' + (f.number != null && f.number !== '' ? f.number + ' ' : '') + (f.name || '') + (s ? ' (' + (_nomeSerie(s) || '') + ')' : '');
+}
+function _qzOrdinaPerEntita(lista) {
+  const serie = getData('series', []) || [], posS = new Map(serie.map((s, i) => [s.id, i]));
+  const tdaOrd = _qzTdaPossibili(), figs = new Map((getData('figurines', []) || []).map(f => [f.id, f]));
+  const chiave = q => {
+    const e = q.ent || { t: 'gen' };
+    if (e.t === 'serie') return [posS.has(e.id) ? posS.get(e.id) : 1e6, 0, 0, ''];
+    if (e.t === 'ss') { const s = serie[posS.get(e.id)]; const i = s ? _sottoserieDef(s).findIndex(v => v.nome === e.ss) : -1; return [posS.has(e.id) ? posS.get(e.id) : 1e6, i < 0 ? 1e6 : i, 0, e.ss || '']; }
+    if (e.t === 'tda') { const i = tdaOrd.indexOf(e.id); return [i < 0 ? 1e6 : i, 0, 0, '']; }
+    if (e.t === 'art') { const f = figs.get(e.id); return f ? [posS.has(f.seriesId) ? posS.get(f.seriesId) : 1e6, tdaOrd.indexOf(f.section || 'figurines'), parseFloat(f.number) || 0, f.name || ''] : [1e6, 0, 0, '']; }
+    return [0, 0, 0, ''];
+  };
+  return lista.map((q, i) => ({ q, k: chiave(q), i })).sort((a, b) => {
+    for (let j = 0; j < 3; j++) if (a.k[j] !== b.k[j]) return a.k[j] - b.k[j];
+    return String(a.k[3]).localeCompare(String(b.k[3]), 'it') || a.i - b.i;
+  }).map(x => x.q);
+}
+// 🆕 v7.411 (Franco: «per ogni articolo o entità del sito … deve esserci un tab Quiz, nella sua scheda; in questo tab il
+//    primo sotto tab deve chiamarsi "Domande" e per ogni entità devo poter creare una domanda del quiz, da lì») - IL
+//    SOTTO-TAB «DOMANDE» DI UNA SCHEDA: le domande dell'entità (per la serie anche quelle delle sue sottoserie) e
+//    «+ Aggiungi». `ent` = { t, id } dell'entità della scheda. Il riquadro si ridisegna da sé dopo ogni salvataggio
+//    (`.qz-ent-box`, `_qzEntBoxRidisegna`).
+function _qzEntDomandeHTML(ent) {
+  return '<div class="qz-ent-box" data-t="' + esc(ent.t) + '" data-id="' + esc(ent.id || '') + '">' + _qzEntDomandeDentro(ent) + '</div>';
+}
+function _qzEntDomandeDentro(ent) {
+  const it = currentLang === 'it';
+  const qui = _qzOrdinaPerEntita((_QZ_CFG.elenco || []).filter(q => {
+    const e = q.ent || { t: 'gen' };
+    return ent.t === 'serie' ? (e.t === 'serie' || e.t === 'ss') && e.id === ent.id : e.t === ent.t && e.id === ent.id;
+  }));
+  let corpo = '', ultima = null;
+  qui.forEach(q => {
+    const k = _qzEntChiave(q.ent);
+    if (ent.t === 'serie' && k !== ultima) corpo += '<div style="margin:0.8rem 0 0.1rem;font-size:0.85rem;font-weight:700;color:var(--nome-entita, var(--info));">' + esc(q.ent.t === 'ss' ? (it ? 'Sottoserie ' : 'Subseries ') + q.ent.ss : (it ? 'La serie' : 'The series')) + '</div>';
+    ultima = k;
+    corpo += _qzDomandaBloccoHTML(q, null);
+  });
+  return '<div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0.6rem 0 0.4rem;">'
+    + '<span style="font-size:0.85rem;color:var(--info);">' + qui.length + ' ' + (qui.length === 1 ? (it ? 'domanda' : 'question') : (it ? 'domande' : 'questions')) + '</span>'
+    + '<button type="button" class="btn-primary btn-admin" onclick="apriDomandaScritta(null, \'' + esc(ent.t) + '\', \'' + esc(ent.id || '') + '\')">+ ' + (it ? 'Aggiungi' : 'Add') + '</button></div>'
+    + (corpo || '<p style="font-size:0.85rem;color:var(--text);"><em>' + (it ? 'Nessuna domanda del Quiz.' : 'No quiz questions.') + '</em></p>');
+}
+function _qzEntBoxRidisegna() {
+  document.querySelectorAll('.qz-ent-box').forEach(b => { b.innerHTML = _qzEntDomandeDentro({ t: b.dataset.t, id: b.dataset.id }); });
+}
+// 🆕 v7.411 - LA FINESTRA DELLA DOMANDA CON LE RISPOSTE SCRITTE. `id` null = nuova; `t`/`eid` = l'entità da cui la si
+//    crea: 'gen' (console: Sgorbions in generale o una tipologia), 'serie' (la serie o una sua sottoserie), 'art'.
+//    Le risposte: una riga per risposta (italiano, inglese, il pallino della giusta); «+ Aggiungi una risposta».
+let _qzScr = null;   // la finestra aperta: { id, ent di partenza, scelte di «Riferita a» }
+function apriDomandaScritta(id, t, eid) {
+  if (!currentUser?.isAdmin) return;
+  const it = currentLang === 'it';
+  const q = id ? (_QZ_CFG.elenco || []).find(x => x.id === id) : null;
+  const d = q || { attiva: true, grado: 1, it: '', en: '', punti: 3, alt: [{ it: '', en: '' }, { it: '', en: '' }], giusta: 0, ent: { t: t === 'gen' || !t ? 'gen' : t, id: eid || '' } };
+  // le scelte di «Riferita a»: dalla console Sgorbions in generale e le tipologie; dalla serie lei e le sue sottoserie
+  const e0 = d.ent || { t: 'gen' };
+  let scelte;
+  if (e0.t === 'gen' || e0.t === 'tda') scelte = [{ t: 'gen' }].concat(_qzTdaPossibili().map(z => ({ t: 'tda', id: z })));
+  else if (e0.t === 'serie' || e0.t === 'ss') {
+    const s = (getData('series', []) || []).find(x => x.id === e0.id);
+    scelte = [{ t: 'serie', id: e0.id }].concat(_sottoserieDef(s).map(v => ({ t: 'ss', id: e0.id, ss: v.nome })));
+  } else scelte = [{ t: e0.t, id: e0.id }];
+  if (!scelte.some(x => _qzEntChiave(x) === _qzEntChiave(e0))) scelte.push(e0);   // una sottoserie rinominata: resta in elenco
+  _qzScr = { id: q ? q.id : null, scelte, alt: (d.alt || []).map(a => ({ it: a.it, en: a.en })), giusta: d.giusta || 0 };
+  let ov = document.getElementById('qz-scritta-modal');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'qz-scritta-modal'; ov.className = 'modal-overlay hidden'; ov.style.zIndex = '2100'; document.body.appendChild(ov); }
+  const lab = tx => '<label class="form-label" style="margin-top:0.8rem;">' + tx + '</label>';
+  const nomeScelta = x => x.t === 'ss' ? (it ? 'Sottoserie ' : 'Subseries ') + x.ss : x.t === 'serie' ? (it ? 'La serie ' : 'The series ') + _qzEntNome(x, it) : _qzEntNome(x, it);
+  ov.innerHTML = '<div class="modal"><div class="modal-header"><h2 class="modal-title">' + (q ? (it ? 'Domanda del Quiz' : 'Quiz question') : (it ? 'Aggiungi una domanda del Quiz' : 'Add a quiz question')) + '</h2>'
+    + '<button class="modal-close" onclick="closeModal(\'qz-scritta-modal\')">&#10005;</button></div>'
+    + '<label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.9rem;"><input type="checkbox" id="qz-scr-attiva"' + (d.attiva ? ' checked' : '') + ' style="width:16px;height:16px;">' + (it ? 'Attiva (in uso nel Quiz)' : 'Active (used in the quiz)') + '</label>'
+    + lab(it ? 'Riferita a' : 'About') + '<select class="form-input" id="qz-scr-ent" style="max-width:26rem;"' + (scelte.length < 2 ? ' disabled' : '') + '>'
+    +   scelte.map((x, i) => '<option value="' + i + '"' + (_qzEntChiave(x) === _qzEntChiave(e0) ? ' selected' : '') + '>' + esc(nomeScelta(x)) + '</option>').join('') + '</select>'
+    + lab(it ? 'Domanda' : 'Question') + '<input class="form-input" id="qz-scr-it" value="' + esc(d.it) + '" placeholder="' + (it ? 'es. In che anno è uscita questa serie ?' : 'e.g. In which year did this series come out?') + '">'
+    + lab(it ? 'Domanda (inglese)' : 'Question (English)') + '<input class="form-input" id="qz-scr-en" value="' + esc(d.en) + '">'
+    + lab(it ? 'Risposte' : 'Answers') + '<div class="form-hint" style="margin:0 0 0.4rem;">' + (it ? 'Il pallino segna quella giusta. Con una risposta sola la domanda è aperta (si scrive); con due o più si sceglie.' : 'The dot marks the right one. One answer: typed; two or more: multiple choice.') + '</div>'
+    + '<div id="qz-scr-alt"></div>'
+    + '<button type="button" onclick="_qzScrAltAggiungi()" style="background:none;border:1px dashed var(--border2);border-radius:8px;color:var(--accent);cursor:pointer;font-size:0.82rem;padding:0.3rem 0.7rem;margin-top:0.3rem;">+ ' + (it ? 'Aggiungi una risposta' : 'Add an answer') + '</button>'
+    + _qzSpiegaCampiHTML('qz-scr', d, lab)
+    + lab(it ? 'Grado di complessità' : 'Complexity level') + '<select class="form-input" id="qz-scr-grado" style="max-width:6rem;">'
+    +   [1, 2, 3, 4, 5].map(g => '<option value="' + g + '"' + (g === d.grado ? ' selected' : '') + '>' + g + '</option>').join('') + '</select>'
+    + lab('Score') + '<input type="number" min="1" step="1" class="form-input" id="qz-scr-punti" value="' + (d.punti || 3) + '" style="max-width:6rem;">'
+    + '<div id="qz-scr-esito" style="font-size:0.85rem;margin-top:0.8rem;"></div>'
+    + '<div style="display:flex;gap:0.6rem;justify-content:flex-end;margin-top:1rem;">'
+    + (q ? '<button type="button" class="btn-secondary" style="margin-right:auto;" onclick="_qzDomandaTogli(\'' + esc(q.id) + '\', \'qz-scritta-modal\')">🗑️ ' + (it ? 'Elimina' : 'Delete') + '</button>' : '')
+    + '<button type="button" class="btn-primary" onclick="_qzScrittaSalva()">' + (it ? 'Salva' : 'Save') + '</button></div></div>';
+  ov.classList.remove('hidden');
+  _qzScrAltDisegna();
+}
+// le righe delle risposte: si leggono dalla finestra prima di ridisegnarle, così aggiungere o togliere non perde lo scritto
+function _qzScrAltLeggi() {
+  const box = document.getElementById('qz-scr-alt');
+  if (!box || !_qzScr) return;
+  const righe = [...box.querySelectorAll('[data-qz-alt]')];
+  if (!righe.length) return;
+  _qzScr.alt = righe.map(r => ({ it: r.querySelector('.qz-alt-it').value, en: r.querySelector('.qz-alt-en').value }));
+  const g = righe.findIndex(r => r.querySelector('.qz-alt-giusta').checked);
+  _qzScr.giusta = g < 0 ? 0 : g;
+}
+function _qzScrAltDisegna() {
+  const box = document.getElementById('qz-scr-alt');
+  if (!box || !_qzScr) return;
+  const it = currentLang === 'it';
+  if (!_qzScr.alt.length) _qzScr.alt = [{ it: '', en: '' }];
+  box.innerHTML = _qzScr.alt.map((a, i) => '<div data-qz-alt="' + i + '" style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.35rem;">'
+    + '<input type="radio" name="qz-alt-giusta" class="qz-alt-giusta" title="' + (it ? 'La risposta giusta' : 'The right answer') + '"' + (i === _qzScr.giusta ? ' checked' : '') + ' style="width:16px;height:16px;flex:0 0 auto;">'
+    + '<input class="form-input qz-alt-it" value="' + esc(a.it) + '" placeholder="' + (it ? 'Risposta' : 'Answer') + '" style="flex:1;min-width:0;">'
+    + '<input class="form-input qz-alt-en" value="' + esc(a.en) + '" placeholder="' + (it ? 'In inglese' : 'In English') + '" style="flex:1;min-width:0;">'
+    + '<button type="button" onclick="_qzScrAltTogli(' + i + ')" title="' + (it ? 'Togli questa risposta' : 'Remove answer') + '" style="background:none;border:none;color:var(--accent);cursor:pointer;font-size:0.95rem;flex:0 0 auto;">✕</button></div>').join('');
+}
+function _qzScrAltAggiungi() { _qzScrAltLeggi(); _qzScr.alt.push({ it: '', en: '' }); _qzScrAltDisegna(); }
+function _qzScrAltTogli(i) {
+  _qzScrAltLeggi();
+  _qzScr.alt.splice(i, 1);
+  if (_qzScr.giusta === i) _qzScr.giusta = 0; else if (_qzScr.giusta > i) _qzScr.giusta--;
+  _qzScrAltDisegna();
+}
+async function _qzScrittaSalva() {
+  const it = currentLang === 'it', esito = document.getElementById('qz-scr-esito');
+  const dice = tx => { if (esito) { esito.style.color = 'var(--danger)'; esito.textContent = tx; } };
+  _qzScrAltLeggi();
+  const testo = String(document.getElementById('qz-scr-it')?.value || '').trim();
+  if (!testo) return dice(it ? '❌ Scrivi la domanda.' : '❌ Write the question.');
+  // le righe senza risposta italiana si scartano; la giusta segue la sua riga
+  const giustaRiga = _qzScr.alt[_qzScr.giusta];
+  const alt = _qzScr.alt.map(a => ({ it: String(a.it || '').trim(), en: String(a.en || '').trim() })).filter(a => a.it);
+  if (!alt.length) return dice(it ? '❌ Scrivi almeno una risposta.' : '❌ Write at least one answer.');
+  if (!giustaRiga || !String(giustaRiga.it || '').trim()) return dice(it ? '❌ Il pallino deve stare su una risposta scritta.' : '❌ The dot must be on a written answer.');
+  const punti = Math.round(+document.getElementById('qz-scr-punti')?.value);
+  if (!(punti >= 1)) return dice(it ? '❌ Lo Score è un numero intero da 1 in su.' : '❌ The score is a whole number from 1 up.');
+  const ent = _qzScr.scelte[+(document.getElementById('qz-scr-ent')?.value || 0)] || _qzScr.scelte[0];
+  const q = _qzDomandaValida({
+    id: _qzScr.id || ('d' + Date.now().toString(36)), tipo: 'scritta', ent, attiva: !!document.getElementById('qz-scr-attiva')?.checked,
+    grado: +document.getElementById('qz-scr-grado')?.value, it: testo, en: document.getElementById('qz-scr-en')?.value, punti,
+    alt, giusta: alt.findIndex(a => a.it === String(giustaRiga.it).trim() && a.en === String(giustaRiga.en || '').trim()),
+    risposta: 'personaggio', copriNome: false, copriNumero: false,
+    spiega: document.getElementById('qz-scr-spiega')?.value, spiegaEn: document.getElementById('qz-scr-spiega-en')?.value
+  });
+  const vecchio = _QZ_CFG.elenco || [];
+  const nuovo = vecchio.some(x => x.id === q.id) ? vecchio.map(x => x.id === q.id ? q : x) : vecchio.concat([q]);
+  try {
+    await _qzScriviElenco(nuovo);
+    closeModal('qz-scritta-modal');
+    toast(it ? '✅ Domanda salvata' : '✅ Question saved', 'success');
+    _qzDopoSalva();
+  } catch (e) { console.error('_qzScrittaSalva', e); dice((it ? '❌ Salvataggio fallito: ' : '❌ Save failed: ') + (e?.code || e?.message || '')); }
+}
+// 🆕 v7.411 (Franco: «per ogni domanda prevedi, opzionale, un campo nel quale metto una spiegazione relativa alla
+//    risposta») - i due campi della spiegazione, uguali nelle due finestre (`pre` = il prefisso degli id)
+function _qzSpiegaCampiHTML(pre, d, lab) {
+  const it = currentLang === 'it', ta = 'width:100%;padding:6px 8px;background:var(--bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;font-size:0.9rem;';
+  return lab(it ? 'Spiegazione della risposta (facoltativa)' : 'Explanation of the answer (optional)')
+    + '<textarea id="' + pre + '-spiega" rows="2" style="' + ta + '">' + esc((d && d.spiega) || '') + '</textarea>'
+    + '<div class="form-hint" style="margin-top:0.25rem;">' + (it ? 'Si vede solo a chi sbaglia la risposta, sotto «Peccato: era …».' : 'Shown only to whoever gets it wrong.') + '</div>'
+    + lab(it ? 'Spiegazione (inglese)' : 'Explanation (English)')
+    + '<textarea id="' + pre + '-spiega-en" rows="2" style="' + ta + '">' + esc((d && d.spiegaEn) || '') + '</textarea>';
+}
+// dopo un salvataggio: la console (se è aperta) e i riquadri «Domande» delle schede aperte
+function _qzDopoSalva() {
+  renderAdminQuiz();
+  _qzEntBoxRidisegna();
 }
 // la finestra della domanda: `id` null = nuova
 function apriDomandaQuiz(id) {
@@ -77229,9 +77582,8 @@ function apriDomandaQuiz(id) {
   if (!ov) { ov = document.createElement('div'); ov.id = 'qz-domanda-modal'; ov.className = 'modal-overlay hidden'; document.body.appendChild(ov); }
   const tdaSi = sez => Array.isArray(d.tda) ? d.tda.includes(sez) : true;
   const lab = t => '<label class="form-label" style="margin-top:0.8rem;">' + t + '</label>';
-  // v7.408 - il numero della domanda nel titolo: la sua posizione, o per la nuova quella che prenderà (in fondo)
-  const elQ = _QZ_CFG.elenco || [], nQ = q ? elQ.indexOf(q) + 1 : elQ.length + 1;
-  ov.innerHTML = '<div class="modal"><div class="modal-header"><h2 class="modal-title">' + (q ? (it ? 'Domanda ' : 'Question ') + nQ + (it ? ' del Quiz' : '') : (it ? 'Aggiungi la domanda ' : 'Add question ') + nQ) + '</h2>'
+  // 🗑️ v7.411 (Franco: «il numero delle domande va via») - il titolo senza numero
+  ov.innerHTML = '<div class="modal"><div class="modal-header"><h2 class="modal-title">' + (q ? (it ? 'Domanda sui campi degli articoli' : 'Question on item fields') : (it ? 'Aggiungi una domanda sui campi degli articoli' : 'Add a question on item fields')) + '</h2>'
     + '<button class="modal-close" onclick="closeModal(\'qz-domanda-modal\')">&#10005;</button></div>'
     + '<label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.9rem;"><input type="checkbox" id="qz-dom-attiva"' + (d.attiva ? ' checked' : '') + ' style="width:16px;height:16px;">' + (it ? 'Attiva (in uso nel Quiz)' : 'Active (used in the quiz)') + '</label>'
     + lab(it ? 'Domanda' : 'Question') + '<input class="form-input" id="qz-dom-it" value="' + esc(d.it) + '" placeholder="' + (it ? 'es. Di quale personaggio si tratta ?' : 'e.g. Which character is it?') + '">'
@@ -77256,6 +77608,7 @@ function apriDomandaQuiz(id) {
     + '<div id="qz-dom-copri-box">' + lab(it ? 'Cosa nascondere col «?»' : 'What to hide with «?»') + '<div style="display:flex;flex-wrap:wrap;gap:0.3rem 1.2rem;">'
     +   '<label id="qz-dom-copri-nome-lab" style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.85rem;cursor:pointer;"><input type="checkbox" id="qz-dom-copri-nome"' + (q && q.copriNome ? ' checked' : '') + '>' + (it ? 'Il nome dell\'articolo' : 'The item name') + '</label>'
     +   '<label id="qz-dom-copri-num-lab" style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.85rem;cursor:pointer;"><input type="checkbox" id="qz-dom-copri-num"' + (q && q.copriNumero ? ' checked' : '') + '>' + (it ? 'Il numero dell\'articolo' : 'The item number') + '</label></div></div>'
+    + _qzSpiegaCampiHTML('qz-dom', d, lab)   // v7.411
     + lab(it ? 'Grado di complessità' : 'Complexity level') + '<select class="form-input" id="qz-dom-grado" style="max-width:6rem;">'
     +   [1, 2, 3, 4, 5].map(g => '<option value="' + g + '"' + (g === d.grado ? ' selected' : '') + '>' + g + '</option>').join('') + '</select>'
     // 🆕 v7.403 (Franco) - i punti della domanda: pieni senza suggerimenti, la metà (per eccesso) con le alternative
@@ -77327,6 +77680,7 @@ async function _qzDomandaSalva(id) {
     id: id || ('d' + Date.now().toString(36)), attiva: !!document.getElementById('qz-dom-attiva')?.checked, tda,
     grado: +document.getElementById('qz-dom-grado')?.value, it: testo, en: document.getElementById('qz-dom-en')?.value,
     risposta: document.getElementById('qz-dom-risposta')?.value, punti,
+    spiega: document.getElementById('qz-dom-spiega')?.value, spiegaEn: document.getElementById('qz-dom-spiega-en')?.value,   // v7.411
     // v7.403 · v7.408: una spunta nascosta (niente da coprire in quelle tipologie) vale spenta
     copriNome: !!document.getElementById('qz-dom-copri-nome')?.checked && document.getElementById('qz-dom-copri-nome-lab')?.style.display !== 'none',
     copriNumero: !!document.getElementById('qz-dom-copri-num')?.checked && document.getElementById('qz-dom-copri-num-lab')?.style.display !== 'none'
@@ -77337,17 +77691,17 @@ async function _qzDomandaSalva(id) {
     await _qzScriviElenco(nuovo);
     closeModal('qz-domanda-modal');
     toast(it ? '✅ Domanda salvata' : '✅ Question saved', 'success');
-    renderAdminQuiz();
+    _qzDopoSalva();   // v7.411
   } catch (e) { console.error('_qzDomandaSalva', e); dice((it ? '❌ Salvataggio fallito: ' : '❌ Save failed: ') + (e?.code || e?.message || '')); }
 }
-async function _qzDomandaTogli(id) {
+async function _qzDomandaTogli(id, finestra) {
   const it = currentLang === 'it';
   if (!confirm(it ? 'Eliminare questa domanda del Quiz ?' : 'Delete this quiz question?')) return;
   try {
     await _qzScriviElenco((_QZ_CFG.elenco || []).filter(x => x.id !== id));
-    closeModal('qz-domanda-modal');
+    closeModal(finestra || 'qz-domanda-modal');   // v7.411 - anche la finestra delle domande scritte
     toast(it ? '🗑️ Domanda eliminata' : '🗑️ Question deleted', 'success');
-    renderAdminQuiz();
+    _qzDopoSalva();   // v7.411 - la console e le schede aperte
   } catch (e) { console.error('_qzDomandaTogli', e); toast((it ? '❌ Non eliminata: ' : '❌ Not deleted: ') + (e?.code || e?.message || ''), 'error'); }
 }
 // 🆕 v7.399 (Franco: «non devi semplicemente coprire di nero una banda della figurina … devi cercare il rettangolo nel
@@ -77784,6 +78138,28 @@ function _qzTabC(f) {
   return !!(currentUser?.isAdmin && f && f.id && f.img && _qzTdaPossibili().includes(f.section || 'figurines'));
 }
 function _qzTabHTML(f) { return '<div id="qz-tab-art" data-id="' + esc(f.id) + '">' + _qzTabDentro(f) + '</div>'; }
+// 🆕 v7.411 (Franco: «per ogni articolo o entità del sito … un tab Quiz, nella sua scheda; il primo sotto tab deve
+//    chiamarsi "Domande"») - IL TAB 🎯 QUIZ DI OGNI ARTICOLO (admin): «❓ Domande» per primo; poi, dove c'era già,
+//    «🙈 Particolari nascosti» col contenuto di prima (`_qzTabHTML`, stesso nome della sezione della console)
+function _qzTabArtC(f) { return !!(currentUser?.isAdmin && f && f.id); }
+function _qzTabArtHTML(f) {
+  const it = currentLang === 'it', vecchio = _qzTabC(f);
+  return _qzSottoTabHTML([{ k: 'domande', et: '❓ ' + (it ? 'Domande' : 'Questions'), html: _qzEntDomandeHTML({ t: 'art', id: f.id }) }]
+    .concat(vecchio ? [{ k: 'nascosti', et: '🙈 ' + (it ? 'Particolari nascosti' : 'Hidden details'), html: _qzTabHTML(f) }] : []));
+}
+// i sotto-tab di un tab 🎯 Quiz di scheda: il primo aperto; si cambiano dentro il loro riquadro (`qzSottoTab`)
+function _qzSottoTabHTML(voci) {
+  return '<div class="qz-sotto">'
+    + '<div class="admin-subtabs" style="display:flex;flex-wrap:wrap;gap:0.25rem;border-bottom:2px solid var(--accent);margin:0.4rem 0 0.4rem;">'
+    + voci.map((v, i) => '<button type="button" class="admin-subtab' + (i ? '' : ' active') + '" data-sotto="' + v.k + '" onclick="qzSottoTab(this)">' + v.et + '</button>').join('') + '</div>'
+    + voci.map((v, i) => '<div data-sotto-pan="' + v.k + '"' + (i ? ' style="display:none;"' : '') + '>' + v.html + '</div>').join('') + '</div>';
+}
+function qzSottoTab(btn) {
+  const box = btn.closest('.qz-sotto'), k = btn.dataset.sotto;
+  if (!box) return;
+  box.querySelectorAll(':scope > .admin-subtabs > [data-sotto]').forEach(b => b.classList.toggle('active', b.dataset.sotto === k));
+  box.querySelectorAll(':scope > [data-sotto-pan]').forEach(p => { p.style.display = p.dataset.sottoPan === k ? '' : 'none'; });
+}
 function _qzTabDentro(f) {
   const it = currentLang === 'it', id = f.id, dn = _nomeSullaFigurina(f), du = _numeroSullaFigurina(f);
   const pend = _qzTg && _qzTg.scheda === id ? _qzTg : null;
@@ -83067,7 +83443,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     // 🔄 v7.318 (Franco: «rinomina il tab "eBay" in "Annunci"») - solo il nome: la chiave resta `ebay`
     _voci.push({ k: 'ebay', et: '🏷️ ' + (currentLang === 'it' ? 'Annunci' : 'Listings') });
     // 🗑️ v7.409 - qui entrava il tab «🛒 Ebay» (v7.322): le sue righe se ne vanno, account e stato salgono in «Annunci»
-    const _quizTab = _qzTabC(f);   // v7.402 - «🎯 Quiz»: solo col nome o col numero stampato
+    const _quizTab = _qzTabArtC(f);   // v7.402 - «🎯 Quiz» · v7.411: su ogni articolo (le Domande), per l'admin
     if (_quizTab) _voci.push({ k: 'quiz', et: '🎯 Quiz' });
     const _doppi1 = _doppiTabC(f);   // v7.262 - con tutti e due i campi spenti (Doppioni) il tab non c'è
     // 🗑️ v7.312 - qui il tab «🧾 Copie» entrava nella barra (v7.258): adesso ha la sua sezione sotto le foto (`_copieInRiga`)
@@ -83078,7 +83454,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
       (_pagLett ? '<div id="figdetail-tab-pagine" style="display:none;">' + _pagLett + '</div>' : '') +
       '<div id="figdetail-tab-ebay" style="display:none;">' + ebayRows.join('') + '</div>' +
       // 🗑️ v7.409 - qui stava il contenuto del tab «🛒 Ebay» (`venditaRows`, v7.322): non si mostra più
-      (_quizTab ? '<div id="figdetail-tab-quiz" style="display:none;">' + _qzTabHTML(f) + '</div>' : '') +   // v7.402
+      (_quizTab ? '<div id="figdetail-tab-quiz" style="display:none;">' + _qzTabArtHTML(f) + '</div>' : '') +   // v7.402 · v7.411: coi sotto-tab
       _sfogliaCodaDetail() + _codaAzioniDetail(bottomButtons);
     _copieInRiga(_doppi1 ? _bloccoDoppiLettura(f) : '', 'figdetail-tab-doppi');   // v7.312
     // v6.103 - dopo l'innerHTML, altrimenti i due contenitori non esistono ancora.
@@ -87757,7 +88133,7 @@ function switchToEditMode(figId) {
     //    (`fe-tab-vendita`) resta nella pagina, nascosto, perché il Salva lo legge e i valori sull'articolo non cambino
 
     // 🆕 v7.402 - «🎯 Quiz», solo admin e solo col nome o col numero stampato (`_qzTabC`)
-    (_qzTabC(f) ? '<button type="button" id="fe-tab-btn-quiz" onclick="switchFeTab(\'quiz\')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🎯 Quiz</button>' : '') +
+    (_qzTabArtC(f) ? '<button type="button" id="fe-tab-btn-quiz" onclick="switchFeTab(\'quiz\')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🎯 Quiz</button>' : '') +
     // 🆕 v7.258 - il tab «Doppi», su ogni tipologia; v7.262: se la matrice dei Doppioni accende almeno un campo
     // 🗑️ v7.312 - qui c'era il tab «🧾 Copie» (v7.258, v7.263): adesso ha la sua sezione sotto le foto (`_copieInRiga`)
     // 🆕 v7.392 - la rotellina delle impostazioni della scheda, in fondo a destra della fila dei tab
@@ -88582,7 +88958,7 @@ function switchToEditMode(figId) {
     '</div>';
   html += '</div>'; // chiude fe-tab-ebay
   // 🆕 v7.402 - il tab «🎯 Quiz», come in lettura: la foto del Quiz con le coperture, lo stato e i comandi
-  if (_qzTabC(f)) html += '<div id="fe-tab-quiz" style="display:none;">' + _qzTabHTML(f) + '</div>';
+  if (_qzTabArtC(f)) html += '<div id="fe-tab-quiz" style="display:none;">' + _qzTabArtHTML(f) + '</div>';   // v7.411: su ogni articolo, coi sotto-tab
   // 🆕 v7.258 (Franco: «crea un tab nella form di dettaglio di ogni tipologia di articolo, chiamato "Doppi", e metti il
   //    campo Disponibilità qui») - dopo Ebay
   // 🔄 v7.312 - le Copie non stanno più qui: la loro sezione sotto le foto la riempie `_copieInRiga`, dopo il disegno
