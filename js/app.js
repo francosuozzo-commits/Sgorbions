@@ -1,6 +1,16 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.412 - Modificati index.html (per la versione) e js/app.js. Quiz: le spille come i retro (Franco: «vorrei coprire il
+//          nome anche per le spille; ma vorrei che sia sempre oscurabile a mano … varia sempre»): copertura solo tracciata
+//          a mano dal tab 🎯 Quiz › 🙈 Particolari nascosti, sul nome della spilla; senza rettangolo nessuna copertura
+//          (`_qzSoloAMano`, `_qzNomeAMano`). Sulle spille il tracciato è una SPUGNA (Franco: «la scritta … per lo più è
+//          a forma di arcobaleno»): cerchi lungo il percorso, tre misure, «Togli l'ultima passata», «Cancella tutto»,
+//          anche col dito (`_qzSpugnaAMano`); salvati in `nomeBox.cerchi`, nel Quiz coperture tonde col «?» al centro
+//          (`_qzCerchiCoperture`, `.qz-copri-cerchio`). RETRO CON PIÙ PERSONAGGI (Franco: «la domanda deve essere diversa: "Qual
+//          è il personaggio associato a questo retro ? Menzionane solo uno"»): prima restavano fuori dalla domanda sul
+//          personaggio; ora entrano con quel testo, vale uno qualsiasi dei loro personaggi (`_qzPersonaggiRetro`, `pids`
+//          e `alias`), le alternative non ne contengono un secondo, l'esito dice il nome dato o, sbagliando, tutti.
 // v7.411 - Modificati index.html e js/app.js. LE DOMANDE DEL QUIZ PER ENTITÀ (Franco: «per ogni articolo o entità del
 //          sito (eg, serie, sottoserie), deve esserci un tab Quiz, nella sua scheda; il primo sotto tab "Domande"; per ogni
 //          entità devo poter creare una domanda del quiz, da lì»; «perlopiù domande chiuse … io definisco anche le possibili
@@ -33260,7 +33270,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.411';
+const JS_VERSION = 'v7.412';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -76150,6 +76160,15 @@ function _qzPersonaggioDi(f, ix, serieDi) {
   const pids = personaggiDiArticolo(f, ix);
   return pids.length === 1 ? pids[0] : null;
 }
+// 🆕 v7.412 - i personaggi di un retro che ne ha più d'uno (null altrimenti): le stesse condizioni di `_qzPersonaggioDi`
+function _qzPersonaggiRetro(f, ix, serieDi) {
+  if (!f || (f.section || 'figurines') !== 'retros' || !f.img || f.fotoNonDisponibile || f.invisibile || f.isSlim) return null;
+  if (!_qzAcceso(f)) return null;
+  const s = serieDi(f.seriesId);
+  if (!s || !_serieStatoContabile(s)) return null;
+  const pids = [...new Set(personaggiDiArticolo(f, ix))].filter(p => _qzNomePers(p));
+  return pids.length > 1 ? pids : null;
+}
 // I candidati: personaggio → articoli che lo mostrano
 function _qzCandidati() {
   const ix = _indiciPersonaggi();
@@ -76191,6 +76210,10 @@ function _qzRisposta(f, q, ix, serieDi) {
   const sez = f.section || 'figurines';
   if (Array.isArray(q.tda) && !q.tda.includes(sez)) return null;
   if (q.risposta === 'personaggio') {
+    // 🆕 v7.412 (Franco: «quando un retro è associato a più personaggi la domanda deve essere diversa: "Qual è il personaggio
+    //    associato a questo retro ? Menzionane solo uno."») - il retro con più personaggi entra: vale uno qualsiasi
+    const tutti = typeof _qzPersonaggiRetro === 'function' ? _qzPersonaggiRetro(f, ix, serieDi) : null;
+    if (tutti) return { chiave: 'pm:' + tutti.slice().sort().join(','), testo: _qzNomePers(tutti[0]), pid: tutti[0], pids: tutti };
     const pid = _qzPersonaggioDi(f, ix, serieDi);
     // 🔄 v7.404 (Franco: «la domanda sul nome personaggio sgorbions falla solo per articoli il cui nome è diverso dal nome
     //    del personaggio associato (a meno di caratteri speciali/spazi)») - nome uguale al personaggio (`_qzNorm`): fuori
@@ -76270,11 +76293,12 @@ function _qzPartita(n, solo) {
     let c = null;
     while (lista.length && !c) {
       const x = lista.pop();
-      if (!usate.has(x.chiave) && !visti.has(x.f.id) && !(x.pid && usate.has('p:' + x.pid))) c = x;
+      if (!usate.has(x.chiave) && !visti.has(x.f.id) && !(x.pid && usate.has('p:' + x.pid)) && !(x.pids && x.pids.some(p => usate.has('p:' + p)))) c = x;
     }
     if (!lista.length) per.delete(qid);
     if (!c) continue;
     usate.add(c.chiave); visti.add(c.f.id);
+    if (c.pids) c.pids.forEach(p => usate.add('p:' + p));   // v7.412 - il retro con più personaggi li usa tutti
     const q = attive.find(x => x.id === qid);
     if (q.tipo === 'scritta') {   // v7.411 - la foto dell'entità (o nessuna) e le risposte scritte, mischiate
       const it = currentLang === 'it', testo = a => (it ? a.it : (a.en || a.it));
@@ -76283,7 +76307,7 @@ function _qzPartita(n, solo) {
         opz: q.alt.length > 1 ? _qzCaso(q.alt.map(testo)) : null, chiave: c.chiave, pid: null, copriNome: false, copriNumero: false });
       continue;
     }
-    out.push({ q: qid, risposta: q.risposta, grado: q.grado, it: q.it, en: q.en, fig: c.f, giusto: c.testo, alias: c.alias || null, chiave: c.chiave, pid: c.pid || null,
+    out.push({ q: qid, risposta: q.risposta, grado: q.grado, it: q.it, en: q.en, fig: c.f, giusto: c.testo, alias: c.alias || (c.pids ? c.pids.map(_qzNomePers) : null), pids: c.pids || null, chiave: c.chiave, pid: c.pid || null,
       copriNome: q.copriNome, copriNumero: q.copriNumero, punti: q.punti, spiega: q.spiega, spiegaEn: q.spiegaEn });   // v7.403 · v7.411: la spiegazione
   }
   return { domande: out, voci };
@@ -76330,7 +76354,7 @@ function _qzGiusta(d, scritto) {
     return !!p(scritto) && p(scritto) === p(d.giusto);
   }
   const k = _qzNorm(scritto);
-  // v7.411 - la serie: vale ogni suo nome (lungo, inglese, breve, acronimo)
+  // v7.411 - la serie: vale ogni suo nome (lungo, inglese, breve, acronimo) · v7.412: il retro, ognuno dei suoi personaggi
   return !!k && (k === _qzNorm(d.giusto) || (Array.isArray(d.alias) && d.alias.some(a => _qzNorm(a) === k)));
 }
 // 🆕 v7.400 - le 5 alternative, come testi: per il personaggio quelle di sempre (`_qzOpzioni`); per gli altri il giusto e 4
@@ -76339,10 +76363,13 @@ function _qzOpzioniTesto(d, voci) {
   // 🔄 v7.404 (Franco: «nel caso di Nome figurina o nome personaggio, proponi dei nomi simili, sia reali (altri personaggi o
   //    nomi di articolo sgorbions) o inventati ma simili a quello reale») - per nome e personaggio `_qzNomiSimili`
   if (d.risposta === 'personaggio' || d.risposta === 'nome') {
-    const pool = [...(_personaggiDati ? [..._personaggiDati.perId.values()].map(p => p.nome) : []), ...((voci && voci.get(d.q)) || []).map(v => v.testo)];
+    // v7.412 - fuori gli altri personaggi giusti del retro con più personaggi: fra le 5 ce n'è uno solo giusto
+    const altriGiusti = new Set((d.pids ? d.alias || [] : []).map(_qzNorm).filter(k => k !== _qzNorm(d.giusto)));
+    const pool = [...(_personaggiDati ? [..._personaggiDati.perId.values()].map(p => p.nome) : []), ...((voci && voci.get(d.q)) || []).map(v => v.testo)]
+      .filter(n => !altriGiusti.has(_qzNorm(n)));
     const simili = _qzNomiSimili(d.giusto, pool);
     if (simili.length === 4) return _qzCaso([d.giusto, ...simili]);
-    if (d.risposta === 'personaggio') return _qzOpzioni(d.pid).map(_qzNomePers);
+    if (d.risposta === 'personaggio') return _qzOpzioni(d.pid, d.pids).map(_qzNomePers);
   }
   // 🆕 v7.404 (Franco, todo 3: «anche per la domanda su numeri diamo dei numeri limitrofi o che suonano simile; esempio: se è
   //    76, diamo: 76, 66, 75, 86, 74») - `_qzNumeriVicini`; se non ne trova 4 (numero non intero, serie piccola) si ripiega
@@ -76465,8 +76492,9 @@ function _qzPiuVicinoTesto(d, scritto, voci) {
   return meglio;
 }
 // I 5 nomi della risposta chiusa: il giusto e 4 a caso fra tutti i personaggi (Franco: «più difficile la A»), senza doppi
-function _qzOpzioni(pid) {
-  const giusto = _qzNomePers(pid), visti = new Set([_qzNorm(giusto)]), altri = [];
+function _qzOpzioni(pid, pids) {
+  // v7.412 - `pids`: gli altri personaggi giusti del retro, che non vanno fra le alternative
+  const giusto = _qzNomePers(pid), visti = new Set([_qzNorm(giusto), ...(pids || []).map(p => _qzNorm(_qzNomePers(p)))]), altri = [];
   for (const p of _qzCaso([..._personaggiDati.perId.values()])) {
     const k = _qzNorm(p.nome);
     if (!k || visti.has(k)) continue;
@@ -76522,7 +76550,10 @@ async function quizProvaDomanda(id) {
 }
 function _qzEsito(tipo, delta) {
   _qz.punti += delta;
-  _qz.esito = { tipo, delta, nome: _qzDomanda().giusto };   // v7.400: la risposta giusta, qualunque campo sia
+  // v7.412 - il retro con più personaggi: indovinato, il nome che si è dato; sbagliato, tutti i suoi personaggi
+  const d = _qzDomanda(), az = d.pids && Array.isArray(d.alias) ? d.alias : null;
+  const dato = az && tipo !== 'sbagliata' ? az.find(a => _qzNorm(a) === _qzNorm(_qz.ultima || '')) : null;
+  _qz.esito = { tipo, delta, nome: dato || (az && tipo === 'sbagliata' ? az.join(' / ') : d.giusto) };   // v7.400: la risposta giusta, qualunque campo sia
   _qz.stato = 'esito';
   _qzSuono(tipo === 'sbagliata' ? 'sbagliata' : 'giusta');   // v7.400
   renderQuiz();
@@ -76540,6 +76571,7 @@ function _qzPuntiPieni(d) { return d && d.punti >= 1 ? d.punti : _QZ_CFG.aperta;
 function _qzPuntiMeta(d) { return d && d.punti >= 1 ? Math.ceil(d.punti / 2) : _QZ_CFG.chiusa; }
 // La risposta aperta: giusta, o sbagliata (si passa alle 5 alternative). v7.400: la risposta è un testo
 function _qzValutaAperta(scelto) {
+  _qz.ultima = scelto;   // v7.412
   if (_qzGiusta(_qzDomanda(), scelto)) _qzEsito('giusta', _qzPuntiPieni(_qzDomanda()));
   else if (_qzDomanda().tipo === 'scritta') _qzEsito('sbagliata', _QZ_CFG.sbagliata);   // v7.411 - risposta sola: niente alternative
   else _qzPassaAChiusa(true);
@@ -76550,6 +76582,7 @@ function quizConferma() {
   const scritto = String(inp ? inp.value : '').trim();
   if (!scritto) return;
   _qz.scritto = scritto;
+  _qz.ultima = scritto;   // v7.412 - la risposta data, per l'esito del retro con più personaggi
   const d = _qzDomanda();
   if (_qzGiusta(d, scritto)) return _qzEsito('giusta', _qzPuntiPieni(d));
   if (d.tipo === 'scritta') return _qzEsito('sbagliata', _QZ_CFG.sbagliata);   // v7.411 - risposta sola: niente «Intendevi» né alternative
@@ -76566,6 +76599,7 @@ function quizIntendevi(si) {
 function quizScegliNome(i) {
   if (!_qz || _qz.stato !== 'chiusa') return;
   const t = (_qz.opzioni || [])[+i];
+  _qz.ultima = t;   // v7.412
   // v7.411 - una domanda chiusa scritta da Franco si sceglie da subito: chi indovina prende i punti pieni
   if (t != null && _qzGiusta(_qzDomanda(), t) && typeof _qzSceltaSubito === 'function' && _qzSceltaSubito(_qzDomanda())) _qzEsito('giusta', _qzPuntiPieni(_qzDomanda()));
   else if (t != null && _qzGiusta(_qzDomanda(), t)) _qzEsito('giusta-chiusa', _qzPuntiMeta(_qzDomanda()));
@@ -77028,7 +77062,10 @@ function renderQuiz() {
   // 🔄 v7.400 - il testo della domanda viene dall'elenco della console (in inglese, se manca, quello italiano)
   // 🔄 v7.401 (Franco: «la domanda del Quiz deve essere sempre posta in riferimento al nome della tda … nella domanda
   //    scrivo [articolo] o [item]») - il segnaposto diventa il nome della tipologia dell'articolo (`_qzTestoDomanda`)
-  const domanda = '<div class="qz-domanda">' + esc(_qzTestoDomanda((it ? q.it : (q.en || q.it)) || (it ? 'Di quale personaggio si tratta ?' : 'Which character is it?'), f, it)) + '</div>';
+  // 🆕 v7.412 (Franco: «quando un retro è associato a più personaggi la domanda deve essere diversa») - il testo suo
+  const domanda = '<div class="qz-domanda">' + esc(q.pids
+    ? (it ? 'Qual è il personaggio associato a questo retro ? Menzionane solo uno.' : 'Which character is associated with this back? Name just one.')
+    : _qzTestoDomanda((it ? q.it : (q.en || q.it)) || (it ? 'Di quale personaggio si tratta ?' : 'Which character is it?'), f, it)) + '</div>';
   // v7.400 - cosa si scrive, secondo il campo della risposta
   const _cosa = { scritta: it ? 'la risposta' : 'the answer', numero: it ? 'il numero' : 'the number', serie: it ? 'la serie' : 'the series', anno: it ? 'l\'anno' : 'the year', quante: it ? 'quante sono' : 'how many', figalbum: it ? 'quante sono' : 'how many' }[q.risposta] || (it ? 'il nome' : 'the name');
   let sotto = '';
@@ -77720,7 +77757,12 @@ async function _qzDomandaTogli(id, finestra) {
 //    un personaggio, mai nome o numero») - I RETRO: UNA COPERTURA SOLA, TRACCIATA A MANO, sul nome del personaggio. Sta in
 //    `nomeBox` come la targhetta (con `mano: true`), vale finché la foto è quella; niente ricerca automatica, niente
 //    posizioni da serie, sottoserie o famiglia, niente fascia di ripiego: senza rettangolo il Quiz non copre niente.
-const _qzSoloAMano = f => ((f && f.section) || 'figurines') === 'retros';
+// 🔄 v7.412 (Franco: «vorrei coprire il nome anche per le spille; ma vorrei che sia sempre oscurabile a mano; non sta né
+//    sopra, né sotto, né al centro; varia sempre») - anche le spille: la copertura si traccia a mano e nasconde il nome
+//    della spilla; senza rettangolo il Quiz non copre niente
+const _qzSoloAMano = f => ['retros', 'spille'].includes((f && f.section) || 'figurines');
+// v7.412 - cosa nasconde la copertura a mano: sui retro il nome del personaggio, sulle spille il nome della spilla
+const _qzNomeAMano = (f, it) => ((f && f.section) === 'spille' ? (it ? 'Nome della spilla' : 'Pin name') : (it ? 'Nome del personaggio' : 'Character name'));
 function _qzTarga(f) {
   const b = f && f.nomeBox;
   if (_qzSoloAMano(f)) return b && b.img === f.img && b.w > 0 && b.h > 0 && b.mano ? b : null;   // v7.408
@@ -77766,6 +77808,8 @@ function _qzCoperture(f, sopra, cosa) {
   // v7.408 - i retro: solo il rettangolo tracciato a mano, quando la domanda copre il nome (personaggio)
   if (_qzSoloAMano(f)) {
     const t = (!cosa || cosa.nome) ? (sopra ? sopra.nome : _qzTarga(f)) : null;
+    // v7.412 - le spille: i cerchi della spugna, e il «?» al centro dell'area che coprono
+    if (t && Array.isArray(t.cerchi) && t.cerchi.length) return _qzCerchiCoperture(t);
     return t ? [{ cls: 'qz-copri-targa', stile: _qzTargaStile(t) }] : [];
   }
   const out = [], dn = (!cosa || cosa.nome) ? _nomeSullaFigurina(f) : '', du = (!cosa || cosa.numero) ? _numeroSullaFigurina(f) : '';
@@ -77810,6 +77854,22 @@ async function _proponiTarghette(seriesId, prima) {
 }
 const _qzPct = v => (Math.round(v * 10000) / 100) + '%';
 function _qzTargaStile(b) { return 'left:' + _qzPct(b.x) + ';top:' + _qzPct(b.y) + ';width:' + _qzPct(b.w) + ';height:' + _qzPct(b.h) + ';'; }
+// 🆕 v7.412 (Franco: «la scritta da coprire non è detto che sia rettangolare; per lo più è a forma di arcobaleno … per le
+//    spille dammi un altro strumento grafico: una spugna, oppure più cerchi») - LA COPERTURA A CERCHI: `cerchi` =
+//    [{ x, y, rw, rh }] in frazioni della foto (centro; raggio in frazione della larghezza e dell'altezza, così il cerchio
+//    resta tondo a ogni misura); x, y, w, h della targa sono il rettangolo che li contiene, dove va il «?»
+function _qzCerchiCoperture(t) {
+  return t.cerchi.map(c => ({ cls: 'qz-copri-cerchio', stile: _qzTargaStile({ x: c.x - c.rw, y: c.y - c.rh, w: 2 * c.rw, h: 2 * c.rh }) }))
+    .concat([{ cls: 'qz-copri-qm', stile: _qzTargaStile(t) }]);
+}
+// il rettangolo che contiene i cerchi (frazioni, dentro la foto)
+function _qzCerchiRiquadro(cerchi) {
+  const r4 = v => Math.round(v * 10000) / 10000, c = cerchi || [];
+  if (!c.length) return null;
+  const x0 = Math.max(0, Math.min(...c.map(k => k.x - k.rw))), y0 = Math.max(0, Math.min(...c.map(k => k.y - k.rh)));
+  const x1 = Math.min(1, Math.max(...c.map(k => k.x + k.rw))), y1 = Math.min(1, Math.max(...c.map(k => k.y + k.rh)));
+  return { x: r4(x0), y: r4(y0), w: r4(x1 - x0), h: r4(y1 - y0), cerchi: c };
+}
 // gli articoli del Quiz (tutte le tipologie) col nome stampato sopra
 function _qzConNome() {
   const ix = _indiciPersonaggi(), serie = new Map(getData('series', []).map(s => [s.id, s]));
@@ -78031,9 +78091,69 @@ function _qzTargaInMaschera(cv, maschera, W, H, zh, piuBassa, pieno) {
   return best;
 }
 // a mano: la foto grande, si trascina il rettangolo; «Usa questo» lo mette fra le trovate
+// 🆕 v7.412 (Franco: «per le spille dammi un altro strumento grafico per disegnare l'area: una spugna, oppure più cerchi»;
+//    scelte sue: spugna tonda che lascia una scia di cerchi, tre misure, «Togli l'ultima passata» e «Cancella tutto»,
+//    anche col dito) - LA SPUGNA. Tenendo premuto si lasciano cerchi lungo il percorso (uno nuovo quando ci si è spostati
+//    di mezzo raggio); ogni pressione è una passata. «Usa questi» li mette nel lavoro come la targhetta (`_qzTg`), col
+//    rettangolo che li contiene (`_qzCerchiRiquadro`); si salva con il Salva di sempre.
+function _qzSpugnaAMano(id, f) {
+  const it = currentLang === 'it';
+  const prima = _qzTg.trovate.get(id);
+  const passate = prima && Array.isArray(prima.cerchi) && prima.cerchi.length ? [prima.cerchi.slice()] : [];
+  const ov = document.createElement('div');
+  ov.id = 'qz-mano';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,0.75);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.7rem;';
+  const tasto = (attr, testo) => '<button type="button" class="btn-secondary" ' + attr + ' style="font-size:0.85rem;padding:0.25rem 0.8rem;">' + testo + '</button>';
+  ov.innerHTML = '<div style="color:#eeeeee;font-family:var(--font-ui);font-size:0.95rem;text-align:center;padding:0 1rem;">' + esc((f.number != null ? f.number + ' - ' : '') + (f.name || '')) + ' — '
+    + (it ? 'tieni premuto e passa la spugna sopra il nome' : 'press and drag the sponge over the name') + '</div>'
+    + '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:0.5rem;">'
+    + tasto('data-misura="0.025"', it ? '● Piccola' : '● Small') + tasto('data-misura="0.045"', it ? '⬤ Media' : '⬤ Medium') + tasto('data-misura="0.07"', it ? '⬤ Grande' : '⬤ Large')
+    + tasto('id="qz-sp-togli"', it ? '↶ Togli l\'ultima passata' : '↶ Undo last stroke') + tasto('id="qz-sp-vuota"', it ? 'Cancella tutto' : 'Clear all') + '</div>'
+    + '<span id="qz-mano-box" style="position:relative;display:inline-block;line-height:0;cursor:crosshair;user-select:none;touch-action:none;">'
+    + '<img src="' + esc(cloudinaryUrl(f.img, 'w_700,h_700,c_fit,q_auto,f_auto')) + '" alt="" draggable="false" style="max-height:66vh;max-width:90vw;border-radius:6px;">'
+    + '<span id="qz-sp-cerchi"></span></span>'
+    + '<div style="display:flex;gap:0.6rem;"><button type="button" class="btn-primary" id="qz-mano-ok">' + (it ? 'Usa questi' : 'Use these') + '</button>'
+    + '<button type="button" class="btn-secondary" id="qz-mano-no">' + (it ? 'Annulla' : 'Cancel') + '</button></div>';
+  document.body.appendChild(ov);
+  const box = ov.querySelector('#qz-mano-box'), dove = ov.querySelector('#qz-sp-cerchi');
+  let raggio = 0.045, inCorso = null;
+  const r4 = v => Math.round(v * 10000) / 10000;
+  const tutti = () => passate.flat();
+  const disegna = () => {
+    dove.innerHTML = tutti().map(c => '<span style="position:absolute;border-radius:50%;background:rgba(20,22,31,0.75);outline:1px solid rgba(255,59,59,0.5);' + _qzTargaStile({ x: c.x - c.rw, y: c.y - c.rh, w: 2 * c.rw, h: 2 * c.rh }) + '"></span>').join('');
+  };
+  const accendi = () => ov.querySelectorAll('[data-misura]').forEach(b => { b.style.outline = +b.dataset.misura === raggio ? '2px solid var(--accent)' : 'none'; });
+  ov.querySelectorAll('[data-misura]').forEach(b => { b.onclick = () => { raggio = +b.dataset.misura; accendi(); }; });
+  accendi(); disegna();
+  // il raggio è una frazione della larghezza della foto; in altezza si scala con le sue proporzioni, così resta tondo
+  const punto = e => {
+    const q = box.getBoundingClientRect();
+    return { x: r4(Math.min(1, Math.max(0, (e.clientX - q.left) / q.width))), y: r4(Math.min(1, Math.max(0, (e.clientY - q.top) / q.height))), rw: r4(raggio), rh: r4(raggio * q.width / q.height) };
+  };
+  const aggiungi = c => {
+    const u = inCorso[inCorso.length - 1];
+    if (u && Math.hypot(c.x - u.x, (c.y - u.y) * c.rw / c.rh) < c.rw / 2) return;
+    if (tutti().length >= 400) return;   // un tetto: il documento della serie non deve gonfiarsi
+    inCorso.push(c); disegna();
+  };
+  box.addEventListener('pointerdown', e => { e.preventDefault(); inCorso = []; passate.push(inCorso); box.setPointerCapture(e.pointerId); aggiungi(punto(e)); });
+  box.addEventListener('pointermove', e => { if (inCorso) aggiungi(punto(e)); });
+  const fine = () => { if (inCorso && !inCorso.length) passate.pop(); inCorso = null; };
+  box.addEventListener('pointerup', fine); box.addEventListener('pointercancel', fine);
+  ov.querySelector('#qz-sp-togli').onclick = () => { passate.pop(); disegna(); };
+  ov.querySelector('#qz-sp-vuota').onclick = () => { passate.length = 0; disegna(); };
+  ov.querySelector('#qz-mano-no').onclick = () => ov.remove();
+  ov.querySelector('#qz-mano-ok').onclick = () => {
+    // senza cerchi la copertura si toglie (resta «tolta, da salvare», come sui retro)
+    _qzTg.trovate.set(id, _qzCerchiRiquadro(tutti()));
+    _qzTg.mano.add(id);
+    ov.remove(); _qzTargheDisegna(); _qzTabRidisegna();
+  };
+}
 function _qzTargaAMano(id) {
   const f = getData('figurines', []).find(x => x.id === id);
   if (!f || !_qzTg) return;
+  if ((f.section || 'figurines') === 'spille') return _qzSpugnaAMano(id, f);   // v7.412 - le spille: la spugna
   const it = currentLang === 'it';
   const ov = document.createElement('div');
   ov.id = 'qz-mano';
@@ -78048,7 +78168,7 @@ function _qzTargaAMano(id) {
   const sel = { nome: _qzTg.trovate.get(id) || null, num: _qzTg.numeri.get(id) || null }, toccati = new Set();
   const tastoCosa = (k, testo) => '<button type="button" class="btn-secondary" data-cosa="' + k + '" style="font-size:0.85rem;padding:0.25rem 0.8rem;">' + testo + '</button>';
   ov.innerHTML = '<div style="color:#eeeeee;font-family:var(--font-ui);font-size:0.95rem;">' + esc((f.number != null ? f.number + ' - ' : '') + (f.name || '')) + ' — ' + (it ? 'trascina col mouse sul riquadro scelto' : 'drag over the chosen box') + '</div>'
-    + '<div style="display:flex;gap:0.5rem;">' + (conNome ? tastoCosa('nome', retro ? (it ? '🟥 Nome del personaggio' : '🟥 Character name') : (it ? '🟥 Targhetta del nome' : '🟥 Name plate')) : '') + (conNum ? tastoCosa('num', it ? '🟨 Riquadro del numero' : '🟨 Number box') : '') + '</div>'
+    + '<div style="display:flex;gap:0.5rem;">' + (conNome ? tastoCosa('nome', retro ? '🟥 ' + _qzNomeAMano(f, it) : (it ? '🟥 Targhetta del nome' : '🟥 Name plate')) : '') + (conNum ? tastoCosa('num', it ? '🟨 Riquadro del numero' : '🟨 Number box') : '') + '</div>'
     + '<span id="qz-mano-box" style="position:relative;display:inline-block;line-height:0;cursor:crosshair;user-select:none;">'
     + '<img src="' + esc(cloudinaryUrl(f.img, 'w_700,h_700,c_fit,q_auto,f_auto')) + '" alt="" draggable="false" style="max-height:70vh;max-width:90vw;border-radius:6px;">'
     + '<span id="qz-mano-r" style="position:absolute;display:none;outline:2px solid #ff3b3b;background:rgba(20,22,31,0.6);"></span>'
@@ -78103,6 +78223,7 @@ async function _qzTargheSalva() {
     if (b) {
       const box = { x: b.x, y: b.y, w: b.w, h: b.h, img: f.img, dove: _nomeSullaFigurina(f) };   // v7.400: e dove stava il nome
       if (_qzTg.mano.has(id)) box.mano = true;
+      if (Array.isArray(b.cerchi) && b.cerchi.length) box.cerchi = b.cerchi;   // v7.412 - la spugna delle spille
       rec.nomeBox = box;
     }
     if (bn) {
@@ -78190,8 +78311,12 @@ function _qzTabDentro(f) {
     const salvata = _qzTarga(f), nuova = sopra && sopra.nome;
     const st = pend ? (nuova ? '🟡 ' + (it ? 'tracciata a mano, da salvare' : 'drawn by hand, not saved yet') : '⬜ ' + (it ? 'tolta, da salvare' : 'removed, not saved yet'))
       : salvata ? '✅ ' + (it ? 'tracciata a mano' : 'drawn by hand') : '⬜ ' + (it ? 'da tracciare: il Quiz non copre niente.' : 'to be drawn: the quiz covers nothing.');
-    return h + riga(it ? 'Nome del personaggio' : 'Character name', st)
-      + '<p style="font-size:0.85rem;color:var(--text);margin-top:0.6rem;">' + (it ? 'Sui retro la copertura si traccia sempre a mano, e nasconde il nome del personaggio.' : 'On backs the cover is always drawn by hand and hides the character name.') + '</p>'
+    // v7.412 - anche le spille, col nome della spilla
+    const spilla = f.section === 'spille';
+    return h + riga(_qzNomeAMano(f, it), st)
+      + '<p style="font-size:0.85rem;color:var(--text);margin-top:0.6rem;">' + (spilla
+        ? (it ? 'Sulle spille la copertura si traccia sempre a mano, e nasconde il nome della spilla.' : 'On pins the cover is always drawn by hand and hides the pin name.')
+        : (it ? 'Sui retro la copertura si traccia sempre a mano, e nasconde il nome del personaggio.' : 'On backs the cover is always drawn by hand and hides the character name.')) + '</p>'
       + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.6rem;margin-top:0.9rem;">'
       + '<button type="button" class="btn-secondary btn-admin" onclick="qzTabAMano(\'' + sid + '\')">✏️ ' + (it ? 'Traccia a mano' : 'Draw by hand') + '</button>'
       + (pend ? '<button type="button" class="btn-primary btn-admin" onclick="qzTabSalva()">' + (it ? 'Salva' : 'Save') + '</button>'
