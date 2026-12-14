@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.410">
+<link rel="stylesheet" href="css/style.css?v=7.411">
 
 
 <style>
@@ -852,7 +852,11 @@ body.ling-admin #linguette .wz-ling-lunga { position: static !important; max-wid
    cominciare più in alto, perché c'è uno spazio vuoto prima») - la sezione perde il suo margine alto (40px da computer):
    il titolo sta subito sotto la barra, dove il Questionario mette il suo. L'id batte le regole di `.section` dei tagli
    da telefono, quindi vale per tutte le misure */
-#page-quiz .qz-sopra { padding-top: 0.4rem; }
+#page-quiz .qz-sopra { padding-top: 0; }
+/* 🔄 v7.411 (Franco: «il titolo della pagina del Quiz lo voglio ancora più in alto e tra il titolo e il box sottostante,
+   vorrei più spazio») - via gli ultimi 0.4rem sopra e l'interlinea del titolo; sotto il titolo 2rem fissi (prima
+   0.6rem, poi il centraggio del riquadro) */
+#page-quiz .qz-sopra > .section-inner > #quiz-pagina > h1.titolo-pagina { line-height: 1.1; margin-bottom: 2rem !important; }
 .qz-simbolo { position: absolute; bottom: -12vh; line-height: 1; opacity: 0.45; z-index: 1; animation: qz-sale linear infinite; filter: drop-shadow(0 0 8px rgba(255,209,102,0.35)); }
 @keyframes qz-sale { 0% { transform: translateY(0) rotate(-15deg) scale(0.9); } 50% { transform: translateY(-62vh) rotate(15deg) scale(1.1); } 100% { transform: translateY(-125vh) rotate(-15deg) scale(0.9); } }
 .qz-volo { position: absolute; left: 0; z-index: 1; height: auto; opacity: 0.5; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.5); display: block; line-height: 0; }
@@ -874,7 +878,7 @@ body.ling-admin #linguette .wz-ling-lunga { position: static !important; max-wid
 .qz-classifica { margin-left: auto; margin-right: auto; }   /* v7.400 (Franco): la classifica, sotto il benvenuto, al centro come gli altri riquadri */
 /* 🆕 v7.400 (Franco) - il benvenuto: sottotitolo, poi «Istruzioni del gioco» in grande; le righe vuote sono margini */
 .qz-sottotitolo { font-family: var(--font-ui); font-size: 1.2rem; color: var(--invito); margin-top: 0.2rem; }
-.qz-istruzioni { font-family: var(--font-ui); font-size: 1.6rem; margin: 1.6em 0 1.2em; }
+.qz-istruzioni { font-family: var(--font-ui); font-size: 1.6rem; margin: 1.6em 0 0.4em; }   /* v7.411 (Franco): sotto, da 1.2em a 0.4em */
 .qz-vuota { margin-top: 1.6em; }
 .qz-inizia { margin-top: 3.2em; }
 .qz-btn-grande { font-size: 1.05rem; padding: 0.6rem 2rem; }
@@ -911,7 +915,13 @@ body.ling-admin #linguette .wz-ling-lunga { position: static !important; max-wid
 /* 🔄 v7.407 (Franco: «aumenta un po' il font usato per le domande del quiz») - da 1.15rem a 1.35rem */
 .qz-domanda { font-family: var(--font-ui); font-size: 1.35rem; text-align: center; margin-bottom: 0.8rem; }
 .qz-casella { width: 100%; font-size: 1.05rem; margin-bottom: 0.8rem; }
-.qz-tasti { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 0.6rem; }
+/* v7.411 (Franco) - la spiegazione della risposta, sotto «Peccato: era …» */
+.qz-spiega { margin: 0.2rem auto 0.8rem; max-width: 34rem; padding: 0.6rem 0.9rem; border-left: 3px solid var(--invito); background: rgba(255,209,102,0.08); border-radius: 6px; font-size: 0.95rem; line-height: 1.5; color: var(--text); text-align: left; white-space: pre-line; }
+/* v7.411 (Franco: «quando la domanda ha una risposta numerica, la cella che ospita la risposta dell'utente falla piccola») -
+   numero, anno, quante figurine: stretta e al centro */
+.qz-casella.qz-casella-num { width: 11rem; display: block; margin-left: auto; margin-right: auto; text-align: center; }
+.qz-tasti { display: flex; flex-wrap: wrap; gap: 1.1rem 0.6rem; justify-content: center; margin-top: 0.6rem; }   /* v7.411 (Franco: «le 2 righe da 2 bottoni … separale con un po' di spazio»): fra le righe 1.1rem */
+.qz-succ { padding-left: 1.1rem; padding-right: 1.1rem; }   /* v7.411 (Franco: «"Domanda successiva" fallo un po' meno largo»): ai lati 1.1rem invece di 2 */
 .qz-msg { text-align: center; font-size: 1.05rem; margin: 0.4rem 0 0.6rem; }
 .qz-si { color: var(--success); }
 .qz-no { color: var(--danger); }
@@ -929,6 +939,12 @@ body.ling-admin #linguette .wz-ling-lunga { position: static !important; max-wid
 #quiz-pagina .qz-opzioni-num .qz-opzione { font-size: 1.2rem; }
 /* 🆕 v7.399 - «🚪 Esci dal quiz» piccolo come «Esci dal questionario» (il colore lo dà `.wz-scritta-rossa`) */
 .qz-esci { font-size: 0.8rem; padding: 0.35rem 0.8rem; }
+.qz-tasti .qz-esci { margin-left: 2.5rem; }
+/* v7.411 (Franco: «la finestra del quiz non ha una via di uscita … come in Questionario») - in alto a destra, sulla riga
+   del titolo; dal telefono sotto il titolo, a destra */
+#quiz-pagina { position: relative; }
+.qz-esci-alto { position: absolute; top: 0.2rem; right: 0; z-index: 2; }
+@media (max-width: 860px) { .qz-esci-alto { position: static; text-align: right; margin: -1.4rem 0 0.6rem; } }   /* v7.411 (Franco: «il tasto "Esci dal quiz" mettilo più a dx») */
 /* 🆕 v7.399 - l'emoticon del messaggio grande il triplo, animata da `_qzAnimaEmo`; la lacrima del 👎 */
 .qz-emo { display: inline-block; font-size: 3em; line-height: 1; vertical-align: middle; position: relative; }
 .qz-lacrima { position: absolute; left: 20%; top: 45%; width: 7px; height: 10px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #4dc3ff; opacity: 0; }
@@ -6023,6 +6039,10 @@ di tutte le serie</button>
       <button type="button" class="series-tab-btn" data-tab="visualizzazione" onclick="switchSeriesTab('visualizzazione')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🗂️ Visualizzazione</button>
       <!-- 🔄 v7.400 (Franco) - qui stava il tab Sottoserie: ora è il secondo, subito dopo Generale -->
       <button type="button" class="series-tab-btn" data-tab="avanzate" onclick="switchSeriesTab('avanzate')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">⚙️ Avanzate</button>
+      <!-- 🆕 v7.411 (Franco: «per ogni articolo o entità del sito (eg, serie, sottoserie), deve esserci un tab Quiz, nella sua
+           scheda») - «🎯 Quiz», solo per l'admin e su una serie già salvata (lo accende `openAddSeriesModal`); dentro il
+           sotto-tab «Domande» con quelle della serie e delle sue sottoserie (le sottoserie non hanno una scheda loro) -->
+      <button type="button" class="series-tab-btn" id="series-tab-btn-quiz" data-tab="quiz" onclick="switchSeriesTab('quiz')" style="display:none;padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🎯 Quiz</button>
       <!-- 🆕 v7.385 (Franco: «mi piace ma metti quella informazione in un tab dedicato») - «👥 Nella Mia lista di», ultimo;
            lo accende `openAddSeriesModal` solo su una serie già salvata (una serie nuova non è nella lista di nessuno) -->
       <button type="button" class="series-tab-btn" id="series-tab-btn-chi" data-tab="chicelha" onclick="switchSeriesTab('chicelha')" style="display:none;padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">👥 Nella <em>Mia lista</em> di</button>
@@ -6368,6 +6388,10 @@ di tutte le serie</button>
          `openAddSeriesModal` con `_pannelloChiCeLHa` -->
     <div class="series-tab-panel" data-tab="chicelha" style="display:none;">
     <div id="series-chi-ce-lha"></div>
+    </div>
+    <!-- v7.411 - il tab 🎯 Quiz: nessun campo che `saveSeries` legga, solo l'elenco delle domande (si salvano da sé) -->
+    <div class="series-tab-panel" data-tab="quiz" style="display:none;">
+    <div id="series-quiz"></div>
     </div>
 
     <!-- 🆕 v6.681 - IL TAB SOTTOSERIE. Stessa mossa della v6.218 qui sotto: il riquadro
@@ -7872,7 +7896,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.410"></script>
+<script src="js/app.js?v=7.411"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7896,7 +7920,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.410'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.411'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
