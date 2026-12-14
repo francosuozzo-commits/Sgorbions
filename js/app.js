@@ -1,6 +1,11 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.410 - Modificati index.html (per la versione), css/style.css e js/app.js. I due tasti della vista di tutte le serie
+//          (Franco) si chiamano «Mostra tutti i risultati in tabella» e «Mostra tutti i risultati in griglia»
+//          (`_rtMultiTastiHTML`). E (Franco: «stacca tra una serie e l'altra … il nome della serie in lime maiuscolo»)
+//          prima degli articoli di ogni serie il suo nome, in griglia e in tabella (`.rt-multi-stacco`). Linguette delle
+//          versioni: tornano 👁️/🙈 (tolti per sbaglio nella v7.392), seguiti dall'icona della versione se c'è.
 // v7.409 - Modificati index.html e js/app.js. «Azioni rapide» (Franco: «nascondili sempre, mostrandoli solo alla pressione
 //          dell'unica etichetta che lasciamo, Azioni rapide; quella la fai arancio admin»): l'etichetta è un tasto arancio
 //          (`_azioniRapide`, ▸/▾); per admin e impersonando la colonna di destra e Impersona restano spente finché non la si
@@ -33237,7 +33242,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.409';
+const JS_VERSION = 'v7.410';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -36311,7 +36316,9 @@ function _disegnaLinguetteVersioni(dove, stato, ancora) {
     const nasc = stato.nascosti.get(l.g), n = nasc ? nasc.length : 0;
     const mostra = n > 0;
     const scritta = mostra ? (it ? l.it : l.en) : (it ? l.nascIt : l.nascEn);
-    const icona = l.ico || (mostra ? '👁️' : '🙈');   // v7.392 - l'icona della versione
+    // 🔄 v7.410 (Franco: «non ti ho mai detto di toglierli quindi ovviamente vanno rimessi») - 👁️/🙈 tornano sempre,
+    //    con accanto l'icona della versione (v7.392) se c'è
+    const icona = (mostra ? '👁️' : '🙈') + (l.ico ? ' ' + l.ico : '');
     const tit = mostra ? (it ? scritta + ' (' + n + ' nascost' + (n === 1 ? 'o' : 'i') + ' dal filtro)' : scritta + ' (' + n + ' hidden by the filter)') : scritta;
     return '<button type="button" class="ver-linguetta' + (mostra ? '' : ' ver-linguetta-nascondi') + '" onclick="linguettaVersioni(\'' + l.g + '\')" title="' + esc(tit) + '">'
       // v7.392 - la scritta in uno span suo: sotto i 2100px da chiusa resta la sola icona (regola nell'index)
@@ -60613,8 +60620,10 @@ function _rtMultiTastiHTML(n, sec) {
   const st = 'border-radius:8px;font-size:0.85rem;padding:0.15rem 0.6rem;line-height:1.4;display:inline-flex;align-items:center;gap:0.3rem;white-space:nowrap;';
   const tit = it ? 'Tutte le serie insieme' : 'All series together';
   return '<span id="rt-multi-tasti" style="display:inline-flex;gap:0.35rem;flex-wrap:wrap;margin-left:0.6rem;vertical-align:middle;">'
-    + '<button type="button" class="btn-primary rg-mostra-tabella" onclick="_rtMultiApri(true)" title="' + tit + '" style="' + st + '"><span>▤</span>' + esc(tda) + (it ? ' in tabella' : ' in a table') + '</button>'
-    + '<button type="button" class="btn-primary" onclick="_rtMultiApri(false)" title="' + tit + '" style="' + st + '"><span>⊞</span>' + esc(tda) + (it ? ' in griglia' : ' in a grid') + '</button>'
+    // 🔄 v7.410 (Franco: «i due tasti si devono chiamare "Mostra tutti i risultati in tabella" e "Mostra tutti i risultati
+    //    in griglia"») - non più col plurale della tda
+    + '<button type="button" class="btn-primary rg-mostra-tabella" onclick="_rtMultiApri(true)" title="' + tit + '" style="' + st + '"><span>▤</span>' + (it ? 'Mostra tutti i risultati in tabella' : 'Show all results in a table') + '</button>'
+    + '<button type="button" class="btn-primary" onclick="_rtMultiApri(false)" title="' + tit + '" style="' + st + '"><span>⊞</span>' + (it ? 'Mostra tutti i risultati in griglia' : 'Show all results in a grid') + '</button>'
     + '</span>';
 }
 function _rtMultiApri(tabellare) {
@@ -60636,7 +60645,10 @@ function _rtMultiApri(tabellare) {
   if (tabellare) {
     corpo = '<div id="rt-multi-tabella" style="overflow-x:auto;"></div>';
   } else {
-    corpo = '<div class="rt-multi-griglia">' + elenco.map(f => '<div class="rt-multi-card" onclick="_rtMultiScheda(\'' + f.id + '\')">'
+    // 🆕 v7.410 (Franco: «stacca tra una serie e l'altra; prima degli articoli di una serie scrivi il nome della serie, come
+    //    sempre in lime maiuscolo») - una riga che prende tutta la larghezza della griglia (`.rt-multi-stacco`)
+    corpo = '<div class="rt-multi-griglia">' + elenco.map((f, i) => (i === 0 || elenco[i - 1].seriesId !== f.seriesId ? '<div class="rt-multi-stacco">' + esc(nomeS(f)) + '</div>' : '')
+      + '<div class="rt-multi-card" onclick="_rtMultiScheda(\'' + f.id + '\')">'
       + '<div class="rt-multi-foto">' + (foto(f) ? '<img src="' + foto(f) + '" loading="lazy" alt="">' : '<span>🎴</span>') + '</div>'
       + '<div class="rt-multi-serie">' + esc(nomeS(f)) + '</div>'
       + '<div class="rt-multi-nome">' + (f.number != null && f.number !== '' ? '<b>' + esc(String(f.number)) + '</b> ' : '') + esc(nome(f)) + '</div>'
@@ -60674,6 +60686,20 @@ function _rtMultiApri(tabellare) {
       renderBulkEditView({ el: box, items: elenco, ridisegna: () => { if (document.getElementById('rt-multi-modal')) _rtMultiApri(true); } });
     } catch (e) { console.error('renderBulkEditView (tutte le serie)', e); }
     finally { currentSeriesId = _sid; currentSection = _sez; }
+    // 🆕 v7.410 (Franco) - in tabella lo stacco fra le serie: una riga col nome, su tutte le colonne, prima della prima riga
+    //    di ogni serie (le righe sono già in ordine di serie)
+    const tb = box.querySelector('#rt-multi-vt tbody'), nCol = box.querySelectorAll('#rt-multi-vt thead th').length;
+    const perId = new Map(elenco.map(f => [f.id, f]));
+    let prima = null;
+    if (tb) [...tb.querySelectorAll('tr[id^="bulk-row-"]')].forEach((tr, i) => {
+      const f = perId.get(tr.id.slice('bulk-row-'.length));
+      if (!f || (i > 0 && f.seriesId === prima)) return;
+      prima = f.seriesId;
+      const r = document.createElement('tr');
+      r.className = 'rt-multi-stacco-riga';
+      r.innerHTML = '<td colspan="' + nCol + '"><div class="rt-multi-stacco">' + esc(nomeS(f)) + '</div></td>';
+      tb.insertBefore(r, tr);
+    });
     // un clic su una riga apre la scheda (non sui tasti e sui link delle celle: Mia lista, Ciò che cerco, personaggi)
     box.addEventListener('click', e => {
       if (e.target.closest('button, a, input, select')) return;
