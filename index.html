@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.412">
+<link rel="stylesheet" href="css/style.css?v=7.413">
 
 
 <style>
@@ -3815,6 +3815,9 @@ di tutte le serie</button>
                 <button id="detail-edit-series-btn" onclick="openAddSeriesModal(currentSeriesId)" class="menu-voce" style="display:none;">&#9998; Modifica serie</button>
               <!-- 🆕 v7.346 (Franco) - la brochure di questa serie: apre il pannello con accese tutte le sue tipologie -->
                 <button id="detail-brochure-btn" onclick="apriBrochureSerie(currentSeriesId)" class="menu-voce" style="display:none;">📖 Stampa brochure</button>
+              <!-- 🆕 v7.413 (Franco: «questa funzione mettimela anche nella pagina della serie, sempre come tasto admin; da li la
+                   domanda della serie non la fare») - Taglia una scansione, con la serie di questa pagina -->
+                <button id="detail-taglia-btn" onclick="tagliaScansioneSerie(currentSeriesId)" class="menu-voce" style="display:none;">✂️ Taglia una scansione</button>
               <!-- 🔄 v6.621 (Franco: *"il Tasto Vista ebay e' admin ma non e' come gli altri tasti"*)
                    Si vestiva PER INTERO a mano: sei proprieta' inline, nessuna classe, un azzurro
                    scritto a mano, niente :hover e — la cosa che contava — nessuna sparizione
@@ -7900,7 +7903,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.412"></script>
+<script src="js/app.js?v=7.413"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7924,7 +7927,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.412'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.413'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
