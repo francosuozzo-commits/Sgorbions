@@ -1,6 +1,35 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.413 - Modificati index.html (per la versione) e js/app.js. 🐞 Quiz, LA COPERTURA TOLTA A MANO SI CANCELLA (difetto
+//          annotato alla v7.412): `_qzTargheSalva` saltava l'articolo senza targhetta né numero, e quella salvata restava
+//          nel database. Ora le tolte a mano stanno in `_qzTg.tolte` / `_qzTg.tolteNum` e il Salva toglie `nomeBox` /
+//          `numBox` dal record (e dalla memoria); una ricerca che non trova niente non cancella. Nella finestra a
+//          rettangolo un tasto «🗑️ Togli» (prima non c'era modo, sui retro); la spugna con «Cancella tutto» va fra le
+//          tolte. Nel tab 🎯 Quiz la riga dice «tolta, da salvare».
+//          ✂️ Console › Editing foto, LE VIGNETTE (Franco: «ora ho bisogno di ritagliare foto per figurine a 2 e [4]
+//          vignette … la figurina ritagliata va poi a sua volta divisa in 2 o 4 figurine»; «fammi la domanda prima del
+//          caricamento»): tendina «Vignette per figurina» 1/2/4 (`ts-vignette`) prima del tasto. Con 2 o 4 ogni figurina
+//          tagliata si divide (`_tsDividi`): il taglio attraversa il lato lungo a metà (a 4 una riga per verso), sulla riga
+//          fra i bordi gialli cercata fra il 40% e il 60% (`_tsRigaVignette`); senza riga, a metà, e il messaggio lo dice.
+//          Controllo: tagli azzurri (rossi se a metà) e il numero di ogni vignetta. I nomi «N - NOME» prima dalle fpa
+//          (`_tsNomiDellaSerie(serie, true)`), e ogni vignetta si scrive dritta, nel verso in cui si è letto il numero.
+//          🔄 Poi (Franco: «ci sono 18 foto; ne hai rinominate 11; ne mancano 7»): sulle vignette il riquadro del numero
+//          tocca il bordo del disegno e la targhetta sta più in alto → due letture in più solo per le vignette, le cifre
+//          strette (`_tsCifre`) e la targhetta trovata (`_tsTargaCercata`, o una fascia più alta).
+//          ☁️ E LE FOTO VANNO SUL SITO (Franco: a 1 vignetta sulle fcr, a 2 e 4 vignette sulle fpa, e la figurina intera
+//          come file «N1 - N2 - Nome1 - Nome2» e sul sito sulla fcr): con la serie scelta, dopo la lettura `_tsPiano`
+//          (fcr base per numero; fpa per numero, fcr dalle fpa collegate; una vignetta mancante dedotta, più d'una da
+//          scegliere; doppioni fuori), finestra `_tsFinestraPiano` (foto nuova → foto di oggi, «Scrivi i file e carica sul sito» o
+//          «Scrivi solo i file»), poi i file e `_tsCarica`: un caricamento per foto, solo `img` (la foto eBay resta),
+//          niente rimozione dello sfondo, una scrittura per serie.
+//          Poi (Franco): in console la Serie va scelta («— scegli la serie —», «Senza serie» = '-'); e nella pagina della
+//          serie, menu «Opzioni» admin, «✂️ Taglia una scansione» (`#detail-taglia-btn`, `tagliaScansioneSerie`): finestra
+//          con la sola domanda delle vignette, la serie è quella della pagina (`tagliaScansione({ serieId, vignette, pre })`).
+//          Poi (Franco: «la fpa 55 è stata intesa come 7; ed ovviamente la coppia 7-57 non esiste»): con le vignette valgono
+//          solo le fpa di fcr con quel numero di vignette (`_tsVignetteAdatte`, in lettura e nel piano); e se le vignette di
+//          una figurina portano a fcr diverse vince quella con più vignette, a parità quella letta dal nome; le altre
+//          «scartate» si deducono o si scelgono.
 // v7.412 - Modificati index.html (per la versione) e js/app.js. Quiz: le spille come i retro (Franco: «vorrei coprire il
 //          nome anche per le spille; ma vorrei che sia sempre oscurabile a mano … varia sempre»): copertura solo tracciata
 //          a mano dal tab 🎯 Quiz › 🙈 Particolari nascosti, sul nome della spilla; senza rettangolo nessuna copertura
@@ -33270,7 +33299,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.412';
+const JS_VERSION = 'v7.413';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -78145,8 +78174,10 @@ function _qzSpugnaAMano(id, f) {
   ov.querySelector('#qz-mano-no').onclick = () => ov.remove();
   ov.querySelector('#qz-mano-ok').onclick = () => {
     // senza cerchi la copertura si toglie (resta «tolta, da salvare», come sui retro)
-    _qzTg.trovate.set(id, _qzCerchiRiquadro(tutti()));
-    _qzTg.mano.add(id);
+    const riq = _qzCerchiRiquadro(tutti());
+    _qzTg.trovate.set(id, riq);
+    if (!_qzTg.tolte) _qzTg.tolte = new Set();
+    if (riq) { _qzTg.mano.add(id); _qzTg.tolte.delete(id); } else { _qzTg.mano.delete(id); _qzTg.tolte.add(id); }
     ov.remove(); _qzTargheDisegna(); _qzTabRidisegna();
   };
 }
@@ -78168,7 +78199,9 @@ function _qzTargaAMano(id) {
   const sel = { nome: _qzTg.trovate.get(id) || null, num: _qzTg.numeri.get(id) || null }, toccati = new Set();
   const tastoCosa = (k, testo) => '<button type="button" class="btn-secondary" data-cosa="' + k + '" style="font-size:0.85rem;padding:0.25rem 0.8rem;">' + testo + '</button>';
   ov.innerHTML = '<div style="color:#eeeeee;font-family:var(--font-ui);font-size:0.95rem;">' + esc((f.number != null ? f.number + ' - ' : '') + (f.name || '')) + ' — ' + (it ? 'trascina col mouse sul riquadro scelto' : 'drag over the chosen box') + '</div>'
-    + '<div style="display:flex;gap:0.5rem;">' + (conNome ? tastoCosa('nome', retro ? '🟥 ' + _qzNomeAMano(f, it) : (it ? '🟥 Targhetta del nome' : '🟥 Name plate')) : '') + (conNum ? tastoCosa('num', it ? '🟨 Riquadro del numero' : '🟨 Number box') : '') + '</div>'
+    + '<div style="display:flex;gap:0.5rem;">' + (conNome ? tastoCosa('nome', retro ? '🟥 ' + _qzNomeAMano(f, it) : (it ? '🟥 Targhetta del nome' : '🟥 Name plate')) : '') + (conNum ? tastoCosa('num', it ? '🟨 Riquadro del numero' : '🟨 Number box') : '')
+    // 🆕 v7.413 - togliere quello scelto (prima non c'era modo): si cancella al Salva
+    + '<button type="button" class="btn-secondary" id="qz-mano-togli" style="font-size:0.85rem;padding:0.25rem 0.8rem;">🗑️ ' + (it ? 'Togli' : 'Remove') + '</button></div>'
     + '<span id="qz-mano-box" style="position:relative;display:inline-block;line-height:0;cursor:crosshair;user-select:none;">'
     + '<img src="' + esc(cloudinaryUrl(f.img, 'w_700,h_700,c_fit,q_auto,f_auto')) + '" alt="" draggable="false" style="max-height:70vh;max-width:90vw;border-radius:6px;">'
     + '<span id="qz-mano-r" style="position:absolute;display:none;outline:2px solid #ff3b3b;background:rgba(20,22,31,0.6);"></span>'
@@ -78197,10 +78230,20 @@ function _qzTargaAMano(id) {
     const b = sel[cosa];
     if (b && !(b.w > 0.02 && b.h > 0.01)) { sel[cosa] = (cosa === 'nome' ? _qzTg.trovate : _qzTg.numeri).get(id) || null; toccati.delete(cosa); mostraUno(cosa); }
   });
+  ov.querySelector('#qz-mano-togli').onclick = () => { sel[cosa] = null; toccati.add(cosa); mostraUno(cosa); };
   ov.querySelector('#qz-mano-no').onclick = () => ov.remove();
   ov.querySelector('#qz-mano-ok').onclick = () => {
-    if (toccati.has('nome')) { _qzTg.trovate.set(id, sel.nome); _qzTg.mano.add(id); }
-    if (toccati.has('num')) { _qzTg.numeri.set(id, sel.num); _qzTg.manoNum.add(id); }
+    if (!_qzTg.tolte) _qzTg.tolte = new Set();
+    if (!_qzTg.tolteNum) _qzTg.tolteNum = new Set();
+    // v7.413 - quello tolto (`null`) va fra le tolte, che il Salva cancella
+    if (toccati.has('nome')) {
+      _qzTg.trovate.set(id, sel.nome);
+      if (sel.nome) { _qzTg.mano.add(id); _qzTg.tolte.delete(id); } else { _qzTg.mano.delete(id); _qzTg.tolte.add(id); }
+    }
+    if (toccati.has('num')) {
+      _qzTg.numeri.set(id, sel.num);
+      if (sel.num) { _qzTg.manoNum.add(id); _qzTg.tolteNum.delete(id); } else { _qzTg.manoNum.delete(id); _qzTg.tolteNum.add(id); }
+    }
     // v7.402 - e il tab «🎯 Quiz» della scheda, se è aperto
     ov.remove(); _qzTargheDisegna(); _qzTabRidisegna();
   };
@@ -78211,9 +78254,13 @@ async function _qzTargheSalva() {
   const serie = getData('series', []), da = [];
   // v7.401 - per articolo: la targhetta del nome e il riquadro del numero, quelli trovati (uno solo basta per salvare)
   const numeri = _qzTg.numeri || new Map(), ids = new Set([..._qzTg.trovate.keys(), ...numeri.keys()]);
+  // 🐞 v7.413 - LE COPERTURE TOLTE A MANO SI CANCELLANO DAVVERO: prima un articolo senza targhetta e senza numero si
+  //    saltava, e quella salvata restava nel database. Solo le tolte a mano (`tolte`, `tolteNum`): una ricerca che non
+  //    trova niente non cancella quello che c'è.
+  const tolte = _qzTg.tolte || new Set(), tolteNum = _qzTg.tolteNum || new Set();
   ids.forEach(id => {
     const b = _qzTg.trovate.get(id), bn = numeri.get(id);
-    if (!b && !bn) return;
+    if (!b && !bn && !tolte.has(id) && !tolteNum.has(id)) return;
     const f = getData('figurines', []).find(x => x.id === id);
     const s = f && serie.find(x => x.id === f.seriesId);
     // dal record vero della serie, non dall'oggetto in memoria (che può portare campi calcolati)
@@ -78225,19 +78272,24 @@ async function _qzTargheSalva() {
       if (_qzTg.mano.has(id)) box.mano = true;
       if (Array.isArray(b.cerchi) && b.cerchi.length) box.cerchi = b.cerchi;   // v7.412 - la spugna delle spille
       rec.nomeBox = box;
-    }
+    } else if (tolte.has(id)) delete rec.nomeBox;
     if (bn) {
       const box = { x: bn.x, y: bn.y, w: bn.w, h: bn.h, img: f.img, dove: _numeroSullaFigurina(f) };
       if (_qzTg.manoNum && _qzTg.manoNum.has(id)) box.mano = true;
       rec.numBox = box;
-    }
+    } else if (tolteNum.has(id)) delete rec.numBox;
     da.push(rec);
   });
   if (!da.length) return;
   if (esito) { esito.style.color = 'var(--text)'; esito.textContent = it ? 'Salvo…' : 'Saving…'; }
   try {
     await _salvaFigurineInBlocco(da);
-    da.forEach(x => { const f = getData('figurines', []).find(y => y.id === x.id); if (f) { if (x.nomeBox) f.nomeBox = x.nomeBox; if (x.numBox) f.numBox = x.numBox; } });
+    da.forEach(x => {
+      const f = getData('figurines', []).find(y => y.id === x.id);
+      if (!f) return;
+      if (x.nomeBox) f.nomeBox = x.nomeBox; else if (tolte.has(x.id)) delete f.nomeBox;
+      if (x.numBox) f.numBox = x.numBox; else if (tolteNum.has(x.id)) delete f.numBox;
+    });
     _qzTg = null;
     _qzTargheDisegna();
     toast(it ? '✅ ' + da.length + (da.length === 1 ? ' articolo salvato' : ' articoli salvati') : '✅ ' + da.length + ' items saved', 'success');
@@ -78287,8 +78339,10 @@ function _qzTabDentro(f) {
   const sopra = pend ? { nome: pend.trovate.get(id) || null, num: (pend.numeri && pend.numeri.get(id)) || null } : null;
   const FASCIA = { alto: it ? 'la fascia alta' : 'the top band', basso: it ? 'la fascia bassa' : 'the bottom band', centro: it ? 'la fascia centrale' : 'the middle band' };
   // lo stato di una delle due cose: salvata (trovata o a mano), da salvare, non trovata, da cercare (e perché)
-  const stato = (b, salvata, vecchio, aMano, ripiego) => {
+  const stato = (b, salvata, vecchio, aMano, ripiego, tolta) => {
     if (pend) {
+      // v7.413 - tolta a mano: si cancella al Salva
+      if (!b && tolta) return '⬜ ' + (it ? 'tolta, da salvare: il Quiz coprirà ' + ripiego + '.' : 'removed, not saved yet: the quiz will cover ' + ripiego + '.');
       if (!b) return '❌ ' + (it ? 'non trovata: il Quiz copre ' + ripiego + '. Tracciala a mano.' : 'not found: the quiz covers ' + ripiego + '. Draw it by hand.');
       return '🟡 ' + (aMano ? (it ? 'tracciata a mano' : 'drawn by hand') : (it ? 'trovata' : 'found')) + (it ? ', da salvare' : ', not saved yet');
     }
@@ -78300,8 +78354,8 @@ function _qzTabDentro(f) {
   // la foto mai più larga della colonna della scheda
   let h = '<div class="qz-foto" style="margin:0.4rem 0 0.9rem;"><span class="qz-foto-box" style="max-width:100%;"><img src="' + esc(cloudinaryUrl(f.img)) + '" alt="" style="max-width:100%;">'
     + _qzCoperture(f, sopra).map(k => '<span class="qz-copri ' + k.cls + '"' + (k.stile ? ' style="' + k.stile + '"' : '') + '>?</span>').join('') + '</span></div>';
-  if (dn) h += riga(it ? 'Targhetta del nome' : 'Name plate', stato(sopra && sopra.nome, _qzTarga(f), !!f.nomeBox && !_qzTarga(f), pend && pend.mano.has(id), FASCIA[dn] || FASCIA.alto));
-  if (du) h += riga(it ? 'Riquadro del numero' : 'Number box', stato(sopra && sopra.num, _qzNumero(f), !!f.numBox && !_qzNumero(f), pend && pend.manoNum && pend.manoNum.has(id), it ? 'l\'angolo ' + ({ 'alto-dx': 'in alto a destra', 'alto-sx': 'in alto a sinistra', 'basso-dx': 'in basso a destra', 'basso-sx': 'in basso a sinistra' }[du] || '') : 'the ' + du + ' corner'));
+  if (dn) h += riga(it ? 'Targhetta del nome' : 'Name plate', stato(sopra && sopra.nome, _qzTarga(f), !!f.nomeBox && !_qzTarga(f), pend && pend.mano.has(id), FASCIA[dn] || FASCIA.alto, pend && pend.tolte && pend.tolte.has(id)));
+  if (du) h += riga(it ? 'Riquadro del numero' : 'Number box', stato(sopra && sopra.num, _qzNumero(f), !!f.numBox && !_qzNumero(f), pend && pend.manoNum && pend.manoNum.has(id), it ? 'l\'angolo ' + ({ 'alto-dx': 'in alto a destra', 'alto-sx': 'in alto a sinistra', 'basso-dx': 'in basso a destra', 'basso-sx': 'in basso a sinistra' }[du] || '') : 'the ' + du + ' corner', pend && pend.tolteNum && pend.tolteNum.has(id)));
   const sid = esc(id);
   // 🆕 v7.402 (Franco: «a meno di mettere questa impostazione della posizione anche a livello di singolo articolo (override
   //    del valore della serie/ss/famiglia)»; scelta sua: qui nel tab) - L'ECCEZIONE DELL'ARTICOLO: vuota = come sopra
@@ -79669,18 +79723,56 @@ function renderAdminEditingFoto() {
     + (puo ? '<div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.8rem;"><label for="ts-serie" style="font-size:0.85rem;font-weight:600;">' + (it ? 'Serie' : 'Series') + '</label>'
            // 🔄 v7.403 (Franco: «il nome della serie non deve essere obbligatorio; ovviamente, senza, non sarà possibile
            //    riconciliare la foto con un articolo») - la prima voce, vuota, è «nessuna»: i pezzi restano _01, _02…
-           + '<select id="ts-serie" class="form-input" style="max-width:22rem;padding:0.3rem 0.5rem;"><option value="">' + (it ? 'Nessuna (non obbligatoria)' : 'None (optional)') + '</option>'
+           // 🔄 v7.413 (Franco: «metti la domanda della serie obbligatoria; tanto c'è la opzione "Senza serie"») - la prima
+           //    voce è vuota e va scelta; «Senza serie» ha il valore '-'
+           + '<select id="ts-serie" class="form-input" style="max-width:22rem;padding:0.3rem 0.5rem;"><option value="">' + (it ? '— scegli la serie —' : '— choose the series —') + '</option>'
+           + '<option value="-">' + (it ? 'Senza serie' : 'No series') + '</option>'
            + _serieOrdinate(getData('series', [])).map(s => '<option value="' + esc(s.id) + '">' + esc(_nomeSerieTendina(s)) + '</option>').join('') + '</select>'
-           + '<span style="font-size:0.8rem;color:var(--info);">' + (it ? 'Senza serie i pezzi si chiamano _01, _02… e non si collegano a un articolo.' : 'Without a series the pieces are named _01, _02… and are not linked to an item.') + '</span></div>'
+           + '<span style="font-size:0.8rem;color:var(--info);">' + (it ? 'Senza serie i pezzi si chiamano _01, _02…, non si collegano a un articolo e non vanno sul sito.' : 'Without a series the pieces are named _01, _02… and are not linked to an item.') + '</span></div>'
+           // 🆕 v7.413 (Franco: «ora ho bisogno di ritagliare foto per figurine a 2 e [4] vignette … fammi la domanda prima del
+           //    caricamento. la scansione avrà tutte foto a 2 o a 4 vignette») - quante vignette ha ogni figurina della scansione
+           + '<div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.8rem;"><label for="ts-vignette" style="font-size:0.85rem;font-weight:600;">' + (it ? 'Vignette per figurina' : 'Panels per sticker') + '</label>'
+           + '<select id="ts-vignette" class="form-input" style="max-width:8rem;padding:0.3rem 0.5rem;">' + [1, 2, 4].map(n => '<option value="' + n + '">' + n + '</option>').join('') + '</select>'
+           + '<span style="font-size:0.8rem;color:var(--info);">' + (it ? 'Con 2 o 4 ogni figurina si divide nelle sue vignette (le figurine per album), sulla riga fra i bordi gialli: tutte le figurine della scansione devono avere lo stesso numero di vignette.'
+                                                                      : 'With 2 or 4 each sticker is split into its panels along the line between the yellow borders: every sticker in the scan must have the same number of panels.') + '</span></div>'
            + '<button type="button" class="btn-primary" id="ts-bottone" onclick="tagliaScansione()">✂️ ' + (it ? 'Taglia una scansione' : 'Cut a scan') + '</button>'
            : '<p style="font-size:0.85rem;color:var(--warn);">' + (it ? 'Questo browser non può scrivere in una cartella: serve Chrome o Edge da computer.' : 'This browser cannot write to a folder: use Chrome or Edge on a computer.') + '</p>')
     + '<div id="ts-stato" style="margin-top:0.8rem;font-size:0.85rem;color:var(--text);"></div>'
     + '<div id="ts-esito" style="margin-top:0.6rem;"></div>';
 }
-function _tsStato(testo) { const el = document.getElementById('ts-stato'); if (el) el.textContent = testo || ''; }
-async function tagliaScansione() {
-  const it = currentLang === 'it', btn = document.getElementById('ts-bottone'), esito = document.getElementById('ts-esito');
-  const serieId = document.getElementById('ts-serie')?.value || '';
+// v7.413 - dove scrivere: la console (`ts-…`) o la finestra della pagina della serie (`tss-…`)
+let _tsPre = 'ts';
+function _tsStato(testo) { const el = document.getElementById(_tsPre + '-stato'); if (el) el.textContent = testo || ''; }
+// 🆕 v7.413 (Franco: «questa funzione mettimela anche nella pagina della serie, sempre come tasto admin; da li la domanda
+//    della serie non la fare; da li è sotto inteso che la serie sia quella li») - voce «✂️ Taglia una scansione» nel menu
+//    «Opzioni» della serie: una finestra con la sola domanda delle vignette, poi lo stesso lavoro con la serie della pagina
+function tagliaScansioneSerie(id) {
+  const it = currentLang === 'it', s = getData('series', []).find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('tss-finestra')?.remove();
+  const ov = document.createElement('div');
+  ov.id = 'tss-finestra';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:10040;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;padding:1rem;';
+  ov.innerHTML = '<div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;max-width:760px;width:100%;max-height:90vh;overflow:auto;padding:1rem 1.1rem;">'
+    + '<h3 style="font-family:var(--font-ui);margin:0 0 0.6rem;">✂️ ' + (it ? 'Taglia una scansione' : 'Cut a scan') + ' — ' + esc(s.name || '') + '</h3>'
+    + '<p style="font-size:0.85rem;color:var(--info);margin:0 0 0.8rem;line-height:1.5;">' + (it ? 'Scegli la foto, poi la cartella dove scrivere i pezzi. Prima di mettere le foto sul sito si apre l\'elenco da confermare.' : 'Choose the photo, then the folder. Before uploading, a list to confirm opens.') + '</p>'
+    + '<div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.8rem;"><label for="tss-vignette" style="font-size:0.85rem;font-weight:600;">' + (it ? 'Vignette per figurina' : 'Panels per sticker') + '</label>'
+    + '<select id="tss-vignette" class="form-input" style="max-width:8rem;padding:0.3rem 0.5rem;">' + [1, 2, 4].map(n => '<option value="' + n + '">' + n + '</option>').join('') + '</select></div>'
+    + '<div style="display:flex;gap:0.6rem;"><button type="button" class="btn-primary btn-admin" id="tss-bottone">✂️ ' + (it ? 'Scegli la scansione' : 'Choose the scan') + '</button>'
+    + '<button type="button" class="btn-secondary" id="tss-chiudi">' + (it ? 'Chiudi' : 'Close') + '</button></div>'
+    + '<div id="tss-stato" style="margin-top:0.8rem;font-size:0.85rem;color:var(--text);"></div><div id="tss-esito" style="margin-top:0.6rem;"></div></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('#tss-chiudi').onclick = () => ov.remove();
+  ov.querySelector('#tss-bottone').onclick = () => tagliaScansione({ serieId: id, vignette: +ov.querySelector('#tss-vignette').value || 1, pre: 'tss' });
+}
+async function tagliaScansione(opz) {
+  // v7.413 - dalla console legge le sue tendine; dalla pagina della serie arrivano serie e vignette
+  _tsPre = (opz && opz.pre) || 'ts';
+  const it = currentLang === 'it', btn = document.getElementById(_tsPre + '-bottone'), esito = document.getElementById(_tsPre + '-esito');
+  const scelta = opz ? opz.serieId : (document.getElementById('ts-serie')?.value || '');
+  if (!scelta) { _tsStato(it ? 'Scegli prima la serie (o «Senza serie»).' : 'Choose the series first (or «No series»).'); return; }
+  const serieId = scelta === '-' ? '' : scelta;
+  const vignette = opz ? opz.vignette : (+(document.getElementById('ts-vignette')?.value || 1) || 1);   // v7.413
   let fh, dir;
   try {
     [fh] = await window.showOpenFilePicker({ id: 'sgorbions-taglia', types: [{ description: it ? 'Immagini' : 'Images', accept: { 'image/*': ['.jpg', '.jpeg', '.png', '.bmp', '.webp'] } }] });
@@ -79696,8 +79788,9 @@ async function tagliaScansione() {
     _tsStato(it ? 'Taglio ' + file.name + '…' : 'Cutting ' + file.name + '…');
     await new Promise(r => setTimeout(r, 30));
     const bmp = await createImageBitmap(file);
-    const ris = _tsTaglia(cv, bmp, {});
+    const ris = _tsTaglia(cv, bmp, { vignette });
     if (!ris.pezzi.length) { _tsStato(it ? 'Nessuna figurina trovata: prova con un fondo scuro.' : 'No sticker found.'); return; }
+    let ruota = ris.pezzi.map(() => 0);   // v7.413 - le vignette si scrivono dritte, nel verso in cui si è letto il numero
     const scrivi = async (nomeFile, canvas) => {
       const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.95));
       const h = await dir.getFileHandle(nomeFile, { create: true });
@@ -79705,30 +79798,221 @@ async function tagliaScansione() {
     };
     // i nomi: «N - NOME» se la serie è scelta e il numero si legge (o il nome), altrimenti quello di sempre
     let nomi = ris.pezzi.map((_, i) => nome + '_' + String(i + 1).padStart(2, '0'));
-    let nonLetti = [];
+    let nonLetti = [], piano = null, caricati = null;
     if (serieId) {
-      const letti = await _tsNomina(cv, ris.pezzi, serieId, (i, n) => _tsStato((it ? 'Leggo i numeri… ' : 'Reading numbers… ') + i + '/' + n));
+      const letti = await _tsNomina(cv, ris.pezzi, serieId, (i, n) => _tsStato((it ? 'Leggo i numeri… ' : 'Reading numbers… ') + i + '/' + n), vignette > 1 ? vignette : 0);
+      if (vignette > 1) ruota = letti.map(l => (l && l.g) || 0);
+      // 🆕 v7.413 - IL PIANO: quale pezzo va su quale articolo (vedi `_tsPiano`), confermato nella finestra
+      try { await _rileggiFigurine(); } catch (e) { console.warn('_rileggiFigurine', e); }
+      piano = _tsPiano(serieId, vignette, letti, ris.gruppi || null);
+      const dritti = ris.pezzi.map((c, i) => _tsRuota(c, ruota[i]));
+      const interi = (ris.interi || []).map((c, k) => _tsRuota(c, ruota[ris.gruppi[k].find(i => letti[i]) ?? ris.gruppi[k][0]] || 0));
+      const scelta = await _tsFinestraPiano(piano, dritti, interi);
+      _tsApplicaScelte(piano, scelta.scelte);
+      // i nomi dei file vengono dagli articoli assegnati (anche quelli dedotti o scelti nella finestra)
       const usati = new Map();
+      const unico = base => { const k = base.toLowerCase(), n = (usati.get(k) || 0) + 1; usati.set(k, n); return n > 1 ? base + ' (' + n + ')' : base; };
       nomi = nomi.map((def, i) => {
-        const l = letti[i];
-        if (!l) { nonLetti.push(i + 1); return def; }
-        let base = _tsNomeFile(l.numero + ' - ' + l.nome);
-        const k = base.toLowerCase(), n = (usati.get(k) || 0) + 1; usati.set(k, n);
-        return n > 1 ? base + ' (' + n + ')' : base;
+        const a = piano.pezzi[i].art, l = letti[i];
+        // letto, ma senza un articolo da caricare (non se scartata: il numero letto era sbagliato)
+        if (!a && l && piano.pezzi[i].nota !== 'scartata') return unico(_tsNomeFile(l.numero + ' - ' + l.nome));
+        if (!a) { nonLetti.push(i + 1); return def; }
+        return unico(_tsNomeFile(a.number + ' - ' + a.name));
       });
+      for (let i = 0; i < ris.pezzi.length; i++) await scrivi(nomi[i] + '.jpg', dritti[i]);
+      // con le vignette, anche la figurina intera: «N1 - N2 - Nome1 - Nome2» (Franco), o `_fcrNN` se la fcr non si sa
+      for (let k = 0; k < interi.length; k++) {
+        const fg = piano.figurine[k];
+        await scrivi((fg.fcr ? unico(fg.nomeFile) : nome + '_fcr' + String(k + 1).padStart(2, '0')) + '.jpg', interi[k]);
+      }
+      await scrivi(nome + '_controllo.jpg', ris.controllo);
+      if (scelta.carica) caricati = await _tsCarica(piano, dritti, interi);
+    } else {
+      for (let i = 0; i < ris.pezzi.length; i++) await scrivi(nomi[i] + '.jpg', _tsRuota(ris.pezzi[i], ruota[i]));
+      await scrivi(nome + '_controllo.jpg', ris.controllo);
     }
-    for (let i = 0; i < ris.pezzi.length; i++) await scrivi(nomi[i] + '.jpg', ris.pezzi[i]);
-    await scrivi(nome + '_controllo.jpg', ris.controllo);
-    _tsStato((it ? '✓ ' + ris.pezzi.length + (ris.pezzi.length === 1 ? ' figurina' : ' figurine') + ' scritte nella cartella «' + dir.name + '»'
-                 : '✓ ' + ris.pezzi.length + ' stickers written to «' + dir.name + '»')
+    const nv = ris.pezzi.length;
+    _tsStato((it ? '✓ ' + (vignette > 1 ? ris.figurine + (ris.figurine === 1 ? ' figurina divisa in ' : ' figurine divise in ') + nv + ' vignette,' : nv + (nv === 1 ? ' figurina' : ' figurine')) + ' scritte nella cartella «' + dir.name + '»'
+                 : '✓ ' + nv + (vignette > 1 ? ' panels' : ' stickers') + ' written to «' + dir.name + '»')
       + (ris.divisi ? (it ? ' (' + ris.divisi + ' da figurine attaccate, divise)' : ' (' + ris.divisi + ' from touching stickers, split)') : '')
+      // v7.413 - dove la riga fra le vignette non si è trovata si è tagliato a metà: nel controllo quei tagli sono rossi
+      + (ris.aMeta && ris.aMeta.length ? (it ? ' — ⚠️ riga fra le vignette non trovata (vignette n. ' + ris.aMeta.join(', ') + ' del controllo): tagliate a metà, riga rossa nel controllo'
+                                              : ' — ⚠️ panel line not found in ' + ris.aMeta.join(', ') + ': cut in half') : '')
       + (nonLetti.length ? (it ? ' — ⚠️ non ho letto né numero né nome delle n. ' + nonLetti.join(', ') + ' del controllo: hanno il nome _NN, da rinominare a mano'
-                               : ' — ⚠️ unread: ' + nonLetti.join(', ')) : ''));
+                               : ' — ⚠️ unread: ' + nonLetti.join(', ')) : '')
+      // v7.413 - il caricamento sul sito
+      + (caricati ? (it ? ' — ☁️ foto messe sul sito: ' + caricati.ok + (caricati.errori.length ? ', ❌ non riuscite: ' + caricati.errori.join(', ') : '')
+                        : ' — ☁️ photos on the site: ' + caricati.ok + (caricati.errori.length ? ', ❌ failed: ' + caricati.errori.join(', ') : ''))
+        : piano ? (it ? ' — niente caricato sul sito' : ' — nothing uploaded') : ''));
     if (esito) esito.innerHTML = '<img src="' + ris.controllo.toDataURL('image/jpeg', 0.8) + '" alt="" style="max-width:min(100%,700px);border:1px solid var(--border);border-radius:8px;">';
   } catch (e) {
     console.error('tagliaScansione', e);
     _tsStato((it ? 'Errore: ' : 'Error: ') + String((e && e.message) || e));
   } finally { if (btn) btn.disabled = false; }
+}
+// ---- 🆕 v7.413: LE FOTO TAGLIATE VANNO SUL SITO ----
+// (Franco: «se le foto da tagliare sono a singola vignetta, dopo aver tagliato e creato i nomi file, vorrei che le foto
+//  generate siano associate alle fcr relative; se … a 2 vignette … alle fpa relative (non fcr); ma vorrei anche che siano
+//  generate a file system le foto per le fcr … [N1 - N2 - Nome1 - Nome2]; nel sito, invece, le foto devono essere
+//  associate alle fcr; per il caso a 4 vignette è come quello a 2»; alle domande: nome «N1 - N2 - …» sì, la foto che c'è
+//  si sostituisce, finestra di conferma prima, vignetta mancante dedotta «ma questo trucchetto non basta, nel caso a 4
+//  vignette»; solo la foto dell'Inventario, la foto eBay non si tocca; niente rimozione dello sfondo.)
+// IL PIANO (`_tsPiano`): a 1 vignetta ogni pezzo riconosciuto va sulla fcr base della serie con quel numero (a parità di
+// numero, quella col nome letto); con le vignette ogni vignetta va sulla fpa base col suo numero, e la fcr della figurina
+// è quella a cui le fpa riconosciute sono collegate (`baseFigurineId`). Una sola vignetta mancante e una sola fpa libera
+// della fcr: è lei («dedotta»); più vignette mancanti: tendina con le fpa libere nella finestra («scegli»). Un articolo
+// preso da due pezzi: va solo il primo («doppione»). Niente sul sito prima del tasto della finestra (`_tsFinestraPiano`);
+// poi un caricamento Cloudinary per foto e una scrittura per serie (`_tsCarica`, `_salvaFigurineInBlocco`).
+function _tsNomeFcr(fcr, sorelle) {
+  // le fpa nell'ordine in cui le nomina la fcr («MANOLO GHIACCIOLO - PINO OCCHIO»), poi per numero
+  const parti = String(fcr.name || '').split(' - ').map(_tsNorm);
+  const pos = f => { const i = parti.indexOf(_tsNorm(f.name)); return i < 0 ? 99 : i; };
+  const ord = sorelle.slice().sort((a, b) => pos(a) - pos(b) || (Number(a.number) || 0) - (Number(b.number) || 0));
+  if (!ord.length) return _tsNomeFile(fcr.number + ' - ' + fcr.name);
+  return _tsNomeFile(ord.map(f => f.number).join(' - ') + ' - ' + ord.map(f => f.name).join(' - '));
+}
+function _tsSegnaDoppioni(pezzi) {
+  const visti = new Set();
+  pezzi.forEach(p => { p.doppio = !!(p.art && visti.has(p.art.id)); if (p.art) visti.add(p.art.id); });
+}
+// v7.413 - l'articolo sta in una figurina con `nv` vignette ? (fpa: quelle della sua fcr; fcr: le sue; non scritte: sì)
+function _tsVignetteAdatte(f, nv, tutti) {
+  const fcr = f.section === 'attaccare' ? (tutti || []).find(x => x.id === f.baseFigurineId) : f;
+  const v = fcr && +fcr.vignette;
+  return !v || v === nv;
+}
+function _tsPiano(serieId, vignette, letti, gruppi) {
+  const tutti = getData('figurines', []);
+  const base = tutti.filter(f => f && f.seriesId === serieId && !f.isSlim && _eBase(f));
+  const fcrB = base.filter(f => (f.section || 'figurines') === 'figurines' && !f.baseFigurineId);
+  const fpaB = base.filter(f => f.section === 'attaccare' && (vignette < 2 || _tsVignetteAdatte(f, vignette, tutti)));
+  const trova = (lista, l) => {
+    const c = lista.filter(f => String(f.number == null ? '' : f.number).trim() === String(l.numero));
+    return c.find(f => _tsNorm(f.name) === _tsNorm(l.nome)) || c[0] || null;
+  };
+  const pezzi = letti.map(l => { const art = l ? trova(vignette > 1 ? fpaB : fcrB, l) : null; return { art, nota: art ? 'letta' : '', opzioni: null, doppio: false }; });
+  const figurine = [];
+  (gruppi || []).forEach(g => {
+    let ids = [...new Set(g.map(i => pezzi[i].art && pezzi[i].art.baseFigurineId).filter(Boolean))];
+    // 🔄 v7.413 - vignette che portano a fcr diverse: vince la fcr di più vignette, a parità quella di una vignetta letta dal
+    //    nome; le altre vignette si danno per non lette (e poi si deducono o si scelgono)
+    if (ids.length > 1) {
+      const voti = ids.map(id => ({ id, n: g.filter(i => pezzi[i].art && pezzi[i].art.baseFigurineId === id).length,
+        nome: g.some(i => pezzi[i].art && pezzi[i].art.baseFigurineId === id && letti[i] && letti[i].da === 'nome') ? 1 : 0 }))
+        .sort((a, b) => b.n - a.n || b.nome - a.nome);
+      if (voti[0].n > voti[1].n || voti[0].nome > voti[1].nome) {
+        g.forEach(i => { if (pezzi[i].art && pezzi[i].art.baseFigurineId !== voti[0].id) { pezzi[i].art = null; pezzi[i].nota = 'scartata'; } });
+        ids = [voti[0].id];
+      }
+    }
+    const fcr = ids.length === 1 ? (tutti.find(f => f.id === ids[0]) || null) : null;
+    const fig = { fcr, nomeFile: '', nota: ids.length > 1 ? 'diverse' : '' };
+    if (fcr) {
+      const sorelle = fpaB.filter(f => f.baseFigurineId === fcr.id);
+      const prese = new Set(g.map(i => pezzi[i].art && pezzi[i].art.id).filter(Boolean));
+      const libere = sorelle.filter(f => !prese.has(f.id)), mancano = g.filter(i => !pezzi[i].art);
+      if (mancano.length === 1 && libere.length === 1) { pezzi[mancano[0]].art = libere[0]; pezzi[mancano[0]].nota = 'dedotta'; }
+      else if (mancano.length && libere.length) mancano.forEach(i => { pezzi[i].nota = 'scegli'; pezzi[i].opzioni = libere; });
+      fig.nomeFile = _tsNomeFcr(fcr, sorelle);
+    }
+    figurine.push(fig);
+  });
+  _tsSegnaDoppioni(pezzi);
+  return { pezzi, figurine, vignette };
+}
+// le scelte della finestra: indice del pezzo → id della fpa
+function _tsApplicaScelte(piano, scelte) {
+  (scelte || new Map()).forEach((id, i) => {
+    const p = piano.pezzi[i], f = p && (p.opzioni || []).find(x => x.id === id);
+    if (f) { p.art = f; p.nota = 'scelta'; }
+  });
+  _tsSegnaDoppioni(piano.pezzi);
+}
+function _tsMini(canvas) {
+  const h = 90, c = document.createElement('canvas');
+  c.height = h; c.width = Math.max(1, Math.round(canvas.width * h / canvas.height));
+  c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+// la finestra: per ogni articolo la foto nuova accanto a quella di oggi; → { carica, scelte }
+function _tsFinestraPiano(piano, dritti, interi) {
+  const it = currentLang === 'it';
+  return new Promise(fine => {
+    const ov = document.createElement('div');
+    ov.id = 'ts-piano';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;padding:1rem;';
+    const img = src => '<img src="' + src + '" alt="" style="height:90px;max-width:130px;object-fit:contain;border-radius:4px;">';
+    const vuota = '<span style="display:inline-flex;align-items:center;justify-content:center;height:90px;width:64px;font-size:0.75rem;color:var(--text);border:1px dashed var(--border);border-radius:4px;">' + (it ? 'nessuna' : 'none') + '</span>';
+    const tipo = f => f.section === 'attaccare' ? (it ? 'Figurina per album' : 'Album sticker') : (it ? 'Figurina con retro' : 'Sticker with back');
+    // `etichetta`: per la fcr di più vignette il nome del file, con i numeri di tutte le fpa (Franco: «nella anteprima c'è
+    //  solo il numero di una delle due vignette»: la fcr nei dati porta il numero di una sola)
+    const riga = (n, nuova, f, nota, extra, etichetta) => '<div style="display:flex;align-items:center;gap:0.7rem;padding:0.45rem 0;border-bottom:1px solid var(--border);">'
+      + '<span style="min-width:2.2rem;font-weight:600;color:var(--info);">' + n + '</span>' + img(nuova)
+      + '<span style="font-size:1.2rem;">→</span>' + (f && f.img ? img(esc(cloudinaryUrl(f.img))) : f ? vuota : '')
+      + '<span style="flex:1;font-size:0.85rem;line-height:1.4;">' + (f ? '<b>' + esc(etichetta || (f.number + ' - ' + f.name)) + '</b><br><span style="color:var(--info);">' + tipo(f) + '</span>' : '') + (extra || '')
+      + (nota ? '<br>' + nota : '') + '</span></div>';
+    const notaPezzo = p => p.doppio ? '<span style="color:var(--warn);">⚠️ ' + (it ? 'già presa da un altro pezzo: non si carica' : 'already taken by another piece: not uploaded') + '</span>'
+      : p.nota === 'dedotta' ? '<span style="color:var(--warn);">🔎 ' + (it ? 'non letta (o letta male): è l\'unica figurina per album rimasta di quella figurina' : 'not read: the only one left') + '</span>'
+      : !p.art && p.nota !== 'scegli' ? '<span style="color:var(--warn);">— ' + (it ? 'non riconosciuta: solo nella cartella' : 'not recognised: folder only') + '</span>' : '';
+    const pezzoHTML = i => {
+      const p = piano.pezzi[i];
+      const sel = p.nota === 'scegli' ? '<select class="form-input" data-pezzo="' + i + '" style="max-width:22rem;padding:0.25rem 0.4rem;margin-top:0.3rem;"><option value="">' + (it ? '— scegli quale è (non letta) —' : '— choose (not read) —') + '</option>'
+        + p.opzioni.map(f => '<option value="' + esc(f.id) + '">' + esc(f.number + ' - ' + f.name) + '</option>').join('') + '</select>' : '';
+      return riga(i + 1, _tsMini(dritti[i]), p.art, notaPezzo(p), sel);
+    };
+    let h = '';
+    if (piano.vignette > 1) piano.figurine.forEach((fg, k) => {
+      const nota = fg.fcr ? '' : '<span style="color:var(--warn);">— ' + (fg.nota === 'diverse' ? (it ? 'le vignette sono di figurine con retro diverse: solo nella cartella' : 'panels of different stickers: folder only')
+                                                                       : (it ? 'figurina non riconosciuta: solo nella cartella' : 'sticker not recognised: folder only')) + '</span>';
+      h += '<div style="margin-top:0.6rem;">' + riga('▣', _tsMini(interi[k]), fg.fcr, nota, '', fg.nomeFile) + '<div style="padding-left:1.6rem;">'
+        + piano.pezzi.map((_, i) => i).filter(i => Math.floor(i / piano.vignette) === k).map(pezzoHTML).join('') + '</div></div>';
+    });
+    else h = piano.pezzi.map((_, i) => pezzoHTML(i)).join('');
+    ov.innerHTML = '<div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;max-width:760px;width:100%;max-height:90vh;display:flex;flex-direction:column;">'
+      + '<div style="padding:0.9rem 1rem 0.4rem;"><h3 style="font-family:var(--font-ui);margin:0 0 0.3rem;">☁️ ' + (it ? 'Foto da mettere sul sito' : 'Photos to put on the site') + '</h3>'
+      + '<p style="font-size:0.85rem;color:var(--info);margin:0;">' + (it ? 'A sinistra la foto tagliata, a destra quella che l\'articolo ha oggi: confermando la sostituisce (solo la foto dell\'Inventario; la foto eBay resta). I file nella cartella si scrivono in tutti e due i casi.'
+                                                                         : 'Left the cut photo, right the current one: confirming replaces it (Inventory photo only). Files are written either way.') + '</p></div>'
+      + '<div style="overflow:auto;padding:0 1rem;">' + h + '</div>'
+      + '<div style="display:flex;gap:0.6rem;justify-content:flex-end;padding:0.8rem 1rem;border-top:1px solid var(--border);">'
+      + '<button type="button" class="btn-secondary" id="ts-piano-file">' + (it ? 'Scrivi solo i file' : 'Write files only') + '</button>'
+      + '<button type="button" class="btn-primary btn-admin" id="ts-piano-carica">📁☁️ ' + (it ? 'Scrivi i file e carica sul sito' : 'Write files and upload to the site') + '</button></div></div>';
+    document.body.appendChild(ov);
+    const chiudi = carica => {
+      const scelte = new Map();
+      ov.querySelectorAll('select[data-pezzo]').forEach(s => { if (s.value) scelte.set(+s.dataset.pezzo, s.value); });
+      ov.remove(); fine({ carica, scelte });
+    };
+    ov.querySelector('#ts-piano-file').onclick = () => chiudi(false);
+    ov.querySelector('#ts-piano-carica').onclick = () => chiudi(true);
+  });
+}
+async function _tsCarica(piano, dritti, interi) {
+  const it = currentLang === 'it', lavori = [];
+  piano.pezzi.forEach((p, i) => { if (p.art && !p.doppio) lavori.push({ art: p.art, canvas: dritti[i] }); });
+  piano.figurine.forEach((fg, k) => { if (fg.fcr) lavori.push({ art: fg.fcr, canvas: interi[k] }); });
+  const serie = getData('series', []), da = [], errori = [];
+  for (let j = 0; j < lavori.length; j++) {
+    const { art, canvas } = lavori[j];
+    _tsStato((it ? 'Carico sul sito… ' : 'Uploading… ') + (j + 1) + '/' + lavori.length);
+    try {
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.95));
+      const url = await uploadToCloudinary(blob);
+      // dal record vero della serie, non dall'oggetto in memoria (che può portare campi calcolati)
+      const s = serie.find(x => x.id === art.seriesId), crudo = s && (s.items || []).find(x => x.id === art.id);
+      if (!crudo) throw new Error('articolo non trovato nella serie');
+      da.push({ ...crudo, seriesId: crudo.seriesId || art.seriesId, img: url });
+    } catch (e) { console.error('_tsCarica', art.id, e); errori.push(art.number + ' - ' + art.name); }
+  }
+  if (da.length) {
+    try {
+      await _salvaFigurineInBlocco(da);
+      da.forEach(x => { const f = getData('figurines', []).find(y => y.id === x.id); if (f) f.img = x.img; });
+    } catch (e) {
+      console.error('_tsCarica salvataggio', e);
+      return { ok: 0, errori: errori.concat(da.map(x => x.number + ' - ' + x.name)) };
+    }
+  }
+  return { ok: da.length, errori };
 }
 // ---- i nomi dei pezzi: «N - NOME» (v7.399, Franco) ----
 // Il NUMERO si legge dal riquadro nero col numero bianco (in alto a destra, a figurina dritta: si provano i quattro versi,
@@ -79768,10 +80052,15 @@ function _tsSomiglia(a, b) {
   return 1 - d[m][n] / Math.max(m, n);
 }
 // numero → nome, dalla serie: le fcr base prima, poi le fpa base per i numeri che le fcr non hanno
-function _tsNomiDellaSerie(serieId) {
-  const per = new Map();
-  ['figurines', 'attaccare'].forEach(sec => getData('figurines', [])
-    .filter(f => f && f.seriesId === serieId && (f.section || 'figurines') === sec && _eBase(f) && !f.isSlim && f.number != null && String(f.number).trim() !== '' && f.name)
+// 🔄 v7.413 - con le vignette (`fpaPrima`) il contrario: ogni vignetta è una figurina per album (Franco: «le vignette
+//    estratte sono delle fpa, corretto»), quindi prima le fpa
+// 🔄 v7.413 - `fpaPrima` può essere il numero di vignette: allora valgono solo gli articoli di figurine con quel numero di
+//    vignette (Franco: la fpa 55 letta come 7, che è di una fcr a 4 vignette, in una scansione a 2)
+function _tsNomiDellaSerie(serieId, fpaPrima) {
+  const per = new Map(), tutti = getData('figurines', []), nv = typeof fpaPrima === 'number' ? fpaPrima : 0;
+  const adatto = f => !nv || _tsVignetteAdatte(f, nv, tutti);
+  (fpaPrima ? ['attaccare', 'figurines'] : ['figurines', 'attaccare']).forEach(sec => tutti
+    .filter(f => f && f.seriesId === serieId && (f.section || 'figurines') === sec && _eBase(f) && !f.isSlim && f.number != null && String(f.number).trim() !== '' && f.name && adatto(f))
     .forEach(f => { const k = String(f.number).trim(); if (!per.has(k)) per.set(k, String(f.name).trim()); }));
   return per;
 }
@@ -79865,7 +80154,73 @@ function _tsDecidi(numeri, testi, perNum) {
   if (sicuri.length && sicuri.every(x => x.n === sicuri[0].n)) return { numero: sicuri[0].n, nome: perNum.get(sicuri[0].n), da: 'numero' };
   return null;
 }
-async function _tsLeggiPezzo(cv, w, canvas, perNum) {
+// 🆕 v7.413 - SULLE VIGNETTE NUMERO E TARGHETTA SI CERCANO DOVE STANNO (Franco: «ci sono 18 foto; ne hai rinominate 11;
+//    ne mancano 7»). 📏 Misurato sulle 7 vignette non lette della serie 4 (scansione del 17/12): (1) il riquadro nero del
+//    numero tocca il bordo scuro del disegno, e `_tsRiquadroNumero` non lo trova mai; il ritaglio fisso si porta dietro
+//    pezzi di bordo; (2) la targhetta sta più in alto che sulle fcr singole (fra l'82% e l'88% dell'altezza), e i ritagli
+//    fissi la tagliano a metà. Quindi, solo sulle vignette, due letture in più: le CIFRE (`_tsCifre`: i pezzi bianchi
+//    dell'angolo in alto a destra alti come una cifra, stretti attorno a loro) e la TARGHETTA TROVATA (`_tsTargaCercata`:
+//    nel terzo basso, il contorno scuro largo almeno il 45% e basso, rapporto 3-14), o senza, una fascia più alta.
+//    Sui 7 pezzi: cifre pulite 7 su 7, targhetta trovata intera 6 su 7 (TITO RICUCITO tocca lo sfondo scuro: lì la
+//    fascia). La lettura vera (Tesseract) non provata qui: sul PC non c'è.
+function _tsTargaCercata(cv, canvas) {
+  const W = canvas.width, H = canvas.height, y0 = Math.round(H * 0.62);
+  const zona = _tsTaglio(canvas, 0, y0, W, H - y0, 1);
+  const src = cv.imread(zona), g = new cv.Mat(), bin = new cv.Mat(), cont = new cv.MatVector(), hier = new cv.Mat();
+  cv.cvtColor(src, g, cv.COLOR_RGBA2GRAY);
+  cv.threshold(g, bin, 90, 255, cv.THRESH_BINARY_INV);
+  cv.findContours(bin, cont, hier, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
+  let best = null;
+  for (let i = 0; i < cont.size(); i++) {
+    const r = cv.boundingRect(cont.get(i)), rap = r.width / Math.max(1, r.height);
+    if (r.width < W * 0.45 || r.width > W * 0.97 || r.height < H * 0.035 || r.height > H * 0.14 || rap < 3 || rap > 14) continue;
+    if (!best || r.width * r.height > best.width * best.height) best = r;
+  }
+  [src, g, bin, cont, hier].forEach(x => x.delete());
+  if (!best) return null;
+  const mx = Math.round(best.width * 0.02), my = Math.round(best.height * 0.12);
+  return { x: best.x + mx, y: y0 + best.y + my, w: best.width - 2 * mx, h: best.height - 2 * my };
+}
+// le cifre bianche dell'angolo in alto a destra, strette attorno a loro: nere su bianco, ingrandite
+function _tsCifre(cv, canvas) {
+  const W = canvas.width, H = canvas.height, x0 = Math.round(W * 0.7), zw = W - x0, zh = Math.round(H * 0.14);
+  const zona = _tsTaglio(canvas, x0, 0, zw, zh, 1), d = zona.getContext('2d').getImageData(0, 0, zw, zh).data;
+  const m = new cv.Mat(zh, zw, cv.CV_8U);
+  for (let i = 0, o = 0; i < zw * zh; i++, o += 4) m.data[i] = d[o] > 170 && d[o + 1] > 170 && d[o + 2] > 170 ? 1 : 0;
+  const lab = new cv.Mat(), st = new cv.Mat(), ce = new cv.Mat();
+  const n = cv.connectedComponentsWithStats(m, lab, st, ce, 8, cv.CV_32S), S = st.data32S;
+  let tenuti = [];
+  for (let i = 1; i < n; i++) {
+    const x = S[i * 5], y = S[i * 5 + 1], w = S[i * 5 + 2], h = S[i * 5 + 3], a = S[i * 5 + 4];
+    if (h < zh * 0.18 || h > zh * 0.6 || w > zw * 0.3 || a < 15) continue;
+    if (x === 0 || y === 0 || x + w >= zw || y + h >= zh) continue;   // chi tocca il bordo della zona è sfondo
+    tenuti.push({ x, y, w, h });
+  }
+  [m, lab, st, ce].forEach(x => x.delete());
+  if (!tenuti.length) return null;
+  // le cifre sono alte uguali: si tengono quelle vicine alla più alta
+  const hmax = Math.max(...tenuti.map(t => t.h));
+  tenuti = tenuti.filter(t => t.h >= hmax * 0.7);
+  const xa = Math.min(...tenuti.map(t => t.x)), ya = Math.min(...tenuti.map(t => t.y));
+  const xb = Math.max(...tenuti.map(t => t.x + t.w)), yb = Math.max(...tenuti.map(t => t.y + t.h)), h = yb - ya;
+  const px = Math.max(3, Math.round(h * 0.4)), py = Math.max(2, Math.round(h / 8));
+  const c = _tsTaglio(canvas, x0 + xa - px, ya - py, xb - xa + 2 * px, h + 2 * py, 3), cx = c.getContext('2d'), im = cx.getImageData(0, 0, c.width, c.height), q = im.data;
+  for (let i = 0; i < q.length; i += 4) { const v = q[i] > 170 && q[i + 1] > 170 && q[i + 2] > 170 ? 0 : 255; q[i] = q[i + 1] = q[i + 2] = v; }
+  cx.putImageData(im, 0, 0);
+  const p = document.createElement('canvas'); p.width = c.width + 40; p.height = c.height + 40;
+  const pc = p.getContext('2d'); pc.fillStyle = '#fff'; pc.fillRect(0, 0, p.width, p.height); pc.drawImage(c, 20, 20);
+  return p;
+}
+// in bianco e nero (le lettere nere), come la seconda lettura di `_tsTarghetta`
+function _tsBiancoNero(c) {
+  const x = c.getContext('2d'), im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3 < 90 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }
+  x.putImageData(im, 0, 0);
+  return c;
+}
+// v7.413 - con `g` il verso in cui si è letto (0, 90, 270, 180): le vignette si scrivono girate così, cioè dritte;
+//    `vign`: le letture in più delle vignette (qui sopra)
+async function _tsLeggiPezzo(cv, w, canvas, perNum, vign) {
   const pulito = t => String(t || '').replace(/\D/g, '').replace(/^0+/, '');
   for (const g of [0, 90, 270, 180]) {
     const c = _tsRuota(canvas, g), numeri = [], testi = [];
@@ -79873,24 +80228,31 @@ async function _tsLeggiPezzo(cv, w, canvas, perNum) {
     const box = _tsRiquadroNumero(cv, c);
     if (box) { const d = (await w.recognize(box)).data; numeri.push({ n: pulito(d.text), c: d.confidence }); }
     { const d = (await w.recognize(_tsNumeroFisso(c))).data; numeri.push({ n: pulito(d.text), c: d.confidence }); }
+    if (vign) { const cf = _tsCifre(cv, c); if (cf) { const d = (await w.recognize(cf)).data; numeri.push({ n: pulito(d.text), c: d.confidence }); } }
     await w.setParameters({ tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZÀÈÉÌÒÙ'-. ", tessedit_pageseg_mode: '7' });
+    if (vign) {
+      const W = c.width, H = c.height, t = _tsTargaCercata(cv, c);
+      const col = t ? _tsTaglio(c, t.x, t.y, t.w, t.h, 2) : _tsTaglio(c, W * 0.06, H * 0.76, W * 0.88, H * 0.16, 2);
+      testi.push(String((await w.recognize(col)).data.text || ''));
+      if (t) testi.push(String((await w.recognize(_tsBiancoNero(_tsTaglio(c, t.x, t.y, t.w, t.h, 2)))).data.text || ''));
+    }
     testi.push(String((await w.recognize(_tsTarghetta(c, false))).data.text || ''));
     await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '7' });
     testi.push(String((await w.recognize(_tsTarghetta(c, true))).data.text || ''));
     const r = _tsDecidi(numeri, testi, perNum);
-    if (r) return r;
+    if (r) return { ...r, g };
   }
   return null;
 }
-async function _tsNomina(cv, pezzi, serieId, avanza) {
-  const perNum = _tsNomiDellaSerie(serieId);
+async function _tsNomina(cv, pezzi, serieId, avanza, fpaPrima) {
+  const perNum = _tsNomiDellaSerie(serieId, fpaPrima);
   if (!perNum.size) return pezzi.map(() => null);
   const T = await _tsTesseract(), w = await T.createWorker('eng');
   const out = [];
   try {
     for (let i = 0; i < pezzi.length; i++) {
       if (avanza) avanza(i + 1, pezzi.length);
-      try { out.push(await _tsLeggiPezzo(cv, w, pezzi[i], perNum)); } catch (e) { console.error('_tsLeggiPezzo', e); out.push(null); }
+      try { out.push(await _tsLeggiPezzo(cv, w, pezzi[i], perNum, fpaPrima)); } catch (e) { console.error('_tsLeggiPezzo', e); out.push(null); }
     }
   } finally { await w.terminate(); }
   return out;
@@ -80073,7 +80435,7 @@ function _tsTaglia(cv, bmp, opz) {
   for (const r of pezziR.slice(1)) { if (Math.abs(r.center.y - cor[cor.length - 1].center.y) < alt / 2) cor.push(r); else { righe.push(cor); cor = [r]; } }
   righe.push(cor);
   const ordinati = righe.flatMap(rg => rg.sort((a, b) => a.center.x - b.center.x));
-  const pezzi = [];
+  const pezzi = [], meta = [];
   ordinati.forEach(r => {
     const v = _tsOrdinaVertici(_tsPunti(cv, r).map(q => ({ x: q.x / f, y: q.y / f })));
     const lw = Math.round(Math.max(Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y), Math.hypot(v[3].x - v[2].x, v[3].y - v[2].y)));
@@ -80087,20 +80449,108 @@ function _tsTaglia(cv, bmp, opz) {
     const ritaglio = pezzo.roi(new cv.Rect(q.x, q.y, q.w, q.h)), tela3 = document.createElement('canvas');
     cv.imshow(tela3, ritaglio);
     pezzi.push(tela3);
+    // v7.413 - dove sta il pezzo sul controllo: i vertici in scala piccola e il ritaglio dentro il pezzo raddrizzato
+    meta.push({ V: v.map(p => ({ x: p.x * f, y: p.y * f })), q, lw, lh });
     [src, dst, M, pezzo, ritaglio].forEach(x => x.delete());
   });
-  const res = finisci(pezzi, divisi);
+  // 🆕 v7.413 - LE VIGNETTE: ogni figurina si divide in 2 o 4 (`_tsDividi`), in ordine; i tagli si disegnano sul controllo
+  const nv = (opz && opz.vignette) || 1, vign = [], tagli = [], centri = [], aMeta = [];
+  // un punto del pezzo (frazioni del pezzo ritagliato) → il controllo
+  const sulControllo = (k, u, s) => {
+    const { V, q, lw, lh } = meta[k], a = (q.x + u * q.w) / lw, b = (q.y + s * q.h) / lh;
+    const su = { x: V[0].x + a * (V[1].x - V[0].x), y: V[0].y + a * (V[1].y - V[0].y) }, giu = { x: V[3].x + a * (V[2].x - V[3].x), y: V[3].y + a * (V[2].y - V[3].y) };
+    return { x: su.x + b * (giu.x - su.x), y: su.y + b * (giu.y - su.y) };
+  };
+  if (nv > 1) {
+    pezzi.forEach((c, k) => {
+      const d = _tsDividi(c, nv), primo = vign.length + 1;
+      d.parti.forEach(p => { vign.push(p.canvas); centri.push(sulControllo(k, p.cu, p.cv)); });
+      d.tagli.forEach(t => tagli.push({ a: sulControllo(k, t.u0, t.v0), b: sulControllo(k, t.u1, t.v1), trovata: t.trovata }));
+      if (d.tagli.some(t => !t.trovata)) aMeta.push(primo === vign.length ? String(primo) : primo + '-' + vign.length);
+    });
+  }
+  const res = finisci(nv > 1 ? vign : pezzi, divisi);
+  // v7.413 - con le vignette anche le figurine intere (per la foto della fcr) e quali vignette vengono da ognuna
+  if (nv > 1) { res.figurine = pezzi.length; res.aMeta = aMeta; res.interi = pezzi; res.gruppi = pezzi.map((_, k) => Array.from({ length: nv }, (_, j) => k * nv + j)); }
   // i riquadri e i numeri sul controllo, disegnati col canvas
   const ctx = tela2.getContext('2d');
   ctx.lineWidth = 3; ctx.strokeStyle = '#ff0000'; ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const numero = (testo, x, y) => {
+    ctx.lineWidth = 6; ctx.strokeStyle = '#ffffff'; ctx.strokeText(testo, x, y);
+    ctx.fillStyle = '#ff0000'; ctx.fillText(testo, x, y);
+    ctx.lineWidth = 3; ctx.strokeStyle = '#ff0000';
+  };
   ordinati.forEach((r, i) => {
     const p = _tsPunti(cv, r);
     ctx.beginPath(); p.forEach((q, j) => j ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke();
-    ctx.lineWidth = 6; ctx.strokeStyle = '#ffffff'; ctx.strokeText(String(i + 1), r.center.x, r.center.y);
-    ctx.fillStyle = '#ff0000'; ctx.fillText(String(i + 1), r.center.x, r.center.y);
-    ctx.lineWidth = 3; ctx.strokeStyle = '#ff0000';
+    if (nv === 1) numero(String(i + 1), r.center.x, r.center.y);
   });
+  // v7.413 - con le vignette: i tagli (azzurri se la riga si è trovata, rossi a metà) e il numero di ogni vignetta
+  if (nv > 1) {
+    tagli.forEach(t => { ctx.strokeStyle = t.trovata ? '#00d0ff' : '#ff0000'; ctx.beginPath(); ctx.moveTo(t.a.x, t.a.y); ctx.lineTo(t.b.x, t.b.y); ctx.stroke(); });
+    ctx.font = 'bold 26px sans-serif';
+    centri.forEach((c, i) => numero(String(i + 1), c.x, c.y));
+  }
   return res;
+}
+// 🆕 v7.413 (Franco: «oltre a ritagliare la figurina dallo sfondo, la figurina ritagliata va poi a sua volta divisa in 2 o 4
+//    figurine … ogni figurina doppia o quadrupla vede 2 immagini a bordo giallo attaccate tra loro quindi il confine tra le 2
+//    (o 4 immagini) è sottile; ma c'è»; «quelle a 4 invece sono 2 sopra e 2 sotto … quelle a 2 … se è verticale allora le due
+//    vignette sono una sopra l'altra, se è orizzontale una affianco all'altra») - LA RIGA FRA LE VIGNETTE.
+//    In tutti e due i casi il taglio attraversa il lato lungo a metà (a 2: verticale → riga orizzontale, orizzontale →
+//    verticale; a 4: una riga per verso), quindi non serve sapere com'è girata la figurina nella scansione.
+//    La riga si cerca solo fra il 40% e il 60% del lato: per ogni posizione si conta in quanti punti lungo la riga il colore
+//    stacca da quello poco più in là da tutte e due le parti (dove ci sono i due bordi gialli), sempre nello stesso verso
+//    (più scuro, o più chiaro). La riga vera stacca per quasi tutta la sua lunghezza; un disegno solo per un pezzo.
+//    Sotto `_TS_RIGA_MINIMA` dei punti la riga non c'è: si taglia a metà, e il messaggio e il controllo lo dicono.
+//    📏 Le soglie (scarto 15 di luminosità, 1,2% del lato, 45% dei punti) sono a occhio: mai provate su scansioni vere.
+const _TS_RIGA_MINIMA = 0.45;
+// lum: luminanza (0-255) w×h per righe; asse 'x' = cerca una colonna (taglio verticale), 'y' = una riga
+function _tsRigaVignette(lum, w, h, asse) {
+  const n = asse === 'x' ? w : h, m = asse === 'x' ? h : w, px = (i, j) => asse === 'x' ? lum[j * w + i] : lum[i * w + j];
+  const k = Math.max(3, Math.round(n * 0.012)), a = Math.max(k, Math.floor(n * 0.4)), b = Math.min(n - 1 - k, Math.ceil(n * 0.6));
+  // per ogni posizione, i punti più scuri (e quelli più chiari) di tutte e due le parti: un bordo fra giallo e disegno
+  // stacca da una parte sola, e non conta
+  const qs = new Float64Array(n), qc = new Float64Array(n);
+  for (let i = a; i <= b; i++) {
+    let scuri = 0, chiari = 0;
+    for (let j = 0; j < m; j++) {
+      const v = px(i, j), s = px(i - k, j), d = px(i + k, j);
+      if (v < s - 15 && v < d - 15) scuri++; else if (v > s + 15 && v > d + 15) chiari++;
+    }
+    qs[i] = scuri / m; qc[i] = chiari / m;
+  }
+  // il verso che stacca di più, e solo quello
+  let pos = Math.round(n / 2), top = 0, quota = qs;
+  for (let i = a; i <= b; i++) {
+    if (qs[i] > top) { top = qs[i]; pos = i; quota = qs; }
+    if (qc[i] > top) { top = qc[i]; pos = i; quota = qc; }
+  }
+  if (top < _TS_RIGA_MINIMA) return { pos: Math.round(n / 2), spessore: 0, trovata: false };
+  // lo spessore: le posizioni accanto che staccano almeno la metà, al più l'1,5% del lato
+  const tetto = Math.max(1, Math.round(n * 0.015));
+  let s0 = pos, s1 = pos;
+  while (s0 - 1 >= a && pos - (s0 - 1) <= tetto && quota[s0 - 1] >= top / 2) s0--;
+  while (s1 + 1 <= b && (s1 + 1) - pos <= tetto && quota[s1 + 1] >= top / 2) s1++;
+  return { pos: Math.round((s0 + s1) / 2), spessore: Math.max(1, Math.ceil((s1 - s0 + 1) / 2)), trovata: true };
+}
+// una figurina (canvas) → { parti: [{ canvas, cu, cv }], tagli: [{ u0, v0, u1, v1, trovata }] } (frazioni del pezzo)
+// ordine: da sinistra a destra, dall'alto in basso
+function _tsDividi(canvas, nv) {
+  const W = canvas.width, H = canvas.height, d = canvas.getContext('2d').getImageData(0, 0, W, H).data, lum = new Float32Array(W * H);
+  for (let i = 0, o = 0; i < W * H; i++, o += 4) lum[i] = 0.299 * d[o] + 0.587 * d[o + 1] + 0.114 * d[o + 2];
+  const vert = nv === 4 || W >= H, oriz = nv === 4 || W < H;
+  const rx = vert ? _tsRigaVignette(lum, W, H, 'x') : null, ry = oriz ? _tsRigaVignette(lum, W, H, 'y') : null;
+  const xs = rx ? [[0, rx.pos - rx.spessore], [rx.pos + rx.spessore + (rx.spessore ? 1 : 0), W]] : [[0, W]];
+  const ys = ry ? [[0, ry.pos - ry.spessore], [ry.pos + ry.spessore + (ry.spessore ? 1 : 0), H]] : [[0, H]];
+  const parti = [];
+  ys.forEach(([y0, y1]) => xs.forEach(([x0, x1]) => {
+    parti.push({ canvas: _tsTaglio(canvas, x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0), 1), cu: (x0 + x1) / 2 / W, cv: (y0 + y1) / 2 / H });
+  }));
+  const tagli = [];
+  if (rx) tagli.push({ u0: rx.pos / W, v0: 0, u1: rx.pos / W, v1: 1, trovata: rx.trovata });
+  if (ry) tagli.push({ u0: 0, v0: ry.pos / H, u1: 1, v1: ry.pos / H, trovata: ry.trovata });
+  return { parti, tagli };
 }
 // 🆕 v7.294 (Franco: «un reminder che mi ricordi che vanno cancellate le foto orfane ma questa cancellazione vorrei poterla
 //    richiedere e gestire direttamente dal sito senza doverti interpellare») - LA SEZIONE «FOTO ORFANE». Dal browser non si può
@@ -83981,6 +84431,9 @@ function _aggiornaComandiTestata() {
   // v7.346 - «Stampa brochure» della serie, come «Modifica serie»: admin e fuori da un box
   const b4 = document.getElementById('detail-brochure-btn');
   if (b4) b4.style.display = (adm && !inBox) ? '' : 'none';
+  // v7.413 - «Taglia una scansione» con la serie di questa pagina: admin, fuori da un box, e solo dove il browser sa scrivere in una cartella
+  const b5 = document.getElementById('detail-taglia-btn');
+  if (b5) b5.style.display = (adm && !inBox && typeof window.showOpenFilePicker === 'function') ? '' : 'none';
   // 🆕 v6.641 - I DUE TASTI DELLA PAGINA PUBBLICA. La domanda non e' «sei admin?» ma
   //    «questa serie una pagina ce l'ha?», e la risposta la da' `_gscSerie()`, cioe' la
   //    stessa funzione che decide quali pagine il generatore scrive.
