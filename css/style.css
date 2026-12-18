@@ -2488,10 +2488,11 @@ footer {
      modalità modifica sono .btn-barra-admin, che questa lista non ha mai nascosto. */
   /* 🔄 v7.312 - e dentro «Copie doppie» (`#admin-doppioni`): dal telefono la apre solo l'admin, dalla voce del panino */
   /* 🔄 v7.414 - e dentro «📢 Annunci» (`#admin-annunci`), uscita da «Copie doppie»: i suoi tasti c'erano già dal telefono */
-  .btn-admin:not(.admin-anche-telefono):not(#bulk-edit-view *):not(#page-newsletter *):not(#admin-doppioni *):not(#admin-annunci *),
-  .tbl-btn-edit:not(.admin-anche-telefono):not(#bulk-edit-view *):not(#page-newsletter *):not(#admin-doppioni *):not(#admin-annunci *),
+  /* 🔄 v7.415 - e nella pagina «📢 Annunci» del venditore (`#page-annunci`): 👁 e ✏️ della tabella (il 🗑️ lì non c'è) */
+  .btn-admin:not(.admin-anche-telefono):not(#bulk-edit-view *):not(#page-newsletter *):not(#admin-doppioni *):not(#admin-annunci *):not(#page-annunci *),
+  .tbl-btn-edit:not(.admin-anche-telefono):not(#bulk-edit-view *):not(#page-newsletter *):not(#admin-doppioni *):not(#admin-annunci *):not(#page-annunci *),
   /* 🔄 v7.378 (Franco: «Elimina dal telefono sì») - anche «Elimina» in fondo alla scheda porta .admin-anche-telefono */
-  .tbl-btn-del:not(.admin-anche-telefono):not(#bulk-edit-view *):not(#page-newsletter *):not(#admin-doppioni *):not(#admin-annunci *) { display: none !important; }
+  .tbl-btn-del:not(.admin-anche-telefono):not(#bulk-edit-view *):not(#page-newsletter *):not(#admin-doppioni *):not(#admin-annunci *):not(#page-annunci *) { display: none !important; }
 
   /* vista tabellare disattivata su telefono: il selettore sparisce
      (la guardia JS in index.html riporta alla griglia chi ci arriva restringendo la finestra) */
