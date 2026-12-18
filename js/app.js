@@ -1,7 +1,16 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
-// v7.414 - Modificati index.html (per la versione) e js/app.js. «CREA COPIA» (Franco: «metti il bottone "Aggiungi copia" -
+// v7.415 - Modificati index.html, js/app.js e css/style.css. IL VENDITORE VEDE E MODIFICA GLI ANNUNCI (Franco: «l'account
+//          di tipo Venditore, puo creare annunci ma non puo vedere gli annunci esistenti. no. deve vedere e modificare gli
+//          annunci esistenti, oltre che crearne»; scelte: tutti gli annunci, cancellare no, «Pagina sua»). La voce «📢
+//          Annunci» del venditore apre la pagina `#page-annunci` (`renderAnnunciVenditore`): i tre tasti per creare (via la
+//          finestrella `annunci-venditore-modal`) e la tabella della console, filtri e «+ Aggiungi annuncio» compresi; il
+//          🗑️ solo all'admin (`_annDisegna`, `_annElimina`). Dal telefono 👁 e ✏️ restano (style.css, `#page-annunci`).
+//          Sul server: `venditore_uids/{authUid}` (`_venditoreSulServer`, dal Salva della scheda dell'utente) e le regole
+//          Firestore nuove in sicurezza/firestore.rules, DA INCOLLARE NELLA CONSOLE FIREBASE: finché non ci sono, il
+//          venditore vede gli annunci ma non li salva.
+// v7.414 -Modificati index.html (per la versione) e js/app.js. «CREA COPIA» (Franco: «metti il bottone "Aggiungi copia" -
 //          rinominandolo in "Crea copia", gia nella form di lettura»; «Lascia pure il tasto … sopra all'elenco delle copie
 //          esistenti»; «metti anche un tasto "Crea copia" nella tabella delle copie … da li prima mi devi chiedere Serie, TDA
 //          e articolo di partenza»). Scheda dell'articolo, sezione Copie: il tasto sta SOPRA la tabellina, in modifica (aggiunge
@@ -33338,7 +33347,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.414';
+const JS_VERSION = 'v7.415';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -38593,7 +38602,7 @@ function _caroselloEntitaDopo(quale, scorriPrima) {
 
 function showPage(page) {
   try { _spegniLinguetteVersioni(); } catch (e) {}   // v7.390 - le riaccende il ridisegno della pagina, se serve
-  const protectedPages = ['catalog', 'blog', 'classifica', 'wantlist', 'profile', 'newsletter', 'wishlist', 'unsubscribe', 'lamialista', 'brochure'];   // v7.160; v7.347 brochure
+  const protectedPages = ['catalog', 'blog', 'classifica', 'wantlist', 'profile', 'newsletter', 'wishlist', 'unsubscribe', 'lamialista', 'brochure', 'annunci'];   // v7.160; v7.347 brochure; v7.415 annunci
   if (protectedPages.includes(page) && !currentUser) {
     openAuth('login');
     return;
@@ -38606,6 +38615,8 @@ function showPage(page) {
   // 📌 Il pulsante nascosto non e' una difesa: e' un modo di non offrire una cosa, non di negarla.
   const adminPages = ['newsletter'];
   if (adminPages.includes(page) && !currentUser.isAdmin) { showPage('home'); return; }
+  // v7.415 - la pagina degli annunci solo a chi può farli (venditore; l'admin passa alla console in `renderAnnunciVenditore`)
+  if (page === 'annunci' && !_puoAnnunci()) { showPage('home'); return; }
   // v7.399 (Franco: «per ora il quiz nascondilo agli utenti») - il Quiz solo all'admin, anche da riga di comando
   if (page === 'quiz' && !_qzVisibile(currentUser)) { showPage('home'); return; }   // v7.404: admin e utenti pilota
   // Traccia la pagina da cui si arriva, per poter tornare indietro dal profilo
@@ -38676,6 +38687,7 @@ function showPage(page) {
   if (page === 'wantlist') renderWantlist();
   if (page === 'lamialista') renderMiaLista();   // v7.160
   if (page === 'brochure') renderBrochure();   // v7.347
+  if (page === 'annunci') renderAnnunciVenditore();   // v7.415
   if (page === 'quiz') renderQuiz();   // v7.395 - per tutti, anche senza accesso (Franco: «tutti i visitatori»)
   if (page === 'newsletter') { renderNewsletterUsers(); renderEmailLog(); }
   if (page === 'wishlist') renderWishlist();
@@ -44668,6 +44680,30 @@ function renderAdminFotoAnnuncio() {
     '<div id="annunci-tabella" style="font-size:0.85rem;color:var(--text);">' + (it ? 'Carico gli annunci…' : 'Loading…') + '</div>';
   _annCarica();
 }
+// 🆕 v7.415 (Franco: «l'account di tipo Venditore, puo creare annunci ma non puo vedere gli annunci esistenti. no. deve
+//    vedere e modificare gli annunci esistenti, oltre che crearne»; scelte: «Tutti» gli annunci, cancellare «No», «Pagina
+//    sua») - LA PAGINA «📢 ANNUNCI» DEL VENDITORE (`#page-annunci`): in alto i tre tasti per creare (quelli della finestrella
+//    di prima), sotto la tabella degli annunci della console, coi filtri, «+ Aggiungi annuncio», 👁 e ✏️; niente 🗑️
+//    (`_annDisegna`). Gli stessi id della console (`annunci-filtri`, `annunci-tabella`): il venditore la console non la
+//    apre, e l'admin qui non arriva (`apriAnnunciNav` lo porta alla console). Scrivere gli annunci gli è permesso dal
+//    server (`venditore_uids`, regole Firestore), non da questa pagina.
+function renderAnnunciVenditore() {
+  const box = document.getElementById('annunci-pagina');
+  if (!box) return;
+  if (currentUser?.isAdmin) { showAdminTab('annunci'); return; }
+  if (!_puoAnnunci()) { box.innerHTML = ''; return; }
+  const it = currentLang === 'it';
+  box.innerHTML = '<h1 class="titolo-pagina" style="font-family:var(--font-ui);font-size:1.9rem;margin-bottom:0.6rem;">📢 ' + (it ? 'Annunci' : 'Listings') + '</h1>'
+    + '<div class="fa-tasti" style="margin-bottom:0.4rem;">'
+    + '<button class="btn-primary" onclick="_faApri()">' + (it ? '📸 Crea foto per annuncio album' : '📸 Create album listing photos') + '</button>'
+    + '<button class="btn-primary" onclick="_fmApri()">' + (it ? '🗂️ Crea annuncio più album' : '🗂️ Create multi-album listing') + '</button>'
+    + '<button class="btn-primary" onclick="apriCollage()">' + (it ? '🖼️ Crea annuncio da collage' : '🖼️ Create listing from collage') + '</button>'
+    + '</div>'
+    + '<h4 style="font-family:var(--font-ui);margin:2rem 0 0.6rem;">📋 ' + (it ? 'Annunci in corso' : 'Current listings') + '</h4>'
+    + '<div id="annunci-filtri" style="display:flex;flex-direction:column;gap:1rem;margin:0.4rem 0 0.9rem;width:70%;"></div>'
+    + '<div id="annunci-tabella" style="font-size:0.85rem;color:var(--text);">' + (it ? 'Carico gli annunci…' : 'Loading…') + '</div>';
+  _annCarica();
+}
 
 // ============================================================
 // 🆕 v7.209 (Franco: «una nuova funzionalità admin, chiamata "Collage foto"»; «"Quante foto devi unire?"»; «"Da dove le
@@ -44739,22 +44775,10 @@ function apriAnnunciNav() {
   //    `tel-solo-ann` non serve più (dal telefono la regola guarda `#admin-annunci.active`, style.css)
   if (currentUser?.isAdmin) { showAdminTab('annunci'); return; }
   if (!_puoAnnunci()) return;
-  const it = currentLang === 'it';
-  document.getElementById('annunci-venditore-modal')?.remove();
-  const ov = document.createElement('div');
-  ov.className = 'modal-overlay';
-  ov.id = 'annunci-venditore-modal';
-  ov.innerHTML = '<div class="modal" style="max-width:520px;width:94vw;">' +
-    '<div class="modal-header"><h2 class="modal-title">📢 ' + (it ? 'Annunci' : 'Listings') + '</h2>' +
-    '<button type="button" class="modal-close" onclick="document.getElementById(\'annunci-venditore-modal\').remove()">✕</button></div>' +
-    '<div style="padding:0 1.2rem 1.4rem;"><p style="font-size:0.85rem;color:var(--text);margin-bottom:0.9rem;line-height:1.5;">' +
-      (it ? 'Le foto si scaricano e basta: sul sito non si salva niente.' : 'Photos are only downloaded: nothing is saved on the site.') + '</p>' +
-    '<div class="fa-tasti">' +
-      '<button class="btn-primary" onclick="document.getElementById(\'annunci-venditore-modal\').remove();_faApri()">' + (it ? '📸 Crea foto per annuncio album' : '📸 Create album listing photos') + '</button>' +
-      '<button class="btn-primary" onclick="document.getElementById(\'annunci-venditore-modal\').remove();_fmApri()">' + (it ? '🗂️ Crea annuncio più album' : '🗂️ Create multi-album listing') + '</button>' +   // v7.349
-      '<button class="btn-primary" onclick="document.getElementById(\'annunci-venditore-modal\').remove();apriCollage()">' + (it ? '🖼️ Crea annuncio da collage' : '🖼️ Create listing from collage') + '</button>' +
-    '</div></div></div>';
-  document.body.appendChild(ov);
+  // 🔄 v7.415 (Franco: il venditore «deve vedere e modificare gli annunci esistenti»; «Pagina sua») - al venditore la
+  //    pagina `#page-annunci` (`renderAnnunciVenditore`): i tre tasti per creare stanno lì, sopra la tabella.
+  //    🗑️ Via la finestrella `annunci-venditore-modal` coi tre tasti (v7.247, v7.349).
+  showPage('annunci');
 }
 // 🆕 v7.312 (Franco: «da mobile vorrei l'accesso alle copie; aggiungi una voce di menu sotto annunci, che riprende la
 //    linguetta admin») - la voce «🧾 Copie doppie» del panino fa quello che fa la linguetta `#ml-linguetta`: la sezione
@@ -47622,7 +47646,8 @@ function _annDisegna() {
             // 🔄 v7.337 (Franco: «da mobile ... il tasto clona, toglilo dalla lista; lasciamo in form di dettaglio»,
             //    anche per gli annunci) - dal telefono niente ⧉ nella riga: si clona dalla finestra dell'annuncio
             + (_isMobileViewport() ? '' : '<button type="button" class="tbl-btn tbl-btn-edit" style="font-size:1.05rem;font-weight:bold;line-height:1;padding:3px 8px;" title="' + (it ? 'Clona' : 'Clone') + '" onclick="_annClona(' + i + ')">&#10697;</button> ')
-            + '<button type="button" class="tbl-btn tbl-btn-del" title="' + (it ? 'Elimina' : 'Delete') + '" onclick="_annElimina(' + i + ')">🗑️</button>'
+            // 🔄 v7.415 (Franco, sul venditore: cancellare «No») - il 🗑️ solo all'admin
+            + (currentUser?.isAdmin ? '<button type="button" class="tbl-btn tbl-btn-del" title="' + (it ? 'Elimina' : 'Delete') + '" onclick="_annElimina(' + i + ')">🗑️</button>' : '')
           + '</td></tr>';
       }).join('')
     + '</tbody></table></div>';
@@ -48330,7 +48355,7 @@ function _annPrecedente(i) {
 async function _annElimina(i) {
   const it = currentLang === 'it';
   const r = _annRighe[i];
-  if (!r) return;
+  if (!r || !currentUser?.isAdmin) return;   // v7.415 - il venditore non cancella
   const ok = await _finestraConferma({
     titolo: '🗑️ ' + (it ? 'Eliminare questo annuncio ?' : 'Delete this listing?'),
     testo: (r.sito || '') + ' · ' + (r.titolo || ''),
@@ -94276,6 +94301,23 @@ async function saveEditUser() {
   closeModal('edit-user-modal');
   renderAdminUsers();
   toast(currentLang === 'it' ? 'Utente aggiornato !' : 'User updated !', 'success');
+  await _venditoreSulServer(users[idx]);   // v7.415
+}
+// 🆕 v7.415 (Franco: il venditore «deve vedere e modificare gli annunci esistenti, oltre che crearne») - LA LISTA DEI
+//    VENDITORI SUL SERVER, `venditore_uids/{authUid}`, come `admin_uids`: le regole Firestore lasciano scrivere
+//    `settings/annunci` all'admin e a chi è in questa lista. Il campo `venditore` del documento dell'utente non basta: quel
+//    documento l'utente lo può riscrivere da sé. La lista la scrive solo l'admin, salvando la scheda dell'utente; tolto
+//    «Venditore», la riga se ne va. Se le regole non la conoscono ancora, lo dice e basta: l'utente è già salvato.
+async function _venditoreSulServer(u) {
+  if (!u || !u.authUid) return;
+  const it = currentLang === 'it';
+  try {
+    if (u.venditore === true) await fsSave('venditore_uids', { id: u.authUid, nome: u.username || null });
+    else await fsDelete('venditore_uids', u.authUid);
+  } catch (e) {
+    console.error('_venditoreSulServer', e);
+    toast((it ? '⚠️ Utente salvato, ma la lista dei venditori sul server no (regole Firestore da aggiornare ?): ' : '⚠️ User saved, but not the server list of sellers: ') + (e?.message || e), 'error');
+  }
 }
 
 async function deleteUser(userId) {
