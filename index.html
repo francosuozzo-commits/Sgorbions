@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.413">
+<link rel="stylesheet" href="css/style.css?v=7.414">
 
 
 <style>
@@ -1012,7 +1012,7 @@ body.qz-nascosto #qz-linguetta { display: none !important; }
 .admin-gruppo { font-family: var(--font-ui); font-size: 1.05rem; color: var(--info); margin: 0 0 0.6rem; }
 .admin-gruppo + .admin-tabs { margin-bottom: 1.4rem; }
 /* v7.393 - dal telefono la console mostra solo Copie doppie o Brochure: anche i due titoli restano spenti, come la barra */
-@media (max-width: 860px) { #admin-panel:has(#admin-doppioni.active) > .admin-gruppo, #admin-panel:has(#admin-brochure.active) > .admin-gruppo { display: none !important; } }
+@media (max-width: 860px) { #admin-panel:has(#admin-doppioni.active) > .admin-gruppo, #admin-panel:has(#admin-brochure.active) > .admin-gruppo, #admin-panel:has(#admin-annunci.active) > .admin-gruppo { display: none !important; } }
 @media (min-width: 861px) and (max-width: 2099px) {
   #linguette .wz-ling-corta > span, #mcl-linguetta .wz-ling-corta > span { display: none; }
   .ver-linguetta:not(:hover):not(:focus-visible) .ver-ling-testo { display: none; }
@@ -4896,6 +4896,9 @@ di tutte le serie</button>
              Errori, Eventi, Foto orfane, Messaggi, Risorse, Segnalazioni, Utenti. La console si apre ancora su «Utenti». -->
         <h3 class="admin-gruppo">🗂️ Dati per amministratore</h3>
         <div class="admin-tabs">
+          <!-- 🆕 v7.414 (Franco: «il tab "Annunci" togliamolo dalla sezione "Copie doppie"; che sia un tab con una pari dignità
+               di "Copie doppie"») - in ordine alfabetico, prima di Attività utenti -->
+          <button class="admin-tab" onclick="adminTab('annunci')">📢 Annunci</button>
           <button class="admin-tab" onclick="adminTab('attivita')">👣 Attività utenti</button>
           <button class="admin-tab" onclick="adminTab('email')" data-i18n="admin.email.tab">✉️ Comunicazioni</button>
           <button class="admin-tab" onclick="adminTab('doppioni')">🧾 Copie doppie</button>
@@ -5277,20 +5280,24 @@ di tutte le serie</button>
              è quello di prima (`#admin-doppioni-tda`), il secondo è la vecchia sezione «Set doppi», con dentro i suoi due
              tab di sempre (MANCOLISTE e DETTAGLI SET DOPPI, `_mlVista`). `#admin-mancoliste` non è più una sezione
              (niente `admin-section`): è il contenitore del secondo tab, con gli stessi id di prima. -->
+        <!-- 🆕 v7.414 (Franco: «il tab "Annunci" togliamolo dalla sezione "Copie doppie"; che sia un tab con una pari dignità
+             di "Copie doppie"») - LA SEZIONE «📢 ANNUNCI», di nuovo sua (come dalla v7.182 alla v7.275): la disegna
+             `renderAdminFotoAnnuncio`. Gli id di dentro restano quelli (`#admin-fotoannuncio`, `-box`). Dal telefono la
+             console si vede solo su di lei, entrando dalla voce «📢 Annunci» del panino (style.css). -->
+        <div id="admin-annunci" class="admin-section">
+          <h3 style="font-family:var(--font-ui);margin:0 0 0.8rem;">📢 Annunci</h3>
+          <div id="admin-fotoannuncio">
+            <div><div id="admin-fotoannuncio-box"></div></div>
+          </div>
+        </div>
         <div id="admin-doppioni" class="admin-section">
           <h3 style="font-family:var(--font-ui);margin:0 0 0.4rem;">🧾 Copie doppie</h3>
           <!-- 🔄 v7.276 (Franco: «vorrei fondere i due tab degli Annunci e delle Copie doppie; fai un tab unico chiamato
-               "Copie doppie" con dentro 2 tab»; poi: «tutti allo stesso livello») - TRE TAB: ANNUNCI (la vecchia sezione
-               «📢 Annunci», v7.182, stessi id ma non più `admin-section`), poi i due di prima. -->
+               "Copie doppie" con dentro 2 tab»; poi: «tutti allo stesso livello») - TRE TAB: ANNUNCI, poi i due di prima.
+               🔄 v7.414 - ANNUNCI esce (sezione sua, `#admin-annunci`): restano i due tab di prima -->
           <div class="cd-schede" style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:0.25rem;border-bottom:2px solid var(--accent);margin:0.4rem 0 1rem;">
-            <button class="admin-subtab" data-cd-vista="ann" onclick="_cdVista('ann')">ANNUNCI</button>
             <button class="admin-subtab active" data-cd-vista="el" onclick="_cdVista('el')">COPIE DOPPIE ELEMENTI STRUTTURATI</button>
             <button class="admin-subtab" data-cd-vista="set" onclick="_cdVista('set')">SET DOPPI</button>
-          </div>
-          <!-- 🆕 v7.182 - «FOTO ANNUNCIO»: la disegna `renderAdminFotoAnnuncio`, lo strumento si apre in una finestra sua.
-               La classe `active` la mette `_cdVista('ann')`: dal telefono la console si vede solo lì (css, v7.221). -->
-          <div id="admin-fotoannuncio" style="display:none;">
-            <div><div id="admin-fotoannuncio-box"></div></div>
           </div>
           <div id="cd-vista-el"><div id="admin-doppioni-tda"></div></div>
           <!-- 🆕 v7.254 - LA SEZIONE «MANCOLISTE» (v7.255 «Set doppi»): la disegna `renderAdminMancoliste` -->
@@ -7903,7 +7910,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.413"></script>
+<script src="js/app.js?v=7.414"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7927,7 +7934,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.413'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.414'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
