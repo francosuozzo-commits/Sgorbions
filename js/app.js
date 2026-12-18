@@ -1,6 +1,45 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.414 - Modificati index.html (per la versione) e js/app.js. «CREA COPIA» (Franco: «metti il bottone "Aggiungi copia" -
+//          rinominandolo in "Crea copia", gia nella form di lettura»; «Lascia pure il tasto … sopra all'elenco delle copie
+//          esistenti»; «metti anche un tasto "Crea copia" nella tabella delle copie … da li prima mi devi chiedere Serie, TDA
+//          e articolo di partenza»). Scheda dell'articolo, sezione Copie: il tasto sta SOPRA la tabellina, in modifica (aggiunge
+//          la riga vuota, come prima) e in lettura (apre la finestra della copia vuota, `_copiaCrea`; il Salva della finestra
+//          aggiunge la copia e ridisegna la sezione, `_copieRinfrescaScheda`). ELENCO COPIE della console: «+ Crea copia»
+//          accanto ad «Azzera filtri» (anche senza copie), finestrella Serie / Tipologia articolo / Articolo (`_cdCreaChiedi`),
+//          poi la stessa finestra. `_copiaApri(artId, null)` = copia nuova.
+//          Poi IL TOTALE DELLA COPIA (Franco: «un campo chiamato Totale … dopo il campo Addizionale … in sola lettura …
+//          la somma di "Iniziale" ed "Addizionale"; esponiamolo anche nella vista tabellare delle copie»): `_copiaTotale`,
+//          calcolato e mai salvato; nella finestra della copia dopo Addizionale (`cp-totale`, segue quello che si scrive,
+//          `_cpTotaleAggiorna`); nell'ELENCO COPIE colonna «Totale» dopo «Add +», ordinabile.
+//          Poi (Franco: «la sezione Copie, della form dell'articolo, mostrala già aperta»): `_copieInRiga` la disegna
+//          aperta col tab acceso, in lettura e in modifica; il clic la chiude come prima.
+//          Poi (Franco: «il tasto Crea copia mettilo prima della tabellina delle copie e deve essere arancio admin; anche il
+//          tasto "Azzera filtri"»): nell'ELENCO COPIE «+ Crea copia» sotto i filtri, subito sopra la tabella; tutti e due
+//          `btn-barra-admin pieno`.
+//          Poi «CREA ANNUNCIO» DELLA COPIA (Franco: «mettilo invece nella barra in alto della copia; sempre visibile gia in
+//          sola lettura; mettilo inoltre nella tabella delle copie, accanto ai 3 tasti già presenti»): nella testata della
+//          finestra, prima del N. copia (via dal tab Annunci; il clone lo toglie); nell'ELENCO COPIE 🏷️ dopo 👁 ✏️ ⧉, anche
+//          dal telefono. Creato l'annuncio, l'ELENCO si ridisegna.
+//          Poi (Franco: «il campo "N. copia" mettiamolo tutto a sx … Non troppo lontano da "Copia"»): nella testata della
+//          finestra «N. copia» subito dopo il titolo; a destra «Crea annuncio» e la ✕.
+//          Poi «📢 ANNUNCI» TORNA UNA SEZIONE DELLA CONSOLE (Franco: «il tab "Annunci" togliamolo dalla sezione "Copie
+//          doppie"; che sia un tab con una pari dignità di "Copie doppie"»): `#admin-annunci` con tab suo nei «Dati per
+//          amministratore» (primo, in ordine alfabetico), `adminTab('annunci')` → `renderAdminFotoAnnuncio`; via il tab
+//          ANNUNCI di «Copie doppie» (`_cdVista` senza 'ann'). `apriAnnunciNav` apre la sezione; dal telefono la console si
+//          vede solo su di lei (style.css, via `tel-solo-ann`), e i suoi tasti restano (`:not(#admin-annunci *)`). Modificato
+//          anche css/style.css.
+//          Poi «PRENDI DESCRIZIONI DA ALTRO ARTICOLO» (era «Preleva descrizioni da altra versione», v7.288; Franco: «usiamo
+//          quello li ma rinominalo …; e come prima domanda chiedi anche la serie … come default value metti la serie
+//          corrente»; «Conferma» e poi la domanda «se copiare tutti i titoli e descrizioni per tutti gli account venditore»;
+//          «non ha senso in lettura … solo in modifica»): il tasto dentro la sezione «Titoli, descrizioni …», sotto il
+//          titolo, solo in modifica; finestrella Serie + Articolo (`_prelevaTestiOpzioni`, `_prelevaTestiSerie`),
+//          «Conferma» → `_finestraConferma` → le caselle (le scrive il Salva della scheda).
+//          Poi, nella scheda dell'articolo, accanto al tab «🧾 Copie» il TAB «📢 ANNUNCI» (Franco: «il tab lo lasci chiamato
+//          "Copie" e aggiungi un altro tab chiamato "Annunci" dove mostri gli annunci esistenti per quell'articolo»), solo
+//          admin, lettura e modifica: `_copieInRiga(…, artId)`, `_copieAnnunciTab`, `_copieAnnunciTabRiempi` (N. copia, Sito,
+//          Venditore, Titolo, Prezzo, Link; 👁 apre l'annuncio in sola lettura). Un tab alla volta (`_copieTabSegna`).
 // v7.413 - Modificati index.html (per la versione) e js/app.js. 🐞 Quiz, LA COPERTURA TOLTA A MANO SI CANCELLA (difetto
 //          annotato alla v7.412): `_qzTargheSalva` saltava l'articolo senza targhetta né numero, e quella salvata restava
 //          nel database. Ora le tolte a mano stanno in `_qzTg.tolte` / `_qzTg.tolteNum` e il Salva toglie `nomeBox` /
@@ -33299,7 +33338,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.413';
+const JS_VERSION = 'v7.414';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -44696,7 +44735,9 @@ function _puoAnnunci() { return !!(currentUser && (currentUser.isAdmin || curren
 function apriAnnunciNav() {
   // 🔄 v7.276 - Annunci è il tab ANNUNCI di «🧾 Copie doppie» (Franco: «fai un tab unico chiamato "Copie doppie"»)
   // 🔄 v7.312 - `tel-solo-ann`: dal telefono, entrando da qui, di «Copie doppie» si vede solo Annunci (regola in style.css)
-  if (currentUser?.isAdmin) { document.getElementById('admin-panel')?.classList.add('tel-solo-ann'); _cdVistaEntrando = 'ann'; showAdminTab('doppioni'); return; }
+  // 🔄 v7.414 (Franco: «il tab "Annunci" togliamolo dalla sezione "Copie doppie"») - la sezione «📢 Annunci» della console;
+  //    `tel-solo-ann` non serve più (dal telefono la regola guarda `#admin-annunci.active`, style.css)
+  if (currentUser?.isAdmin) { showAdminTab('annunci'); return; }
   if (!_puoAnnunci()) return;
   const it = currentLang === 'it';
   document.getElementById('annunci-venditore-modal')?.remove();
@@ -65039,8 +65080,7 @@ function _famEbayLettura(d, it, idBox) {
     + (pieno(a) ? '<span style="margin-left:0.35rem;color:var(--accent);">●</span>' : '') + '</button>';
   return '<div id="' + (idBox || 'fam-ebay-lettura') + '" style="background:var(--card2);border-radius:10px;padding:0.75rem 0.9rem;margin:0 0 0.8rem;">'
     + (idBox ? '<div style="font-size:0.88rem;font-weight:700;color:var(--info);margin-bottom:0.4rem;">✍️ ' + (d.fotoDi ? (it ? 'Titoli, descrizioni e struttura foto per account' : 'Titles, descriptions and photo layout per account') : (it ? 'Titoli e descrizioni per account' : 'Titles and descriptions per account')) + '</div>'
-      : '<div style="font-size:0.88rem;font-weight:700;color:var(--info);margin-bottom:0.4rem;">🏷️ Ebay: <span style="color:var(--text);">' + (d.forSale ? (it ? 'sì' : 'yes') : 'no') + '</span></div>')
-    // v7.252 - le linguette nello stesso ordine della finestra: prima chi ha testi (`_testiAccountInOrdine`)
+      : '<div style="font-size:0.88rem;font-weight:700;color:var(--info);margin-bottom:0.4rem;">🏷️ Ebay: <span style="color:var(--text);">' + (d.forSale ? (it ? 'sì' : 'yes') : 'no') + '</span></div>')    // v7.252 - le linguette nello stesso ordine della finestra: prima chi ha testi (`_testiAccountInOrdine`)
     + '<div style="display:flex;gap:0.2rem;border-bottom:1px solid var(--border);margin-bottom:0.6rem;">' + _testiAccountInOrdine(t, d.fotoScritte).map(lin).join('') + '</div>'
     + _testiAccountInOrdine(t, d.fotoScritte).map((a, i) => '<div class="fam-el-pannello" data-account="' + a + '"' + (i === 0 ? '' : ' style="display:none;"') + '>'
       // 🔄 v7.323 (Franco: «cambia l'ordine dei campi: titolo ita, descrizione ita, titolo eng, descrizione eng») - prima la
@@ -79664,6 +79704,9 @@ function adminTab(tab) {
   if (tab === 'brochure') renderAdminBrochure();
   if (tab === 'quiz') renderAdminQuiz();   // v7.395 (Franco: il Quiz Sgorbions)
   // 🗑️ v7.276 - qui c'era il ramo `fotoannuncio`: «📢 Annunci» è diventato il tab ANNUNCI di «Copie doppie» (`_cdVista('ann')`)
+  // 🆕 v7.414 (Franco: «il tab "Annunci" togliamolo dalla sezione "Copie doppie"; che sia un tab con una pari dignità») -
+  //    di nuovo una sezione sua, `#admin-annunci`
+  if (tab === 'annunci') renderAdminFotoAnnuncio();
   // 🗑️ v7.267 - qui c'era il ramo `mancoliste`: Set doppi è diventato il secondo tab di «Copie doppie», e quello che
   //    faceva entrando (ordine per Quantità, riapertura del suo tab) lo fa `_cdVista('set')`
   if (tab === 'punteggi') renderAdminPunteggi();
@@ -82299,13 +82342,30 @@ function _collegatiInRiga(html) {
 //    tab «🧾 Copie» apre e chiude il contenuto, che nasce chiuso; non dipende dai tab in alto. Il contenitore tiene il suo
 //    id di prima (`figdetail-tab-doppi` in lettura, `fe-tab-doppi` in modifica), e in modifica le caselle restano nel DOM
 //    anche chiuse: il «Salva» della scheda le legge come prima. Senza contenuto la sezione non c'è.
-function _copieInRiga(dentro, idDiv) {
+// 🆕 v7.414 (Franco: «il tab lo lasci chiamato "Copie" e aggiungi un altro tab chiamato "Annunci" dove mostri gli annunci
+//    esistenti per quell'articolo») - `artId` (facoltativo): con l'admin, accanto a «🧾 Copie» il tab «📢 Annunci»
+//    (`#fig-detail-annunci`, nasce chiuso, si riempie al primo clic: `_copieAnnunciTabRiempi`). Un tab alla volta: aprirne
+//    uno chiude l'altro; il clic su quello acceso lo chiude, come prima.
+function _copieInRiga(dentro, idDiv, artId) {
   const el = document.getElementById('fig-detail-copie');
   if (!el) return;
   if (!dentro) { el.innerHTML = ''; return; }
+  const it = currentLang === 'it', ann = !!(currentUser?.isAdmin && artId);
+  // 🔄 v7.414 (Franco: «la sezione Copie, della form dell'articolo, mostrala già aperta. Ora per aprire devo cliccarci
+  //    sopra») - nasce APERTA (tab acceso), in lettura e in modifica; il clic la chiude e la riapre come prima
   el.innerHTML = '<div style="display:flex;gap:0.5rem;border-bottom:1px solid var(--border);margin:1rem 0;">'
-    + '<button type="button" id="fig-detail-copie-btn" onclick="_copieApriChiudi()" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🧾 ' + (currentLang === 'it' ? 'Copie' : 'Copies') + '</button></div>'
-    + '<div id="' + idDiv + '" style="display:none;">' + dentro + '</div>';
+    + '<button type="button" id="fig-detail-copie-btn" onclick="_copieApriChiudi()" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid var(--accent);background:transparent;color:var(--accent);font-weight:600;font-size:0.85rem;cursor:pointer;">🧾 ' + (it ? 'Copie' : 'Copies') + '</button>'
+    + (ann ? '<button type="button" id="fig-detail-annunci-btn" data-art="' + esc(artId) + '" onclick="_copieAnnunciTab()" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-weight:400;font-size:0.85rem;cursor:pointer;">📢 ' + (it ? 'Annunci' : 'Listings') + '</button>' : '')
+    + '</div>'
+    + '<div id="' + idDiv + '">' + dentro + '</div>'
+    + (ann ? '<div id="fig-detail-annunci" style="display:none;"></div>' : '');
+}
+// v7.414 - accende o spegne un tab della sezione
+function _copieTabSegna(btn, su) {
+  if (!btn) return;
+  btn.style.borderBottomColor = su ? 'var(--accent)' : 'transparent';
+  btn.style.color = su ? 'var(--accent)' : 'var(--text)';
+  btn.style.fontWeight = su ? '600' : '400';
 }
 function _copieApriChiudi() {
   const el = document.getElementById('fig-detail-copie');
@@ -82314,11 +82374,61 @@ function _copieApriChiudi() {
   if (!div) return;
   const apri = div.style.display === 'none';
   div.style.display = apri ? '' : 'none';
-  if (btn) {
-    btn.style.borderBottomColor = apri ? 'var(--accent)' : 'transparent';
-    btn.style.color = apri ? 'var(--accent)' : 'var(--text)';
-    btn.style.fontWeight = apri ? '600' : '400';
+  _copieTabSegna(btn, apri);
+  // v7.414 - aperte le copie, il tab Annunci si chiude
+  const ann = document.getElementById('fig-detail-annunci');
+  if (apri && ann) { ann.style.display = 'none'; _copieTabSegna(document.getElementById('fig-detail-annunci-btn'), false); }
+}
+function _copieAnnunciTab() {
+  const box = document.getElementById('fig-detail-annunci'), btn = document.getElementById('fig-detail-annunci-btn');
+  if (!box || !btn) return;
+  const apri = box.style.display === 'none';
+  box.style.display = apri ? '' : 'none';
+  _copieTabSegna(btn, apri);
+  if (!apri) return;
+  const el = document.getElementById('fig-detail-copie');
+  const div = el && el.querySelector('#figdetail-tab-doppi, #fe-tab-doppi');
+  if (div) div.style.display = 'none';
+  _copieTabSegna(document.getElementById('fig-detail-copie-btn'), false);
+  _copieAnnunciTabRiempi(btn.dataset.art);
+}
+// gli annunci dell'articolo (`articoloId`), di tutte le sue copie: N. copia, Sito, Venditore, Titolo, Prezzo, link; 👁 apre
+//    l'annuncio in sola lettura. Gli annunci si leggono se non sono ancora stati letti (come la colonna Annunci delle copie).
+async function _copieAnnunciTabRiempi(artId) {
+  const box = document.getElementById('fig-detail-annunci');
+  if (!box) return;
+  const it = currentLang === 'it';
+  if (!_annLetti) {
+    box.innerHTML = '<p style="color:var(--text);font-size:0.85rem;font-style:italic;">' + (it ? 'Leggo gli annunci…' : 'Reading the listings…') + '</p>';
+    try {
+      const d = (await fsGetAll('settings')).find(x => x.id === 'annunci');
+      _annRighe = (d && Array.isArray(d.righe)) ? d.righe : [];
+      _annRighe.forEach(r => { if (r.sito === 'Subito') r.sito = 'Subito.it'; });   // come `_annCarica`
+      _annLetti = true;
+    } catch (e) {
+      console.error('_copieAnnunciTabRiempi', e);
+      box.innerHTML = '<p style="color:var(--warn);font-size:0.85rem;">⚠️ ' + (it ? 'Non riesco a leggere gli annunci: ' : 'Cannot read the listings: ') + esc(String(e?.message || e)) + '</p>';
+      return;
+    }
   }
+  const figs = new Map((getData('figurines', []) || []).map(f => [f.id, f]));
+  const qui = _annRighe.map((r, i) => ({ r, i })).filter(x => x.r && x.r.articoloId === artId);
+  if (!qui.length) { box.innerHTML = '<p style="color:var(--text);font-size:0.85rem;font-style:italic;">' + (it ? 'Nessun annuncio per questo articolo.' : 'No listings for this item.') + '</p>'; return; }
+  const n = x => parseInt(String(_annVisto(x.r, 'n', figs) ?? '').trim(), 10);
+  qui.sort((a, b) => ((Number.isFinite(n(a)) ? n(a) : 1e9) - (Number.isFinite(n(b)) ? n(b) : 1e9)) || String(a.r.sito || '').localeCompare(String(b.r.sito || ''), 'it') || String(a.r.account || '').localeCompare(String(b.r.account || ''), 'it'));
+  const th = t => '<th style="text-transform:none;letter-spacing:0;text-align:center;color:var(--info);white-space:nowrap;">' + t + '</th>';
+  const td = (v, s) => '<td style="' + _copieCella + (s || '') + '">' + v + '</td>';
+  box.innerHTML = '<div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px;"><table class="data-table" id="fig-annunci-tabella" style="width:100%;">'
+    + '<thead><tr>' + th('') + th(it ? 'N. copia' : 'Copy no.') + th(it ? 'Sito' : 'Site') + th(it ? 'Venditore' : 'Seller') + th(it ? 'Titolo' : 'Title') + th(it ? 'Prezzo' : 'Price') + th('Link') + '</tr></thead><tbody>'
+    + qui.map(x => {
+        const r = x.r, nc = _annVisto(r, 'n', figs);
+        return '<tr>' + td('<button type="button" class="tbl-btn tbl-btn-edit" style="font-size:0.95rem;line-height:1;padding:2px 6px;" title="' + (it ? 'Apri l\'annuncio in sola lettura' : 'Open the listing read-only') + '" onclick="_annApriFinestra(' + x.i + ',true)">&#128065;</button>', 'text-align:center;')
+          + td(esc(String(nc ?? '') || '—'), 'text-align:center;') + td(esc(r.sito || '—')) + td(esc(r.account || '—'))
+          + td(esc(r.titolo || '—'), 'white-space:normal;')
+          + td(_annVuoto(r.prezzo) ? '—' : esc(it ? String(r.prezzo).replace('.', ',') : String(r.prezzo)), 'text-align:right;white-space:nowrap;')
+          + td(r.link ? '<a href="' + esc(r.link) + '" target="_blank" rel="noopener" style="color:var(--info);">🔗</a>' : '—', 'text-align:center;') + '</tr>';
+      }).join('')
+    + '</tbody></table></div>';
 }
 function _collegatiSoloNelGenerale(tab) {
   const el = document.getElementById('fig-detail-collegati');
@@ -84031,7 +84141,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
       // 🗑️ v7.409 - qui stava il contenuto del tab «🛒 Ebay» (`venditaRows`, v7.322): non si mostra più
       (_quizTab ? '<div id="figdetail-tab-quiz" style="display:none;">' + _qzTabArtHTML(f) + '</div>' : '') +   // v7.402 · v7.411: coi sotto-tab
       _sfogliaCodaDetail() + _codaAzioniDetail(bottomButtons);
-    _copieInRiga(_doppi1 ? _bloccoDoppiLettura(f) : '', 'figdetail-tab-doppi');   // v7.312
+    _copieInRiga(_doppi1 ? _bloccoDoppiLettura(f) : '', 'figdetail-tab-doppi', f.id);   // v7.312 · v7.414: + il tab Annunci
     // v6.103 - dopo l'innerHTML, altrimenti i due contenitori non esistono ancora.
     if (f.forSale) riempiEbayVistaLettura(f);
   } else {
@@ -84053,7 +84163,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
       + '<div id="figdetail-tab-generale">' + (typeof _rigaRotellinaHTML === 'function' ? _rigaRotellinaHTML(_vociRotellinaScheda(f)) : '') + rows.join('') + '</div>'   // v7.392: la rotellina
       + (_pagLett2 ? '<div id="figdetail-tab-pagine" style="display:none;">' + _pagLett2 + '</div>' : '')
       + _sfogliaCodaDetail() + _codaAzioniDetail(bottomButtons);
-    _copieInRiga(_doppi2 ? _bloccoDoppiLettura(f) : '', 'figdetail-tab-doppi');   // v7.312
+    _copieInRiga(_doppi2 ? _bloccoDoppiLettura(f) : '', 'figdetail-tab-doppi', f.id);   // v7.312 · v7.414: + il tab Annunci
   }
   _collegatiInRiga(_collegatiLettura);   // v7.306 - per tutti e due i rami
   // 🆕 v6.966 - il markup c'e' (in tutti e due i rami): si riempie il campo Personaggio.
@@ -86334,12 +86444,11 @@ function renderAdminDoppioni() {
 let _cdVistaEntrando = null;   // v7.276 - il tab con cui `adminTab('doppioni')` apre (la linguetta 📢 Annunci: 'ann')
 function _cdVista(v) {
   document.querySelectorAll('#admin-doppioni .cd-schede .admin-subtab').forEach(b => b.classList.toggle('active', b.dataset.cdVista === v));
-  const el = document.getElementById('cd-vista-el'), set = document.getElementById('admin-mancoliste'), ann = document.getElementById('admin-fotoannuncio');
+  // 🗑️ v7.414 - via il tab ANNUNCI (`'ann'`): è tornato una sezione sua della console, `#admin-annunci`
+  const el = document.getElementById('cd-vista-el'), set = document.getElementById('admin-mancoliste');
   if (el) el.style.display = v === 'el' ? '' : 'none';
   if (set) set.style.display = v === 'set' ? '' : 'none';
-  if (ann) { ann.style.display = v === 'ann' ? '' : 'none'; ann.classList.toggle('active', v === 'ann'); }
   if (v === 'set') { _ml.col = 'quante'; _ml.verso = 'giu'; _mlVista(_ml.vista || 'ml'); }
-  else if (v === 'ann') renderAdminFotoAnnuncio();
   else {
     // 🐛 v7.276 (Franco: «dentro al tab COPIE DOPPIE, quando entro c'è sempre il filtro fatto alla visita precedente») -
     //    i filtri dell'ELENCO COPIE (`_cdFiltro`, v7.265) restavano in memoria fino al ricaricamento della pagina: entrando
@@ -86474,6 +86583,26 @@ function _cdRighe() {
   const sBreve = id => { const s = sMap.get(id); return s ? _nomeSerieCard(s, true) : '—'; };
   return { righe, sNome, nomeVer, sBreve };
 }
+// 🆕 v7.414 (Franco: «crea un campo chiamato Totale … in sola lettura. Deve essere automaticamente popolato con la somma di
+//    "Iniziale" ed "Addizionale"») - IL TOTALE DI UNA COPIA: si calcola sempre, non si salva (così non resta mai indietro).
+//    Uno solo dei due scritto = quello; nessuno = null. Arrotondato ai centesimi (0,1 + 0,2 non fa 0,30000000000000004)
+function _copiaTotale(c) {
+  const n = v => (v === null || v === undefined || v === '' || !Number.isFinite(+v)) ? null : +v;
+  const a = n(c && c.iniziale), b = n(c && c.addizionale);
+  if (a === null && b === null) return null;
+  return Math.round(((a || 0) + (b || 0)) * 100) / 100;
+}
+// il Totale a schermo: in italiano con la virgola, come Iniziale e Add + nell'ELENCO
+function _copiaTotaleTesto(t) {
+  return t == null ? '' : (currentLang === 'it' ? String(t).replace('.', ',') : String(t));
+}
+// nella finestra della copia: il Totale segue quello che si scrive in Iniziale e Addizionale
+function _cpTotaleAggiorna() {
+  const v = id => document.getElementById(id), box = v('cp-totale');
+  if (!box) return;
+  const num = el => { const x = el ? parseFloat(String(el.value).replace(',', '.')) : NaN; return Number.isFinite(x) ? x : null; };
+  box.value = _copiaTotaleTesto(_copiaTotale({ iniziale: num(v('cp-iniziale')), addizionale: num(v('cp-addizionale')) }));
+}
 // le colonne: chiave, titolo e valore per ordinare (numeri come numeri, testi come testi; '' = vuoto, in fondo)
 const _CD_COLONNE = [
   { k: 'serie', it: 'Serie', en: 'Series', val: x => x.sOrd },
@@ -86495,6 +86624,8 @@ const _CD_COLONNE = [
   // v7.267 (Franco: «"Addizionale" … esposto nelle 2 tabelle delle copie, dopo il campo "Iniziale"»)
   // 🔄 v7.275 (Franco: «la colonna "Addizionale", nelle tabelle … chiamala "Add +"») - solo il titolo della colonna
   { k: 'addizionale', it: 'Add +', en: 'Add +', val: x => x.c.addizionale == null ? '' : x.c.addizionale, centro: true },
+  // 🆕 v7.414 (Franco: «un campo chiamato Totale … dopo il campo Addizionale … esponiamolo anche nella vista tabellare delle copie»)
+  { k: 'totale', it: 'Totale', en: 'Total', val: x => _copiaTotale(x.c) ?? '', centro: true },
   // v7.267 (Franco: «nella tabella ELENCO COPIE manca il campo "Voto"»); 🔄 v7.283 (Franco: «metti la colonna Voto dopo la colonna Add+»)
   { k: 'voto', it: 'Voto', en: 'Rating', val: x => typeof x.c.qualita === 'number' ? x.c.qualita : '', centro: true },
   // v7.269 (Franco: «aggiungere la colonna Finale, dopo Addizionale, riportante il valore Finale degli annunci»)
@@ -86509,7 +86640,13 @@ function _cdInterno() {
   const righe = tutte.filter(x => _cdPassa(x));
   const testa = '<h4 style="font-family:var(--font-ui);margin:2rem 0 0.5rem;color:var(--info);">🧾 ' + (it ? 'ELENCO COPIE' : 'COPIES LIST') + ' ('
     + (righe.length === tutte.length ? righe.length : righe.length + ' / ' + tutte.length) + ')</h4>';   // v7.264 (Franco: «diventa "Elenco copie", ma comunque scrivilo tutto maiuscolo»)
-  if (!tutte.length) return testa + '<p style="font-size:0.85rem;color:var(--muted);font-style:italic;">' + (it ? 'Nessuna copia doppia scritta.' : 'No duplicate copies yet.') + '</p>';
+  // 🆕 v7.414 (Franco: «metti anche un tasto "Crea copia" nella tabella delle copie … da li prima mi devi chiedere Serie,
+  //    TDA e articolo di partenza») - senza copie resta solo lui (se no non se ne potrebbe creare la prima)
+  // 🔄 v7.414 (Franco: «il tasto Crea copia mettilo prima della tabellina delle copie e deve essere arancio admin») - era
+  //    accanto ad «Azzera filtri»: ora sotto i filtri, subito sopra la tabella; arancio admin come i tasti della finestra
+  const creaCopia = '<button type="button" class="btn-barra-admin pieno" id="cd-crea-btn" onclick="_cdCreaChiedi()" style="font-size:0.82rem;padding:0.3rem 1rem;">+ ' + (it ? 'Crea copia' : 'Create copy') + '</button>';
+  if (!tutte.length) return testa + '<div style="margin-bottom:0.6rem;">' + creaCopia + '</div>'
+    + '<p style="font-size:0.85rem;color:var(--muted);font-style:italic;">' + (it ? 'Nessuna copia doppia scritta.' : 'No duplicate copies yet.') + '</p>';
   // i riquadri dei filtri, vestiti come quelli degli annunci (titolo azzurro sul bordo)
   const nomeArt = new Map(tutte.map(x => [x.articolo, x.nome]));   // v7.267: il Nome/Numero della colonna
   const etichetta = { serie: sBreve, tipo: k => _aggNomeTipo(k), versione: nomeVer, articolo: id => nomeArt.get(id) || id,   // v7.267: nomi brevi
@@ -86525,7 +86662,8 @@ function _cdInterno() {
   //    l'altro, ognuno un <details> chiuso; quelli aperti li ricorda `_cdFiltriAperti` (ogni clic ridisegna tutto)
   const tel = _isMobileViewport();
   const filtri = '<div style="display:flex;flex-direction:column;gap:0.9rem;margin-bottom:1rem;width:' + (tel ? '100%' : '70%') + ';">'
-    + '<div><button type="button" class="btn-primary" onclick="_cdAzzera()" style="font-size:0.82rem;padding:0.3rem 1rem;">' + (it ? 'Azzera filtri' : 'Reset filters') + '</button></div>'
+    // 🔄 v7.414 (Franco: «anche il tasto "Azzera filtri" deve essere arancio admin»)
+    + '<div><button type="button" class="btn-barra-admin pieno" id="cd-azzera-btn" onclick="_cdAzzera()" style="font-size:0.82rem;padding:0.3rem 1rem;">' + (it ? 'Azzera filtri' : 'Reset filters') + '</button></div>'
     + (() => {
       const box = k => {
         const voci = _cdVoci(tutte, k);
@@ -86569,7 +86707,8 @@ function _cdInterno() {
   // 🔄 v7.279 (Franco: «Il valore "Versione standard" io lo vedo ancora su una riga») - quello è il NOME dell'album, colonna Nome/Numero: lì vale per i nomi «Versione …»
   const verCella = t => { const p = String(t).trim().split(/\s+/); return p.length === 2 ? esc(p[0]) + '<br>' + esc(p[1]) : esc(t); };
   // v7.264 (Franco: «il campo "Condizioni" fallo più lungo») - la tabella fino a fine pagina, lo spazio in più a Condizioni
-  return testa + filtri + '<div id="copie-doppie-lista" style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;">'
+  return testa + filtri + '<div style="margin-bottom:0.6rem;">' + creaCopia + '</div>'   // v7.414: «prima della tabellina»
+    + '<div id="copie-doppie-lista" style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;">'
     // 🔄 v7.317 (Franco: «il trittico di bottoni visualizza modifica clona mettilo a inizio riga invece che a fine riga»)
     + '<tr><th style="' + th + '"></th>' + _CD_COLONNE.map(c => '<th style="' + th + al(c) + (c.rosso ? 'color:var(--danger);' : '') + 'cursor:pointer;user-select:none;" onclick="_cdOrdina(\'' + c.k + '\')" title="' + (it ? 'Ordina' : 'Sort') + '">'
       + (it ? (tel && c.itTel) || c.it : (tel && c.enTel) || c.en) + (_cdOrdine.col === c.k ? (_cdOrdine.su ? ' ▲' : ' ▼') : '') + '</th>').join('')
@@ -86589,6 +86728,10 @@ function _cdInterno() {
         //    dettaglio») - dal telefono niente ⧉ qui: si clona dalla finestra della copia
         + (tel ? '' : '<button type="button" class="tbl-btn tbl-btn-edit" style="font-size:1.05rem;font-weight:bold;line-height:1;padding:3px 8px;" title="' + (it ? 'Clona' : 'Clone') + '"'
         + ' onclick="_copiaClona(\'' + esc(x.f.id) + '\',\'' + esc(x.chiave) + '\')">&#10697;</button>')
+        // 🆕 v7.414 (Franco: «mettilo inoltre nella tabella delle copie, accanto ai 3 tasti già presenti») - «Crea annuncio»
+        //    della finestra della copia (`_cpCreaAnnuncio`: Sito, Account, Finale), la copia come è salvata
+        + ' <button type="button" class="tbl-btn tbl-btn-edit" data-cd-crea-ann style="' + (tel ? 'font-size:0.85rem;line-height:1;padding:2px 5px;' : 'font-size:1.05rem;line-height:1;padding:3px 8px;') + '" title="' + (it ? 'Crea annuncio' : 'Create listing') + '"'
+        + ' onclick="_cpCreaAnnuncio(\'' + esc(x.f.id) + '\',\'' + esc(x.chiave) + '\')">🏷️</button>'
       + '</td>'
       + '<td style="' + td + 'white-space:nowrap;">' + esc(x.nomeSerie) + '</td>'
       + '<td style="' + td + 'white-space:nowrap;">' + esc(x.nomeTipo) + '</td>'
@@ -86601,6 +86744,7 @@ function _cdInterno() {
       + '<td data-cd="mancanti" style="' + td + 'text-align:center;white-space:nowrap;color:var(--danger);font-weight:600;">' + esc(x.c.mancanti == null ? '' : String(x.c.mancanti)) + '</td>'
       + '<td style="' + td + 'text-align:center;white-space:nowrap;">' + esc(x.c.iniziale == null ? '' : (it ? String(x.c.iniziale).replace('.', ',') : String(x.c.iniziale))) + '</td>'
       + '<td data-cd="addizionale" style="' + td + 'text-align:center;white-space:nowrap;">' + esc(x.c.addizionale == null ? '' : (it ? String(x.c.addizionale).replace('.', ',') : String(x.c.addizionale))) + '</td>'   // v7.267
+      + '<td data-cd="totale" style="' + td + 'text-align:center;white-space:nowrap;">' + esc(_copiaTotaleTesto(_copiaTotale(x.c))) + '</td>'   // v7.414: Iniziale + Add +
       // 🔄 v7.283 (Franco: «metti la colonna Voto dopo la colonna Add+»); `data-cd` segna le colonne nate nella v7.267
       + '<td data-cd="voto" style="' + td + 'text-align:center;white-space:nowrap;">' + esc(_copiaQualitaTesto(x.c.qualita)) + '</td>'
       // v7.269 - il Finale degli annunci della copia; più valori (annunci salvati prima del controllo) in arancio, tutti
@@ -87048,7 +87192,8 @@ function _cpTab(tab) {
 }
 function _copiaApri(artId, chiave, sola) {
   const it = currentLang === 'it';
-  const art = _articoloVivo(artId), c = _annTrovaCopia(art, chiave);
+  // v7.414 - `chiave` null = una copia nuova, vuota (`_copiaCrea`): la finestra si disegna da una copia senza campi
+  const art = _articoloVivo(artId), c = chiave === null ? (art ? {} : null) : _annTrovaCopia(art, chiave);
   // 🐞 v7.268 (Franco: «ho l'errore in dettaglio; dice "Copia non trovata…"») - la causa vera era l'indice vecchio (vedi
   //    `_saveFigurineItem`). Resta un caso legittimo: l'ELENCO disegnato prima che la scheda dell'articolo riscrivesse le
   //    sue copie (una copia vecchia senza id si riconosce per posizione, `#i`, e il Salva della scheda le dà un id e le
@@ -87070,11 +87215,18 @@ function _copiaApri(artId, chiave, sola) {
   // 🔄 v7.327 (Franco: «la form di una copia … è molto piccola; farla grande quanto la form di dettaglio di un articolo») -
   //    era 620px; ora la misura della scheda dell'articolo dal PC (`#fig-detail-modal .modal`, style.css)
   ov.innerHTML = '<div class="modal" style="max-width:min(1320px, 97vw);width:97vw;">'
-    + '<div class="modal-header"><h2 class="modal-title">' + (sola ? (it ? 'Copia' : 'Copy') : (it ? 'Modifica copia' : 'Edit copy')) + '</h2>'
     // 🔄 v7.279 (Franco: «il campo N.copia mettilo in alto sulla riga della x, accanto alla x»)
-    + '<div style="display:flex;align-items:center;gap:0.5rem;">'
+    // 🔄 v7.414 (Franco: «il campo "N. copia" mettiamolo tutto a sx. Ora è tutto a dx. Non troppo lontano da "Copia"») - a
+    //    sinistra, subito dopo il titolo; a destra restano «Crea annuncio» e la ✕
+    + '<div class="modal-header"><div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">'
+    + '<h2 class="modal-title" style="margin-right:1rem;">' + (sola ? (it ? 'Copia' : 'Copy') : (it ? 'Modifica copia' : 'Edit copy')) + '</h2>'
     + '<label for="cp-n" class="detail-label" style="margin:0;white-space:nowrap;">' + (it ? 'N. copia' : 'Copy no.') + '</label>'
-    + '<input id="cp-n" class="form-input" type="number" min="0" step="1" value="' + (c.n ?? '') + '" style="width:5rem;"' + dis + '>'
+    + '<input id="cp-n" class="form-input" type="number" min="0" step="1" value="' + (c.n ?? '') + '" style="width:5rem;"' + dis + '></div>'
+    + '<div style="display:flex;align-items:center;gap:0.5rem;">'
+    // 🔄 v7.414 (Franco: «Il tasto "Crea annuncio", che si trova nel tab "Annunci" di una copia, mettilo invece nella barra in
+    //    alto della copia; sempre visibile gia in sola lettura») - era in cima al tab Annunci (v7.337): ora nella testata,
+    //    accanto alla ✕, da ogni tab. Legge la copia come è salvata; una copia nuova (clone) non ce l'ha
+    + '<button type="button" class="btn-barra-admin pieno" id="cp-crea-annuncio" style="margin-right:0.6rem;white-space:nowrap;" onclick="_cpCreaAnnuncio(\'' + esc(artId) + '\',\'' + esc(chiave) + '\')">🏷️ ' + (it ? 'Crea annuncio' : 'Create listing') + '</button>'
     + '<button type="button" class="modal-close" onclick="document.getElementById(\'copia-modal\').remove()">✕</button></div></div>'
     // 🆕 v7.310 (Franco: «nella scheda della copia di un articolo, Foto e Annunci devono essere 2 tab a parte; metti tutti
     //    gli altri campi in un primo tab di nome "Generale"») - `_cpTab`; si apre sul Generale
@@ -87087,9 +87239,12 @@ function _copiaApri(artId, chiave, sola) {
     // 🔄 v7.281 (Franco: «Voto da dopo Addizionale») - prima stava in testa alla riga
     + '<div style="display:flex;gap:0.8rem;flex-wrap:wrap;">'
     + '<div style="flex:1;min-width:5.5rem;">' + lab(it ? 'Iniziale' : 'Initial')
-    + '<input id="cp-iniziale" class="form-input" type="number" step="any" value="' + (c.iniziale ?? '') + '"' + dis + '></div>'
+    + '<input id="cp-iniziale" class="form-input" type="number" step="any" value="' + (c.iniziale ?? '') + '"' + dis + ' oninput="_cpTotaleAggiorna()"></div>'
     + '<div style="flex:1;min-width:5.5rem;">' + lab(it ? 'Addizionale' : 'Additional')
-    + '<input id="cp-addizionale" class="form-input" type="number" step="any" value="' + (c.addizionale ?? '') + '"' + dis + '></div>'
+    + '<input id="cp-addizionale" class="form-input" type="number" step="any" value="' + (c.addizionale ?? '') + '"' + dis + ' oninput="_cpTotaleAggiorna()"></div>'
+    // 🆕 v7.414 (Franco: «Totale … dopo il campo Addizionale … in sola lettura») - Iniziale + Addizionale, non si salva
+    + '<div style="flex:1;min-width:5.5rem;">' + lab(it ? 'Totale' : 'Total')
+    + '<input id="cp-totale" class="form-input" type="text" disabled value="' + esc(_copiaTotaleTesto(_copiaTotale(c))) + '"></div>'
     + '<div style="flex:1;min-width:5.5rem;">' + lab(it ? 'Voto' : 'Rating')
     + '<select id="cp-qualita" class="form-select"' + dis + '><option value="">—</option>'
       + _COPIA_QUALITA.map(q => '<option value="' + q + '"' + (c.qualita === q ? ' selected' : '') + '>' + _copiaQualitaTesto(q) + '</option>').join('')
@@ -87122,7 +87277,7 @@ function _copiaApri(artId, chiave, sola) {
     + '<div id="cp-tab-annunci" style="display:none;">'
     // 🔄 v7.337 (Franco: «il tasto "Crea annuncio" mettilo dentro al tab, non sotto ai tab») - stava fra i tasti in fondo,
     //    visibile da tutti i tab; ora in cima al tab Annunci (anche in sola lettura). Il clone toglie il tab, e il tasto con lui.
-    + '<div style="margin:0.3rem 0 0.4rem;"><button type="button" class="btn-barra-admin pieno" id="cp-crea-annuncio" onclick="_cpCreaAnnuncio(\'' + esc(artId) + '\',\'' + esc(chiave) + '\')">🏷️ ' + (it ? 'Crea annuncio' : 'Create listing') + '</button></div>'
+    // 🗑️ v7.414 - qui stava «Crea annuncio»: ora è nella testata della finestra
     + '<div id="cp-annunci">' + lab(it ? 'Annunci' : 'Listings')
     + '<table style="border-collapse:collapse;"><tr>' + _copiaCellaAnnunci(artId, chiave, null, 'riga') + '</tr></table></div>' + _copieAnnunciDopo()
     // 🔄 v7.337 (Franco: «il campo "Venditore (per i testi dell'annuncio)" mettilo nel tab "Annunci", sotto alla lista degli
@@ -87250,6 +87405,7 @@ async function _cpCreaAnnuncioSalva(artId, chiave) {
     await _annScrivi(_annRighe.concat([riga]));
     v('cp-crea-ann-modal')?.remove();
     toast(it ? '✅ Annuncio creato.' : '✅ Listing created.', 'success');
+    _cdDisegna();   // v7.414: dall'ELENCO COPIE (tasto 🏷️ della riga) la colonna Annunci mostra subito quello nuovo
   } catch (e) {
     console.error('_cpCreaAnnuncioSalva', e);
     bottone.disabled = false;
@@ -87391,11 +87547,13 @@ function _copiaClonaQui(artId) {
   // 🔄 v7.289 (Franco: «si vanno lasciati vuoti anche loro») - anche Condizioni e Mancanti; le Condizioni hanno lo strato colorato da rifare
   ['cp-qualita', 'cp-iniziale', 'cp-addizionale', 'cp-mancanti', 'cp-condizioni'].concat(_COPIA_ALBUM.map(d => 'cp-al-' + d.k)).forEach(id => { if (v(id)) v(id).value = ''; });
   if (v('cp-condizioni')) _condColora(v('cp-condizioni'));
+  _cpTotaleAggiorna();   // v7.414: Iniziale e Addizionale vuoti, il Totale con loro
   _cpFotoSvuota();
   v('cp-annunci')?.remove();
   // v7.310 - un clone non ha annunci: via anche il loro tab, e si torna sul Generale
   v('cp-tab-annunci')?.remove();
   v('cp-tab-btn-annunci')?.remove();
+  v('cp-crea-annuncio')?.remove();   // v7.414: ora sta nella testata, e un clone non salvato non crea annunci
   ['fotoEbay', 'fotoVinted', 'fotoSubito'].forEach(k => v('cp-crea-ann-sito-' + k)?.remove());   // v7.337: un clone non salvato non crea annunci
   _cpTab('generale');
   v('cp-clona')?.remove();
@@ -87410,6 +87568,72 @@ function _copiaClonaQui(artId) {
 function _copiaClona(artId, chiave) {
   _copiaApri(artId, chiave);
   _copiaClonaQui(artId);
+}
+// 🆕 v7.414 (Franco: «"Crea copia", gia nella form di lettura»; dall'ELENCO COPIE «prima mi devi chiedere Serie, TDA e
+//    articolo di partenza») - LA FINESTRA DELLA COPIA, VUOTA: la stessa del clone (Salva aggiunge una copia in fondo, con un
+//    id suo; N. copia obbligatorio), ma da una copia senza campi. Le tendine dell'articolo restano: si può ancora cambiare.
+function _copiaCrea(artId) {
+  const it = currentLang === 'it';
+  if (!_articoloVivo(artId)) { toast(it ? '⚠️ Articolo non trovato: ricarica la pagina.' : '⚠️ Item not found.', 'error'); return; }
+  _copiaApri(artId, null);
+  if (!document.getElementById('copia-modal')) return;
+  _copiaClonaQui(artId);
+  const t = document.querySelector('#copia-modal .modal-title');
+  if (t) t.textContent = it ? 'Nuova copia' : 'New copy';
+  _cpCambiaArticolo(artId);   // la Versione dell'articolo, che `_copiaApri` legge dall'ELENCO (una copia nuova non c'è)
+  const st = document.getElementById('cp-stato');
+  if (st) st.textContent = it ? 'Copia nuova: con Salva si aggiunge alle copie dell’articolo scelto.' : 'New copy: Save adds it to the chosen item’s copies.';
+}
+// 🆕 v7.414 - dopo il Salva della finestra, la sezione Copie della scheda aperta IN LETTURA sullo stesso articolo si
+//    ridisegna (aperta se lo era). In modifica no: lì le copie sono caselle, e il Salva della scheda le riscrive tutte.
+function _copieRinfrescaScheda(artId) {
+  const div = document.getElementById('figdetail-tab-doppi');
+  const f = artId && _currentDetailFigId === artId ? _articoloVivo(artId) : null;
+  if (!div || !f) return;
+  div.innerHTML = _bloccoDoppiLettura(f);
+  _copieAnnunciRiempi();
+}
+// 🆕 v7.414 - dall'ELENCO COPIE: prima Serie, Tipologia articolo e Articolo (le tendine a cascata della copia), poi «Avanti»
+//    apre la finestra della copia nuova su quell'articolo
+function _cdCreaChiedi() {
+  const it = currentLang === 'it';
+  document.getElementById('cd-crea-modal')?.remove();
+  const ov = document.createElement('div');
+  ov.className = 'modal-overlay';
+  ov.id = 'cd-crea-modal';
+  const sel = (id, lab, opz, ch) => '<label for="' + id + '" class="detail-label" style="display:block;margin:0.7rem 0 0.25rem;">' + lab + '</label>'
+    + '<select id="' + id + '" class="form-select" onchange="' + ch + '">' + opz + '</select>';
+  ov.innerHTML = '<div class="modal" style="max-width:520px;">'
+    + '<div class="modal-header"><h2 class="modal-title">' + (it ? 'Crea copia' : 'Create copy') + '</h2>'
+    + '<button type="button" class="modal-close" onclick="document.getElementById(\'cd-crea-modal\').remove()">✕</button></div>'
+    + '<p style="font-size:0.85rem;color:var(--text);margin:0 0 0.3rem;">' + (it ? 'Di quale articolo è la copia ?' : 'Which item is the copy of?') + '</p>'
+    + sel('cdc-serie', it ? 'Serie' : 'Series', '<option value="">' + (it ? '— scegli —' : '— choose —') + '</option>'
+      + _annSerie().map(s => '<option value="' + esc(s.id) + '">' + esc(_nomeSerieTendina(s)) + '</option>').join(''), '_cdCreaCambia(\'serie\')')
+    + sel('cdc-tipo', it ? 'Tipologia articolo' : 'Item type', _cpOpzioniTipologia('', null), '_cdCreaCambia(\'tipo\')')
+    + sel('cdc-articolo', it ? 'Articolo' : 'Item', _cpOpzioniArticolo('', null, null), '_cdCreaCambia(\'articolo\')')
+    + '<div style="display:flex;gap:0.6rem;justify-content:flex-end;margin-top:1.1rem;">'
+    + '<button type="button" class="btn-secondary" onclick="document.getElementById(\'cd-crea-modal\').remove()">' + (it ? 'Annulla' : 'Cancel') + '</button>'
+    + '<button type="button" class="btn-barra-admin pieno" id="cdc-avanti" disabled style="opacity:0.4;" onclick="_cdCreaAvanti()">' + (it ? 'Avanti →' : 'Next →') + '</button>'
+    + '</div></div>';
+  document.body.appendChild(ov);
+}
+function _cdCreaCambia(cosa) {
+  const v = id => document.getElementById(id);
+  if (cosa === 'serie') {
+    v('cdc-tipo').innerHTML = _cpOpzioniTipologia(v('cdc-serie').value, null);
+    v('cdc-articolo').innerHTML = _cpOpzioniArticolo(v('cdc-serie').value, null, null);
+  } else if (cosa === 'tipo') {
+    v('cdc-articolo').innerHTML = _cpOpzioniArticolo(v('cdc-serie').value, v('cdc-tipo').value, null);
+  }
+  const ok = !!v('cdc-articolo').value, b = v('cdc-avanti');
+  b.disabled = !ok;
+  b.style.opacity = ok ? '' : '0.4';
+}
+function _cdCreaAvanti() {
+  const id = (document.getElementById('cdc-articolo') || {}).value;
+  if (!id) return;
+  document.getElementById('cd-crea-modal')?.remove();
+  _copiaCrea(id);
 }
 // v7.267 - `chiave` null = copia nuova (un clone): si aggiunge in fondo, con un id suo
 // v7.268 - `passo` (-1 / 1): dopo il salvataggio si apre la copia prima / dopo dell'ELENCO, presa PRIMA di ridisegnarlo
@@ -87492,6 +87716,8 @@ async function _copiaSalva(artId, chiave, passo) {
     toast(artDest ? (it ? '✅ Copia salvata su «' + _annNomeArticolo(artDest) + '»' + (annSposta.length ? ', con ' + annSposta.length + ' annunci.' : '.') : '✅ Copy saved on «' + _annNomeArticolo(artDest) + '».')
       : (it ? '✅ Copia salvata.' : '✅ Copy saved.'), 'success');
     _cdDisegna();
+    _copieRinfrescaScheda(artDest ? artDest.id : artId);   // v7.414: la scheda in lettura dietro la finestra
+    if (artDest) _copieRinfrescaScheda(artId);
     if (vicina) _copiaApri(vicina[0], vicina[1]);
     if (resta) {
       const dove = artDest ? artDest.id : artId;
@@ -87753,11 +87979,13 @@ function _copiePerNumero(f) {
 }
 function _copieEditHTML(f) {
   const it = currentLang === 'it';
+  // 🔄 v7.414 (Franco: «"Aggiungi copia" - rinominandolo in "Crea copia"»; «sopra all'elenco delle copie esistenti») - era
+  //    sotto la tabellina; fa la stessa cosa di prima (la riga vuota)
   return '<div class="detail-row" style="flex-direction:column;align-items:stretch;gap:0.4rem;"><span class="detail-label">' + (it ? 'Copie' : 'Copies') + '</span>'
+    + '<div><button type="button" class="btn-primary btn-admin" style="font-size:0.82rem;padding:0.3rem 0.8rem;" onclick="_copiaAggiungi()">+ ' + (it ? 'Crea copia' : 'Create copy') + '</button></div>'
     + '<div style="overflow-x:auto;"><table id="fe-copie" data-fig-id="' + esc(f.id || '') + '" style="border-collapse:collapse;">' + _copieIntestazione() + '<th></th></tr></thead>'
     + _copiePerNumero(f).map(([c, i]) => _copiaRigaHTML(c, f.id, _annChiaveCopia(c, i))).join('') + '</table></div>'   // v7.266: per n.
-    + _copieAnnunciDopo()
-    + '<div><button type="button" class="btn-primary btn-admin" style="font-size:0.82rem;padding:0.3rem 0.8rem;" onclick="_copiaAggiungi()">+ ' + (it ? 'Aggiungi copia' : 'Add copy') + '</button></div></div>';
+    + _copieAnnunciDopo() + '</div>';
 }
 // 🆕 v7.267 - il clone di una riga del tab «Copie»: subito sotto, con quello che c'è scritto nella riga (anche non salvato),
 //    un id nuovo (è un'altra copia) e il N. copia vuoto (v7.268; nella v7.267 era il primo libero). Si salva col «Salva»
@@ -87897,9 +88125,13 @@ function _copieLetturaHTML(f) {
   const it = currentLang === 'it';
   const copie = Array.isArray(f.copie) ? f.copie : [];
   const lab = '<span class="detail-label">' + (it ? 'Copie' : 'Copies') + '</span>';
-  if (!copie.length) return '<div class="detail-row">' + lab + '<span class="detail-value"><span style="color:var(--muted);font-style:italic;">' + (it ? 'nessuna' : 'none') + '</span></span></div>';
-  const td = _copieCella + 'font-size:0.85rem;color:var(--text);';
-  return '<div class="detail-row" style="flex-direction:column;align-items:stretch;gap:0.4rem;">' + lab
+  // 🆕 v7.414 (Franco: «"Crea copia", gia nella form di lettura»; «sopra all'elenco delle copie esistenti») - qui non c'è
+  //    una tabellina da riempire: apre la finestra della copia, vuota (`_copiaCrea`). Solo admin, come la sezione
+  const crea = currentUser?.isAdmin && f.id
+    ? '<div><button type="button" class="btn-primary btn-admin" id="fig-copia-crea-btn" style="font-size:0.82rem;padding:0.3rem 0.8rem;" onclick="_copiaCrea(\'' + esc(f.id) + '\')">+ ' + (it ? 'Crea copia' : 'Create copy') + '</button></div>' : '';
+  if (!copie.length) return '<div class="detail-row">' + lab + '<span class="detail-value"><span style="color:var(--muted);font-style:italic;">' + (it ? 'nessuna' : 'none') + '</span></span></div>'
+    + (crea ? '<div class="detail-row">' + crea + '</div>' : '');
+  return '<div class="detail-row" style="flex-direction:column;align-items:stretch;gap:0.4rem;">' + lab + crea
     + '<div style="overflow-x:auto;"><table style="border-collapse:collapse;">' + _copieIntestazione() + '</tr></thead>'
     + _copiePerNumero(f).map(([c, i]) => {   // v7.266: per n.
       const td = _copieCellaSu + 'font-size:0.85rem;color:var(--text);';   // v7.277: la riga dei campi senza linea
@@ -89518,7 +89750,7 @@ function switchToEditMode(figId) {
     '</div>';
   html += '</div><div id="fe-tab-ebay" style="display:none;">';   // v7.322: chiuso «Ebay», si apre «Annunci»
   html += _rigaTitoloAnnuncioBase(f);   // v7.409 - il titolo base, come in lettura
-  html += _prelevaTestiTastoHTML(f);   // v7.288
+  // 🔄 v7.414 - qui stava il tasto delle descrizioni (v7.288): ora sta dentro la sezione, sotto il suo titolo (`_bloccoTestiAccountEdit`)
   html += _sottoTabEbay(f);   // v7.200
   html += '<div style="margin-bottom:0.75rem;' + ((f.section === 'figurines' || f.section === 'retros') ? '' : 'display:none;') + '">' +
     '<label class="detail-label" style="display:block;margin-bottom:0.4rem;">📷 ' + (currentLang==='it'?'Foto per annuncio':'Listing photo') + '</label>' +   // v7.409
@@ -89634,7 +89866,7 @@ function switchToEditMode(figId) {
   try { _aggiornaNumeroEreditato(); } catch (e) {}   // 🆕 v6.965 - il N. ereditato, già all'apertura
   try { _feSottoserieWhite(); } catch (e) { console.error('_feSottoserieWhite', e); }   // 🆕 v7.378 - le fcr White, già all'apertura
   _collegatiInRiga(f.id ? buildLinkedFiguresTabsHTML(f.id) : '');   // v7.306 - una bozza non ha ancora collegati
-  _copieInRiga(_doppiTabC(f) ? _bloccoDoppiEdit(f) : '', 'fe-tab-doppi');   // v7.312
+  _copieInRiga(_doppiTabC(f) ? _bloccoDoppiEdit(f) : '', 'fe-tab-doppi', f.id);   // v7.312 · v7.414: + il tab Annunci
   // 🆕 v7.091 - il personaggio riparte dai dati a ogni apertura in modifica: una scelta non salvata non sopravvive
   try { _iniziaPersMod(f); } catch (e) { console.error('_iniziaPersMod', e); }
   try { _riempiRigaParodia(f); } catch (e) { console.error('_riempiRigaParodia', e); }   // v7.393
@@ -90785,6 +91017,8 @@ function _bloccoTestiAccountEdit(f) {
   const ordine = _testiAccountInOrdine(t, conFoto ? f.fotoScritte : null);
   return '<div id="fe-testi-account" oninput="_feTaSegna()" style="background:var(--card2);border-radius:10px;padding:0.75rem 0.9rem;margin-bottom:0.75rem;">'
     + '<div style="font-size:0.88rem;font-weight:600;margin-bottom:0.4rem;">✍️ ' + (conFoto ? (it ? 'Titoli, descrizioni e struttura foto per account' : 'Titles, descriptions and photo layout per account') : (it ? 'Titoli e descrizioni per account' : 'Titles and descriptions per account')) + '</div>'
+    // 🆕 v7.414 - «Prendi descrizioni da altro articolo» dentro la sezione (solo l'articolo; la famiglia no, come prima)
+    + _prelevaTestiTastoHTML(!f.conFinale && f)
     + '<div style="display:flex;gap:0.2rem;border-bottom:1px solid var(--border);margin-bottom:0.6rem;">' + ordine.map(linguetta).join('') + '</div>'
     + ordine.map((a, i) => '<div class="fe-ta-pannello" data-account="' + a + '"' + (i === 0 ? '' : ' style="display:none;"') + '>'
       // 🔄 v7.323 - titolo ITA, descrizione ITA, titolo ENG, descrizione ENG (come in lettura, `_famEbayLettura`)
@@ -90826,44 +91060,81 @@ function _bloccoTestiAccountEdit(f) {
 //    versione"»; «viene chiesto quale sia l'articolo dal quale prelevare le descrizioni; devono essere mostrati articoli della stessa
 //    serie e della stessa tda»; «devono essere importati tutti i campi Titolo (ITA-ENG) e Descrizione (ITA-ENG) per tutti e 4 i
 //    venditori») - i testi per account ci sono solo sugli album. Riempie le caselle, anche di vuoto: li scrive il Salva della scheda.
+// 🔄 v7.414 (Franco: «nella sezione "Titoli, descrizioni e struttura foto per account", metti un pulsante …»; poi, saputo
+//    che c'era già: «usiamo quello li ma rinominalo in "Prendi descrizioni da altro articolo"; e come prima domanda chiedi
+//    anche la serie; solamente, come default value metti la serie corrente»; poi: «questo tasto non ha senso in lettura …
+//    deve esserci solo in modifica») - il tasto sta DENTRO la sezione, sotto il suo titolo, solo in modifica
+//    (`_bloccoTestiAccountEdit`). Finestrella: Serie (quella dell'album già scelta), poi Articolo della stessa tipologia;
+//    «Conferma» → domanda finale → riempie le caselle (le scrive il Salva della scheda).
 function _prelevaTestiTastoHTML(f) {
   if (!f || f.section !== 'albums') return '';
-  return '<div style="margin:0 0 0.75rem;"><button type="button" class="btn-barra-admin pieno" id="fe-preleva-testi" data-id="' + esc(f.id || '') + '" data-serie="' + esc(f.seriesId || '') + '" data-tipo="' + esc(_aggTipoDi(f)) + '" onclick="_prelevaTestiApri(this)">'
-    + (currentLang === 'it' ? 'Preleva descrizioni da altra versione' : 'Copy descriptions from another version') + '</button></div>';
+  return '<div style="margin:0 0 0.6rem;"><button type="button" class="btn-barra-admin pieno" id="fe-preleva-testi" data-id="' + esc(f.id || '') + '" data-serie="' + esc(f.seriesId || '') + '" data-tipo="' + esc(_aggTipoDi(f)) + '" onclick="_prelevaTestiApri(this)">'
+    + (currentLang === 'it' ? 'Prendi descrizioni da altro articolo' : 'Take descriptions from another item') + '</button></div>';
+}
+// le voci della tendina Articolo: stessa tipologia, nella serie scelta, tranne l'album stesso; ● = ha testi scritti
+function _prelevaTestiOpzioni(serie, tipo, id) {
+  const it = currentLang === 'it';
+  const nome = x => _annNomeArticolo(x) + ' — ' + (_chiaveTipo(x) === 'base' ? 'Base' : _nomeVersione(_chiaveTipo(x), currentLang));
+  const pieno = x => Object.values(x.testiAccount || {}).some(t => _TESTI_CAMPI.some(([k]) => ['It', 'En'].some(l => String((t || {})[k + l] || '').trim())));
+  const altri = (getData('figurines', []) || []).filter(x => x.id !== id && x.seriesId === serie && _aggTipoDi(x) === tipo)
+    .sort((a, b) => nome(a).localeCompare(nome(b), 'it', { numeric: true }));
+  if (!altri.length) return '<option value="">' + (it ? '— nessun articolo di questa tipologia —' : '— no item of this type —') + '</option>';
+  return '<option value="">' + (it ? '— scegli —' : '— choose —') + '</option>'
+    + altri.map(x => '<option value="' + esc(x.id) + '">' + esc(nome(x)) + (pieno(x) ? ' ●' : '') + '</option>').join('');
 }
 function _prelevaTestiApri(btn) {
   const it = currentLang === 'it', d = btn.dataset;
-  const nome = x => _annNomeArticolo(x) + ' — ' + (_chiaveTipo(x) === 'base' ? 'Base' : _nomeVersione(_chiaveTipo(x), currentLang));
-  const pieno = x => Object.values(x.testiAccount || {}).some(t => _TESTI_CAMPI.some(([k]) => ['It', 'En'].some(l => String((t || {})[k + l] || '').trim())));
-  const altri = (getData('figurines', []) || []).filter(x => x.id !== d.id && x.seriesId === d.serie && _aggTipoDi(x) === d.tipo)
-    .sort((a, b) => nome(a).localeCompare(nome(b), 'it', { numeric: true }));
-  if (!altri.length) { toast(it ? 'Non ci sono altri articoli di questa serie e di questa tipologia.' : 'No other items of this series and type.', 'info'); return; }
   document.getElementById('preleva-testi-modal')?.remove();
   const ov = document.createElement('div');
   ov.className = 'modal-overlay';
   ov.id = 'preleva-testi-modal';
+  ov.dataset.id = d.id; ov.dataset.tipo = d.tipo;
   const chiudi = 'document.getElementById(\'preleva-testi-modal\').remove()';
-  ov.innerHTML = '<div class="modal" style="max-width:520px;width:94vw;"><div class="modal-header"><h2 class="modal-title">' + (it ? 'Preleva descrizioni' : 'Copy descriptions') + '</h2>'
+  const lab = (id, t) => '<label class="detail-label" for="' + id + '" style="display:block;margin:0.6rem 0 0.3rem;">' + t + '</label>';
+  ov.innerHTML = '<div class="modal" style="max-width:520px;width:94vw;"><div class="modal-header"><h2 class="modal-title">' + (it ? 'Prendi descrizioni' : 'Take descriptions') + '</h2>'
     + '<button type="button" class="modal-close" onclick="' + chiudi + '">✕</button></div>'
-    + '<div style="padding:0 1.2rem 1.4rem;"><label class="detail-label" for="preleva-testi-scelta" style="display:block;margin-bottom:0.3rem;">' + (it ? 'Da quale articolo ?' : 'From which item?') + '</label>'
-    + '<select id="preleva-testi-scelta" class="form-select">' + altri.map(x => '<option value="' + esc(x.id) + '">' + esc(nome(x)) + (pieno(x) ? ' ●' : '') + '</option>').join('') + '</select>'
+    + '<div style="padding:0 1.2rem 1.4rem;">'
+    + lab('preleva-testi-serie', it ? 'Da quale serie ?' : 'From which series?')
+    + '<select id="preleva-testi-serie" class="form-select" onchange="_prelevaTestiSerie()">'
+    + _annSerie().map(s => '<option value="' + esc(s.id) + '"' + (s.id === d.serie ? ' selected' : '') + '>' + esc(_nomeSerieTendina(s)) + '</option>').join('') + '</select>'
+    + lab('preleva-testi-scelta', it ? 'Da quale articolo ?' : 'From which item?')
+    + '<select id="preleva-testi-scelta" class="form-select" onchange="_prelevaTestiOk()">' + _prelevaTestiOpzioni(d.serie, d.tipo, d.id) + '</select>'
     + '<div style="font-size:0.75rem;color:var(--text);margin:0.4rem 0 0.9rem;">' + (it ? '● = ha testi scritti. I titoli e le descrizioni di questo articolo vengono sostituiti.' : '● = has texts. The titles and descriptions of this item are replaced.') + '</div>'
     + '<div style="display:flex;gap:0.5rem;justify-content:flex-end;"><button type="button" class="btn-secondary" onclick="' + chiudi + '">' + (it ? 'Annulla' : 'Cancel') + '</button>'
-    + '<button type="button" class="btn-barra-admin pieno" id="preleva-testi-ok" onclick="_prelevaTesti()">' + (it ? 'Preleva' : 'Copy') + '</button></div></div></div>';
+    + '<button type="button" class="btn-barra-admin pieno" id="preleva-testi-ok" disabled style="opacity:0.4;" onclick="_prelevaTesti()">' + (it ? 'Conferma' : 'Confirm') + '</button></div></div></div>';
   document.body.appendChild(ov);
 }
-function _prelevaTesti() {
-  const it = currentLang === 'it', v = id => document.getElementById(id);
+// la serie rifà gli articoli; «Conferma» solo con un articolo scelto
+function _prelevaTestiSerie() {
+  const ov = document.getElementById('preleva-testi-modal');
+  if (!ov) return;
+  document.getElementById('preleva-testi-scelta').innerHTML = _prelevaTestiOpzioni(document.getElementById('preleva-testi-serie').value, ov.dataset.tipo, ov.dataset.id);
+  _prelevaTestiOk();
+}
+function _prelevaTestiOk() {
+  const ok = !!(document.getElementById('preleva-testi-scelta') || {}).value, b = document.getElementById('preleva-testi-ok');
+  if (b) { b.disabled = !ok; b.style.opacity = ok ? '' : '0.4'; }
+}
+async function _prelevaTesti() {
+  const it = currentLang === 'it', v = id => document.getElementById(id), ov = v('preleva-testi-modal');
+  if (!ov) return;
   const art = (getData('figurines', []) || []).find(x => x.id === v('preleva-testi-scelta').value);
   if (!art) return;
+  // Franco: «appare un popup che chiede se copiare tutte i titoli e descrizioni per tutti gli account venditore, per quell'album»
+  if (!await _finestraConferma({
+    titolo: it ? 'Prendere le descrizioni ?' : 'Take the descriptions?',
+    testo: it ? 'Copio i titoli e le descrizioni (ITA e ENG) di tutti gli account venditore (' + _TESTI_ACCOUNT.join(', ') + ') da «' + _annNomeArticolo(art) + '» a questo album ? Quelli che ci sono adesso vengono sostituiti.'
+      : 'Copy the titles and descriptions (ITA and ENG) of all seller accounts from «' + _annNomeArticolo(art) + '» to this album? The current ones are replaced.',
+    ok: it ? 'Copia' : 'Copy', annulla: it ? 'Annulla' : 'Cancel'
+  })) return;
   const t = art.testiAccount || {};
   _TESTI_ACCOUNT.forEach(a => _TESTI_CAMPI.forEach(([k]) => ['It', 'En'].forEach(l => {
     const c = v('fe-ta-' + a + '-' + k + l);
     if (c) c.value = (t[a] || {})[k + l] || '';
   })));
   _feTaSegna();
-  v('preleva-testi-modal').remove();
-  toast(it ? 'Descrizioni prelevate: premi Salva per tenerle.' : 'Descriptions copied: press Save to keep them.', 'success');
+  ov.remove();
+  toast(it ? 'Descrizioni prese: premi Salva per tenerle.' : 'Descriptions copied: press Save to keep them.', 'success');
 }
 function _sottoTabEbay(f) {
   // 🔄 v7.338 (Franco: «i due sottotab "Descrizioni" ed "Annunci" diventano un solo tab») - le foto annunci stanno ora dentro
