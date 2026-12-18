@@ -2446,8 +2446,12 @@ footer {
   #admin-panel:has(#admin-brochure.active) > .admin-tabs,
   #admin-panel:has(#admin-doppioni.active) > h2,
   #admin-panel:has(#admin-doppioni.active) > .admin-tabs,
-  #admin-panel.tel-solo-ann:has(#admin-doppioni.active #admin-fotoannuncio.active) #admin-doppioni > h3,
-  #admin-panel.tel-solo-ann:has(#admin-doppioni.active #admin-fotoannuncio.active) #admin-doppioni > .cd-schede { display: none !important; }
+  /* 🔄 v7.414 (Franco: «il tab "Annunci" togliamolo dalla sezione "Copie doppie"») - Annunci è di nuovo una sezione sua
+     (`#admin-annunci`): aperta lei (voce «📢 Annunci» del panino, `apriAnnunciNav`) si vede solo lei, senza titolo né tab
+     della console. Via `tel-solo-ann` e le due righe che spegnevano titolo e tab di «Copie doppie» entrando da Annunci. */
+  #admin-panel:has(#admin-annunci.active) > h2,
+  #admin-panel:has(#admin-annunci.active) > .admin-tabs { display: none !important; }
+  #admin-panel:has(#admin-annunci.active) { display: block !important; }
 
   /* strumenti admin sparsi nelle pagine */
   /* 🔄 v7.091 (Franco: «nella maschera di ricerca delle carte, da applicazione mobile, non c'è il filtro admin ma
@@ -2483,10 +2487,11 @@ footer {
      Clona/Elimina della scheda, restano spenti (scelta di Franco, «tasto A»). I Salva della
      modalità modifica sono .btn-barra-admin, che questa lista non ha mai nascosto. */
   /* 🔄 v7.312 - e dentro «Copie doppie» (`#admin-doppioni`): dal telefono la apre solo l'admin, dalla voce del panino */
-  .btn-admin:not(.admin-anche-telefono):not(#bulk-edit-view *):not(#page-newsletter *):not(#admin-doppioni *),
-  .tbl-btn-edit:not(.admin-anche-telefono):not(#bulk-edit-view *):not(#page-newsletter *):not(#admin-doppioni *),
+  /* 🔄 v7.414 - e dentro «📢 Annunci» (`#admin-annunci`), uscita da «Copie doppie»: i suoi tasti c'erano già dal telefono */
+  .btn-admin:not(.admin-anche-telefono):not(#bulk-edit-view *):not(#page-newsletter *):not(#admin-doppioni *):not(#admin-annunci *),
+  .tbl-btn-edit:not(.admin-anche-telefono):not(#bulk-edit-view *):not(#page-newsletter *):not(#admin-doppioni *):not(#admin-annunci *),
   /* 🔄 v7.378 (Franco: «Elimina dal telefono sì») - anche «Elimina» in fondo alla scheda porta .admin-anche-telefono */
-  .tbl-btn-del:not(.admin-anche-telefono):not(#bulk-edit-view *):not(#page-newsletter *):not(#admin-doppioni *) { display: none !important; }
+  .tbl-btn-del:not(.admin-anche-telefono):not(#bulk-edit-view *):not(#page-newsletter *):not(#admin-doppioni *):not(#admin-annunci *) { display: none !important; }
 
   /* vista tabellare disattivata su telefono: il selettore sparisce
      (la guardia JS in index.html riporta alla griglia chi ci arriva restringendo la finestra) */
