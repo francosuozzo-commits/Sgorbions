@@ -1,6 +1,10 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.417 - Modificati index.html (per la versione) e js/app.js. GLI ALTRI NUMERI DELLE FCR A 2 O 4 VIGNETTE (Franco: «nella
+//          serie 4 il campo numero può avere 1,2,4 valori … nella VT io leggo solo il primo numero»): dove il Numero si
+//          scrive (cella N. della VT dell'admin, scheda in modifica) accanto alla casella, in bianco e in sola lettura, gli
+//          altri numeri delle fpa collegate («[2] - 16»; `_altriNumeriHTML`). La casella resta quella del numero salvato.
 // v7.416 - Modificati index.html (per la versione) e js/app.js. I TASTI DELLA COPIA IN ALTO (Franco: «nella form di una
 //          copia, i bottoni di editing sono in basso. ma quei bottoni li abbiamo sempre in alto. mettiamoli in alto anche li.
 //          Sopra al titolo. e "Cancella" non ha motivo di avere un font maggiore. metti invece "Crea annuncio" nella riga in
@@ -33393,7 +33397,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.416';
+const JS_VERSION = 'v7.417';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -83144,6 +83148,22 @@ function _numeroAschermo(f) {
   if (fpa.length < 2) return f.number;
   return fpa.map(x => x.number).filter(n => n != null && n !== '').join(' - ');
 }
+// 🆕 v7.417 (Franco: «nella serie 4 il campo numero può avere 1, 2, 4 valori … nella VT io leggo solo il primo numero»;
+//    alla proposta: «vai») - GLI ALTRI NUMERI ACCANTO ALLA CASELLA. Dove il Numero si scrive (VT dell'admin, scheda in
+//    modifica) la casella resta quella del numero salvato; subito dopo, in sola lettura, gli altri numeri delle fpa
+//    collegate (« - 16», « - 16 - 31 - 45»): si cambiano dalle schede delle fpa. '' se a schermo c'è un numero solo.
+//    In bianco e non in grigio: sono schermate da admin (prova-v6439, niente grigio dentro il perimetro admin).
+function _altriNumeriHTML(f, dim) {
+  if (!f || f.lettera || (f.section || 'figurines') !== 'figurines') return '';
+  const tutti = String(_numeroAschermo(f) ?? '').split(' - ').map(x => x.trim()).filter(Boolean);
+  if (tutti.length < 2) return '';
+  const mio = String(f.number ?? '').trim();
+  const k = tutti.indexOf(mio);
+  if (k >= 0) tutti.splice(k, 1);
+  if (!tutti.length) return '';
+  return '<span class="altri-numeri" style="color:var(--text);font-size:' + (dim || '0.8rem') + ';white-space:nowrap;">'
+    + esc(' - ' + tutti.join(' - ')) + '</span>';
+}
 // 🆕 v7.199 (Franco: «nella card delle fcr della sg4, i nomi delle fpa associate incolonnali (1 riga per ogni nome)») - il
 //    nome di una fcr con più fpa, sulla card della griglia: i nomi delle fpa in ordine di numero, uno per riga (HTML già
 //    protetto). Vuoto per tutti gli altri: la card scrive il nome come sempre.
@@ -89575,7 +89595,7 @@ function switchToEditMode(figId) {
   const _conLettera = _haLettera(f.section);
   html += '<div class="detail-row" id="fe-number-group" style="' + (_mostraNumero ? '' : 'display:none;') + '"><span class="detail-label">' + (_conLettera ? (currentLang==='it'?'Lettera':'Letter') : _numeroEOrdine ? (currentLang==='it'?'Ordinamento':'Sort order') : 'N.') + '</span><span class="detail-value" style="display:flex;align-items:center;gap:0.6rem;">'
     + (_conLettera ? '<input class="form-input" type="text" id="fe-lettera" value="' + esc(f.lettera || '') + '" placeholder="A" maxlength="4" style="padding:0.3rem 0.5rem;font-size:0.9rem;width:80px;border:none;background:transparent;">' : '')
-    + '<input class="form-input" type="number" id="fe-number" value="' + (f.number||'') + '" placeholder="' + (_numeroEOrdine ? (currentLang==='it' ? 'Inserire un numero' : 'Enter a number') : '01') + '" style="' + (_conLettera ? 'display:none;' : '') + 'padding:0.3rem 0.5rem;font-size:0.9rem;width:' + (_numeroEOrdine ? '10rem' : '80px') + ';border:none;background:transparent;">' + (_numeroEOrdine ? '<span style="font-size:0.75rem;color:var(--text);">' + // 🔄 v6.660 (Franco: «scrivici davanti "NOTA: "») — accanto a una casella un testo si
+    + '<input class="form-input" type="number" id="fe-number" value="' + (f.number||'') + '" placeholder="' + (_numeroEOrdine ? (currentLang==='it' ? 'Inserire un numero' : 'Enter a number') : '01') + '" style="' + (_conLettera ? 'display:none;' : '') + 'padding:0.3rem 0.5rem;font-size:0.9rem;width:' + (_numeroEOrdine ? '10rem' : '80px') + ';border:none;background:transparent;">' + _altriNumeriHTML(f, '0.9rem') + (_numeroEOrdine ? '<span style="font-size:0.75rem;color:var(--text);">' + // 🔄 v6.660 (Franco: «scrivici davanti "NOTA: "») — accanto a una casella un testo si
         //    legge come un'istruzione su cosa scriverci; questo invece dice cosa quel numero FA
         //    e cosa NON e'. «NOTA:» lo dichiara prima che lo si legga col piede sbagliato.
         //    ⚠️ In inglese «NOTE:»: «NOTA» in mezzo a una frase inglese sarebbe un refuso, e i
@@ -102032,7 +102052,7 @@ function renderBulkEditView() {
       th: '<th style="padding:8px;text-align:center;border-bottom:1px solid var(--border);color:var(--text);">' + (_haLettera(currentSection) ? (currentLang === 'it' ? 'Lettera' : 'Letter') : 'N.') + '</th>',   // v7.211
       // v7.211 - nelle tipologie con la lettera la cella dell'admin scrive la Lettera (testo), non il Numero
       td: f => (isAdmin && _haLettera(f.section || 'figurines')) ? '<td style="padding:4px;text-align:center;"><input data-field="lettera" data-id="'+f.id+'" value="'+esc(f.lettera||'')+'" type="text" maxlength="4" style="width:60px;text-align:center;background:var(--card);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:4px;font-size:0.8rem;" onchange="saveBulkCell(this)"></td>'
-        : isAdmin ? '<td style="padding:4px;text-align:center;"><input data-field="number" data-id="'+f.id+'" value="'+(f.number||'')+'" type="number" style="width:60px;text-align:center;background:var(--card);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:4px;font-size:0.8rem;" onchange="saveBulkCell(this)"></td>' : readCell((f.number || f.lettera) ? _numeroAschermo(f) : '', null, 'center') },
+        : isAdmin ? '<td style="padding:4px;text-align:center;white-space:nowrap;"><input data-field="number" data-id="'+f.id+'" value="'+(f.number||'')+'" type="number" style="width:60px;text-align:center;background:var(--card);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:4px;font-size:0.8rem;" onchange="saveBulkCell(this)">' + _altriNumeriHTML(f) + '</td>' : readCell((f.number || f.lettera) ? _numeroAschermo(f) : '', null, 'center') },
     // v6.184 (Franco) - il NOME, modificabile in tutte le sezioni (il Nome completo è calcolato e non sta qui); su un
     // figlio lo comanda il genitore (v6.143). 🔄 v7.178 - dove c'è il Commento album lo spazio libero va a lui.
     { k: 'name', c: true,
