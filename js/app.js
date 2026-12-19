@@ -1,6 +1,52 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.416 - Modificati index.html (per la versione) e js/app.js. I TASTI DELLA COPIA IN ALTO (Franco: «nella form di una
+//          copia, i bottoni di editing sono in basso. ma quei bottoni li abbiamo sempre in alto. mettiamoli in alto anche li.
+//          Sopra al titolo. e "Cancella" non ha motivo di avere un font maggiore. metti invece "Crea annuncio" nella riga in
+//          basso; a sx»). La riga Modifica / Clona / Cancella / Salva e previous / Salva e next / Salva e resta / Salva la
+//          disegna `_cpComandiHTML`, in cima alla finestra sopra la testata; «Cancella» con la misura degli altri tasti;
+//          «🏷️ Crea annuncio» lascia la testata e sta da solo in fondo a sinistra.
+//          Poi (Franco: «nella scheda dell'album, il tab "Pagine" rinominalo in "Foto pagine"»): «📖 Foto pagine» nella
+//          scheda in lettura e in modifica (`_tabPagineBtn`, il tasto che segue la spunta, le linguette della lettura).
+//          Poi (Franco: «rinomina semplicemente il tab "Annunci" della parte superiore, in "Descrizioni per annunci"»):
+//          il tab `ebay` della scheda dell'articolo, in lettura e in modifica; il «📢 Annunci» della sezione Copie resta.
+//          Poi (Franco: «nella form di un annuncio, metti il tasto di "Clona annuncio" e "Modifica"»): la riga dei tasti
+//          dell'annuncio (`_annComandiHTML`) sale in cima sopra il titolo, come nella copia; in lettura «⧉ Clona annuncio»
+//          (`_annClona`) e «✏️ Modifica»; in modifica «Clona» diventa «Clona annuncio».
+//          Poi (Franco: «il tasto "Crea annuncio" del sottotab "Ebay" del tab foto, mettilo nel tab "Annunci" e chiamalo
+//          "Crea annuncio Ebay"», e lo stesso per Vinted e Subito; «questi 3 tasti spariscono, quindi, dalla loro posizione
+//          attuale»): via dalle linguette del tab Foto della copia; in cima al tab Annunci (`_cpCreaAnnSitiHTML`).
+//          Poi (Franco: «il tasto "Crea annuncio da collage" diventa "Crea annuncio da collage foto articoli"»): i due
+//          tasti (console Annunci e pagina del venditore) e il titolo della sua finestra, che segue il tasto (v7.294).
+//          Poi (Franco: «nella form della copia, il tasto "Modifica" lo voglio in alto a sx, sopra al titolo»): `cp-modifica`
+//          con `margin-right:auto` (era `margin-left:auto`, a destra).
+//          Poi (Franco: «il tasto "Crea foto per annuncio album" rinominalo in "Crea e allega foto per annuncio"»): quello
+//          delle linguette Ebay / Vinted / Subito della copia (`cp-crea-annuncio-`), l'unico che allega; i due della console
+//          Annunci e della pagina del venditore non allegano a niente e restano «Crea foto per annuncio album».
+//          Poi (Franco: «rinominali in "Crea e collega foto per annuncio Ebay", "… Vinted" e "… Subito.it"»; «aggiungi inoltre, in
+//          ognuno di questi 3 tab un tasto … "per tutti i siti"»; «al punto 3, devono essere chiesti 3 account … la procedura
+//          conoscera' la texture di sfondo associata e puo quindi generare in un colpo solo tutte le foto per i 3 siti»): i tre
+//          tasti col sito (resta «allega», la parola di prima), e accanto a ognuno «📸 Crea e allega foto per annuncio per tutti
+//          i siti» (`_cpCreaAnnuncioAlbumTutti`). Nella finestra `_fa.tutti`: il passo 3 chiede un account per sito, o «Nessuno»
+//          (`_ftPasso3`; a Subito.it solo gli account col piano scritto); il passo 4 fa sito dopo sito col piano e il tessuto
+//          dell'account e allega ogni foto nella linguetta del suo sito (`_ftComponi`, `_faAllegaUna` con `giro.campo`). Le foto
+//          del passo 2 si sistemano una volta sola.
+//          Poi (Franco: «nella pagina intitolata "Foto da mettere sul sito" non si può uscire (per annullare tutto)»): la ✕
+//          accanto al titolo di `_tsFinestraPiano`; `tagliaScansione` si ferma prima di scrivere i file e di caricare.
+//          Poi 🐛 (Franco: «se apro una fpa della sg4 di taglia media, e faccio "modifica" non mi fa cambiare la foto … vale solo
+//          per quelle di taglia grande, che corrispondono alle fcr ad una vignetta»): `_daAttaccareFotoVietata` lascia la foto
+//          alle fpa di taglia Piccola o Media; Grande o senza taglia, come prima.
+//          Poi LA SCRITTA OVUNQUE nel taglio delle scansioni (Franco: «alcune vignette … hanno il nome scritto in un altro posto
+//          ed in un altro modo … quasi sempre orizzontale ma talvolta è obliqua»; «è piu uno slogan; ma va preso comunque»; la
+//          prova: 20.jpg, Mega Sgorbions): quando numero e targhetta non decidono, `_tsLeggiOvunque` legge tutta la vignetta
+//          (Tesseract a testo sparso) nei 4 versi e inclinata di ±12° e ±25°, e confronta le righe coi nomi della serie
+//          (`_tsDecidiOvunque`: nome all'80%, o numero letto col nome simile almeno a metà); con la vignetta dritta anche la
+//          fascia in alto, ingrandita e letta come blocco, e il numero ripetuto in 3 letture. Sulla 20.jpg 18 su 18.
+//          Poi I PERSONAGGI DELLE FCR A 2 O 4 VIGNETTE (Franco: «per le sg4 a 2 o 4 vignette, le fcr prendono il personaggio
+//          solo dalle fpa associate; metti pure il campo a read only (come fai sulle fcr SH white)»): `_persDaFpaFcr` vale
+//          anche per loro, nelle serie col campo Vignette; i personaggi sono quelli delle fpa, il campo in modifica è di sola
+//          lettura.
 // v7.415 - Modificati index.html, js/app.js e css/style.css. IL VENDITORE VEDE E MODIFICA GLI ANNUNCI (Franco: «l'account
 //          di tipo Venditore, puo creare annunci ma non puo vedere gli annunci esistenti. no. deve vedere e modificare gli
 //          annunci esistenti, oltre che crearne»; scelte: tutti gli annunci, cancellare no, «Pagina sua»). La voce «📢
@@ -33347,7 +33393,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.415';
+const JS_VERSION = 'v7.416';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -44671,7 +44717,7 @@ function renderAdminFotoAnnuncio() {
     '<button class="btn-primary btn-admin admin-anche-telefono" onclick="_fmApri()">' + (it ? '🗂️ Crea annuncio più album' : '🗂️ Create multi-album listing') + '</button>' +
     // 🆕 v7.219 (Franco: «sposta la funzione Collage foto nella sezione "Annunci"; lì dentro ci metti un tasto, dello stesso
     //    stile del tasto "Crea annuncio", fa iniziare la procedura di creazione collage in una finestra») - `apriCollage`
-    '<button class="btn-primary btn-admin admin-anche-telefono" onclick="apriCollage()">' + (it ? '🖼️ Crea annuncio da collage' : '🖼️ Create listing from collage') + '</button>' +
+    '<button class="btn-primary btn-admin admin-anche-telefono" onclick="apriCollage()">' + (it ? '🖼️ Crea annuncio da collage foto articoli' : '🖼️ Create listing from item photo collage') + '</button>' +
     '</div>' +
     '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.8rem;flex-wrap:wrap;margin:2rem 0 0.6rem;">' +
       '<h4 style="font-family:var(--font-ui);margin:0;">📋 ' + (it ? 'Annunci in corso' : 'Current listings') + '</h4>' +
@@ -44697,7 +44743,7 @@ function renderAnnunciVenditore() {
     + '<div class="fa-tasti" style="margin-bottom:0.4rem;">'
     + '<button class="btn-primary" onclick="_faApri()">' + (it ? '📸 Crea foto per annuncio album' : '📸 Create album listing photos') + '</button>'
     + '<button class="btn-primary" onclick="_fmApri()">' + (it ? '🗂️ Crea annuncio più album' : '🗂️ Create multi-album listing') + '</button>'
-    + '<button class="btn-primary" onclick="apriCollage()">' + (it ? '🖼️ Crea annuncio da collage' : '🖼️ Create listing from collage') + '</button>'
+    + '<button class="btn-primary" onclick="apriCollage()">' + (it ? '🖼️ Crea annuncio da collage foto articoli' : '🖼️ Create listing from item photo collage') + '</button>'
     + '</div>'
     + '<h4 style="font-family:var(--font-ui);margin:2rem 0 0.6rem;">📋 ' + (it ? 'Annunci in corso' : 'Current listings') + '</h4>'
     + '<div id="annunci-filtri" style="display:flex;flex-direction:column;gap:1rem;margin:0.4rem 0 0.9rem;width:70%;"></div>'
@@ -44808,7 +44854,7 @@ function apriCollage() {
   if (!_puoAnnunci()) return;   // v7.247 - anche il venditore
   _collageBoxDest = null;
   // 🔄 v7.294 (Franco: i titoli delle finestre come i tasti) - «Crea annuncio da collage»; dal «Cambia foto» della card resta il suo
-  const ov = _collageApriFinestra('🖼️ ' + (currentLang === 'it' ? 'Crea annuncio da collage' : 'Create listing from collage'), false);
+  const ov = _collageApriFinestra('🖼️ ' + (currentLang === 'it' ? 'Crea annuncio da collage foto articoli' : 'Create listing from item photo collage'), false);
   // 🆕 v7.224 (Franco: «alla domanda "Da dove le prendo?" metti a default il sito») - come dal «Cambia foto» di una card
   const da = ov && ov.querySelector('input[name="collage-da"][value="sito"]');
   if (da) { da.checked = true; _collageDa(); }
@@ -47968,6 +48014,8 @@ function _annApriFinestra(i, sola) {
   //    bella lunga verso il basso») - DUE COLONNE: a sinistra i campi, a destra la sola Descrizione, alta quanto la
   //    colonna dei campi. Sul telefono tornano una sotto l'altra (`.ann-griglia`, style.css).
   ov.innerHTML = '<div class="modal" style="max-width:1100px;width:96vw;">'
+    // 🔄 v7.416 - i tasti in cima, sopra il titolo (`_annComandiHTML`); in lettura «Clona annuncio» e «Modifica»
+    + _annComandiHTML(i, r, sola)
     + '<div class="modal-header"><h2 class="modal-title">' + (r.id ? (it ? 'Modifica annuncio' : 'Edit listing') : (it ? 'Nuovo annuncio' : 'New listing')) + '</h2>'
     // 🆕 v7.191 (Franco: «quando apro un annuncio vorrei vedere le frecce per andare al precedente ed al successivo») - ◀ ▶
     //    nell'ordine e coi filtri della tabella (`_annVisti`), nello stesso modo (lettura o modifica); spente ai capi.
@@ -48054,11 +48102,39 @@ function _annApriFinestra(i, sola) {
     + '<textarea id="ann-condizioni" class="form-input ann-condizioni">' + esc(r.condizioni || '') + '</textarea>'
     + '</div></div>'
     + '<div id="ann-stato" style="font-size:0.8rem;color:var(--text);min-height:1.2em;margin-top:0.6rem;"></div>'
-    + '<div style="display:flex;gap:0.6rem;justify-content:flex-end;margin-top:0.8rem;">'
+    + '</div>';
+  document.body.appendChild(ov);
+  _annBloccaDaCopia();   // v7.263 - un annuncio collegato mostra i valori della sua copia
+  // v7.187 (Franco: «un tasto per aprire annuncio in sola lettura») - la stessa finestra, con tutto spento: niente
+  //    Salva, niente Clona, e «Annulla» diventa «Chiudi» (v7.201: lo zip non c'è più).
+  if (sola) {
+    ov.querySelector('.modal-title').textContent = it ? 'Annuncio' : 'Listing';
+    ov.querySelectorAll('input, select, textarea').forEach(el => { el.disabled = true; });
+    // 🔄 v7.199 (Franco: «perché abbiamo 2 tasti che fanno la stessa cosa (X e Chiudi)? Io terrei solo "X"») - via
+    //    «Chiudi» (era «Annulla»): resta la ✕ in alto
+    const chiudi = [...ov.querySelectorAll('button.btn-secondary')].find(b => /Annulla|Cancel/.test(b.textContent));
+    if (chiudi) chiudi.remove();
+  }
+}
+// 🆕 v7.416 (Franco: «nella form di un annuncio, metti il tasto di "Clona annuncio" e "Modifica"») - LA RIGA DEI TASTI
+//    DELL'ANNUNCIO, in cima alla finestra sopra il titolo come nella copia (era in fondo). In lettura, su un annuncio che
+//    esiste: «⧉ Clona annuncio» (riapre in modifica già copia, `_annClona`) e «✏️ Modifica» (riapre in modifica). In
+//    modifica: «⧉ Clona annuncio» (era «Clona»), «Salva e resta», «Salva e next», «Salva».
+function _annComandiHTML(i, r, sola) {
+  const it = currentLang === 'it';
+  const clonaTesto = '&#10697; ' + (it ? 'Clona annuncio' : 'Clone listing');
+  if (sola) {
+    if (!r.id) return '';
+    return '<div class="ann-comandi" style="display:flex;gap:0.6rem;justify-content:flex-end;margin-bottom:0.8rem;">'
+      + '<button type="button" class="btn-barra-admin pieno" id="ann-clona-lettura" style="margin-right:auto;" onclick="_annClona(' + i + ')">' + clonaTesto + '</button>'
+      + '<button type="button" class="btn-barra-admin pieno" id="ann-modifica" onclick="_annApriFinestra(' + i + ')">✏️ ' + (it ? 'Modifica' : 'Edit') + '</button>'
+      + '</div>';
+  }
+  return '<div class="ann-comandi" style="display:flex;gap:0.6rem;justify-content:flex-end;margin-bottom:0.8rem;">'
       // v7.187 (Franco) - «Clona» solo su un annuncio che esiste già: a sinistra, lontano da Salva
       // arancione come Modifica (Franco: «il tasto clona deve essere arancione come modifica»)
       //    e vestito come «Clona» nella scheda dell'articolo: stessa classe, stessa icona ⧉
-      + (r.id ? '<button type="button" class="btn-barra-admin pieno" id="ann-clona" style="margin-right:auto;" onclick="_annClonaQui(' + i + ')">&#10697; ' + (it ? 'Clona' : 'Clone') + '</button>' : '')
+      + (r.id ? '<button type="button" class="btn-barra-admin pieno" id="ann-clona" style="margin-right:auto;" onclick="_annClonaQui(' + i + ')">' + clonaTesto + '</button>' : '')
       // 🗑️ v7.278 (Franco: «dove abbiamo "Annulla" se c'è anche la "x" lasciamo solamente la "x"») - via «Annulla»
       // v7.189 (Franco: «"Salva e resta"»; «"Salva e next"») - vestiti come nella scheda dell'articolo, e «next» si
       //    spegne sull'ultimo annuncio della tabella (o su uno nuovo), come lì sull'ultimo articolo
@@ -48070,20 +48146,7 @@ function _annApriFinestra(i, sola) {
             + ' onclick="_annSalva(' + (i === null ? 'null' : i) + ',null,\'next\')">💾 Salva e next</button>';
         })()
       + '<button type="button" class="btn-primary" id="ann-salva" onclick="_annSalva(' + (i === null ? 'null' : i) + ')">' + (it ? 'Salva' : 'Save') + '</button>'
-    + '</div></div>';
-  document.body.appendChild(ov);
-  _annBloccaDaCopia();   // v7.263 - un annuncio collegato mostra i valori della sua copia
-  // v7.187 (Franco: «un tasto per aprire annuncio in sola lettura») - la stessa finestra, con tutto spento: niente
-  //    Salva, niente Clona, e «Annulla» diventa «Chiudi» (v7.201: lo zip non c'è più).
-  if (sola) {
-    ov.querySelector('.modal-title').textContent = it ? 'Annuncio' : 'Listing';
-    ov.querySelectorAll('input, select, textarea').forEach(el => { el.disabled = true; });
-    ['ann-salva', 'ann-salva-resta', 'ann-salva-next', 'ann-clona'].forEach(id => document.getElementById(id)?.remove());
-    // 🔄 v7.199 (Franco: «perché abbiamo 2 tasti che fanno la stessa cosa (X e Chiudi)? Io terrei solo "X"») - via
-    //    «Chiudi» (era «Annulla»): resta la ✕ in alto
-    const chiudi = [...ov.querySelectorAll('button.btn-secondary')].find(b => /Annulla|Cancel/.test(b.textContent));
-    if (chiudi) chiudi.remove();
-  }
+    + '</div>';
 }
 // 🆕 v7.187 (Franco: «una funzione per clonare annuncio; sia dentro al form che con un pulsante posto accanto al pulsante
 //    di modifica») - LA FINESTRA APERTA DIVENTA UN ANNUNCIO NUOVO, con dentro quello che c'è scritto in quel momento
@@ -48658,6 +48721,15 @@ function _faApri(parti) {
     $('copia-foto').style.display = ''; $('copia-foto').classList.add('primario');
     $('copia-foto').onclick = () => _faFotoDellaCopia().catch(err => _faStato('Errore: ' + err.message));
   }
+  // 🆕 v7.416 - «per tutti i siti» (`_cpCreaAnnuncioAlbumTutti`): al passo 3 un account per sito, le foto per tutti in un giro
+  if (parti && parti.tutti && _fa.copia) {
+    _fa.tutti = { ebay: null, vinted: null, subito: null };
+    _fa.allegateDi = {};
+    w.document.title = 'Crea e allega foto per annuncio per tutti i siti';
+    $('fa-titolo').textContent = '📸 Crea e allega foto per annuncio per tutti i siti';
+    $('copia-riga').style.display = 'none';
+    _faStato(_fa.album ? 'Dalla copia: a foto pronte, le allego alla copia, ognuna nella linguetta del suo sito.' : '⚠️ Non trovo l’album di questa copia.');
+  }
   // 🆕 v7.349 - l'annuncio con più album (`_fmApri`): stesse domande, il passo 1 a più scelte e le foto solo dalle copie
   if (parti && parti.multi) {
     _fa.multi = { voci: [], attivo: 0 };
@@ -48757,6 +48829,7 @@ function _faDisegnaScelte() {
     b.onclick = () => { if (_fa.album && a.id === _fa.album.id) return; _fa.album = a; _fa.rif = null; _faSvuota(); _faDisegnaScelte(); };
     albumBox.appendChild(b);
   });
+  if (_fa.tutti) { _ftPasso3(); _faPasso2Tasti(); return; }   // v7.416 - per tutti i siti: il passo 3 è suo
   const sitoBox = _fa$('scelta-sito'); sitoBox.innerHTML = '';
   // v7.184: un sito che vuole il piano scritto (Subito) si accende solo per l'album che ce l'ha
   // 🔄 v7.338 - …per l'account scelto: il piano è dell'account (`_faPianoDi(…, _fa.venditore)`), e senza account i siti sono spenti.
@@ -48829,6 +48902,10 @@ function _faDisegnaScelte() {
   if (_fa.inCorso) _fa$('componi').disabled = true;   // v7.292
   _faControllaUscite();   // v7.292
   _faComponiPerche();
+  _faPasso2Tasti();
+}
+// 🔄 v7.416 - i tasti del passo 2 (prima in fondo a `_faDisegnaScelte`): li usa anche il passo 3 «per tutti i siti»
+function _faPasso2Tasti() {
   // v7.187 (Franco: «il tasto carica foto non deve essere premibile se prima non ho selezionato l'album allo step 1») -
   //    «Carica le foto» è un'etichetta che apre la casella dei file: si spegne la casella (così il clic non apre niente)
   //    e l'etichetta prende l'aspetto dei tasti spenti. Stessa regola per «Usa le foto del sito».
@@ -48851,6 +48928,136 @@ function _faDisegnaScelte() {
     _fa$('carica').title = _fa$('demo').title = 'Si parte dalla copia: le foto sono quelle della sua linguetta Originali';
     // v7.310 (Franco: «la opzione già selezionata non deve essere cliccabile») - parte da sola all'apertura: accesa ma spenta
     _fa$('copia-foto').disabled = true;
+  }
+}
+
+// ============================================================
+// 🆕 v7.416 (Franco: «un tasto che si chiama "Crea e collega foto per annuncio per tutti i siti" … deve avviare la procedura
+//    di creazione collage foto album ma in versione speciale; in pratica, al punto 3, devono essere chiesti 3 account: quello
+//    per ebay, quello per subito e quello per vinted; in base a questi 3 account, la procedura conoscera' la texture di sfondo
+//    associata e puo quindi generare in un colpo solo tutte le foto per i 3 siti … così sistemo una volta sola tutte le foto,
+//    quando devo fare 2 o 3 annunci») - «PER TUTTI I SITI», dalla copia (`_cpCreaAnnuncioAlbumTutti`).
+//    `_fa.tutti` = { ebay, vinted, subito }: l'account di ogni sito, o null («Nessuno»: per quel sito niente foto, così si fanno
+//    anche solo 2 annunci). Le foto del passo 2 (ritagli, giri, pulizia) si sistemano una volta sola; al passo 4 ogni sito ha il
+//    piano del suo account (`_faPianoDi`) e il tessuto del suo account (`COLLAGE_TEXTURE_VENDITORE`), e le sue foto vanno nella
+//    sua linguetta della copia (`_faAllegaUna` col `campo` del giro). Come nel giro di un sito solo, un account che non ha il
+//    piano scritto per Subito.it lì è spento.
+// ============================================================
+function _ftSiti() {
+  return _FA_SITI.filter(s => _fa.tutti && _fa.tutti[s.chiave]);
+}
+function _ftPasso3() {
+  const d = _fa.w.document, a = _fa.album;
+  _fa$('fa-nota-account').textContent = 'Un account per sito: ognuno ha il suo modo di unire le pagine e il suo tessuto. «Nessuno»: per quel sito niente foto.';
+  const sitoBox = _fa$('scelta-sito');
+  sitoBox.innerHTML = '';
+  sitoBox.style.display = 'none';
+  if (sitoBox.previousElementSibling) sitoBox.previousElementSibling.style.display = 'none';
+  _fa$('venditore-box').style.display = 'none';
+  const box = _fa$('scelta-venditore');
+  box.innerHTML = '';
+  box.style.display = 'block';
+  _FA_SITI.forEach(s => {
+    const ha = v => !!a && !!_faPianoDi(a, s, v);
+    if (_fa.tutti[s.chiave] && !ha(_fa.tutti[s.chiave])) _fa.tutti[s.chiave] = null;
+    const riga = d.createElement('div');
+    riga.style.cssText = 'margin:0 0 12px;';
+    const tit = d.createElement('div');
+    tit.style.cssText = 'font-weight:600;margin-bottom:6px;';
+    tit.textContent = s.nome + ' (' + s.limite + ' foto)';
+    const scelte = d.createElement('div');
+    scelte.className = 'scelte';
+    scelte.id = 'ft-' + s.chiave;
+    [null].concat(_ANN_ACCOUNT).forEach(v => {
+      const b = d.createElement('button');
+      const usabile = v === null || ha(v);
+      b.textContent = v === null ? 'Nessuno' : v + (usabile ? '' : ' — pagine da scegliere nella scheda dell’album');
+      b.disabled = !usabile || !!_fa.inCorso;
+      if (_fa.tutti[s.chiave] === v) b.className = 'on';
+      b.onclick = () => { _fa.tutti[s.chiave] = v; _faDisegnaScelte(); };
+      scelte.appendChild(b);
+    });
+    const nota = d.createElement('div');
+    nota.className = 'nota';
+    nota.style.marginTop = '4px';
+    const v = _fa.tutti[s.chiave];
+    if (v && a) {
+      const tx = COLLAGE_TEXTURE.find(t => t.k === COLLAGE_TEXTURE_VENDITORE[v]);
+      nota.innerHTML = 'Per ' + esc(v) + ' → ' + _faDescriviPiano(_faPianoDi(a, s, v), a.pagine.length) + (tx ? ' Sfondo: ' + esc(tx.it) + '.' : '');
+    }
+    riga.append(tit, scelte, nota);
+    box.appendChild(riga);
+  });
+  const siti = _ftSiti();
+  _fa$('piano').innerHTML = !a ? 'Scegli l’album (passo 1).'
+    : !siti.length ? 'Scegli l’account di almeno un sito.'
+    : 'Foto per ' + siti.map(s => s.nome).join(', ') + (_fa.foto.length ? '. Ora prepara le foto (passo 4).' : '. Ora carica le foto delle pagine (passo 2).');
+  _fa$('componi').disabled = !_fa.foto.length || !siti.length || !!_fa.inCorso;
+  _faControllaUscite();
+  _faComponiPerche();
+}
+// il passo 4 «per tutti i siti»: sito dopo sito, ognuno col piano e il tessuto del suo account; ogni foto allegata appena pronta
+async function _ftComponi() {
+  const a = _fa.album, siti = _ftSiti();
+  if (!a || !siti.length || _fa.inCorso) return;
+  _fa.inCorso = true;
+  _fa$('componi').disabled = true;
+  try {
+    const N = a.pagine.length;
+    const perPagina = new Map(_fa.foto.filter(f => f.pagina !== null).map(f => [f.pagina, f]));
+    _fa.uscite.forEach(u => URL.revokeObjectURL(u.url)); _fa.uscite = [];
+    _fa.statoUscite = _faStatoScelte();
+    _fa$('scarica').disabled = true;
+    _fa$('risultati').innerHTML = '';
+    const lavori = siti.map(s => ({ s, acc: _fa.tutti[s.chiave], tutto: _faPianoDi(a, s, _fa.tutti[s.chiave]) || [] }));
+    lavori.forEach(l => { l.piano = l.tutto.filter(g => g.some(p => perPagina.has(p))); });
+    const daFare = lavori.reduce((t, l) => t + l.piano.length, 0);
+    _fa.avTot = 2 * daFare;
+    let fatte = 0, fermo = false;
+    const saltate = new Set(), allegate = [];
+    for (const l of lavori) {
+      const campo = (_CP_FOTO_CANALI.find(c => c.sito === l.s.chiave) || {}).k;
+      const tx = COLLAGE_TEXTURE.find(t => t.k === COLLAGE_TEXTURE_VENDITORE[l.acc]);
+      let tessuto = null;
+      if (tx && tx.file) {
+        try { tessuto = await _collageLeggiTexture(tx); }
+        catch (e) { console.error('_ftComponi/texture', e); _faStato('⚠️ Non riesco a leggere il tessuto «' + tx.it + '»: foto di ' + l.s.nome + ' su sfondo bianco.'); }
+      }
+      const giro = { campo, vecchie: (_fa.allegateDi[campo] || []).slice(), nuove: [], fermo: false };
+      l.tutto.forEach(g => g.filter(p => !perPagina.has(p)).forEach(p => saltate.add(_faNomePagina(p, N))));
+      let n = 0;
+      for (const g of l.piano) {
+        const presenti = g.filter(p => perPagina.has(p));
+        fatte++; n++;
+        _faAvanza('Preparo la foto ' + fatte + ' di ' + daFare + ' (' + l.s.nome + ' ' + n + ' di ' + l.piano.length + ')…', 2 * (fatte - 1), _fa.avTot);
+        _faStato('Preparo la foto ' + n + ' di ' + l.piano.length + ' per ' + l.s.nome + '…');
+        _fa$('piano2').textContent = '⏳ Preparo la foto ' + n + ' di ' + l.piano.length + ' per ' + l.s.nome + '…';
+        const ritagli = presenti.map(p => _faRitaglioPronto(perPagina.get(p)));
+        const pulite = presenti.some(p => _faPulitaValida(perPagina.get(p)));
+        let c = _faComponiGruppo(ritagli);
+        _faLibera(...ritagli.filter(r => r !== c));
+        if (tessuto) c = _faSulTessuto(c, tessuto);
+        else if (pulite) { const b = _faTela(c.width, c.height), x = b.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, b.width, b.height); x.drawImage(c, 0, 0); _faLibera(c); c = b; }
+        const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
+        _faLibera(c);
+        if (!blob) throw new Error('il telefono ha finito la memoria per le foto (foto ' + n + ' di ' + l.s.nome + '). Chiudi le altre schede del browser e riprova; se non basta, carica meno foto alla volta.');
+        _fa.uscite.push({ sito: l.s.chiave, n, nome: a.file + '-' + l.s.chiave + '-' + String(n).padStart(2, '0') + '.jpg', blob, url: URL.createObjectURL(blob),
+          dida: presenti.map(p => _faNomePagina(p, N)).join(' + '), didaLunga: presenti.map(p => _faNomePagina(p, N, null, true)).join(' + ') });
+        if (!(await _faAllegaUna(giro, blob, fatte, daFare))) { fermo = true; break; }
+      }
+      if (giro.nuove.length) allegate.push(giro.nuove.length + ' per ' + l.s.nome);
+      if (fermo) break;
+    }
+    if (!_fa$('stato').textContent.startsWith('⚠️')) _faStato('');
+    if (_fa.statoUscite !== _faStatoScelte()) { _faInvalida(); return; }
+    _fa.saltate = [...saltate];
+    _faRisultati();
+    if (!fermo && allegate.length) { _faStato(''); _faAvviso('✅ Foto allegate alla copia: ' + allegate.join(', ') + '.'); }
+  } finally {
+    _fa.inCorso = false; _faDisegnaScelte();
+    _fa$('scarica').disabled = !_fa.uscite.length;
+    _fa$('risultati').querySelectorAll('button.togli').forEach(b => { b.disabled = false; });
+    _faAvanza('');
   }
 }
 
@@ -49204,6 +49411,11 @@ function _faComponiPerche() {
   const el = _fa$('componi-perche');
   if (!el) return;
   if (_fa.multi) { el.textContent = _fmProblema(); return; }   // v7.349
+  if (_fa.tutti) {
+    el.textContent = !_fa.foto.length ? 'Per preparare le foto: carica prima le foto (passo 2).'
+      : !_ftSiti().length ? 'Per preparare le foto: scegli l’account di almeno un sito (passo 3).' : '';
+    return;
+  }
   el.textContent = !_fa.foto.length ? 'Per preparare le foto: carica prima le foto (passo 2).'
     : !_fa.venditore ? 'Per preparare le foto: scegli l’account (passo 3).'   // v7.338
     : !_fa.sito ? 'Per preparare le foto: scegli il sito (passo 3).'
@@ -49221,7 +49433,8 @@ function _faStatoScelte() {
     return [_fa.sito && _fa.sito.chiave, _fa.venditore, _fa.texture, ..._fa.multi.voci.map(v => [v.k, v.quante,
       ...(v.foto || []).map(f => [f.pagina, f.rett.x, f.rett.y, f.rett.w, f.rett.h, f.giri || 0, _faPulitaValida(f) ? 1 : 0].join(','))].join(';'))].join('|');
   }
-  return [_fa.album && _fa.album.id, _fa.sito && _fa.sito.chiave, _fa.venditore, _fa.texture,
+  // v7.416 - per tutti i siti: gli account dei tre siti al posto di sito, account e texture
+  return [_fa.album && _fa.album.id, ...(_fa.tutti ? [JSON.stringify(_fa.tutti)] : [_fa.sito && _fa.sito.chiave, _fa.venditore, _fa.texture]),
     ..._fa.foto.map(f => [f.pagina, f.rett.x, f.rett.y, f.rett.w, f.rett.h, f.giri || 0, _faPulitaValida(f) ? 1 : 0].join(','))].join('|');
 }
 function _faInvalida() {
@@ -49983,6 +50196,7 @@ function _faMiniature() {
     box.appendChild(card);
   });
   _fa$('componi').disabled = !_fa.foto.length || !_fa.venditore || !_fa.sito || !_fa.texture;   // v7.338: + l'account
+  if (_fa.tutti) _fa$('componi').disabled = !_fa.foto.length || !_ftSiti().length;   // v7.416 - per tutti i siti
   if (_fa.inCorso) _fa$('componi').disabled = true;   // v7.292
   _faControllaUscite();   // v7.292
   _faComponiPerche();
@@ -50197,6 +50411,7 @@ function _faComponiGruppo(tele) {
 }
 async function _faComponi() {
   if (_fa.multi) return _fmComponi();   // v7.349 - l'annuncio con più album
+  if (_fa.tutti) return _ftComponi();   // v7.416 - per tutti i siti
   const a = _fa.album, sito = _fa.sito;
   if (!a || !sito || !_fa.texture || !_fa.venditore) return;   // v7.338: senza account non c'è il piano
   if (_fa.inCorso) return;   // v7.292: con «Pulisci sfondo» dura, e un secondo clic non deve partire
@@ -50280,7 +50495,8 @@ async function _faComponi() {
 //    escono dalla linguetta alla prima scrittura; `giro.nuove` sono quelle di questo giro. Esito `true`/`false`: sul `false`
 //    la finestra rossa dice quante sono già sulla copia, e `_faComponi` si ferma.
 async function _faAllegaUna(giro, blob, k, tot) {
-  const { artId, chiave, campo } = _fa.copia, it = currentLang === 'it';
+  const { artId, chiave } = _fa.copia, it = currentLang === 'it';
+  const campo = giro.campo || _fa.copia.campo;   // v7.416 - per tutti i siti la linguetta è quella del giro
   try {
     _faAvanza('Allego alla copia la foto ' + k + ' di ' + tot + '…', 2 * k - 1, _fa.avTot);
     _faStato('Allego alla copia: foto ' + k + ' di ' + tot + '…');
@@ -50295,7 +50511,8 @@ async function _faAllegaUna(giro, blob, k, tot) {
     copie[j] = Object.assign({}, copie[j], { [campo]: elenco });
     await _saveFigurineItem(Object.assign({}, art, { copie }));
     giro.nuove = nuove;
-    _fa.allegate = nuove;   // un «Prepara le foto» dopo un blocco sostituisce anche queste
+    if (giro.campo) _fa.allegateDi[giro.campo] = nuove;   // v7.416 - per tutti i siti, quelle di ogni linguetta
+    else _fa.allegate = nuove;   // un «Prepara le foto» dopo un blocco sostituisce anche queste
     // la finestra della copia, se è aperta su questa copia: le foto già sul sito diventano quelle scritte, quelle ancora da salvare restano
     if (_cpFotoDi && _cpFotoDi.artId === artId && _cpFotoDi.chiave === chiave) {
       const daSalvare = _cpFotoElenco(campo).filter(f => !f.url);
@@ -50344,15 +50561,19 @@ function _faAvviso(testo, rosso) {
 function _faRisultati() {
   const d = _fa.w.document, sito = _fa.sito, saltate = _fa.saltate || [];
   _fa$('risultati').innerHTML = '';
-  _fa$('piano2').innerHTML = _fa.uscite.length + ' foto pronte per ' + sito.nome + ' (massimo ' + sito.limite + ').' +
-    (_fa.tessuto ? ' Sfondo: ' + esc((COLLAGE_TEXTURE.find(t => t.k === _fa.texture) || {}).it || '') + '.' : '') +
+  // v7.416 - per tutti i siti: quante per ogni sito, e nella didascalia il sito
+  const nomeDi = k => (_FA_SITI.find(s => s.chiave === k) || {}).nome || k;
+  _fa$('piano2').innerHTML = (_fa.tutti
+    ? _fa.uscite.length + ' foto pronte: ' + _ftSiti().map(s => s.nome + ' ' + _fa.uscite.filter(u => u.sito === s.chiave).length + ' (massimo ' + s.limite + ')').join(', ') + '.'
+    : _fa.uscite.length + ' foto pronte per ' + sito.nome + ' (massimo ' + sito.limite + ').' +
+      (_fa.tessuto ? ' Sfondo: ' + esc((COLLAGE_TEXTURE.find(t => t.k === _fa.texture) || {}).it || '') + '.' : '')) +
     (saltate.length ? ' <span style="color:#c0392b">Mancano: ' + esc(saltate.join(', ')) + '.</span>' : '');
   _fa.uscite.forEach((u, i) => {
     const fig = d.createElement('figure');
     const img = d.createElement('img'); img.src = u.url; img.alt = ''; img.title = 'Ingrandisci';
     img.onclick = () => _faVista(i);
     // Franco: «scrivi i numeri di pagina su due righe» - «Foto 6:» sopra, le pagine sotto (`white-space:pre-line`)
-    const cap = d.createElement('figcaption'); cap.textContent = 'Foto ' + (i + 1) + ':\n' + u.dida;
+    const cap = d.createElement('figcaption'); cap.textContent = (u.sito ? nomeDi(u.sito) + ', foto ' + u.n : 'Foto ' + (i + 1)) + ':\n' + u.dida;
     const link = d.createElement('a'); link.href = u.url; link.download = u.nome; link.textContent = 'Scarica';
     const togli = d.createElement('button'); togli.className = 'togli'; togli.textContent = '🗑️ Togli'; togli.title = 'Togli questa foto dall’annuncio';
     togli.disabled = !!_fa.inCorso;   // v7.337: mentre si allega alla copia, togliere una foto sposterebbe le altre
@@ -50371,7 +50592,13 @@ function _faTogli(i) {
   if (!u) return;
   URL.revokeObjectURL(u.url);
   _fa.uscite.splice(i, 1);
-  _fa.uscite.forEach((x, k) => { x.nome = x.nome.replace(/-\d+\.jpg$/, '-' + String(k + 1).padStart(2, '0') + '.jpg'); });
+  // v7.416 - per tutti i siti si rinumera dentro il sito
+  const cont = {};
+  _fa.uscite.forEach((x, k) => {
+    const n = x.sito ? (cont[x.sito] = (cont[x.sito] || 0) + 1) : k + 1;
+    if (x.sito) x.n = n;
+    x.nome = x.nome.replace(/-\d+\.jpg$/, '-' + String(n).padStart(2, '0') + '.jpg');
+  });
   _faRisultati();
 }
 // 🆕 v7.243 - le pagine (`c`, trasparente fra una pagina e l'altra) posate sul tessuto: lo stesso meccanismo del collage
@@ -55548,9 +55775,16 @@ function _persDaFpaSerie(seriesId) {
 // 🔄 v7.386 (Franco: «mi riferivo al Personaggio delle fcr della serie White. E' solo qui che è read only e determinato dalle
 //    fpa associate; nelle altre serie è al contrario») - la spunta della serie vale solo per le fcr WHITE (la base, o la base
 //    di una versione): le altre fcr di Holidays restano col loro personaggio, uno, scelto sulla fcr.
+// 🆕 v7.416 (Franco: «per le sg4 a 2 o 4 vignette, le fcr prendono il personaggio solo dalle fpa associate; metti pure il
+//    campo a read only (come fai sulle fcr SH white)») - anche la fcr a 2 o 4 vignette, nelle serie col campo Vignette
+//    (`haVignette`: la serie 4, e Stamps): i suoi personaggi sono quelli delle sue fpa, uno per vignetta, e in modifica il
+//    campo è di sola lettura. Le vignette le dice il campo della fcr base o, dove è vuoto, il conteggio delle sue fpa
+//    (`_quanteFpaDellaFcr`). Qui non serve la spunta `persDaFpa`: la regola è della figurina, non della serie.
 function _persDaFpaFcr(f, ix) {
-  if (!f || !_persDaFpaSerie(f.seriesId)) return false;
+  if (!f || (f.section || 'figurines') !== 'figurines') return false;
   const base = _eBase(f) ? f : (f.baseFigurineId ? ((ix && ix.perId) ? ix.perId.get(f.baseFigurineId) : _indiceArticoli().get(f.baseFigurineId)) : null);
+  if (base && typeof _serieHaVignette === 'function' && _serieHaVignette(base.seriesId) && _quanteFpaDellaFcr(base) >= 2) return true;
+  if (!_persDaFpaSerie(f.seriesId)) return false;
   return _eFcrWhite(base);
 }
 function _personaggiDalleFpa(fcrId, seriesId, ix, d) {
@@ -79876,6 +80110,8 @@ async function tagliaScansione(opz) {
       const dritti = ris.pezzi.map((c, i) => _tsRuota(c, ruota[i]));
       const interi = (ris.interi || []).map((c, k) => _tsRuota(c, ruota[ris.gruppi[k].find(i => letti[i]) ?? ris.gruppi[k][0]] || 0));
       const scelta = await _tsFinestraPiano(piano, dritti, interi);
+      // v7.416 - la ✕ della finestra: si annulla tutto, prima di scrivere qualunque file
+      if (scelta.annulla) { _tsStato(it ? 'Annullato: nessun file scritto, niente caricato sul sito.' : 'Cancelled: nothing written, nothing uploaded.'); return; }
       _tsApplicaScelte(piano, scelta.scelte);
       // i nomi dei file vengono dagli articoli assegnati (anche quelli dedotti o scelti nella finestra)
       const usati = new Map();
@@ -80037,7 +80273,10 @@ function _tsFinestraPiano(piano, dritti, interi) {
     });
     else h = piano.pezzi.map((_, i) => pezzoHTML(i)).join('');
     ov.innerHTML = '<div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;max-width:760px;width:100%;max-height:90vh;display:flex;flex-direction:column;">'
-      + '<div style="padding:0.9rem 1rem 0.4rem;"><h3 style="font-family:var(--font-ui);margin:0 0 0.3rem;">☁️ ' + (it ? 'Foto da mettere sul sito' : 'Photos to put on the site') + '</h3>'
+      // 🆕 v7.416 (Franco: «nella pagina intitolata "Foto da mettere sul sito" non si può uscire (per annullare tutto)») - la ✕
+      //    accanto al titolo: niente file scritti e niente caricato (`{ annulla: true }`, `tagliaScansione` si ferma)
+      + '<div style="padding:0.9rem 1rem 0.4rem;"><div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;"><h3 style="font-family:var(--font-ui);margin:0 0 0.3rem;">☁️ ' + (it ? 'Foto da mettere sul sito' : 'Photos to put on the site') + '</h3>'
+      + '<button type="button" class="modal-close" id="ts-piano-esci" title="' + (it ? 'Annulla tutto: niente file e niente caricato' : 'Cancel everything') + '">✕</button></div>'
       + '<p style="font-size:0.85rem;color:var(--info);margin:0;">' + (it ? 'A sinistra la foto tagliata, a destra quella che l\'articolo ha oggi: confermando la sostituisce (solo la foto dell\'Inventario; la foto eBay resta). I file nella cartella si scrivono in tutti e due i casi.'
                                                                          : 'Left the cut photo, right the current one: confirming replaces it (Inventory photo only). Files are written either way.') + '</p></div>'
       + '<div style="overflow:auto;padding:0 1rem;">' + h + '</div>'
@@ -80050,6 +80289,7 @@ function _tsFinestraPiano(piano, dritti, interi) {
       ov.querySelectorAll('select[data-pezzo]').forEach(s => { if (s.value) scelte.set(+s.dataset.pezzo, s.value); });
       ov.remove(); fine({ carica, scelte });
     };
+    ov.querySelector('#ts-piano-esci').onclick = () => { ov.remove(); fine({ annulla: true, carica: false, scelte: new Map() }); };
     ov.querySelector('#ts-piano-file').onclick = () => chiudi(false);
     ov.querySelector('#ts-piano-carica').onclick = () => chiudi(true);
   });
@@ -80198,7 +80438,9 @@ function _tsPunteggioNome(letto, nome) {
   if (!r.length || !t.length) return 0;
   let s = 0, tot = 0;
   t.forEach(p => { let b = 0; r.forEach(q => { b = Math.max(b, _tsSomiglia(p, q)); }); s += b * p.length; tot += p.length; });
-  return Math.max(s / tot, _tsSomiglia(letto, nome));
+  // v7.416 - e senza spazi: gli slogan delle Mega sono spesso scritti attaccati («BebèaBordo» letto «bebeabordc», «SONODENTRO»)
+  const att = x => _tsNorm(x).replace(/ /g, '');
+  return Math.max(s / tot, _tsSomiglia(letto, nome), _tsSomiglia(att(letto), att(nome)));
 }
 // numeri: [{ n, c }] letti nei due modi; testi: le letture della targhetta
 function _tsDecidi(numeri, testi, perNum) {
@@ -80310,6 +80552,77 @@ async function _tsLeggiPezzo(cv, w, canvas, perNum, vign) {
     const r = _tsDecidi(numeri, testi, perNum);
     if (r) return { ...r, g };
   }
+  // 🆕 v7.416 - nessuna lettura classica ha deciso: la scritta si cerca ovunque (`_tsLeggiOvunque`)
+  return await _tsLeggiOvunque(w, canvas, perNum);
+}
+// 🆕 v7.416 (Franco: «alcune vignette, infatti, hanno il nome scritto in un altro posto ed in un altro modo … una fascia grande
+//    con una scritta, a volte tutta in maiuscolo, a volte no; è quasi sempre orizzontale ma talvolta è obliqua»; «la scritta non
+//    è un nome personaggio. è piu uno slogan; ma va preso comunque; la unica scritta che non devi considerare è "SGORBIONS",
+//    quando è dentro al classico rettangolo»; «certamente anche il sito come nome usa lo slogan») - LA SCRITTA OVUNQUE. Parte
+//    solo quando le letture classiche (numero nell'angolo, targhetta in basso) non hanno deciso: Tesseract legge tutta la
+//    vignetta come testo sparso (`psm 11`), nei 4 versi e poi inclinata di ±12° e ±25° (le fasce oblique, «DOPPIO SLALOM»).
+//    Le righe lette, una per una e tutte insieme (lo slogan va su più righe), si confrontano coi nomi della serie: decide un
+//    nome quasi uguale (80%, la regola 1 di `_tsDecidi`), o un numero letto nella vignetta il cui nome somiglia almeno a metà
+//    (la regola 2). Il logo «MEGA SGORBIONS» non somiglia a nessun nome e non decide niente da solo. Prima i 4 versi dritti,
+//    poi le inclinazioni: ci si ferma al primo nome sicuro.
+const _TS_INCLINAZIONI = [0, -12, 12, -25, 25];
+function _tsInclina(canvas, gradi) {
+  const a = gradi * Math.PI / 180, W = canvas.width, H = canvas.height;
+  const nw = Math.ceil(Math.abs(W * Math.cos(a)) + Math.abs(H * Math.sin(a))), nh = Math.ceil(Math.abs(W * Math.sin(a)) + Math.abs(H * Math.cos(a)));
+  const c = document.createElement('canvas'); c.width = nw; c.height = nh;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, nw, nh);
+  x.translate(nw / 2, nh / 2); x.rotate(a); x.drawImage(canvas, -W / 2, -H / 2);
+  return c;
+}
+// dal testo letto su tutta la vignetta: { numero, nome, da } o null
+function _tsDecidiOvunque(testo, perNum) {
+  const righe = String(testo || '').split('\n').map(s => s.trim()).filter(s => _tsNorm(s).length >= 3);
+  if (!righe.length) return null;
+  const unite = righe.concat(righe.length > 1 ? [righe.join(' ')] : []);
+  // le cifre lette al posto delle lettere che somigliano (0 per O, 1 per I, 5 per S, 8 per B): anche così
+  const candidati = unite.concat(unite.map(t => t.replace(/0/g, 'O').replace(/1/g, 'I').replace(/5/g, 'S').replace(/8/g, 'B')));
+  const r = _tsDecidi([], candidati, perNum);
+  if (r) return r;
+  let nb = null, sb = 0;
+  (String(testo).match(/\d{2,3}/g) || []).map(n => n.replace(/^0+/, '')).filter(n => perNum.has(n)).forEach(n => {
+    const y = Math.max(...candidati.map(t => _tsPunteggioNome(t, perNum.get(n))));
+    if (y > sb) { sb = y; nb = n; }
+  });
+  return nb && sb >= 0.5 ? { numero: nb, nome: perNum.get(nb), da: 'numero' } : null;
+}
+// 📏 Misurato sulla 20.jpg (18 vignette Mega Sgorbions, nomi come sulle figurine): le letture classiche ne prendono 14;
+//    la vignetta intera ne aggiunge 2 («fatti uno shampoo», «Sono stonata»). Delle altre: «HO I PIEDI ECOLOGICI» (nero su
+//    fucsia) non esce dalla vignetta intera, e lo slogan di «SONODENTRO» e «BebèaBordo» è tagliato dal bordo e in un
+//    carattere strano, ma il loro numero (sotto lo slogan, non nell'angolo) esce più volte. Quindi: in più, con la vignetta
+//    dritta, la FASCIA IN ALTO (il 32%, dove sta lo slogan) ingrandita, a colori e in bianco e nero; e il NUMERO RIPETUTO:
+//    un numero della serie letto in almeno 3 letture, e nessun altro più di una volta, decide da solo.
+//    Rimisurato: 329 dal numero ripetuto, 341 dalla fascia; 308 dalla fascia letta come blocco («308 | HO I PIEDI |
+//    ECOLOGICI»). Le 18 vignette della 20.jpg tutte riconosciute.
+function _tsFasciaAlta(c) { return _tsTaglio(c, 0, 0, c.width, Math.round(c.height * 0.32), 2); }
+async function _tsLeggiOvunque(w, canvas, perNum) {
+  await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '11' });
+  let riserva = null;
+  const conta = new Map();
+  for (const a of _TS_INCLINAZIONI) {
+    for (const g of [0, 90, 270, 180]) {
+      const dritta = _tsRuota(canvas, g), c = a ? _tsInclina(dritta, a) : dritta;
+      const prove = a ? [c] : [c, _tsFasciaAlta(c), _tsBiancoNero(_tsFasciaAlta(c))];
+      for (const p of prove) {
+        // la fascia si legge come un blocco (psm 6): a testo sparso «HO I PIEDI ECOLOGICI» non esce affatto (misurato)
+        await w.setParameters({ tessedit_pageseg_mode: p === c ? '11' : '6' });
+        const testo = String((await w.recognize(p)).data.text || '');
+        const r = _tsDecidiOvunque(testo, perNum);
+        if (r && r.da === 'nome') return { ...r, g };
+        if (r && !riserva) riserva = { ...r, g };
+        new Set((testo.match(/\d{2,3}/g) || []).map(n => n.replace(/^0+/, '')).filter(n => perNum.has(n)))
+          .forEach(n => { const v = conta.get(n) || { n: 0, g }; v.n++; conta.set(n, v); });
+      }
+    }
+    if (riserva) return riserva;
+  }
+  const lista = [...conta.entries()].sort((x, y) => y[1].n - x[1].n);
+  if (lista.length && lista[0][1].n >= 3 && (lista.length < 2 || lista[1][1].n <= 1))
+    return { numero: lista[0][0], nome: perNum.get(lista[0][0]), da: 'numero', g: lista[0][1].g };
   return null;
 }
 async function _tsNomina(cv, pezzi, serieId, avanza, fpaPrima) {
@@ -82648,7 +82961,12 @@ function _daAttaccareFotoVietata(f) {
   //    10 e 11 tra poco le archiviamo») - la fpa White ha la foto sua (l'etichetta o il personaggio ritagliati dalla fcr),
   //    quindi i comandi della foto li ha come ogni articolo.
   const _fpaWhite = !!(f && f.section === 'attaccare' && typeof _eSottoserieWhite === 'function' && _eSottoserieWhite(f.subseries));
-  return !!f && ((f.section === 'attaccare' && !_fpaWhite) || _omaggioFigurina || _erroreDietro || _variazioneRetro || _slim);
+  // 🐛 v7.416 (Franco: «se apro una fpa della sg4 di taglia media, e faccio "modifica" non mi fa cambiare la foto … ma abbiamo
+  //    detto che questo vale solo per quelle di taglia grande, che corrispondono alle fcr ad una vignetta») - la fpa Piccola o
+  //    Media è una vignetta di una fcr da 2 o 4: la foto della fcr non è la sua, quindi la foto la ha sua (come la taglio delle
+  //    scansioni, v7.413, gliela mette già). Grande, o senza taglia, resta come prima: la foto è quella della fcr.
+  const _fpaVignetta = !!(f && f.section === 'attaccare' && /^(piccola|media)$/i.test(String(f.size || '').trim()));
+  return !!f && ((f.section === 'attaccare' && !_fpaWhite && !_fpaVignetta) || _omaggioFigurina || _erroreDietro || _variazioneRetro || _slim);
 }
 function _daAttaccareModificaVietata(f) {
   if (!f || f.section !== 'attaccare') return false;
@@ -84149,9 +84467,10 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     // 🔄 v6.888 - la barra si costruisce dall'elenco delle voci che questo record ha davvero.
     const _pagLett = _bloccoPagineLettura(f);
     const _voci = [{ k: 'generale', et: '📋 ' + (currentLang === 'it' ? 'Generale' : 'General') }];
-    if (_pagLett) _voci.push({ k: 'pagine', et: '📖 ' + (currentLang === 'it' ? 'Pagine' : 'Pages') });
+    // 🔄 v7.416 (Franco: «nella scheda dell'album, il tab "Pagine" rinominalo in "Foto pagine"») - anche in modifica
+    if (_pagLett) _voci.push({ k: 'pagine', et: '📖 ' + (currentLang === 'it' ? 'Foto pagine' : 'Page photos') });
     // 🔄 v7.318 (Franco: «rinomina il tab "eBay" in "Annunci"») - solo il nome: la chiave resta `ebay`
-    _voci.push({ k: 'ebay', et: '🏷️ ' + (currentLang === 'it' ? 'Annunci' : 'Listings') });
+    _voci.push({ k: 'ebay', et: '🏷️ ' + (currentLang === 'it' ? 'Descrizioni per annunci' : 'Listing descriptions') });   // v7.416 (Franco)
     // 🗑️ v7.409 - qui entrava il tab «🛒 Ebay» (v7.322): le sue righe se ne vanno, account e stato salgono in «Annunci»
     const _quizTab = _qzTabArtC(f);   // v7.402 - «🎯 Quiz» · v7.411: su ogni articolo (le Domande), per l'admin
     if (_quizTab) _voci.push({ k: 'quiz', et: '🎯 Quiz' });
@@ -84181,7 +84500,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     // 🆕 v7.258 - l'admin dal telefono passa da qui, e il tab «Doppi» lo vede anche lui
     const _doppi2 = !!currentUser?.isAdmin && _doppiTabC(f);   // v7.262 - e se la matrice dei Doppioni accende un campo
     const _voci2 = [{ k: 'generale', et: '📋 ' + (currentLang === 'it' ? 'Generale' : 'General') }];
-    if (_pagLett2) _voci2.push({ k: 'pagine', et: '📖 ' + (currentLang === 'it' ? 'Pagine' : 'Pages') });
+    if (_pagLett2) _voci2.push({ k: 'pagine', et: '📖 ' + (currentLang === 'it' ? 'Foto pagine' : 'Page photos') });
     // 🗑️ v7.312 - qui il tab «🧾 Copie» entrava nella barra: adesso ha la sua sezione sotto le foto (`_copieInRiga`)
     const _tabLett2 = _tabNavLettura(_voci2);
     document.getElementById('fig-detail-content').innerHTML = _barraAzioniDetail(bottomButtons) + _tabLett2
@@ -86966,6 +87285,18 @@ function _cpFotoMiniature(sola, campo) {
       + '</div>';
   }).join('');
 }
+// 🆕 v7.416 (Franco: «il tasto "Crea annuncio" del sottotab "Ebay" del tab foto, mettilo nel tab "Annunci" e chiamalo
+//    "Crea annuncio Ebay"; stessa cosa per quello del sotto tab Vinted; stessa cosa per quello del sotto tab Subito») -
+//    i tre tasti in cima al tab Annunci della copia, ognuno col suo Sito già scelto; anche in sola lettura, come prima;
+//    stessi id di prima (`cp-crea-ann-sito-`), che il clone toglie
+function _cpCreaAnnSitiHTML(artId, chiave) {
+  if (!artId) return '';
+  const it = currentLang === 'it';
+  return '<div id="cp-crea-ann-siti" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin:0.4rem 0 0.3rem;">'
+    + _CP_FOTO_CANALI.filter(d => d.sito).map(d => '<button type="button" class="btn-barra-admin pieno" id="cp-crea-ann-sito-' + d.k + '" onclick="_cpCreaAnnuncio(\'' + esc(artId) + '\',\'' + esc(chiave) + '\',\'' + d.sito + '\')" style="font-size:0.8rem;padding:0.25rem 0.8rem;">🏷️ '
+      + (it ? 'Crea annuncio ' + d.it : 'Create ' + d.en + ' listing') + '</button>').join('')
+    + '</div>';
+}
 // 🔄 v7.310 - `album`: la copia è di un album; allora nelle linguette dei siti c'è anche «Crea annuncio album»
 function _cpFotoHTML(c, sola, artId, chiave, album) {
   const it = currentLang === 'it';
@@ -86987,9 +87318,8 @@ function _cpFotoHTML(c, sola, artId, chiave, album) {
     + ((d.sito || !sola) ? '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.5rem;">'
       + (d.sito ? '<button type="button" class="btn-secondary" id="cp-foto-scarica-' + d.k + '" onclick="_cpFotoScaricaTutte(\'' + d.k + '\')" style="font-size:0.8rem;padding:0.25rem 0.8rem;">⬇️ ' + (it ? 'Scarica tutte' : 'Download all') + '</button>' : '')
       + (sola ? '' : '<button type="button" class="btn-danger" id="cp-foto-togli-tutte-' + d.k + '" onclick="_cpFotoTogliTutte(\'' + d.k + '\')" style="font-size:0.8rem;padding:0.25rem 0.8rem;">🗑️ ' + (it ? 'Elimina tutte' : 'Delete all') + '</button>')
-      // 🆕 v7.337 (Franco: «ne vorrei anche una copia in ogni sotto tab») - «Crea annuncio» col Sito della linguetta già
-      //    scelto; anche in sola lettura, come quello del tab Annunci; il clone li toglie (`cp-crea-ann-sito-`)
-      + (d.sito && artId ? '<button type="button" class="btn-barra-admin pieno" id="cp-crea-ann-sito-' + d.k + '" onclick="_cpCreaAnnuncio(\'' + esc(artId) + '\',\'' + esc(chiave) + '\',\'' + d.sito + '\')" style="font-size:0.8rem;padding:0.25rem 0.8rem;">🏷️ ' + (it ? 'Crea annuncio' : 'Create listing') + '</button>' : '')
+      // 🗑️ v7.416 - qui stava «Crea annuncio» della linguetta (v7.337): ora è «Crea annuncio Ebay / Vinted / Subito» nel
+      //    tab Annunci della copia (`_cpCreaAnnSitiHTML`)
       + '</div>' : '')
     + '<div id="cp-foto-lista-' + d.k + '" style="display:flex;flex-wrap:wrap;gap:0.5rem;">' + _cpFotoMiniature(sola, d.k) + '</div>'
     // 🔄 v7.311 (Franco: «i tasti per caricare le foto, nei tab ebay, vinted e subito, ci ho ripensato. toglili. lì non
@@ -87002,7 +87332,10 @@ function _cpFotoHTML(c, sola, artId, chiave, album) {
       // 🆕 v7.310 (Franco: «nei 3 tab Ebay, Vinted, Subito, deve essere presente un tasto che avvia la procedura "Crea annuncio
       //    album"»; album dall'articolo, sito dalla linguetta; «completata la trasformazione, le foto generate devono essere
       //    direttamente allegate alla copia») - `_cpCreaAnnuncioAlbum`
-      + (album && d.sito ? '<button type="button" class="btn-barra-admin pieno" id="cp-crea-annuncio-' + d.k + '" onclick="_cpCreaAnnuncioAlbum(\'' + d.k + '\')">📸 ' + (it ? 'Crea foto per annuncio album' : 'Create album listing photos') + '</button>' : '')
+      // 🔄 v7.416 (Franco: «rinominali in "… per annuncio Ebay", "… Vinted" e "… Subito.it"»; «aggiungi inoltre, in ognuno di
+      //    questi 3 tab un tasto … "per tutti i siti"») - il nome col sito, e accanto «per tutti i siti» (`_cpCreaAnnuncioAlbumTutti`)
+      + (album && d.sito ? '<button type="button" class="btn-barra-admin pieno" id="cp-crea-annuncio-' + d.k + '" onclick="_cpCreaAnnuncioAlbum(\'' + d.k + '\')">📸 ' + (it ? 'Crea e allega foto per annuncio ' : 'Create and attach listing photos for ') + (d.k === 'fotoSubito' ? 'Subito.it' : d.it) + '</button>'
+        + '<button type="button" class="btn-barra-admin pieno" id="cp-crea-annuncio-tutti-' + d.k + '" onclick="_cpCreaAnnuncioAlbumTutti()">📸 ' + (it ? 'Crea e allega foto per annuncio per tutti i siti' : 'Create and attach listing photos for all sites') + '</button>' : '')
       + '</div>')
     + '</div>';
   return '<div id="cp-foto-box">' + barra + _CP_FOTO_CANALI.map(pannello).join('') + '</div>';
@@ -87015,6 +87348,13 @@ function _cpCreaAnnuncioAlbum(campo) {
   if (!d || !d.sito) return;
   if (!_cpFotoDi) { toast(it ? 'Salva prima la copia: le foto pronte si allegano a una copia salvata.' : 'Save the copy first: the photos are attached to a saved copy.', 'info'); return; }
   _faApri({ albumId: _cpFotoDi.artId, sito: d.sito, copia: { artId: _cpFotoDi.artId, chiave: _cpFotoDi.chiave, campo } });
+}
+// 🆕 v7.416 - «per tutti i siti»: la stessa finestra, con un account per sito al passo 3 (`_ftPasso3`); le foto di ogni sito
+//    vanno nella sua linguetta. Da qualunque delle tre linguette parta, è la stessa cosa.
+function _cpCreaAnnuncioAlbumTutti() {
+  const it = currentLang === 'it';
+  if (!_cpFotoDi) { toast(it ? 'Salva prima la copia: le foto pronte si allegano a una copia salvata.' : 'Save the copy first: the photos are attached to a saved copy.', 'info'); return; }
+  _faApri({ albumId: _cpFotoDi.artId, tutti: true, copia: { artId: _cpFotoDi.artId, chiave: _cpFotoDi.chiave, campo: null } });
 }
 function _cpFotoTab(campo) {
   _CP_FOTO_CANALI.forEach(d => {
@@ -87240,6 +87580,8 @@ function _copiaApri(artId, chiave, sola) {
   // 🔄 v7.327 (Franco: «la form di una copia … è molto piccola; farla grande quanto la form di dettaglio di un articolo») -
   //    era 620px; ora la misura della scheda dell'articolo dal PC (`#fig-detail-modal .modal`, style.css)
   ov.innerHTML = '<div class="modal" style="max-width:min(1320px, 97vw);width:97vw;">'
+    // 🔄 v7.416 - i tasti in cima, sopra il titolo (`_cpComandiHTML`)
+    + _cpComandiHTML(sola, artId, chiave)
     // 🔄 v7.279 (Franco: «il campo N.copia mettilo in alto sulla riga della x, accanto alla x»)
     // 🔄 v7.414 (Franco: «il campo "N. copia" mettiamolo tutto a sx. Ora è tutto a dx. Non troppo lontano da "Copia"») - a
     //    sinistra, subito dopo il titolo; a destra restano «Crea annuncio» e la ✕
@@ -87248,10 +87590,7 @@ function _copiaApri(artId, chiave, sola) {
     + '<label for="cp-n" class="detail-label" style="margin:0;white-space:nowrap;">' + (it ? 'N. copia' : 'Copy no.') + '</label>'
     + '<input id="cp-n" class="form-input" type="number" min="0" step="1" value="' + (c.n ?? '') + '" style="width:5rem;"' + dis + '></div>'
     + '<div style="display:flex;align-items:center;gap:0.5rem;">'
-    // 🔄 v7.414 (Franco: «Il tasto "Crea annuncio", che si trova nel tab "Annunci" di una copia, mettilo invece nella barra in
-    //    alto della copia; sempre visibile gia in sola lettura») - era in cima al tab Annunci (v7.337): ora nella testata,
-    //    accanto alla ✕, da ogni tab. Legge la copia come è salvata; una copia nuova (clone) non ce l'ha
-    + '<button type="button" class="btn-barra-admin pieno" id="cp-crea-annuncio" style="margin-right:0.6rem;white-space:nowrap;" onclick="_cpCreaAnnuncio(\'' + esc(artId) + '\',\'' + esc(chiave) + '\')">🏷️ ' + (it ? 'Crea annuncio' : 'Create listing') + '</button>'
+    // 🗑️ v7.416 - qui stava «Crea annuncio» (v7.414): ora in fondo a sinistra
     + '<button type="button" class="modal-close" onclick="document.getElementById(\'copia-modal\').remove()">✕</button></div></div>'
     // 🆕 v7.310 (Franco: «nella scheda della copia di un articolo, Foto e Annunci devono essere 2 tab a parte; metti tutti
     //    gli altri campi in un primo tab di nome "Generale"») - `_cpTab`; si apre sul Generale
@@ -87303,6 +87642,8 @@ function _copiaApri(artId, chiave, sola) {
     // 🔄 v7.337 (Franco: «il tasto "Crea annuncio" mettilo dentro al tab, non sotto ai tab») - stava fra i tasti in fondo,
     //    visibile da tutti i tab; ora in cima al tab Annunci (anche in sola lettura). Il clone toglie il tab, e il tasto con lui.
     // 🗑️ v7.414 - qui stava «Crea annuncio»: ora è nella testata della finestra
+    // 🆕 v7.416 - «Crea annuncio Ebay / Vinted / Subito», venuti dalle linguette del tab Foto
+    + _cpCreaAnnSitiHTML(artId, chiave)
     + '<div id="cp-annunci">' + lab(it ? 'Annunci' : 'Listings')
     + '<table style="border-collapse:collapse;"><tr>' + _copiaCellaAnnunci(artId, chiave, null, 'riga') + '</tr></table></div>' + _copieAnnunciDopo()
     // 🔄 v7.337 (Franco: «il campo "Venditore (per i testi dell'annuncio)" mettilo nel tab "Annunci", sotto alla lista degli
@@ -87310,19 +87651,32 @@ function _copiaApri(artId, chiave, sola) {
     + _cpTestiHTML()
     + '</div>'
     + '<div id="cp-stato" style="font-size:0.8rem;min-height:1.2em;margin-top:0.6rem;"></div>'
-    // v7.278 (Franco: «nella pagina della copia, tutti i tasti facciamoli meno alti») - `.cp-comandi` (regola nell'index)
-    + '<div class="cp-comandi" style="display:flex;gap:0.6rem;justify-content:flex-end;margin-top:0.8rem;">'
+    // 🆕 v7.416 (Franco: «metti invece "Crea annuncio" nella riga in basso; a sx») - da solo, in fondo a sinistra
+    + '<div class="cp-comandi" style="display:flex;gap:0.6rem;justify-content:flex-start;margin-top:0.8rem;">'
+    + '<button type="button" class="btn-barra-admin pieno" id="cp-crea-annuncio" style="white-space:nowrap;" onclick="_cpCreaAnnuncio(\'' + esc(artId) + '\',\'' + esc(chiave) + '\')">🏷️ ' + (it ? 'Crea annuncio' : 'Create listing') + '</button>'
+    + '</div></div>';
+  document.body.appendChild(ov);
+  _cpTestiAggiorna();   // v7.318: il riquadro dei testi c'è solo per gli album
+}
+// 🆕 v7.416 (Franco: «nella form di una copia, i bottoni di editing sono in basso. ma quei bottoni li abbiamo sempre in
+//    alto. mettiamoli in alto anche li. Sopra al titolo») - la riga dei tasti (Modifica, Clona, Cancella, Salva e …) era in
+//    fondo alla finestra: ora la disegna questa funzione, e `_copiaApri` la mette in cima, sopra la testata col titolo
+function _cpComandiHTML(sola, artId, chiave) {
+  const it = currentLang === 'it';
+  // v7.278 (Franco: «nella pagina della copia, tutti i tasti facciamoli meno alti») - `.cp-comandi` (regola nell'index)
+  return '<div class="cp-comandi" style="display:flex;gap:0.6rem;justify-content:flex-end;margin-bottom:0.8rem;">'
       // 🗑️ v7.337 - qui stava «Crea annuncio» (v7.320): ora è dentro il tab Annunci e nelle linguette dei siti del tab Foto
       // 🆕 v7.337 (Franco: «se dalla tabella degli annunci clicco sul link della copia, essa si apre; ma dalla form che si apre
       //    non posso modificare. non c'è il tasto di Modifica. lo vorrei») - in sola lettura, all'admin: riapre la stessa
       //    copia in modifica, sullo stesso tab (vale per ogni apertura in lettura: tabella annunci, 👁 dell'ELENCO e del tab Copie)
-      + (sola && currentUser?.isAdmin ? '<button type="button" class="btn-barra-admin pieno" id="cp-modifica" style="margin-left:auto;" onclick="_copiaInModifica(\'' + esc(artId) + '\',\'' + esc(chiave) + '\')">✏️ ' + (it ? 'Modifica' : 'Edit') + '</button>' : '')
+      + (sola && currentUser?.isAdmin ? '<button type="button" class="btn-barra-admin pieno" id="cp-modifica" style="margin-right:auto;" onclick="_copiaInModifica(\'' + esc(artId) + '\',\'' + esc(chiave) + '\')">✏️ ' + (it ? 'Modifica' : 'Edit') + '</button>' : '')
       // 🆕 v7.267 (Franco: «nelle copie mettimi un tasto di clone; sia in tabella che nella form di dettaglio») - «Clona»
       //    come nella finestra dell'annuncio: arancione, a sinistra, lontano da Salva; solo in modifica
       + (sola ? '' : '<button type="button" class="btn-barra-admin pieno" id="cp-clona" onclick="_copiaClonaQui(\'' + esc(artId) + '\')">&#10697; ' + (it ? 'Clona' : 'Clone') + '</button>')
       // 🆕 v7.277 (Franco: «deve essere possibile cancellare una copia di un articolo») - rosso, accanto a Clona, lontano
       //    da Salva; con annunci collegati non cancella e lo dice (`_copiaCancella`)
-      + (sola ? '' : '<button type="button" class="btn-danger" id="cp-cancella" style="margin-right:auto;" onclick="_copiaCancella(\'' + esc(artId) + '\',\'' + esc(chiave) + '\')">🗑️ ' + (it ? 'Cancella' : 'Delete') + '</button>')   // v7.278 (Franco: «Cancella copia diventa Cancella»)
+      // 🔄 v7.416 (Franco: «"Cancella" non ha motivo di avere un font maggiore») - la misura degli altri tasti della riga
+      + (sola ? '' : '<button type="button" class="btn-danger" id="cp-cancella" style="margin-right:auto;font-size:0.82rem;font-weight:600;padding:4px 12px;border-radius:8px;" onclick="_copiaCancella(\'' + esc(artId) + '\',\'' + esc(chiave) + '\')">🗑️ ' + (it ? 'Cancella' : 'Delete') + '</button>')   // v7.278 (Franco: «Cancella copia diventa Cancella»)
       // 🗑️ v7.278 (Franco: «Annulla non serve; c'è già la x in alto») - via il tasto Annulla
       + (sola ? '' : ''
         // 🆕 v7.268 (Franco: «quando le copie sono accedute dalla tabella ELENCO COPIE, non vedo i tasti "Salva e next" e
@@ -87339,9 +87693,7 @@ function _copiaApri(artId, chiave, sola) {
         + '<button type="button" class="btn-barra-admin pieno" id="cp-salva-resta" onclick="_copiaSalva(\'' + esc(artId) + '\',\'' + esc(chiave) + '\',\'resta\')">💾 ' + (it ? 'Salva e resta' : 'Save and stay') + '</button>'
         // v7.268 (Franco: «il pulsante "Salva" della copia deve essere arancio admin»)
         + '<button type="button" class="btn-barra-admin pieno" id="cp-salva" onclick="_copiaSalva(\'' + esc(artId) + '\',\'' + esc(chiave) + '\')">' + (it ? 'Salva' : 'Save') + '</button>')
-    + '</div></div>';
-  document.body.appendChild(ov);
-  _cpTestiAggiorna();   // v7.318: il riquadro dei testi c'è solo per gli album
+    + '</div>';
 }
 // 🆕 v7.320 (Franco: «"Crea annuncio" fa apparire una finestrella che chiede 1) Sito; 2) Venditore 3) Finale; in automatico
 //    si crea un annuncio che prende questi 3 valori … serie e tipologia di articolo sono presi direttamente dalla copia; così
@@ -87578,7 +87930,7 @@ function _copiaClonaQui(artId) {
   // v7.310 - un clone non ha annunci: via anche il loro tab, e si torna sul Generale
   v('cp-tab-annunci')?.remove();
   v('cp-tab-btn-annunci')?.remove();
-  v('cp-crea-annuncio')?.remove();   // v7.414: ora sta nella testata, e un clone non salvato non crea annunci
+  v('cp-crea-annuncio')?.remove();   // v7.414 (in fondo dalla v7.416): un clone non salvato non crea annunci
   ['fotoEbay', 'fotoVinted', 'fotoSubito'].forEach(k => v('cp-crea-ann-sito-' + k)?.remove());   // v7.337: un clone non salvato non crea annunci
   _cpTab('generale');
   v('cp-clona')?.remove();
@@ -88962,7 +89314,8 @@ function switchToEditMode(figId) {
     '<button type="button" id="fe-tab-btn-generale" onclick="switchFeTab(\'generale\')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid var(--accent);background:transparent;color:var(--accent);font-weight:600;font-size:0.85rem;cursor:pointer;">📋 Generale</button>' +
     _tabPagineBtn(f) +
     // 🔄 v7.318 (Franco: «rinomina il tab "eBay" in "Annunci"») - solo il nome: la chiave resta `ebay`
-    '<button type="button" id="fe-tab-btn-ebay" onclick="switchFeTab(\'ebay\')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🏷️ ' + (currentLang === 'it' ? 'Annunci' : 'Listings') + '</button>' +
+    // 🔄 v7.416 (Franco: «rinomina semplicemente il tab "Annunci" della parte superiore, in "Descrizioni per annunci"»)
+    '<button type="button" id="fe-tab-btn-ebay" onclick="switchFeTab(\'ebay\')" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-size:0.85rem;cursor:pointer;">🏷️ ' + (currentLang === 'it' ? 'Descrizioni per annunci' : 'Listing descriptions') + '</button>' +
     // 🆕 v7.322 - il tab «Ebay» dopo «Annunci», come in lettura (Franco: «per me non ci sono mai differenze tra un form in lettura ed in modifica»)
     // 🗑️ v7.409 (Franco: «cancella i campi Ebay, Prezzo e In coda») - qui stava il tasto del tab «🛒 Ebay»: il suo contenuto
     //    (`fe-tab-vendita`) resta nella pagina, nascosto, perché il Salva lo legge e i valori sull'articolo non cambino
@@ -90929,7 +91282,7 @@ function _ridisegnaPagine() {
     const acceso = _pagineVisibili(_figSlotF);
     btn.style.display = acceso ? '' : 'none';
     const n = _pagineDi(_figSlotF).length;
-    btn.innerHTML = '\uD83D\uDCD6 ' + (currentLang === 'it' ? 'Pagine' : 'Pages') + (n ? ' (' + n + ')' : '');
+    btn.innerHTML = '\uD83D\uDCD6 ' + (currentLang === 'it' ? 'Foto pagine' : 'Page photos') + (n ? ' (' + n + ')' : '');
     const pan = document.getElementById('fe-tab-pagine');
     if (!acceso && pan && pan.style.display !== 'none') switchFeTab('generale');
   }
@@ -91358,7 +91711,7 @@ function _tabPagineBtn(f) {
     + ' style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;'
     + 'color:var(--text);font-size:0.85rem;cursor:pointer;font-family:var(--font-ui);'
     + (_pagineVisibili(f) ? '' : 'display:none;') + '">\uD83D\uDCD6 '
-    + (currentLang === 'it' ? 'Pagine' : 'Pages') + (n ? ' (' + n + ')' : '') + '</button>';
+    + (currentLang === 'it' ? 'Foto pagine' : 'Page photos') + (n ? ' (' + n + ')' : '') + '</button>';
 }
 
 // 🆕 v6.860 (Franco: «con le frecce una pagina si scambia di posto con la precedente o
