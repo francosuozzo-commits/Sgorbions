@@ -1,6 +1,54 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.418 - Modificati index.html (per la versione) e js/app.js. «A CAPO A OGNI CATEGORIA» IN CONFIGURAZIONE (Franco: «nella
+//          griglia delle pagine degli articoli senza serie, possiamo mettere anche lì la regola che si va a capo al cambio
+//          di categoria?»; «anzi, mettiamo questa cosa in configurazione»; scelte: spunta su tutte le tipologie, accesa =
+//          tutta la regola dei retro). Console › Tipo di articolo › «↕️ Ordinamento delle griglie»: ultima colonna «A capo
+//          a ogni Categoria», una spunta per tipologia e per tipo senza serie (`tipo:<id>`), salvata in
+//          `settings/ordinamenti.aCapoCat`. Senza valore: accesa sui retro, spenta altrove. `_aCapoCategoriaRetro`,
+//          `_titolettoRetro` e il posto del titoletto sulla card chiedono `_aCapoCatAttivo(_chiaveACapoCat(f))`.
+//          Poi (Franco: «nel filtro "filtra per serie" della pagina elenco copie, non c'è il cancelletto di fronte al
+//          contatore … deve avere il cancelletto ovunque si trovi perché il nome delle serie finisce anche esso con un
+//          numero»): il conto delle pillole delle serie col «#» e lo stacco di 1.6rem in tutti i «Filtra per serie»:
+//          ELENCO COPIE (PC e telefono), Annunci, ricerca per tipologia, ricerca dei personaggi, Pubblicità (c'era già
+//          nella console «serie in cui nasce» e nei filtri della pagina del personaggio).
+//          Poi (Franco: «nelle liste, da mobile il tasto modifica togliamolo e lasciamo solo il tasto con l'occhio quello
+//          per visualizzare in lettura»): dal telefono niente ✏️ nelle righe dell'ELENCO COPIE e della tabella degli
+//          Annunci (come il ⧉ della v7.337); si apre con 👁 e si modifica dalla finestra.
+//          Poi (Franco: «da mobile nella maschera di dettaglio dell'album, c'è troppo spazio tra il campo nome e le due
+//          etichette fronte retro delle foto»): 🔴 cambiato anche css/style.css - dal telefono la riga dei badge sopra
+//          le foto (`.fd-badge-row`, v7.330), se vuota, non tiene più il suo posto (27px + 6).
+//          Poi (Franco: «da mobile nelle schede di dettaglio portiamo il contenuto della scheda più su … la x di chiusura
+//          può tranquillamente stare sulla stessa riga del titolo»): in style.css, dal telefono la testata della scheda
+//          dell'articolo è una riga sola, titolo (la tipologia) | frecce e contatore | X (`1fr auto auto`).
+//          Poi (Franco: «nella scheda della copia, nella sottotab eBay, Vinted e Subito del Tab foto, a fianco al bottone
+//          "scarica tutte" metti un bottone che si chiama "mostra descrizione account"»): «📝 Mostra descrizione account»
+//          (anche in lettura) apre una finestra che chiede il Venditore e poi mostra, in sola lettura e col 📋, Titolo e
+//          Descrizione ITA/ENG del tab Annunci dell'articolo della copia per quel venditore (`_cpMostraDescrizioni`,
+//          `_cpMostraDescrizioniRiempi`; versione vuota = i testi della partenza, `_annValoreDaAlbum`).
+//          Poi (Franco: «da mobile la sezione annunci della form dell'articolo: al posto del sito deve mostrare il suo
+//          colore … a sinistra della prima colonna … c'è troppo spazio … la colonna venditore si deve chiamare Account (Acc,
+//          da mobile)»): tab 📢 Annunci della scheda (`_copieAnnunciTabRiempi`), dal telefono il Sito è un riquadro col
+//          colore del sito e la colonna dell'occhio è stretta; la colonna Venditore diventa «Account», «Acc.» dal telefono,
+//          e dal telefono il venditore si legge con la sigla della tabella degli annunci (`_ANN_SIGLA`: Fr, Fa, L, A).
+//          Poi (Franco: «il tasto per vedere l'annuncio mettilo in fondo come nell'altra tabella»): l'occhio è l'ultima
+//          colonna, dopo Link, anche dal PC.
+//          Poi (Franco: «nella scheda di dettaglio di una figurina per album, il campo "Commento album" va dopo il campo
+//          Personaggio. Inoltre, da mobile, metti prima la etichetta del campo, e sotto di essa il contenuto del campo,
+//          giustificato a sx»): in lettura e in modifica il Commento album subito dopo il Personaggio (era fra Famiglia e
+//          Ristampa); classe `detail-sotto` e regola in style.css: dal telefono etichetta sopra e valore sotto, a sinistra.
+//          Poi (Franco: «da mobile: i tasti freccia avanti e indietro sopra la scheda di un articolo, mettili anche sopra
+//          alla foto dell'articolo»): dal telefono ◀ ▶ anche sulla foto della scheda in lettura, ai lati a metà altezza
+//          (`_frecceSullaFoto`), accesi e spenti come quelli della testata.
+//          Poi (Franco: «Ciò che cerco diventa "Lo voglio !" (mi riferisco solo al flag sulle card); sia mobile che dsk»):
+//          l'etichetta del cuore sulla card dice «Lo voglio !» («I want it !»); pagina, filtri e suggerimenti restano.
+//          Poi (Franco: «solo da mobile, per il tab "Figurina con retro associata" scrivine il nome su 2 righe … quando ci
+//          sono 2 tab vorrei vedere il nome dei due tab affiancati»): dal telefono il nome va a capo dopo «retro» e in
+//          style.css le colonne della barra dei tab collegati passano da 220 a 140px.
+//          Poi (Franco: «da mobile, per scorrere tra un articolo e il suo precedente o successore, si potrebbe usare anche
+//          lo swipe del telefono?»): dal telefono lo swipe orizzontale sulla scheda in lettura fa come le frecce (dito a
+//          sinistra = successivo); non parte da campi, tabelle che scorrono di lato, modifica, due dita.
 // v7.417 - Modificati index.html (per la versione) e js/app.js. GLI ALTRI NUMERI DELLE FCR A 2 O 4 VIGNETTE (Franco: «nella
 //          serie 4 il campo numero può avere 1,2,4 valori … nella VT io leggo solo il primo numero»): dove il Numero si
 //          scrive (cella N. della VT dell'admin, scheda in modifica) accanto alla casella, in bianco e in sola lettura, gli
@@ -33397,7 +33445,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.417';
+const JS_VERSION = 'v7.418';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -37650,13 +37698,31 @@ function _ridisegnaCaroselliInVista() {
 // 🔴 Le figurine con retro NO: il loro ordine (numero, poi le versioni secondo il retro) non si scrive
 //    con queste chiavi. La console le mostra in sola lettura.
 let _ORDINAMENTI_CFG = {};
+let _ACAPO_CAT_CFG = {};   // v7.418 - le spunte «A capo a ogni Categoria» (vedi `_aCapoCatAttivo`)
 const _ORDINE_DI_SEMPRE = sez => sez === 'retros' ? 'categoria, sottocategoria, nome' : 'ordinamento, nome';
 const _ordineConfigurabile = sez => !!ARTICOLI[sez] && sez !== 'figurines';
 
+// 🆕 v7.418 (Franco: «nella griglia delle pagine degli articoli senza serie, possiamo mettere anche lì la regola che si va
+//    a capo al cambio di categoria?»; poi «anzi, mettiamo questa cosa in configurazione»; scelte: la spunta su tutte le
+//    tipologie, e accesa vale tutta la regola dei retro) - «A CAPO A OGNI CATEGORIA», UNA SPUNTA PER TIPOLOGIA nella
+//    tabella «↕️ Ordinamento delle griglie», stesso documento `settings/ordinamenti` ({ voci, aCapoCat: { retros: true,
+//    'tipo:<id>': true, ... } }). La chiave è quella della griglia (`_chiaveACapoCat`): la tipologia, o `tipo:<id>` per gli
+//    articoli di un tipo senza serie. Senza valore salvato: accesa sui retro (com'era dalla v7.370), spenta altrove.
+//    La mappa `_ACAPO_CAT_CFG` sta accanto a `_ORDINAMENTI_CFG`, qui sopra.
+function _chiaveACapoCat(f) {
+  const sez = (f && f.section) || 'figurines';
+  return (sez === 'extras' && f.tipoProdotto) ? 'tipo:' + f.tipoProdotto : sez;
+}
+function _aCapoCatAttivo(chiave) {
+  const v = _ACAPO_CAT_CFG[chiave];
+  return v === undefined ? chiave === 'retros' : !!v;
+}
+
 function _impostaOrdinamenti(d) {
-  const prima = JSON.stringify(_ORDINAMENTI_CFG);
+  const prima = JSON.stringify([_ORDINAMENTI_CFG, _ACAPO_CAT_CFG]);
   _ORDINAMENTI_CFG = (d && d.voci && typeof d.voci === 'object') ? d.voci : {};
-  if (JSON.stringify(_ORDINAMENTI_CFG) === prima) return;
+  _ACAPO_CAT_CFG = (d && d.aCapoCat && typeof d.aCapoCat === 'object') ? d.aCapoCat : {};   // v7.418
+  if (JSON.stringify([_ORDINAMENTI_CFG, _ACAPO_CAT_CFG]) === prima) return;
   try { if (currentSeriesId && currentSection && document.getElementById('items-grid')) renderItems(); } catch (e) { console.error('renderItems', e); }
 }
 
@@ -38339,7 +38405,8 @@ function renderRicercaTipologia() {
     // 🔄 v7.008 (Franco: «nelle pillole delle serie usiamo sempre il nome breve della serie»)
     .map(z => _chipTipoHTML({ etichetta: _nomeSerieCard(z, true), n: perSerie.get(z.id) || 0, attiva: x.serie.has(z.id), it,
       onSet: '_rtSolo(\'serie\', \'' + esc(z.id) + '\')', onAdd: '_rtAggiungi(\'serie\', \'' + esc(z.id) + '\')',
-      titolo: it ? 'Solo questa serie' : 'This series only' })).join('');
+      // v7.418 (Franco: «questo contatore deve avere il cancelletto ovunque si trovi») - il nome della serie finisce con un numero
+      titolo: it ? 'Solo questa serie' : 'This series only', stacco: '1.6rem', prima: '#' })).join('');
   // 🆕 v7.388 (Franco: «nella pagina di ricerca per tda, aggiungere il filtro per categoria») - «Filtra per categoria», a
   //    pillole come serie e versioni: una per gruppo di categoria, in ordine alfabetico, ognuna col numero che troveresti
   //    accendendola. Solo dove la tipologia ha categorie.
@@ -47333,7 +47400,8 @@ const _ANN_RIQUADRI = [
   // 🔄 v7.202 (Franco: «il contatore della pillola sia più lontano dall'etichetta … il nome della pillola è già un
   //    numero, e quindi vedo due numeri vicini») - `stacco`: lo spazio fra nome e conteggio («Serie 2   5»)
   // 🔄 v7.238 (Franco: «"Serie" dovrebbe essere "Filtra per serie"») - come gli altri riquadri
-  { k: 'serie', campo: 'seriesId', it: 'Filtra per serie', en: 'Filter by series', stacco: '1rem',
+  // 🔄 v7.418 (Franco: «questo contatore deve avere il cancelletto ovunque si trovi») - «#» e lo stacco delle sorelle
+  { k: 'serie', campo: 'seriesId', it: 'Filtra per serie', en: 'Filter by series', stacco: '1.6rem', prima: '#',
     voci: () => _annSerie().filter(s => (s.items || []).some(f => f.section === 'albums' && !f.fotoDaAlbumId)).map(s => s.id),
     etichetta: id => { const s = _annSerie().find(x => x.id === id); return s ? _nomeSerieCard(s, true) : id; } },
   // 🆕 v7.229 (Franco: «nella pagina di ricerca annunci metti un filtro di ricerca per tipologia di articolo; ed un altro
@@ -47689,7 +47757,9 @@ function _annDisegna() {
             // v7.187 (Franco: «aggiungi un tasto per aprire annuncio in sola lettura; mettilo prima di Modifica») - l'occhio
             //    della vista tabellare dell'Inventario
             + '<button type="button" class="tbl-btn tbl-btn-edit" style="font-size:1.05rem;font-weight:bold;line-height:1;padding:3px 8px;" title="' + (it ? 'Apri in sola lettura' : 'Open read-only') + '" onclick="_annApriFinestra(' + i + ',true)">&#128065;</button> '
-            + '<button type="button" class="tbl-btn tbl-btn-edit" title="' + (it ? 'Modifica' : 'Edit') + '" onclick="_annApriFinestra(' + i + ')">✏️</button> '
+            // 🔄 v7.418 (Franco: «nelle liste, da mobile il tasto modifica togliamolo e lasciamo solo il tasto con l'occhio») -
+            //    dal telefono niente ✏️ nella riga: si apre con l'occhio e si modifica dalla finestra
+            + (_isMobileViewport() ? '' : '<button type="button" class="tbl-btn tbl-btn-edit" title="' + (it ? 'Modifica' : 'Edit') + '" onclick="_annApriFinestra(' + i + ')">✏️</button> ')
             // v7.187 (Franco: «il tasto clona deve essere arancione come modifica e il tasto elimina deve avere il rosa
             //    usato per le eliminazioni»)
             //    l'icona è quella di sempre (Franco: «la icona del tasto Clona mi sembra diversa da quella solita»): ⧉
@@ -52330,8 +52400,11 @@ function renderAdminOrdinamentiTDA() {
     //    "NOTA: " / fai partire la nota dall'inizio del campo») - sotto la riga, nella colonna della casella.
     return '<tr><td style="border-bottom:1px solid var(--border);"></td>'
       + '<td style="padding:2px 8px 8px;font-size:0.76rem;color:var(--warn);line-height:1.45;white-space:normal;border-bottom:1px solid var(--border);">'
-      + 'NOTA: ' + esc(pezzi.join(' ')) + '</td></tr>';
+      + 'NOTA: ' + esc(pezzi.join(' ')) + '</td><td style="border-bottom:1px solid var(--border);"></td></tr>';
   };
+  // 🆕 v7.418 - la spunta «A capo a ogni Categoria», ultima colonna (`_aCapoCatAttivo`, salvata in `aCapoCat`)
+  const spuntaACapo = (chiave, conFilo) => '<td style="' + td + (conFilo ? '' : 'border-bottom:none;') + 'text-align:center;">'
+    + '<input type="checkbox" data-acapo="' + esc(chiave) + '"' + (_aCapoCatAttivo(chiave) ? ' checked' : '') + '></td>';
   const riga = sez => {
     // 🔄 v7.082 (Franco: «il nome della tda mettilo azzurro serie») - `--info`, l'azzurro del titolo di una serie.
     // Con la nota sotto, la riga della casella non ha filo: lo porta la nota, cosi' le due si leggono insieme.
@@ -52340,10 +52413,10 @@ function renderAdminOrdinamentiTDA() {
     const nome = '<td style="' + td + filo + 'white-space:nowrap;color:var(--text);font-weight:600;">' + esc(getSectionLabel(sez)) + '</td>';
     if (!_ordineConfigurabile(sez)) return '<tr>' + nome + '<td style="' + td + '">' +
       (it ? 'Numero; dentro lo stesso numero la figurina base e poi le sue versioni, in fila per Categoria, Sottocategoria e Nome del loro retro. Non si cambia da qui.'
-          : 'Number; within a number the base sticker, then its versions by their back’s Category, Subcategory and Name. Not editable here.') + '</td></tr>';
+          : 'Number; within a number the base sticker, then its versions by their back’s Category, Subcategory and Name. Not editable here.') + '</td>' + spuntaACapo(sez, true) + '</tr>';
     return '<tr>' + nome + '<td style="' + td + filo + '"><input class="form-input" type="text" id="ord-' + sez + '"' +
       ' value="' + esc(_ORDINAMENTI_CFG[sez] || '') + '" placeholder="' + esc(_ORDINE_DI_SEMPRE(sez)) + '"' +
-      ' style="width:100%;min-width:16rem;padding:0.3rem 0.5rem;font-size:0.85rem;"></td></tr>';
+      ' style="width:100%;min-width:16rem;padding:0.3rem 0.5rem;font-size:0.85rem;"></td>' + spuntaACapo(sez, !filo) + '</tr>';
   };
   box.innerHTML =
     // 🔄 v7.207 (Franco) - il titolo in azzurro, come le altre tabelle delle tipologie, e il suo testo riga per riga
@@ -52355,14 +52428,19 @@ function renderAdminOrdinamentiTDA() {
           'Esempio: <code>categoria, sottocategoria, nome</code>.<br>' +
           'Chiavi ammesse: <code>' + esc(nomi) + '</code>.<br>' +
           'Casella vuota: vale la regola di sempre, scritta in grigio.<br>' +
-          'Sotto ogni casella, la NOTA dice quello che comanda oltre alle chiavi.'
+          'Sotto ogni casella, la NOTA dice quello che comanda oltre alle chiavi.<br>' +
+          // 🆕 v7.418 - la regola della spunta, quella dei retro dalla v7.370
+          '<strong>A capo a ogni Categoria</strong>: nella griglia ogni Categoria comincia da capo, col suo nome in una riga sopra le card; ' +
+          'una Sottocategoria che non sta nel resto della riga va a capo, col nome «Categoria - Sottocategoria». ' +
+          'Dove la Categoria manca vale il Nome. Serve che la griglia sia ordinata per categoria.'
         : 'The keys each item type’s grid is sorted by, comma separated; a leading <strong>-</strong> reverses. ' +
           'Allowed keys: <code>' + esc(nomi) + '</code>. Empty: the usual rule, shown in grey.') +
     '</p>' +
     '<div style="overflow-x:auto;"><table style="border-collapse:collapse;min-width:100%;">' +
     // 🔄 v7.208 (Franco: «"Tipologia di articolo" e "Ordinamento" mettili azzurro»)
     '<tr><th style="' + th + 'color:var(--info);">' + (it ? 'Tipologia di articolo' : 'Item type') + '</th>' +
-      '<th style="' + th + 'color:var(--info);">' + (it ? 'Ordinamento' : 'Sorting') + '</th></tr>' +
+      '<th style="' + th + 'color:var(--info);">' + (it ? 'Ordinamento' : 'Sorting') + '</th>' +
+      '<th style="' + th + 'color:var(--info);text-align:center;">' + (it ? 'A capo a ogni Categoria' : 'New row per Category') + '</th></tr>' +
     // 🔄 v7.207 (Franco: «togliamo la riga dedicata ad "Altri articoli" e inseriamo una riga per ognuna delle tda senza
     //    serie») - le tipologie senza serie, ognuna con il suo ordinamento (`ordina` sul tipo, lo stesso campo della sua
     //    scheda): è quello che comanda nella sua pagina
@@ -52371,7 +52449,7 @@ function renderAdminOrdinamentiTDA() {
       ' <span style="font-size:0.72rem;font-weight:400;color:var(--text);opacity:0.75;">' + (it ? 'senza serie' : 'no series') + '</span></td>' +
       '<td style="' + td + '"><input class="form-input" type="text" data-ord-tipo="' + esc(tp.id) + '"' +
       ' value="' + esc(tp.ordina || '') + '" placeholder="' + esc(it ? 'obbligatorio' : 'required') + '"' +
-      ' style="width:100%;min-width:16rem;padding:0.3rem 0.5rem;font-size:0.85rem;"></td></tr>').join('') +
+      ' style="width:100%;min-width:16rem;padding:0.3rem 0.5rem;font-size:0.85rem;"></td>' + spuntaACapo('tipo:' + tp.id, true) + '</tr>').join('') +
     '</table></div>' +
     '<div style="display:flex;align-items:center;gap:0.9rem;margin-top:0.9rem;">' +
       '<button class="btn-primary btn-admin admin-anche-telefono" onclick="salvaOrdinamentiTDA()">' + (it ? 'Salva gli ordinamenti' : 'Save sorting') + '</button>' +
@@ -52412,12 +52490,15 @@ async function salvaOrdinamentiTDA() {
     toast((it ? '❌ Chiavi che non conosco — ' : '❌ Unknown keys — ') + errori.join(' · '), 'error');
     return;
   }
+  // 🆕 v7.418 - le spunte «A capo a ogni Categoria», tutte scritte (accese e spente): una spenta sui retro resta spenta
+  const aCapoCat = Object.assign({}, _ACAPO_CAT_CFG);
+  document.querySelectorAll('#admin-ordinamenti-tda input[data-acapo]').forEach(el => { aCapoCat[el.dataset.acapo] = !!el.checked; });
   try {
-    await fsSave('settings', { id: 'ordinamenti', voci });
+    await fsSave('settings', { id: 'ordinamenti', voci, aCapoCat });
     if (Object.keys(nuoviOrdina).length) {
       await _salvaTipiProdotto(tipi.map(t => nuoviOrdina[t.id] !== undefined ? Object.assign({}, t, { ordina: nuoviOrdina[t.id] }) : t));
     }
-    _impostaOrdinamenti({ voci });
+    _impostaOrdinamenti({ voci, aCapoCat });
     renderAdminOrdinamentiTDA();
     toast(it ? '✅ Ordinamenti salvati. Valgono da subito.' : '✅ Sorting saved.', 'success');
   } catch (e) {
@@ -56246,7 +56327,7 @@ function renderCatalogPersonaggi(grid) {
     .map(s => _chipTipoHTML({
       etichetta: _nomeSerieCard(s, true), n: _contoSerie.get(s.id) || 0, attiva: _personaggiSerie.has(s.id), it,   // v7.008: il nome breve (Franco)
       onSet: '_personaggiSerieSolo(\'' + esc(s.id) + '\')', onAdd: '_personaggiSerieAggiungi(\'' + esc(s.id) + '\')',
-      titolo: it ? 'Solo questa serie' : 'This series only'
+      titolo: it ? 'Solo questa serie' : 'This series only', stacco: '1.6rem', prima: '#'   // v7.418: il conteggio col «#»
     })).join('');
   _sequenzaPersonaggi = tutti.map(p => p.id);   // v6.972 - l'ordine per le frecce della pagina del personaggio
   const pagine = Math.max(1, Math.ceil(tutti.length / PERSONAGGI_PER_PAGINA));
@@ -57656,7 +57737,7 @@ function renderCatalogPubblicita(grid) {
   const _pillS = (getData('series', []) || []).filter(s => _tutteSerie.has(s.id)).sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999))
     .map(s => _chipTipoHTML({ etichetta: _nomeSerieCard(s, true), n: _contoS.get(s.id) || 0, attiva: _pubSerie.has(s.id), it,
       onSet: '_pubPillola(\'serie\', \'' + esc(s.id) + '\', true)', onAdd: '_pubPillola(\'serie\', \'' + esc(s.id) + '\', false)',
-      titolo: it ? 'Solo questa serie' : 'This series only' })).join('');
+      titolo: it ? 'Solo questa serie' : 'This series only', stacco: '1.6rem', prima: '#' })).join('');   // v7.418: il conteggio col «#»
   _pubCatElenco = [...new Set([..._dati.values()].flatMap(d => [...d.cat]).concat([..._pubCategorie]))].sort((a, b) => a.localeCompare(b, 'it', { numeric: true }));
   const _pillC = _pubCatElenco.map((c, i) => _chipTipoHTML({ etichetta: c, n: _contoC.get(c) || 0, attiva: _pubCategorie.has(c), it,
       onSet: '_pubPillola(\'cat\', ' + i + ', true)', onAdd: '_pubPillola(\'cat\', ' + i + ', false)',
@@ -62091,6 +62172,42 @@ function esciDaSchedaFigurina() {
   _pilaSchede = [];
   closeModal('fig-detail-modal');
 }
+// 🆕 v7.418 (Franco: «da mobile, per scorrere tra un articolo e il suo precedente o successore, si potrebbe usare anche lo
+//    swipe del telefono, oltre che i tasti freccia?») - LO SWIPE SULLA SCHEDA IN LETTURA, solo dal telefono: dito verso
+//    sinistra = successivo, verso destra = precedente (come sfogliare). Scatta solo su un gesto deciso e orizzontale
+//    (almeno 60px, il doppio dello spostamento verticale), e NON: con due dita (zoom), partendo da un campo, da una cosa
+//    che scorre di lato (le tabelle dei tab), in modifica (campi `fe-…`), con le frecce della testata nascoste o spente.
+function _swipeSchedaDirezione(dx, dy) {
+  if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return 0;
+  return dx < 0 ? 1 : -1;
+}
+function _swipeSchedaPartenzaBuona(el) {
+  for (let n = el; n && n.id !== 'fig-detail-modal'; n = n.parentElement) {
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName) || n.isContentEditable) return false;
+    if (n.scrollWidth > n.clientWidth + 2 && /(auto|scroll)/.test(getComputedStyle(n).overflowX)) return false;
+  }
+  return true;
+}
+(function _attivaSwipeScheda() {
+  if (typeof document === 'undefined' || !document.addEventListener) return;
+  let x0 = null, y0 = null;
+  document.addEventListener('touchstart', e => {
+    x0 = null;
+    const m = document.getElementById('fig-detail-modal');
+    if (!m || !m.contains(e.target) || e.touches.length !== 1 || !_isMobileViewport()) return;
+    if (m.querySelector('[id^="fe-"]') || !_swipeSchedaPartenzaBuona(e.target)) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (x0 === null || !e.changedTouches.length) return;
+    const dir = _swipeSchedaDirezione(e.changedTouches[0].clientX - x0, e.changedTouches[0].clientY - y0);
+    x0 = null;
+    if (!dir) return;
+    const b = document.getElementById(dir < 0 ? 'fig-detail-prev-btn' : 'fig-detail-next-btn');
+    if (!b || b.disabled || b.style.visibility === 'hidden') return;
+    navigateFigDetail(dir);
+  }, { passive: true });
+})();
 function navigateFigDetail(direction) {
   if (!_currentDetailFigId) return;
   const ids = _navIdsCorrenti(_currentDetailFigId);
@@ -62518,8 +62635,11 @@ function _sottocategoriaRetroDi(f, idx) {
 //    pagina (lì la riga è già nuova, si scrive solo il nome). Vale anche dove finisce una categoria e cominciano i retro
 //    senza categoria. Fra due retro senza categoria (ognuno «categoria» col suo Nome) resta la regola della misura:
 //    andare sempre a capo lì vorrebbe dire una card per riga. `chiude` dice se la riga corrente va chiusa.
+// 🔄 v7.418 - non più solo i retro: ogni tipologia con la spunta «A capo a ogni Categoria» accesa (`_aCapoCatAttivo`)
 function _aCapoCategoriaRetro(items, i, geo, x, allFigs, idx) {
-  if (!items[i] || (items[i].section || '') !== 'retros') return null;
+  if (!items[i]) return null;
+  // senza la spunta (le prove che estraggono la funzione da sola) vale la regola di prima: solo i retro
+  if (!(typeof _aCapoCatAttivo === 'function' ? _aCapoCatAttivo(_chiaveACapoCat(items[i])) : (items[i].section || '') === 'retros')) return null;
   const k = _categoriaRetroDi(items[i], idx);
   const nuovaCat = !(i > 0 && _categoriaRetroDi(items[i - 1], idx) === k);
   const s = _sottocategoriaRetroDi(items[i], idx);
@@ -62579,7 +62699,9 @@ function _aCapoCategoriaRetro(items, i, geo, x, allFigs, idx) {
 // 🆕 v7.380 - «Categoria - Sottocategoria» se qui comincia una sottocategoria (stessa categoria del retro prima, altra
 //    sottocategoria, non vuota), altrimenti ''. Le grafie sono le più usate (`_catNome`, `_subNome`), come nel righino.
 function _titolettoRetro(items, i, idx) {
-  if (!items[i] || i <= 0 || (items[i].section || '') !== 'retros') return '';
+  if (!items[i] || i <= 0) return '';
+  // v7.418: la spunta, non solo i retro (senza la funzione, la regola di prima)
+  if (!(typeof _aCapoCatAttivo === 'function' ? _aCapoCatAttivo(_chiaveACapoCat(items[i])) : (items[i].section || '') === 'retros')) return '';
   if (typeof _categoriaRetroDi !== 'function') return '';
   if (_categoriaRetroDi(items[i], idx) !== _categoriaRetroDi(items[i - 1], idx)) return '';
   const s = _sottocategoriaRetroDi(items[i], idx);
@@ -73457,7 +73579,7 @@ function _cardArticoloHTML(f, C) {
       : 'cursor:pointer;';
     const finalAspectRatio = hasWidePair ? '2' : imgAspectRatio;
     return `<div class="fig-card${_cardNoPhoto ? ' fig-card--noimg' : ''}" data-sez="${esc(f.section || 'figurines')}"${(_haFotoRuotata(f) && f.imgRuotato && f.img) ? ` data-ruotato="${esc(cloudinaryUrl(f.imgRuotato))}"` : ''} onclick="if(!event.target.closest('button'))openFigDetail('${f.id}')" style="${cardSpanStyle}">
-      ${/* 🆕 v7.380 - il posto del titoletto «Categoria - Sottocategoria» sopra la card: lo riempie `_incollaGruppi` */''}${isRetroCard ? '<!--titoletto-retro-->' : ''}
+      ${/* 🆕 v7.380 - il posto del titoletto «Categoria - Sottocategoria» sopra la card: lo riempie `_incollaGruppi`; v7.418: dove la spunta «A capo a ogni Categoria» è accesa */''}${_aCapoCatAttivo(_chiaveACapoCat(f)) ? '<!--titoletto-retro-->' : ''}
       ${_mobileFigCard ? `<div class="fig-badge-row">${typeBadgeHTML}</div>` : ''}
       <!-- v6.555 - IL LATO SI DICHIARA QUI, UNA VOLTA. La coppia si disegna in cinque
            modi diversi (_retroViewMode): scrivere la cornice dentro ognuno voleva dire
@@ -73501,9 +73623,10 @@ function _cardArticoloHTML(f, C) {
         ${/* 🔄 v7.370 (Franco: «"Ciò che cerco" sta ancora sopra a "Mia lista"») - i due comandi in una coppia che non si spezza (`.fig-act-coppia`, nowrap): la riga può andare a capo prima di loro, non fra loro */''}
         ${/* 🔄 v7.378 (Franco: «alla sx di "Ciò che cerco" c'è dello spazio; proverei a mettere lì il triangolo») - il ⚠️ entra
              nella coppia, primo: andando a capo restava da solo sulla riga di sopra, e lo spazio sotto vuoto */''}
+        ${/* 🔄 v7.418 (Franco: «Ciò che cerco diventa "Lo voglio !" (mi riferisco solo al flag sulle card); sia mobile che dsk») - solo l'etichetta del cuore nella coppia qui sotto: la pagina, i filtri e i suggerimenti restano «Ciò che cerco» */''}
         <div class="fig-act-coppia">
         ${reportBtn ? `<div class="fig-act fig-act-report">${reportBtn}</div>` : ''}
-        ${(currentUser && !currentUser.isAdmin) ? `<div class="fig-act fig-act-wishlist"><span class="fig-act-label">${currentLang==='it'?'Ciò che cerco':'Looking for'}</span><button class="wishlist-heart-btn" data-wishlist-id="${f.id}" title="${currentLang==='it'?(_wishlist.includes(f.id)?'Togli da &quot;Ciò che cerco&quot;':'Aggiungi a &quot;Ciò che cerco&quot;'):(_wishlist.includes(f.id)?'Remove from &quot;What I\'m looking for&quot;':'Add to &quot;What I\'m looking for&quot;')}" style="background:${_wishlist.includes(f.id)?'rgba(var(--danger-rgb),0.15)':'transparent'};border:1px solid ${_wishlist.includes(f.id)?'var(--danger)':'rgba(255,255,255,0.15)'};color:${_wishlist.includes(f.id)?'var(--danger)':'var(--muted)'};border-radius:8px;padding:3px 8px;cursor:pointer;font-size:1rem;line-height:1;position:relative;z-index:2;">${_wishlist.includes(f.id)?'❤️':'♡'}</button></div>` : ''}
+        ${(currentUser && !currentUser.isAdmin) ? `<div class="fig-act fig-act-wishlist"><span class="fig-act-label">${currentLang==='it'?'Lo voglio !':'I want it !'}</span><button class="wishlist-heart-btn" data-wishlist-id="${f.id}" title="${currentLang==='it'?(_wishlist.includes(f.id)?'Togli da &quot;Ciò che cerco&quot;':'Aggiungi a &quot;Ciò che cerco&quot;'):(_wishlist.includes(f.id)?'Remove from &quot;What I\'m looking for&quot;':'Add to &quot;What I\'m looking for&quot;')}" style="background:${_wishlist.includes(f.id)?'rgba(var(--danger-rgb),0.15)':'transparent'};border:1px solid ${_wishlist.includes(f.id)?'var(--danger)':'rgba(255,255,255,0.15)'};color:${_wishlist.includes(f.id)?'var(--danger)':'var(--muted)'};border-radius:8px;padding:3px 8px;cursor:pointer;font-size:1rem;line-height:1;position:relative;z-index:2;">${_wishlist.includes(f.id)?'❤️':'♡'}</button></div>` : ''}
         <div class="fig-act fig-act-mylist"><span class="fig-act-label">${t('owned.toggle')}</span><button class="owned-btn ${isOwned?'on':''}" title="${isOwned ? (currentLang==='it'?'\u00c8 nella tua lista \u2014 clicca per toglierla':'In your list \u2014 click to remove') : (currentLang==='it'?'Aggiungi alla tua lista':'Add to your list')}" onclick="event.stopPropagation();toggleOwned('${f.id}')">\u2713</button></div>
         </div>
         </div>
@@ -82758,19 +82881,50 @@ async function _copieAnnunciTabRiempi(artId) {
   if (!qui.length) { box.innerHTML = '<p style="color:var(--text);font-size:0.85rem;font-style:italic;">' + (it ? 'Nessun annuncio per questo articolo.' : 'No listings for this item.') + '</p>'; return; }
   const n = x => parseInt(String(_annVisto(x.r, 'n', figs) ?? '').trim(), 10);
   qui.sort((a, b) => ((Number.isFinite(n(a)) ? n(a) : 1e9) - (Number.isFinite(n(b)) ? n(b) : 1e9)) || String(a.r.sito || '').localeCompare(String(b.r.sito || ''), 'it') || String(a.r.account || '').localeCompare(String(b.r.account || ''), 'it'));
-  const th = t => '<th style="text-transform:none;letter-spacing:0;text-align:center;color:var(--info);white-space:nowrap;">' + t + '</th>';
+  // 🔄 v7.418 (Franco: «da mobile la sezione annunci della form dell'articolo: al posto del sito deve mostrare il suo colore,
+  //    come nella altra tabella dell'elenco degli annunci. Poi a sinistra della prima colonna, che si chiama numero copia,
+  //    c'è troppo spazio. infine la colonna venditore si deve chiamare Account (Acc, da mobile)») - dal telefono il Sito è
+  //    un riquadro col colore del sito (`_annColoriSito`, il nome nel suggerimento) e la colonna dell'occhio è stretta;
+  //    «Account» sempre, «Acc.» dal telefono (come nella tabella degli annunci, v7.342)
+  const tel = typeof _isMobileViewport === 'function' && _isMobileViewport();
+  const th = (t, s) => '<th style="text-transform:none;letter-spacing:0;text-align:center;color:var(--info);white-space:nowrap;' + (s || '') + '">' + t + '</th>';
   const td = (v, s) => '<td style="' + _copieCella + (s || '') + '">' + v + '</td>';
+  const strettaTel = tel ? 'width:1%;padding-left:2px;padding-right:2px;' : '';
+  const sitoTel = s => { const c = _annColoriSito(s);
+    return c ? '<span title="' + esc(s) + '" style="display:inline-block;width:1.6rem;height:1.1rem;border-radius:4px;vertical-align:middle;background:' + c.bg + ';"></span>' : esc(s || '—'); };
   box.innerHTML = '<div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px;"><table class="data-table" id="fig-annunci-tabella" style="width:100%;">'
-    + '<thead><tr>' + th('') + th(it ? 'N. copia' : 'Copy no.') + th(it ? 'Sito' : 'Site') + th(it ? 'Venditore' : 'Seller') + th(it ? 'Titolo' : 'Title') + th(it ? 'Prezzo' : 'Price') + th('Link') + '</tr></thead><tbody>'
+    // 🔄 v7.418 (Franco: «il tasto per vedere l'annuncio mettilo in fondo come nell'altra tabella») - l'occhio è l'ultima
+    //    colonna, dopo Link (anche dal PC); la riga comincia dal N. copia
+    + '<thead><tr>' + th(it ? 'N. copia' : 'Copy no.') + th(it ? 'Sito' : 'Site') + th(tel ? 'Acc.' : 'Account') + th(it ? 'Titolo' : 'Title') + th(it ? 'Prezzo' : 'Price') + th('Link') + th('', strettaTel) + '</tr></thead><tbody>'
     + qui.map(x => {
         const r = x.r, nc = _annVisto(r, 'n', figs);
-        return '<tr>' + td('<button type="button" class="tbl-btn tbl-btn-edit" style="font-size:0.95rem;line-height:1;padding:2px 6px;" title="' + (it ? 'Apri l\'annuncio in sola lettura' : 'Open the listing read-only') + '" onclick="_annApriFinestra(' + x.i + ',true)">&#128065;</button>', 'text-align:center;')
-          + td(esc(String(nc ?? '') || '—'), 'text-align:center;') + td(esc(r.sito || '—')) + td(esc(r.account || '—'))
+        return '<tr>' + td(esc(String(nc ?? '') || '—'), 'text-align:center;') + td(tel ? sitoTel(r.sito) : esc(r.sito || '—'), tel ? 'text-align:center;' : '')
+          // v7.418 (Franco: «da mobile … il nome del venditore deve avere solo la iniziale») - la sigla della tabella degli
+          //    annunci (`_ANN_SIGLA`: Fr, Fa, L, A - Franco e Fabio hanno la stessa iniziale), il nome intero nel suggerimento
+          + td(tel && _ANN_SIGLA[r.account] ? '<span title="' + esc(r.account) + '">' + esc(_ANN_SIGLA[r.account]) + '</span>' : esc(r.account || '—'), tel ? 'text-align:center;' : '')
           + td(esc(r.titolo || '—'), 'white-space:normal;')
           + td(_annVuoto(r.prezzo) ? '—' : esc(it ? String(r.prezzo).replace('.', ',') : String(r.prezzo)), 'text-align:right;white-space:nowrap;')
-          + td(r.link ? '<a href="' + esc(r.link) + '" target="_blank" rel="noopener" style="color:var(--info);">🔗</a>' : '—', 'text-align:center;') + '</tr>';
+          + td(r.link ? '<a href="' + esc(r.link) + '" target="_blank" rel="noopener" style="color:var(--info);">🔗</a>' : '—', 'text-align:center;')
+          + td('<button type="button" class="tbl-btn tbl-btn-edit" style="font-size:0.95rem;line-height:1;padding:2px 6px;" title="' + (it ? 'Apri l\'annuncio in sola lettura' : 'Open the listing read-only') + '" onclick="_annApriFinestra(' + x.i + ',true)">&#128065;</button>', 'text-align:center;' + strettaTel)
+          + '</tr>';
       }).join('')
     + '</tbody></table></div>';
+}
+// 🆕 v7.418 - le frecce sulla foto della scheda, solo dal telefono: il riquadro delle foto è quello che segue la riga dei
+//    badge (le due facce, o la foto sola). Copiano stato e comando delle frecce della testata, che restano.
+function _frecceSullaFoto(photoEl) {
+  if (!photoEl || !_isMobileViewport()) return;
+  const riquadro = [...photoEl.children].find(el => !el.classList.contains('fd-badge-row'));
+  const su = document.getElementById('fig-detail-prev-btn'), giu = document.getElementById('fig-detail-next-btn');
+  if (!riquadro || !su || !giu || su.style.visibility === 'hidden') return;
+  riquadro.style.position = 'relative';
+  const it = currentLang === 'it';
+  const tasto = (dir, lato, spento) => '<button type="button" class="fd-freccia-foto" onclick="event.stopPropagation();navigateFigDetail(' + dir + ')"'
+    + (spento ? ' disabled' : '') + ' title="' + (dir < 0 ? (it ? 'Precedente' : 'Previous') : (it ? 'Successivo' : 'Next')) + '"'
+    + ' style="position:absolute;top:50%;' + lato + ':2px;transform:translateY(-50%);z-index:4;width:34px;height:44px;padding:0;'
+    + 'border-radius:8px;border:1px solid rgba(255,255,255,0.35);background:rgba(0,0,0,0.5);color:#fff;font-size:1.05rem;line-height:1;'
+    + (spento ? 'opacity:0.3;' : '') + '">' + (dir < 0 ? '◀' : '▶') + '</button>';
+  riquadro.insertAdjacentHTML('beforeend', tasto(-1, 'left', su.disabled) + tasto(1, 'right', giu.disabled));
 }
 function _collegatiSoloNelGenerale(tab) {
   const el = document.getElementById('fig-detail-collegati');
@@ -83805,11 +83959,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
   if (TDA_CON_FAMIGLIA.includes(f.section) && (f.famiglia || (isAdmin && _famiglieSerie(f.seriesId).length))) {
     (_mobileDetail ? rowsTop : rows).push(`<div class="detail-row"><span class="detail-label">${(currentLang === 'it' ? 'Famiglia' : 'Family')}</span><span class="detail-value">${esc(_famigliaASchermo(f))}</span></div>`);
   }
-  if (_commentoAlbumVisibile(f)) {   // v7.385: solo nelle serie con «Ha commento album»
-    if (f.commentoAlbum || isAdmin) {
-      (_mobileDetail ? rowsTop : rows).push(`<div class="detail-row"><span class="detail-label">${(currentLang === 'it' ? 'Commento album' : 'Album note')}</span><span class="detail-value">${esc(f.commentoAlbum || '')}</span></div>`);
-    }
-  }
+  // 🔄 v7.418 - il Commento album è sceso: sta subito dopo il Personaggio (più giù)
   // 🆕 v7.181 - «Ristampa», per tutti; dove non è detto lo vede solo l'admin (col trattino)
   if (_conRistampa(f) && (typeof f.ristampa === 'boolean' || isAdmin)) {
     const _rs = f.ristampa === true ? (currentLang === 'it' ? 'Sì' : 'Yes') : f.ristampa === false ? 'No' : '—';
@@ -83882,6 +84032,14 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
   //    nome. Le righe nascono vuote e le riempie `_riempiRigaPersonaggi` quando la scheda è a
   //    schermo: i personaggi si leggono solo quando servono.
   (_mobileDetail ? rowsTop : rows).push(_rigaPersonaggiHTML(f));
+  // 🔄 v7.418 (Franco: «nella scheda di dettaglio di una figurina per album, il campo "Commento album" va dopo il campo
+  //    Personaggio. Inoltre, da mobile, metti prima la etichetta del campo, e sotto di essa il contenuto del campo,
+  //    giustificato a sx») - era fra Famiglia e Ristampa; `detail-sotto`: dal telefono etichetta sopra, valore sotto a sinistra
+  if (_commentoAlbumVisibile(f)) {   // v7.385: solo nelle serie con «Ha commento album»
+    if (f.commentoAlbum || isAdmin) {
+      (_mobileDetail ? rowsTop : rows).push(`<div class="detail-row detail-sotto"><span class="detail-label">${(currentLang === 'it' ? 'Commento album' : 'Album note')}</span><span class="detail-value">${esc(f.commentoAlbum || '')}</span></div>`);
+    }
+  }
   (_mobileDetail ? rowsTop : rows).push(_righeFpaLettura(f));   // 🆕 v7.385 - fpa: Figurina con retro (White) e Carta d'identità
   // 🆕 v7.397 - le Vignette della fcr (serie `hasSizes`), quando scritte; le versioni mostrano quelle della base
   if (_vignetteVisibili(f) && _vignetteDi(f)) (_mobileDetail ? rowsTop : rows).push('<div class="detail-row"><span class="detail-label">'
@@ -84299,6 +84457,10 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     //    le foto non salgono e scendono - la regola anti-sfarfallio della v5.916.
     photoEl.insertAdjacentHTML('afterbegin', '<div class="fd-badge-row">'
       + _badgeSottoserieHTML(f) + _badgeVersioneHTML(f, f.section || 'figurines') + _badgeNuovo(f) + '</div>');   // v7.369: + sottoserie
+    // 🆕 v7.418 (Franco: «da mobile: i tasti freccia avanti e indietro sopra la scheda di un articolo, mettili anche sopra
+    //    alla foto dell'articolo») - dal telefono una copia delle due frecce della testata SULLA foto, ai due lati a metà
+    //    altezza (`_frecceSullaFoto`); seguono quelle della testata (nascoste o spente come loro)
+    try { _frecceSullaFoto(photoEl); } catch (e) { console.error('_frecceSullaFoto', e); }
   }
 
   // v6.028 (Franco) - "Mia lista" e il cuore "Ciò che cerco" stanno SOTTO LA FOTO, centrati, in
@@ -86359,9 +86521,13 @@ function buildLinkedFiguresTabsHTML(baseId) {
     return currentLang === 'it' ? it : en;
   };
 
+  const _aCapoTabTel = typeof _isMobileViewport === 'function' && _isMobileViewport();   // v7.418, vedi sotto
   const groups = [
     // v7.113 - il primo: è la domanda che si fa aprendo una figurina per album
-    { key: 'fcrDellaFpa', label: currentLang === 'it' ? 'Figurina con retro associata' : 'Linked sticker with back', icon: '🎴', items: _fcrDellaFpa },
+    // 🔄 v7.418 (Franco: «solo da mobile, per il tab "Figurina con retro associata" scrivine il nome su 2 righe … quando ci
+    //    sono 2 tab vorrei vedere il nome dei due tab affiancati») - dal telefono a capo dopo «retro» (e le colonne della
+    //    barra da 140px, style.css `.linked-fig-barra`)
+    { key: 'fcrDellaFpa', label: currentLang === 'it' ? 'Figurina con retro' + (_aCapoTabTel ? '<br>' : ' ') + 'associata' : 'Linked sticker' + (_aCapoTabTel ? '<br>' : ' ') + 'with back', icon: '🎴', items: _fcrDellaFpa },
     { key: 'fpaDellaFcr', label: currentLang === 'it' ? 'Figurine per album associate' : 'Linked album stickers', icon: '📌', items: _fpaDellaFcrTab },   // v7.198
     // 🆕 v7.376 (Franco: i nomi «Carta d'identità» e «Figurine White») - all'admin, sulla carta, l'avviso se le White non sono due
     { key: 'cartaDellaWhite', label: currentLang === 'it' ? "Carta d'identità" : 'Identity card', icon: '🪪', items: _cartaDellaWhite },
@@ -87031,6 +87197,9 @@ function _cdInterno() {
     + (() => {
       const box = k => {
         const voci = _cdVoci(tutte, k);
+        // 🔄 v7.418 (Franco: «nel filtro "filtra per serie" della pagina elenco copie, non c'è il cancelletto di fronte al
+        //    contatore … il nome delle serie finisce anche esso con un numero») - nelle pillole delle serie il conto col «#»
+        const cancSerie = k === 'serie' ? { stacco: '1.6rem', prima: '#' } : {};
         if (tel) {
           const accesi = _cdFiltro[k].size;
           return '<details class="cd-filtro-tel"' + (_cdFiltriAperti.has(k) ? ' open' : '') + ' ontoggle="_cdFiltroApri(\'' + k + '\', this.open)"'
@@ -87038,16 +87207,16 @@ function _cdInterno() {
             + '<summary style="cursor:pointer;font-size:0.82rem;font-weight:600;color:var(--info);">' + titolo[k]
             + (accesi ? ' <span style="color:var(--text);">(' + accesi + ')</span>' : '') + '</summary>'
             + '<div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.6rem;">'
-            + voci.map((v, j) => _chipTipoHTML({ etichetta: etichetta[k](v), n: tutte.filter(x => _cdPassa(x, k) && x[k] === v).length, attiva: _cdFiltro[k].has(v), it,
-                onSet: "_cdFiltra('" + k + "'," + j + ",false)", onAdd: "_cdFiltra('" + k + "'," + j + ",true)", titolo: it ? 'Solo questo' : 'Only this' })).join('')
+            + voci.map((v, j) => _chipTipoHTML(Object.assign({ etichetta: etichetta[k](v), n: tutte.filter(x => _cdPassa(x, k) && x[k] === v).length, attiva: _cdFiltro[k].has(v), it,
+                onSet: "_cdFiltra('" + k + "'," + j + ",false)", onAdd: "_cdFiltra('" + k + "'," + j + ",true)", titolo: it ? 'Solo questo' : 'Only this' }, cancSerie))).join('')
             + '</div></details>';
         }
         return '<div style="position:relative;background:var(--card);border:1px solid rgba(255,255,255,0.6);border-radius:var(--radius-lg);padding:1.05rem 0.9rem 0.7rem;flex:1;min-width:0;">'
           + '<div style="position:absolute;top:0;left:0.9rem;transform:translateY(-50%);background:var(--card);padding:0 0.4rem;white-space:nowrap;">'
           + '<span style="font-size:0.78rem;font-weight:600;color:var(--info);">' + titolo[k] + '</span></div>'
           + '<div style="display:flex;flex-wrap:wrap;gap:0.4rem;">'
-          + voci.map((v, j) => _chipTipoHTML({ etichetta: etichetta[k](v), n: tutte.filter(x => _cdPassa(x, k) && x[k] === v).length, attiva: _cdFiltro[k].has(v), it,
-              onSet: "_cdFiltra('" + k + "'," + j + ",false)", onAdd: "_cdFiltra('" + k + "'," + j + ",true)", titolo: it ? 'Solo questo' : 'Only this' })).join('')
+          + voci.map((v, j) => _chipTipoHTML(Object.assign({ etichetta: etichetta[k](v), n: tutte.filter(x => _cdPassa(x, k) && x[k] === v).length, attiva: _cdFiltro[k].has(v), it,
+              onSet: "_cdFiltra('" + k + "'," + j + ",false)", onAdd: "_cdFiltra('" + k + "'," + j + ",true)", titolo: it ? 'Solo questo' : 'Only this' }, cancSerie))).join('')
           + '</div></div>';
       };
       // v7.268 (Franco: «i filtri "Filtra per tipologia di articolo" e "Filtra per versione" mettili sulla stessa riga») -
@@ -87086,7 +87255,9 @@ function _cdInterno() {
       + '<td style="' + td + 'white-space:nowrap;">'
         + '<button type="button" class="tbl-btn tbl-btn-edit" style="' + (tel ? 'font-size:0.85rem;font-weight:bold;line-height:1;padding:2px 5px;' : 'font-size:1.05rem;font-weight:bold;line-height:1;padding:3px 8px;') + '" title="' + (it ? 'Apri in sola lettura' : 'Open read-only') + '"'
         + ' onclick="_copiaApri(\'' + esc(x.f.id) + '\',\'' + esc(x.chiave) + '\',true)">&#128065;</button> '
-        + '<button type="button" class="tbl-btn tbl-btn-edit"' + (tel ? ' style="font-size:0.75rem;line-height:1;padding:2px 5px;"' : '') + ' title="' + (it ? 'Modifica' : 'Edit') + '" onclick="_copiaApri(\'' + esc(x.f.id) + '\',\'' + esc(x.chiave) + '\')">✏️</button> '
+        // 🔄 v7.418 (Franco: «nelle liste, da mobile il tasto modifica togliamolo e lasciamo solo il tasto con l'occhio») -
+        //    dal telefono niente ✏️ qui: si apre con l'occhio e si modifica dalla finestra della copia
+        + (tel ? '' : '<button type="button" class="tbl-btn tbl-btn-edit" title="' + (it ? 'Modifica' : 'Edit') + '" onclick="_copiaApri(\'' + esc(x.f.id) + '\',\'' + esc(x.chiave) + '\')">✏️</button> ')
         // v7.267 (Franco: «nelle copie mettimi un tasto di clone; sia in tabella che nella form di dettaglio») - ⧉ come negli annunci
         // 🔄 v7.337 (Franco: «da mobile, nella lista delle copie, il tasto clona, toglilo dalla lista; lasciamo in form di
         //    dettaglio») - dal telefono niente ⧉ qui: si clona dalla finestra della copia
@@ -87337,6 +87508,9 @@ function _cpFotoHTML(c, sola, artId, chiave, album) {
     //    «🗑️ Elimina tutte» accanto, in tutte e quattro, solo in modifica (`_cpFotoTogliTutte`)
     + ((d.sito || !sola) ? '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.5rem;">'
       + (d.sito ? '<button type="button" class="btn-secondary" id="cp-foto-scarica-' + d.k + '" onclick="_cpFotoScaricaTutte(\'' + d.k + '\')" style="font-size:0.8rem;padding:0.25rem 0.8rem;">⬇️ ' + (it ? 'Scarica tutte' : 'Download all') + '</button>' : '')
+      // 🆕 v7.418 (Franco: «a fianco al bottone "scarica tutte" metti un bottone che si chiama "mostra descrizione account"») -
+      //    accanto, nelle tre linguette dei siti, anche in sola lettura (`_cpMostraDescrizioni`)
+      + (d.sito && artId ? '<button type="button" class="btn-secondary" id="cp-foto-desc-' + d.k + '" onclick="_cpMostraDescrizioni(\'' + esc(artId) + '\')" style="font-size:0.8rem;padding:0.25rem 0.8rem;">📝 ' + (it ? 'Mostra descrizione account' : 'Show account description') + '</button>' : '')
       + (sola ? '' : '<button type="button" class="btn-danger" id="cp-foto-togli-tutte-' + d.k + '" onclick="_cpFotoTogliTutte(\'' + d.k + '\')" style="font-size:0.8rem;padding:0.25rem 0.8rem;">🗑️ ' + (it ? 'Elimina tutte' : 'Delete all') + '</button>')
       // 🗑️ v7.416 - qui stava «Crea annuncio» della linguetta (v7.337): ora è «Crea annuncio Ebay / Vinted / Subito» nel
       //    tab Annunci della copia (`_cpCreaAnnSitiHTML`)
@@ -87753,6 +87927,58 @@ function _cpCreaAnnuncio(artId, chiave, sito) {
     + '<button type="button" class="btn-barra-admin pieno" id="cpa-crea" onclick="_cpCreaAnnuncioSalva(\'' + esc(artId) + '\',\'' + esc(chiave) + '\')">' + (it ? 'Crea' : 'Create') + '</button></div>'
     + '</div>';
   document.body.appendChild(ov);
+}
+// 🆕 v7.418 (Franco: «quando premo questo bottone deve aprirsi una finestra che mostra i campi titolo italiano titolo inglese
+//    descrizione italiano e descrizione inglese associati all'articolo a cui è associata la copia. … prima di mostrarli, hai
+//    bisogno di sapere il nome del venditore. Quello la finestra lo può chiedere») - «MOSTRA DESCRIZIONE ACCOUNT»: la finestra
+//    chiede il Venditore, poi mostra in sola lettura i quattro testi del tab Annunci dell'articolo per quel venditore
+//    (`testiAccount`; su una versione vuota quelli della sua partenza, come «Crea annuncio»: `_annValoreDaAlbum`), ognuno
+//    col suo 📋. Sopra la finestra della copia (z-index come «Crea annuncio»).
+function _cpMostraDescrizioni(artId) {
+  const it = currentLang === 'it';
+  document.getElementById('cp-desc-modal')?.remove();
+  const ov = document.createElement('div');
+  ov.className = 'modal-overlay';
+  ov.id = 'cp-desc-modal';
+  ov.style.zIndex = '10001';
+  ov.innerHTML = '<div class="modal" style="max-width:640px;width:94vw;">'
+    + '<div class="modal-header"><h2 class="modal-title">' + (it ? 'Descrizione account' : 'Account description') + '</h2>'
+    + '<button type="button" class="modal-close" onclick="document.getElementById(\'cp-desc-modal\').remove()">✕</button></div>'
+    + '<label for="cpd-venditore" class="detail-label" style="display:block;margin:0.7rem 0 0.25rem;">' + (it ? 'Venditore' : 'Seller') + '</label>'
+    + '<select id="cpd-venditore" class="form-select" style="max-width:14rem;" onchange="_cpMostraDescrizioniRiempi(\'' + esc(artId) + '\')">'
+    + '<option value="">' + (it ? '— scegli —' : '— choose —') + '</option>'
+    + _ANN_ACCOUNT.map(a => '<option value="' + esc(a) + '">' + esc(a) + '</option>').join('') + '</select>'
+    + '<div id="cpd-campi" style="margin-top:0.8rem;"></div>'
+    + '</div>';
+  document.body.appendChild(ov);
+}
+function _cpMostraDescrizioniRiempi(artId) {
+  const it = currentLang === 'it', v = id => document.getElementById(id);
+  const box = v('cpd-campi'), account = (v('cpd-venditore') || {}).value || '';
+  if (!box) return;
+  if (!account) { box.innerHTML = ''; return; }
+  const art = _articoloVivo(artId), idx = _indiceArticoli();
+  if (!art) { box.innerHTML = '<p style="font-size:0.85rem;color:var(--danger);">' + (it ? 'Articolo non trovato: chiudi e riapri la copia.' : 'Item not found.') + '</p>'; return; }
+  const campi = [['titoloIt', 'Titolo - ITA', 'Title - ITA'], ['titoloEn', 'Titolo - ENG', 'Title - ENG'],
+                 ['descIt', 'Descrizione - ITA', 'Description - ITA'], ['descEn', 'Descrizione - ENG', 'Description - ENG']];
+  const valori = campi.map(([k]) => String(_annValoreDaAlbum(art, account, k, idx) || ''));
+  if (!valori.some(x => x.trim())) {
+    box.innerHTML = '<p style="font-size:0.85rem;color:var(--text);">' + (it
+      ? 'L’articolo non ha testi scritti per ' + esc(account) + ' (tab Annunci della sua scheda, linguetta ' + esc(account) + ').'
+      : 'The item has no texts for ' + esc(account) + '.') + '</p>';
+    return;
+  }
+  box.innerHTML = campi.map(([k, nIt, nEn], i) => {
+    const id = 'cpd-' + k, testo = valori[i];
+    return '<div style="margin-bottom:0.6rem;"><div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:2px;">'
+      + '<label for="' + id + '" style="font-size:0.72rem;color:var(--text);">' + (it ? nIt : nEn) + '</label>'
+      + '<button type="button" class="tbl-btn" title="' + (it ? 'Copia negli appunti' : 'Copy to clipboard') + '" onclick="_copiaCampoTesto(\'' + id + '\')"'
+      + ' style="font-size:0.8rem;line-height:1;padding:2px 6px;cursor:pointer;">📋</button></div>'
+      + (k.startsWith('titolo')
+        ? '<input class="form-input" type="text" id="' + id + '" readonly value="' + esc(testo) + '" style="padding:0.3rem 0.5rem;font-size:0.85rem;">'
+        : '<textarea class="form-input" id="' + id + '" readonly rows="10" style="padding:0.3rem 0.5rem;font-size:0.85rem;resize:vertical;border:1px solid var(--border2);border-radius:8px;">' + esc(testo) + '</textarea>')
+      + '</div>';
+  }).join('');
 }
 // l'annuncio nuovo, dai tre valori della finestrella e dalla copia; null (e il motivo in `stato`) se manca qualcosa
 function _cpAnnuncioNuovo(art, c, chiave, sito, account, finale, idx, stato) {
@@ -89478,9 +89704,10 @@ function switchToEditMode(figId) {
       + ((_famAtt && !_fams.includes(_famAtt)) ? '<optgroup label="' + (currentLang==='it' ? '⚠️ non in elenco' : '⚠️ not listed') + '">' + _opt(_famAtt) + '</optgroup>' : '')
       + '</select></span></div>';
   }
-  if (_commentoAlbumVisibile(f)) {   // v7.385: solo nelle serie con «Ha commento album»
-    html += '<div class="detail-row"><span class="detail-label">' + (currentLang==='it'?'Commento album':'Album note') + '</span><span class="detail-value"><input class="form-input" type="text" id="fe-commento-album" value="' + esc(f.commentoAlbum || '') + '"></span></div>';
-  }
+  // 🔄 v7.418 - il Commento album è sceso: sta subito dopo il Personaggio (`_rigaCommentoAlbumEdit`, più giù)
+  const _rigaCommentoAlbumEdit = _commentoAlbumVisibile(f)   // v7.385: solo nelle serie con «Ha commento album»
+    ? '<div class="detail-row detail-sotto"><span class="detail-label">' + (currentLang==='it'?'Commento album':'Album note') + '</span><span class="detail-value"><input class="form-input" type="text" id="fe-commento-album" value="' + esc(f.commentoAlbum || '') + '"></span></div>'
+    : '';
   // 🆕 v7.181 - «Ristampa», stessa condizione della scheda in lettura
   if (_conRistampa(f)) {
     const _rv = f.ristampa === true ? 'si' : f.ristampa === false ? 'no' : '';
@@ -89543,6 +89770,8 @@ function switchToEditMode(figId) {
   }
   html = html.replace('<!--fe-sottonome-retro-->', '').replace('<!--fe-nome-mobile-->', '');   // v7.148: chi non è admin
   html += _rigaPersDopoNomi;
+  // 🔄 v7.418 (Franco: «il campo "Commento album" va dopo il campo Personaggio») - come in lettura
+  html += _rigaCommentoAlbumEdit;
   html += _righeFpaEdit(f);   // 🆕 v7.385 - fpa: Figurina con retro (White) e Carta d'identità, sotto il Personaggio
   html += _righeFcrWhiteEdit(f);   // 🆕 v7.385 - fcr White: le sue Figurine per album, scelte da qui
   // 🆕 v7.397 - le Vignette, sulla fcr base delle serie `hasSizes` (le versioni leggono quelle della base)
