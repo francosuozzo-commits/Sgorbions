@@ -2990,8 +2990,17 @@ body.qz-nascosto #classifica-quiz-wrap { display: none !important; }
      sulla stessa riga del titolo») - dal telefono la testata è UNA riga: titolo (la tipologia) a sinistra, poi frecce e
      contatore, poi la X. Le colonne `1fr auto auto` al posto di `1fr auto 1fr`: le frecce non stanno più al centro vero,
      stanno accanto alla X; il titolo prende il resto e, se non ci sta, va a capo nella sua colonna. */
-  #fig-detail-modal .modal-header { grid-template-columns: 1fr auto auto !important; }
+  /* 🔄 v7.419 (Franco: «nella riga in alto lascia solo il titolo sulla riga della X, mentre le due frecce mettile una
+     riga sotto») - due colonne: titolo | X sulla prima riga; frecce e contatore sulla seconda, al centro, larghi tutta
+     la testata. Il primo div della testata sono le frecce, il secondo la X (index.html). */
+  #fig-detail-modal .modal-header { grid-template-columns: 1fr auto !important; row-gap: 0.3rem !important; }
   #fig-detail-modal .modal-header > .modal-title { grid-column: 1 !important; grid-row: 1 !important; }
+  #fig-detail-modal .modal-header > div:nth-of-type(2) { grid-column: 2 !important; grid-row: 1 !important; }
+  #fig-detail-modal .modal-header > div:nth-of-type(1) { grid-column: 1 / -1 !important; grid-row: 2 !important; justify-self: center; }
+  /* 🆕 v7.419 (Franco: «pubblicizzare lo swipe»; scelta: scritta sotto le frecce) - la riga delle frecce va a capo e la
+     scritta prende tutta la seconda riga, centrata */
+  #fig-detail-modal .modal-header > div:nth-of-type(1) { flex-wrap: wrap; justify-content: center; row-gap: 0.1rem !important; }
+  #fig-detail-modal .fd-swipe-hint { display: block; flex-basis: 100%; text-align: center; font-size: 0.7rem; color: var(--muted); font-family: var(--font-ui); }
   /* 🔄 v7.418 (Franco: «da mobile, metti prima la etichetta del campo, e sotto di essa il contenuto del campo,
      giustificato a sx» - il Commento album) - `.detail-sotto`: etichetta sopra, valore sotto a sinistra, largo tutta la
      riga (in lettura e in modifica) */
@@ -3023,6 +3032,8 @@ body.qz-nascosto #classifica-quiz-wrap { display: none !important; }
    verticale … ogni articolo può usare tutta la larghezza della riga, ora maggiore»): una prima stesura li
    metteva in colonne affiancate, ed era sbagliata. */
 #fig-detail-collegati:empty { display: none; }
+.fd-swipe-hint { display: none; }   /* v7.419 - la scritta dello swipe: dal PC no (la accende la regola del telefono) */
+#fig-detail-modal .fd-swipe-hint:empty { display: none; }   /* v7.419 - senza frecce app.js la svuota */
 #fig-detail-copie:empty { display: none; }   /* v7.312 - la sezione delle Copie, quando l'articolo non le ha */
 @media (min-width: 861px) {
   #fig-detail-collegati .linked-fig-barra {
