@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.420">
+<link rel="stylesheet" href="css/style.css?v=7.421">
 
 
 <style>
@@ -991,6 +991,10 @@ body.ling-admin #linguette .wz-ling-lunga { position: static !important; max-wid
 .sticker-novita { position: static; margin: 1rem auto 0.4rem; transform: rotate(-2deg); max-width: 24rem; cursor: pointer; font-family: var(--font-ui); font-size: 0.9rem; font-weight: 700; line-height: 1.25; color: var(--accent); background: rgba(181,255,46,0.10); border: 2px solid var(--accent); border-radius: 12px; padding: 0.45rem 0.8rem; animation: sticker-novita-luce 2.4s ease-in-out infinite; }
 .sticker-novita:hover, .sticker-novita:focus-visible { background: rgba(181,255,46,0.2); }
 @keyframes sticker-novita-luce { 0%, 100% { box-shadow: 0 0 6px rgba(181,255,46,0.35); } 50% { box-shadow: 0 0 18px rgba(181,255,46,0.85), 0 0 4px rgba(181,255,46,0.9) inset; } }
+/* v7.421 (Franco: «fallo rosso; qualcosa di più allarmante») - il triangolo del consumo di Firebase, che pulsa */
+#nav-quota-warning-btn svg { display: block; width: 34px; height: 31px; filter: drop-shadow(0 0 5px rgba(255,30,30,0.9)); animation: quota-allarme 1s ease-in-out infinite; }
+@keyframes quota-allarme { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { #nav-quota-warning-btn svg { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .sticker-novita { animation: none; box-shadow: 0 0 10px rgba(181,255,46,0.6); } }
 /* dal telefono: stesso posto, carattere un po' più piccolo (v7.396: via `order:-2`, che lo portava in cima) */
 @media (max-width: 860px) { .sticker-novita { margin: 0.8rem auto 0.4rem; font-size: 0.82rem; } }
@@ -3159,7 +3163,7 @@ button.back-btn { color:#ffffff; }
       <span id="nav-reply-badge" style="display:none;position:absolute;top:-4px;right:-6px;background:var(--danger);color:#fff;font-size:0.65rem;font-weight:bold;border-radius:50%;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 3px;"></span>
     </div>
     <div id="nav-quota-warning-btn" style="display:none;cursor:pointer;" onclick="showAdminTab('risorse')" title="Consumo letture Firebase elevato (solo questo browser)">
-      <span style="font-size:1.3rem;">⚠️</span>
+      <svg viewBox="0 0 34 31" role="img" aria-label="Allarme"><path d="M17 3 L31.5 28 H2.5 Z" fill="#e30613" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><rect x="15.3" y="11" width="3.4" height="9" rx="1.5" fill="#fff"/><circle cx="17" cy="23.7" r="2" fill="#fff"/></svg>
     </div>
     <div id="guest-nav">
       <button class="btn-login" onclick="openAuth('login')" data-i18n="nav.login">Login</button>
@@ -5346,7 +5350,7 @@ di tutte le serie</button>
           <div id="admin-variazioni-cfg"></div>
         </div>
         <div id="admin-orfani" class="admin-section">
-          <div><div id="admin-orfani-box"></div></div>
+          <div><div id="admin-orfani-annunci"></div><div id="admin-orfani-box"></div></div>
         </div>
         <div id="admin-protezione" class="admin-section">
           <div><div id="admin-protezione-tda"></div></div>   <!-- v7.122: senza tetto, gli esempi degli stili (320px) occupano la larghezza del pannello -->
@@ -7937,7 +7941,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.420"></script>
+<script src="js/app.js?v=7.421"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7961,7 +7965,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.420'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.421'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
