@@ -1,6 +1,17 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.420 - Modificati index.html (per la versione) e js/app.js. LE PAGINE DA UNIRE SONO OBBLIGATORIE ANCHE PER EBAY E VINTED
+//          (Franco: «obbligatoria»; letta la proposta: «va bene scrivila cosi»). «Crea foto per annuncio album»: un album con
+//          più pagine di quante foto accetta il sito (24 eBay, 20 Vinted) e la casella vuota per quell'account ha il sito
+//          spento, come Subito.it; il sito non divide più le pagine da solo. Se le pagine ci stanno tutte la casella non serve
+//          (è già di sola lettura, v7.199) e resta tutto com'era. Gli album senza pagine sul sito (`senzaFoto`) la casella non
+//          ce l'hanno: lì eBay e Vinted continuano a dividere da soli. Il Salva dell'album non si blocca.
+//          `_faPianoDi`, il tasto del sito in `_faDisegnaScelte`, il testo sopra le caselle.
+//          Poi LA SERIE 3 SENZA COLORE FINO IN FONDO (Franco: «il colore non puo essere usato perche la serie 3 ha album che
+//          hanno colori diversi a seconda della versione dell'album»; «sì, togli il colore solo per la serie 3»): la firma lo
+//          escludeva già (v7.183), la tinta dello sfondo della v7.185 no. Ora la regola è una sola, `_faSenzaColore`, per tutti
+//          gli album della serie; le altre serie non cambiano.
 // v7.419 - Modificati index.html (per la versione), js/app.js e css/style.css. LA TESTATA DELLA SCHEDA DAL TELEFONO SU DUE
 //          RIGHE (Franco: «nella riga in alto lascia solo il titolo sulla riga della X, mentre le due frecce mettile una
 //          riga sotto»): titolo | X sulla prima, frecce e contatore al centro sulla seconda (style.css). Via le frecce
@@ -33505,7 +33516,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.419';
+const JS_VERSION = 'v7.420';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -44769,8 +44780,8 @@ function renderAdminQuestionario() {
 // 🔄 v7.184 (Franco: «per ogni album, ci servono dei meta dati … per sapere esattamente quali pagine accoppiare (2 a
 //    2 o 4 a 4) in funzione del sito … nella sezione Ebay della form dell'album») - IL PIANO SCRITTO. Nel tab Ebay
 //    dell'album base una casella per sito (`fotoAnnuncio`: { ebay, vinted, subito }, testo), letta da `_faLeggiPiano`.
-//    Scritta, vince lei; vuota, eBay e Vinted dividono da soli (`_faPiano`) e Subito per quell'album resta spento
-//    (`soloScritto`): lì nessun album ci sta intero, e quali pagine saltare lo decide Franco album per album.
+//    Scritta, vince lei; vuota, il sito per quell'album resta spento: Subito sempre (`soloScritto`), eBay e Vinted se le
+//    pagine sono più delle foto che accettano (🔄 v7.420, Franco: «obbligatoria»; prima dividevano da soli, `_faPiano`).
 const _FA_SITI = [
   { nome: 'eBay', chiave: 'ebay', limite: 24 },
   { nome: 'Vinted', chiave: 'vinted', limite: 20 },
@@ -44818,7 +44829,10 @@ function _faPianoDi(a, s, acc) {
   const piani = acc && a.daPiani ? _faPianiDi(a, acc) : (a.piani || {});
   const scritto = _faLeggiPiano(piani[s.chiave], a.pagine.length, s.limite);
   if (scritto.gruppi) return scritto.gruppi;
-  return s.soloScritto ? null : _faPiano(a.pagine.length, s.limite);
+  // 🔄 v7.420 (Franco: «obbligatoria») - da sé solo se le pagine ci stanno tutte, o se l'album non ha pagine sul sito (`senzaFoto`:
+  //    la casella non ce l'ha, e resterebbe spento per sempre)
+  if (s.soloScritto || (a.pagine.length > s.limite && !a.senzaFoto)) return null;
+  return _faPiano(a.pagine.length, s.limite);
 }
 let _fa = null;   // lo stato della finestra aperta: { w, album, sito, foto, rif, uscite }
 function renderAdminFotoAnnuncio() {
@@ -48969,14 +48983,14 @@ function _faDisegnaScelte() {
   });
   if (_fa.tutti) { _ftPasso3(); _faPasso2Tasti(); return; }   // v7.416 - per tutti i siti: il passo 3 è suo
   const sitoBox = _fa$('scelta-sito'); sitoBox.innerHTML = '';
-  // v7.184: un sito che vuole il piano scritto (Subito) si accende solo per l'album che ce l'ha
+  // v7.184: un sito che vuole il piano scritto si accende solo per l'album che ce l'ha (🔄 v7.420: non solo Subito, `_faPianoDi`)
   // 🔄 v7.338 - …per l'account scelto: il piano è dell'account (`_faPianoDi(…, _fa.venditore)`), e senza account i siti sono spenti.
   //    Partendo dalla copia il sito è già dato: resta scelto finché manca l'account.
   const acc = _fa.venditore;
   if (_fa.sito && _fa.album && acc && !_faPianoDi(_fa.album, _fa.sito, acc) && !_fa.copia) _fa.sito = null;
   _FA_SITI.forEach(s => {
     const b = d.createElement('button');
-    const usabile = !!acc && (!s.soloScritto || (!!_fa.album && !!_faPianoDi(_fa.album, s, acc)));
+    const usabile = !!acc && (_fa.album ? !!_faPianoDi(_fa.album, s, acc) : !s.soloScritto);   // v7.420: anche eBay e Vinted
     b.textContent = s.nome + ' (' + s.limite + ' foto)' + (usabile ? '' : !acc ? ' — scegli prima l’account' : (_fa.album ? ' — pagine da scegliere nella scheda dell’album (tab Annunci, ' + acc + ')' : ' — scegli prima l’album'));
     // 🔄 v7.310 (Franco: «se la procedura l'ho avviata dal tab ebay … deve essere spento Vinted, ed ebay selezionato ma
     //    grigiato») - partendo dalla copia il sito lo dà la linguetta: tutti spenti, quello scelto resta acceso ma grigio
@@ -49079,7 +49093,7 @@ function _faPasso2Tasti() {
 //    anche solo 2 annunci). Le foto del passo 2 (ritagli, giri, pulizia) si sistemano una volta sola; al passo 4 ogni sito ha il
 //    piano del suo account (`_faPianoDi`) e il tessuto del suo account (`COLLAGE_TEXTURE_VENDITORE`), e le sue foto vanno nella
 //    sua linguetta della copia (`_faAllegaUna` col `campo` del giro). Come nel giro di un sito solo, un account che non ha il
-//    piano scritto per Subito.it lì è spento.
+//    piano scritto per un sito lì è spento (🔄 v7.420: anche eBay e Vinted, se le pagine non ci stanno tutte).
 // ============================================================
 function _ftSiti() {
   return _FA_SITI.filter(s => _fa.tutti && _fa.tutti[s.chiave]);
@@ -49864,6 +49878,18 @@ function _faTaglioColore(d, W, H) {
 //    luce e meno contrasto): 405 su 405. La firma a colori di prima, sulla serie 3 con la tinta girata: 16 su 35.
 const _FA_FW = 45, _FA_FH = 60;
 const _FA_SENZA_COLORE = ['glmffpv1aenad1tgpxuk'];   // la serie 3: la prima foto delle pagine del L. 1000 e dell'Omaggio
+// 🆕 v7.420 (Franco: «togli il colore solo per la serie 3») - vale per la firma e per la tinta (`_faTintaDi`), e per ogni album della
+//    serie: anche quello con pagine sue, che la prima foto ce l'ha diversa.
+function _faSenzaColore(a) {
+  const diSerie3 = url => _FA_SENZA_COLORE.some(id => String(url || '').includes(id));
+  if (diSerie3(a.pagine[0])) return true;
+  const s = getData('series', []).find(x => (x.items || []).some(f => f.id === a.id));
+  return !!s && s.items.some(f => f.section === 'albums' && _pagineDi(f).some(p => diSerie3(p.url)));
+}
+// la tinta per `_faAssegna`; senza colore è uguale per tutte, quindi non sposta niente
+function _faTintaDi(c) {
+  return _faSenzaColore(_fa.album) ? [0, 0] : _faTinta(c);
+}
 function _faFirma(c) {
   const W = _FA_FW, H = _FA_FH, n = W * H;
   const t = _faTela(W * 2, H * 2); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
@@ -49881,7 +49907,7 @@ function _faFirma(c) {
   // 🔄 v7.183 (Franco: «la foto 50-51 ti mette sempre in crisi; la hai chiamata 56-57») - nella serie 2 le 50–51 sono
   //    rosa e le 56–57 verdi, con figurine in posti simili: senza colore si somigliano. Il colore torna, ma come TINTA
   //    (quanto rosso e quanto verde sul totale, che non cambia con la luce), e fuori dalla serie 3 (`_FA_SENZA_COLORE`).
-  const conColore = !!_fa && !!_fa.album && !_FA_SENZA_COLORE.some(id => String(_fa.album.pagine[0]).includes(id));
+  const conColore = !!_fa && !!_fa.album && !_faSenzaColore(_fa.album);
   const strati = [[g, 0.5, 0], [e, 1, n]];
   if (conColore) {
     const cr = new Float32Array(n), cg = new Float32Array(n);
@@ -50040,7 +50066,7 @@ async function _faFirmeDelSito() {
     // le foto del sito sono già ritagliate: si confrontano intere
     const c = _faRiduci(img, img.naturalWidth, img.naturalHeight, 300), w2 = Math.round(c.width / 2);
     firme.push(_faFirma(c));
-    tinte.push(_faTinta(c));   // v7.185: la tinta dello sfondo (`_faAssegna`)
+    tinte.push(_faTintaDi(c));   // v7.185: la tinta dello sfondo (`_faAssegna`)
     forme.push(img.naturalWidth / img.naturalHeight);
     // e le due facciate da sole, per la foto ritagliata su una facciata sola (vedi `_faOrdina`)
     mezze.push([{ x: 0, y: 0, w: w2, h: c.height }, { x: w2, y: 0, w: c.width - w2, h: c.height }].map(r => _faFirma(_faRitaglio({ tela: c, rett: r }))));
@@ -50054,7 +50080,7 @@ async function _faOrdina() {
   const coppie = [], { forme, mezze } = _fa.rif, tinteFoto = [];
   _fa.foto.forEach((f, fi) => {
     const base = _faNucleo(f);
-    tinteFoto[fi] = _faTinta(base);   // v7.185: la tinta non dipende dal verso
+    tinteFoto[fi] = _faTintaDi(base);   // v7.185: la tinta non dipende dal verso
     for (let v = 0; v < 4; v++) {
       // v7.273: la copia girata (a piena misura) serve solo alla firma, e si libera subito
       const girata = _faGira(base, v), fv = _faFirma(girata);
@@ -91913,9 +91939,9 @@ function _bloccoFotoAnnuncioEdit(f, a) {
     + '<div style="font-size:0.88rem;font-weight:600;margin-bottom:0.3rem;">📸 ' + (it ? 'Come unire le foto delle pagine per creare le foto di un annuncio di ' : 'How to join the page photos to create the photos of a listing of ') + a + '</div>'
     + '<div style="font-size:0.72rem;color:var(--text);margin-bottom:0.6rem;line-height:1.45;">' + (it
         ? 'I numeri del tab Pagine (1 = copertina, ' + N + ' = retro). La virgola separa una foto dall’altra; le pagine della stessa foto (2 o 4) vanno fra quadre, unite dal +; le pagine non scritte si saltano. Esempio: 1, 2, [3+4], [5+6+7+8], ' + N + '.<br>'
-          + 'Vuota: eBay e Vinted dividono le foto delle pagine da soli, Subito per questo album resta spento.'
+          + 'Obbligatoria per creare le foto: finché è vuota, quel sito per questo album resta spento.'
         : 'Page numbers from the Pages tab (1 = cover, ' + N + ' = back). A comma separates the photos; pages in the same photo (2 or 4) go in square brackets, joined by +; pages not written are skipped. Example: 1, 2, [3+4], [5+6+7+8], ' + N + '.<br>'
-          + 'Empty: eBay and Vinted split the pages by themselves, Subito stays off for this album.') + '</div>'
+          + 'Required to create the photos: while it is empty, that site stays off for this album.') + '</div>'
     // 🆕 v7.199 (Franco: «i campi ebay e Vinted devono essere read only se le foto dell'album sono meno di 25 (ebay) e 21
     //    (vinted), in quanto non serve fare compressioni»; «sai già quante pagine hanno») - il limite è quello del sito
     //    (`s.limite`): se le pagine ci stanno tutte, la casella non si scrive. Subito no (`soloScritto`): non nominato.
