@@ -1237,6 +1237,11 @@ body *::-webkit-scrollbar-thumb { border-radius: 3px; }
    `fig-badge-1riga`, lo mette `_badgeVersioneHTML`) è alto quanto quello su due: interlinea = due righe del corpo
    normale (0,7rem × 1,15 × 2), carattere una volta e mezza. Le stesse coppie per il telefono stanno più sotto. */
 .fig-owned-badge.fig-badge-1riga { font-size: 1.05rem; line-height: calc(0.7rem * 2.3); white-space: nowrap; }
+/* 🆕 v7.421 (Franco: «metti rendi visibile alla destra del badge») - il tasto dell'admin sugli articoli invisibili. Al centro
+   finché sulla foto non c'è un badge; se c'è (viene dopo di lui nella card) si mette in basso a destra, su due righe come
+   il badge, e non lo copre più. Il telefono sta più sotto, coi badge sulla foto. */
+.fig-rendi-visibile.tbl-btn { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 3; white-space: nowrap; font-size: 0.75rem; font-weight: 700; padding: 3px 8px; }
+.fig-rendi-visibile.tbl-btn:has(~ .fig-owned-badge) { left: auto; right: 4px; bottom: 2px; transform: none; white-space: normal; width: min-content; font-size: 0.7rem; line-height: 1.15; padding: 3px 5px; text-align: center; }
 .fig-badge-base       { background: var(--type-base); }
 .fig-badge-official   { background: var(--type-official); }
 .fig-badge-unofficial { background: var(--type-unofficial); }
@@ -3384,6 +3389,9 @@ body:not(.wz-visibile) .solo-wz { display: none !important; }
      sta in basso a destra: quando ci sono tutti e due, la versione sale sopra la sottoserie. */
   :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge.fig-badge-sottoserie { bottom: 1px; right: auto; left: 50%; }   /* v7.389: al centro */
   :is(#items-grid, .griglia-novita) .fig-img-placeholder > .fig-owned-badge:has(~ .fig-badge-sottoserie) { bottom: 26px; }
+  /* v7.421 - «Rendi visibile» accanto al badge, piccolo come lui; con la sottoserie, più larga, le sta sopra */
+  .fig-rendi-visibile.tbl-btn:has(~ .fig-owned-badge) { right: 1px; bottom: 1px; font-size: 0.55rem; line-height: 1.1; padding: 1px 3px; }
+  .fig-rendi-visibile.tbl-btn:has(~ .fig-badge-sottoserie) { bottom: 26px; }
 }
 /* 🆕 v7.149 (Franco: «nella versione mobile quando nella navbar viene visualizzato il logo, non è al centro») - SUL
    TELEFONO IL LOGO AL CENTRO DELLA BARRA. La classe la mette `_logoAlCentroSeCiSta` (app.js) solo se il logo, al
