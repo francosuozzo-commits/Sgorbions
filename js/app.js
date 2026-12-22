@@ -1,6 +1,31 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.421 - Modificati index.html, js/app.js e css/style.css. LE IMPOSTAZIONI SI LEGGONO UNA VOLTA SOLA (Franco, sul
+//          consumo di Firebase: «cosa vedi, degno di nota?»; letta la proposta: «tu scrivila»). Misurato il 22/12 aprendo il
+//          sito da admin: 5.579 letture contate, 5.370 delle quali erano `settings` (30 documenti) chiesto 179 volte.
+//          `_tipiProdotto` lanciava una lettura, e un ridisegno dell'Inventario, a ogni chiamata fatta mentre la prima
+//          viaggiava: il difetto che la v7.204 aveva tolto alle foto dei box. Ora la lettura in corso è una
+//          (`_tipiProdottoInArrivo`), e in `fsGetAll` le letture di `settings` contemporanee ne condividono una sola,
+//          contata una volta (`_settingsInArrivo`). Un salvataggio la azzera: chi legge dopo aver salvato rilegge davvero.
+//          Poi VIA LE FOTO PER ANNUNCI (Franco: «ora uso sempre e solo lo scanner»; «non è piu importante per me avere una foto
+//          originale, per fare un annuncio»; «ti confermo che possiamo cancellar subito tutte»): console → Foto orfane,
+//          riquadro USA E GETTA `_fotoAnnunciDisegna`: un tasto svuota `ebayImg` in tutti gli articoli (1.233 il 22/12, una
+//          scrittura per serie) e chiede al PC di cancellare quelle foto la sera (`settings/orfaniRichiesta`, con la copia
+//          di 90 giorni), senza passare dall'elenco delle orfane: le sue miniature costerebbero una trasformazione l'una.
+//          Poi LA DOMANDA NEI DUE CARICAMENTI MASSIVI (Franco: «metti la domanda esplicita: "Conservare la copia originale
+//          della foto come foto per annunci ?"»): `_chiediCopiaAnnunci`, all'«Avvia caricamento». Sì = come prima; No = si
+//          carica solo la foto dell'articolo; la ✕, Esc e il clic fuori non avviano niente (`_finestraConferma`, opzione nuova
+//          `chiusura`). La foto per annuncio resta nella scheda (Franco: «no, tienila»), e la sua spiegazione non parla più
+//          di Ebay; «foto originale eBay» diventa «foto per annunci» anche nelle caselle e nel registro dei due caricamenti.
+//          Poi IL TRIANGOLO DEL CONSUMO DI FIREBASE accanto all'avatar (Franco: «fallo rosso; qualcosa di più allarmante»):
+//          non più l'emoji gialla ma un triangolo rosso disegnato, più grande, che pulsa (index.html). La soglia non cambia.
+//          Poi «RENDI VISIBILE» ACCANTO AL BADGE (Franco: «è sparito il badge errore di stampa?»; «metti rendi visibile alla
+//          destra del badge»): il tasto copriva il badge della versione. Ora, dove il badge sta sulla foto, il tasto va in
+//          basso a destra, su due righe (style.css); senza badge resta al centro.
+//          E GLI ARTICOLI INVISIBILI FUORI DALLA PAGINA ERRORI (Franco: «rimuovi gli articoli invisibili dal controllo che fa
+//          apparire il pallino arancio»): fuori da tutti i controlli di `_diagnosiErrori`, che è la fonte sia del pallino sia
+//          della pagina; la pagina dice quanti ne lascia fuori. «Rendi visibile» aggiorna subito il pallino.
 // v7.420 - Modificati index.html (per la versione) e js/app.js. LE PAGINE DA UNIRE SONO OBBLIGATORIE ANCHE PER EBAY E VINTED
 //          (Franco: «obbligatoria»; letta la proposta: «va bene scrivila cosi»). «Crea foto per annuncio album»: un album con
 //          più pagine di quante foto accetta il sito (24 eBay, 20 Vinted) e la casella vuota per quell'account ha il sito
@@ -31692,6 +31717,8 @@ function _finestraConferma(opz) {
     document.body.appendChild(ov);
     try { if (o.soloOk) bSi.focus(); else if (_soloX) x.focus(); else bNo.focus(); } catch(e) {}
 
+    // 🆕 v7.421 - `chiusura`: quanto vale chiudere senza rispondere (✕, Esc, clic fuori), se diverso dal tasto «no»
+    const senzaRisposta = 'chiusura' in o ? o.chiusura : false;
     const chiudi = esito => {
       if (chiuso) return;                       // il doppio clic risolverebbe due volte
       chiuso = true;
@@ -31700,18 +31727,18 @@ function _finestraConferma(opz) {
       resolve(esito);
     };
     function tasto(e) {
-      if (e.key === 'Escape') chiudi(false);
+      if (e.key === 'Escape') chiudi(senzaRisposta);
       // Invio conferma SOLO se il fuoco e' sul pulsante che conferma: altrimenti un Invio
       // distratto varrebbe come un clic su «Procedi».
       if (e.key === 'Enter' && document.activeElement === bSi) chiudi(true);
     }
     document.addEventListener('keydown', tasto);
-    x.addEventListener('click', () => chiudi(false));
+    x.addEventListener('click', () => chiudi(senzaRisposta));
     bNo.addEventListener('click', () => chiudi(false));
     bSi.addEventListener('click', () => chiudi(true));
     // Il clic sullo SFONDO, non su un figlio: `e.target === ov` e non `contains`, altrimenti
     // rilasciare il mouse fuori dopo aver selezionato del testo dentro chiuderebbe la finestra.
-    ov.addEventListener('click', e => { if (e.target === ov) chiudi(false); });
+    ov.addEventListener('click', e => { if (e.target === ov) chiudi(senzaRisposta); });
   });
 }
 
@@ -33516,7 +33543,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.420';
+const JS_VERSION = 'v7.421';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -34246,14 +34273,25 @@ async function _leggiSerieRitentando() {
   throw ultimo;
 }
 
+// 🆕 v7.421 - la lettura di `settings` in viaggio, condivisa da chi la chiede nel frattempo. All'avvio la chiedono in otto,
+//    ognuno per il suo documento. Finita la lettura si dimentica: non è una cache, la richiesta dopo torna al database.
+//    Ognuno riceve oggetti suoi (`d.data()` li crea ogni volta): chi modifica i propri non tocca quelli degli altri.
+let _settingsInArrivo = null;
 async function fsGetAll(collName) {
   if (!db) return [];
   try {
     const { collection, getDocs } = window._fb;
-    const snap = await getDocs(collection(db, collName));
+    const condivisa = collName === 'settings' && _settingsInArrivo;
+    const lettura = condivisa || getDocs(collection(db, collName));
+    if (collName === 'settings' && !condivisa) {
+      _settingsInArrivo = lettura;
+      const finita = () => { if (_settingsInArrivo === lettura) _settingsInArrivo = null; };
+      lettura.then(finita, finita);
+    }
+    const snap = await lettura;
     const docs = snap.docs.map(d => ({ ...d.data(), id: d.id }));
     // Contatore letture giornaliero
-    _trackReads(docs.length);
+    if (!condivisa) _trackReads(docs.length);
     return docs;
   } catch(e) { console.error('fsGetAll', e); return []; }
 }
@@ -34596,6 +34634,7 @@ function _erroreNienteDb(operazione) {
 async function fsSave(collName, item) {
   // v6.232 - PRIMA DI TUTTO IL RESTO: vedi il blocco qui sopra.
   if (!db) throw _erroreNienteDb('salvataggio');
+  if (collName === 'settings') _settingsInArrivo = null;   // v7.421: chi legge da qui in poi non prende la lettura di prima
   // 🆕 v6.377 - IL LUCCHETTO SI CONTROLLA QUI, cioe' nel punto in cui si SCRIVE, e non solo nelle
   // due form. E' la regola della v6.143: un controllo che vive accanto alla scrittura e' l'unico
   // che non si puo' scavalcare. Le form hanno il loro avviso gentile (`_bloccatoDalLucchetto`),
@@ -58885,6 +58924,7 @@ async function getTipiProdotto() {
   if (_cache.tipiProdotto !== undefined) return _cache.tipiProdotto;
   try {
     const docs = await fsGetAll('settings');
+    if (_cache.tipiProdotto !== undefined) return _cache.tipiProdotto;   // v7.421: salvati mentre la lettura viaggiava
     const found = docs.find(d => d.id === 'tipi_prodotto');
     _cache.tipiProdotto = Array.isArray(found?.tipi) ? found.tipi : [];
   } catch (e) { _cache.tipiProdotto = []; }
@@ -58896,9 +58936,13 @@ async function getTipiProdotto() {
 // e i box compaiono da soli un istante dopo. Un elenco vuoto perche' "non e' ancora arrivato" e uno
 // vuoto perche' "non ce ne sono" si distinguono solo qui, ed e' per questo che il caricamento parte
 // da questa funzione e non da chi la chiama.
+// 🐛 v7.421 - UNA LETTURA SOLA IN CORSO, come `_immaginiBox` (v7.204): ogni chiamata ne lanciava un'altra col suo ridisegno.
+let _tipiProdottoInArrivo = null;
 function _tipiProdotto() {
   if (_cache.tipiProdotto === undefined) {
-    getTipiProdotto().then(() => { try { renderCatalog(); } catch (e) {} });
+    if (!_tipiProdottoInArrivo) {
+      _tipiProdottoInArrivo = getTipiProdotto().then(() => { _tipiProdottoInArrivo = null; try { renderCatalog(); } catch (e) {} });
+    }
     return [];
   }
   // v6.167 - i box si ordinano per NOME. Il campo "Ordine" e' stato tolto perche' non lo usava
@@ -61778,14 +61822,14 @@ function _pallinoDisponibiliCopia(f) {
 }
 
 // 🆕 v7.304 (Franco: «sulle card degli articoli, metti un bottone "rendi visibile", admin visible, solo quando l'articolo
-//    è invisibile. deve chiedere conferma, prima di salvare») - in basso al centro della foto, sotto il timbro INVISIBILE.
+//    è invisibile. deve chiedere conferma, prima di salvare») - in basso al centro della foto, sotto il timbro INVISIBILE;
+//    🔄 v7.421 (Franco) - se sulla foto c'è un badge, alla sua destra.
 //    Stessa guardia del timbro (`_timbroInvisibile`): solo admin, solo `invisibile`.
 function _btnRendiVisibile(f) {
   if (!f || !f.invisibile || !currentUser?.isAdmin) return '';
   const it = currentLang === 'it';
   return '<button class="tbl-btn tbl-btn-edit fig-rendi-visibile" onclick="event.stopPropagation();_rendiVisibile(\'' + f.id + '\')"'
-    + ' style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap;'
-    + 'font-size:0.75rem;font-weight:700;padding:3px 8px;">👁️ ' + (it ? 'Rendi visibile' : 'Make visible') + '</button>';
+    + '>👁️&nbsp;' + (it ? 'Rendi visibile' : 'Make visible') + '</button>';   // v7.421: il posto e la misura in style.css
 }
 // 📌 Si salva l'oggetto in memoria stesso, non una copia: per una slim `{...f}` perderebbe il collegamento alla parent
 //    (`_collegaSlim`). Si scrive una copia, e solo a scrittura riuscita si spegne il campo sull'originale e lo si rimette
@@ -61811,6 +61855,7 @@ async function _rendiVisibile(id) {
   if (i >= 0) s.items[i] = f;
   toast(it ? '✅ «' + nome + '» ora è visibile' : '✅ «' + nome + '» is now visible', 'success');
   _ridisegnaCaroselliInVista();
+  try { aggiornaPallinoErrori(); } catch (e) { console.error('aggiornaPallinoErrori', e); }   // v7.421: da visibile torna nei controlli
   try { if (currentSeriesId && currentSection && document.getElementById('items-grid')) renderItems(); } catch (e) { console.error('renderItems (_rendiVisibile)', e); }
 }
 
@@ -81214,6 +81259,7 @@ async function renderAdminOrfani() {
   const box = document.getElementById('admin-orfani-box');
   if (!box) return;
   const it = currentLang === 'it';
+  _fotoAnnunciDisegna();   // v7.421, usa e getta
   box.textContent = it ? 'Leggo l’elenco…' : 'Reading the list…';
   let rep;
   try { rep = await _orfaniLeggi(); }
@@ -81301,6 +81347,58 @@ async function _orfaniChiedi() {
   _orfaniSegnaTab(false);
   _orfaniDisegna();
   toast(it ? '✅ Richiesta salvata: ci pensa il PC stasera.' : '✅ Request saved: the PC will handle it this evening.', 'success');
+}
+// 🧹 v7.421 - USA E GETTA: via le foto per annunci degli articoli (`ebayImg`). Si toglie alla release dopo che Franco l'ha
+//    premuto. Il PC cancella solo le foto con più di 30 giorni: le più recenti restano nella richiesta e vanno via dopo.
+const _fotoAnnunciConFoto = s => (s && Array.isArray(s.items) ? s.items : []).filter(f => f && Object.prototype.hasOwnProperty.call(f, 'ebayImg') && f.ebayImg);
+function _fotoAnnunciDisegna() {
+  const box = document.getElementById('admin-orfani-annunci');
+  if (!box) return;
+  const it = currentLang === 'it', n = (_cache.series || []).reduce((t, s) => t + _fotoAnnunciConFoto(s).length, 0);
+  box.innerHTML = !n || !currentUser?.isAdmin ? '' : '<div style="border:1px solid var(--warn);border-radius:8px;padding:0.8rem;margin-bottom:1rem;">'
+    + '<p style="margin:0 0 0.6rem;"><b>' + (it ? 'Una volta sola: via le foto per annunci degli articoli' : 'One time only: remove the listing photos of the items') + '</b><br>'
+    + (it ? n + ' articoli ne contengono una. Le foto degli articoli e quelle delle copie restano.' : n + ' items contain one. Item photos and copy photos stay.') + '</p>'
+    + '<button type="button" class="btn-danger" id="foto-annunci-via" onclick="_fotoAnnunciVia()">🗑️ ' + (it ? 'Elimina ' + n + ' foto per annunci' : 'Delete ' + n + ' listing photos') + '</button></div>';
+}
+async function _fotoAnnunciVia() {
+  if (!currentUser || !currentUser.isAdmin || _bloccatoDalLucchetto()) return;
+  const it = currentLang === 'it', serie = (_cache.series || []).filter(s => _fotoAnnunciConFoto(s).length);
+  const n = serie.reduce((t, s) => t + _fotoAnnunciConFoto(s).length, 0);
+  if (!n) return;
+  const ok = await _finestraConferma({
+    titolo: '🗑️ ' + (it ? 'Eliminare ' + n + ' foto per annunci ?' : 'Delete ' + n + ' listing photos?'),
+    testo: it ? 'Spariscono subito dagli articoli, e dal sito non si può tornare indietro. Le foto degli articoli e quelle delle copie restano.\n\nI file li cancella il PC stasera, o alla prossima accensione; quelli caricati da meno di 30 giorni quando li compiono. Di ognuno resta una copia sul PC, in «Backup sito», per 90 giorni.'
+      : 'They disappear from the items at once, and this cannot be undone from the site. Item photos and copy photos stay.\n\nThe PC deletes the files this evening, those newer than 30 days later on, and keeps a copy for 90 days.',
+    ok: it ? 'Elimina' : 'Delete', annulla: it ? 'Annulla' : 'Cancel'
+  });
+  if (!ok) return;
+  const b = document.getElementById('foto-annunci-via');
+  if (b) { b.disabled = true; b.textContent = it ? '⏳ Elimino…' : '⏳ Deleting…'; }
+  const ids = [], guasti = [];
+  for (const s of serie) {
+    const conFoto = _fotoAnnunciConFoto(s), prima = conFoto.map(f => f.ebayImg);
+    conFoto.forEach(f => { f.ebayImg = null; });
+    try {
+      await fsSave('series', s);
+      prima.forEach(u => { const m = /\/upload\/(?:v\d+\/)?(.+?)\.\w+$/.exec(u); if (m) ids.push(decodeURIComponent(m[1])); });
+    } catch (e) {
+      console.error('_fotoAnnunciVia', s.name, e);
+      conFoto.forEach((f, i) => { f.ebayImg = prima[i]; });   // la serie non scritta torna com'era
+      guasti.push(s.name);
+    }
+  }
+  // la richiesta al PC, insieme a quelle che ci sono già
+  let chiesta = true;
+  if (ids.length) {
+    try {
+      const ric = (await fsGetAllDalServer('settings')).find(x => x.id === 'orfaniRichiesta');
+      await fsSave('settings', { id: 'orfaniRichiesta', ids: [...new Set([...((ric && ric.ids) || []), ...ids])], quando: new Date().toISOString() });
+    } catch (e) { console.error('_fotoAnnunciVia richiesta', e); chiesta = false; }
+  }
+  if (guasti.length) toast((it ? '⚠️ NON eliminate in: ' : '⚠️ NOT deleted in: ') + guasti.join(', ') + (it ? '. Riprova.' : '. Try again.'), 'error');
+  else if (!chiesta) toast(it ? '⚠️ Tolte dagli articoli, ma la richiesta al PC non è stata salvata: da domani le trovi fra le foto orfane.' : '⚠️ Removed from the items, but the request to the PC was not saved: you will find them among the orphan photos.', 'error');
+  else toast(it ? '✅ ' + ids.length + ' foto per annunci eliminate: i file li cancella il PC stasera.' : '✅ ' + ids.length + ' listing photos deleted: the PC removes the files this evening.', 'success');
+  renderAdminOrfani();
 }
 // 🗑️ v7.352 - qui stava il riquadro usa e getta «Una volta sola: via il retro delle spille» (v7.351: `_spilleConRetro`,
 //    `_spilleRetroDisegna`, `_spilleRetroVia`): premuto da Franco il 28/11, 105 retro tolti e cancellati da Cloudinary.
@@ -90736,7 +90834,7 @@ function switchToEditMode(figId) {
   html += _sottoTabEbay(f);   // v7.200
   html += '<div style="margin-bottom:0.75rem;' + ((f.section === 'figurines' || f.section === 'retros') ? '' : 'display:none;') + '">' +
     '<label class="detail-label" style="display:block;margin-bottom:0.4rem;">📷 ' + (currentLang==='it'?'Foto per annuncio':'Listing photo') + '</label>' +   // v7.409
-    '<div style="font-size:0.72rem;color:var(--text);margin-bottom:0.5rem;">' + (currentLang==='it'?'Foto dedicata da usare per l\'annuncio Ebay, indipendente da quella dell\u2019Inventario':'Dedicated photo for the Ebay listing, separate from the catalog one') + '</div>' +
+    '<div style="font-size:0.72rem;color:var(--text);margin-bottom:0.5rem;">' + (currentLang==='it'?'Foto dedicata da usare per gli annunci, indipendente da quella dell\u2019Inventario':'Dedicated photo for listings, separate from the Inventory one') + '</div>' +
     (f.ebayImg
       ? '<img id="fe-ebay-img-preview" src="' + cloudinaryUrl(f.ebayImg,'w_800,h_800,c_fit,q_auto,f_auto') + '"' + (typeof _origPerSfondo === 'function' ? _origPerSfondo(f.ebayImg) : '') + ' style="width:100%;object-fit:contain;border-radius:8px;background:var(--card2);padding:6px;display:block;margin-bottom:0.5rem;">'
       : '<div id="fe-ebay-img-preview" style="width:100%;height:240px;background:var(--card2);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text);font-size:0.75rem;text-align:center;padding:8px;margin-bottom:0.5rem;">' + (currentLang==='it'?'Nessuna foto':'No photo') + '</div>') +
@@ -98064,10 +98162,13 @@ function _changeConRetroErrato(allFigs, seriesId) {
 function _diagnosiErrori() {
   const seriesList = getData('series', []);
   const allFigs = getData('figurines', []);
+  // 🔄 v7.421 (Franco: «rimuovi gli articoli invisibili dal controllo che fa apparire il pallino arancio») - in ogni
+  //    controllo qui sotto un articolo `invisibile` non si segnala. ⚠️ `allFigs` resta intera: serve a cercare base e retro,
+  //    e togliendoli da lì un articolo visibile col retro invisibile diventerebbe un «collegamento rotto».
   // Figurine (sezione figurines) senza numero, la cui serie NON è marcata "Non ha numeri"
   // e che non sono singolarmente marcate come eccezione ("Non ha numero" sulla figurina)
   const missingNumber = allFigs.filter(f => {
-    if (f.section !== 'figurines') return false;
+    if (f.section !== 'figurines' || f.invisibile) return false;
     if (f.number) return false;
     if (f.noNumber) return false;
     const s = seriesList.find(x => x.id === f.seriesId);
@@ -98087,7 +98188,7 @@ function _diagnosiErrori() {
   // poi non si ritrova. Se un giorno si vuole unificare, e' una decisione, non una pulizia.
   const typePriority = f => f.isVariation ? 0 : f.isUnofficialVariation ? 1 : 2;
   const brokenRetroLinks = allFigs
-    .filter(f => f.retroId && !figsById.has(f.retroId))
+    .filter(f => !f.invisibile && f.retroId && !figsById.has(f.retroId))
     .sort((a, b) => {
       const sA = seriesList.find(x => x.id === a.seriesId)?.name || '';
       const sB = seriesList.find(x => x.id === b.seriesId)?.name || '';
@@ -98112,7 +98213,7 @@ function _diagnosiErrori() {
   // 📌 Conseguenza voluta: due OMAGGI identici non li segnala piu' questo controllo. Non e' una
   // perdita nascosta — questo riquadro parla di base, e un controllo che dice una cosa e ne guarda
   // un'altra e' peggio di un controllo che manca.
-  allFigs.filter(f => f.section === 'figurines' && _eBase(f)).forEach(f => {
+  allFigs.filter(f => f.section === 'figurines' && !f.invisibile && _eBase(f)).forEach(f => {
     const key = f.seriesId + '|' + (f.number ? 'n:' + f.number : 'name:' + (f.name||'').toLowerCase().trim());
     if (!baseFigGroups[key]) baseFigGroups[key] = [];
     baseFigGroups[key].push(f);
@@ -98132,7 +98233,7 @@ function _diagnosiErrori() {
   // l'import (che collega per Categoria+Nome, non per ID) trova a volte un retro diverso
   // da quello che si vede sfogliando normalmente la sezione Retro (es. senza foto)
   const retroGroups = {};
-  allFigs.filter(f => f.section === 'retros').forEach(r => {
+  allFigs.filter(f => f.section === 'retros' && !f.invisibile).forEach(r => {
     // 🔴 v6.311 (Franco: "il controllo n.4 e' andato in confusione a causa dei retro omaggio").
     // La chiave non guardava la VERSIONE: un retro base e il suo omaggio hanno la stessa categoria e
     // lo stesso nome — e' cosi' che si riconoscono — quindi finivano nello stesso gruppo e il
@@ -98201,6 +98302,7 @@ function _diagnosiErrori() {
   allFigs.forEach(f => {
     const sez = f.section || 'figurines';
     if (!_senzaFoto[sez]) return;
+    if (f.invisibile) return;   // v7.421
     if (f.fotoNonDisponibile) { _fotoNonDisp++; return; }
     // v6.080 - i due controlli si sospendono per serie, e uno per uno: una serie puo' avere le
     // foto del fronte e non ancora quelle del retro, e in quel caso ha senso spegnere solo il
@@ -98234,7 +98336,7 @@ function _diagnosiErrori() {
   let _sospesiRuotato = 0;
   allFigs.forEach(f => {
     const sez = f.section || 'figurines';
-    if (!_senzaRuotato[sez] || f.fotoNonDisponibile || !_haFotoRuotata(f) || !f.img || f.imgRuotato) return;
+    if (!_senzaRuotato[sez] || f.invisibile || f.fotoNonDisponibile || !_haFotoRuotata(f) || !f.img || f.imgRuotato) return;
     if (_controlloSospeso(f.seriesId, 'senzaRuotato', seriesList)) _sospesiRuotato++;
     else _senzaRuotato[sez].push(f);
   });
@@ -98266,6 +98368,7 @@ function _diagnosiErrori() {
   // massa fa danni senza che nessuno se ne accorga.
   let _sospesiChangeRetro = 0;
   const _changeRetroErrato = _changeConRetroErrato(allFigs).filter(v => {
+    if (v.fig.invisibile) return false;
     if (_controlloSospeso(v.fig.seriesId, 'changeRetroErrato', seriesList)) { _sospesiChangeRetro++; return false; }
     return true;
   });
@@ -98444,6 +98547,7 @@ function renderAdminErrori() {
   el.innerHTML = `
     <div style="max-width:900px;">
       <h3 style="font-family:var(--font-ui);margin-bottom:0.25rem;">⚠️ ${currentLang==='it'?'Errori':'Errors'}</h3>
+      ${(n => n ? `<div style="color:var(--warn);font-size:0.8rem;margin-bottom:0.5rem;">${currentLang==='it' ? 'Articoli invisibili lasciati fuori da questi controlli: ' : 'Hidden items left out of these checks: '}${n}</div>` : '')(allFigs.filter(f => f.invisibile).length)}
       <p style="color:var(--text);font-size:0.85rem;margin-bottom:1.25rem;">
         ${currentLang==='it'
           ? 'Contatori per individuare possibili incoerenze nei dati. Una serie marcata "Senza numeri/lettere" (nella form di modifica serie) viene esclusa da questo conteggio; lo stesso vale per una singola figurina marcata "Senza numero/lettera" (nella form di modifica figurina), utile per le eccezioni all\'interno di una serie altrimenti numerata.'
@@ -101102,7 +101206,7 @@ function renderAdminFoto() {
         </label>
         <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;margin-bottom:0.75rem;">
           <input type="checkbox" id="foto-overwrite-orig" style="width:auto;">
-          ${currentLang==='it'?'Sovrascrivi foto originale eBay se presente':'Overwrite eBay original photo if present'}
+          ${currentLang==='it'?'Sovrascrivi foto per annunci se presente':'Overwrite listing photo if present'}
         </label>
 
         <button class="btn-primary btn-admin" onclick="startAdminFotoUpload()" id="foto-start-btn">
@@ -101158,7 +101262,7 @@ function renderAdminFoto() {
       </label>
       <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.88rem;margin-bottom:0.75rem;">
         <input type="checkbox" id="fotonn-overwrite-orig" style="width:auto;">
-        ${currentLang==='it'?'Sovrascrivi foto originale eBay se presente':'Overwrite eBay original photo if present'}
+        ${currentLang==='it'?'Sovrascrivi foto per annunci se presente':'Overwrite listing photo if present'}
       </label>
 
       <button class="btn-primary btn-admin" onclick="startAdminFotoNoNumberUpload()" id="fotonn-start-btn">
@@ -101287,6 +101391,17 @@ document.addEventListener('visibilitychange', () => {
   if (_wakeLockWanted && document.visibilityState === 'visible' && !_wakeLock) acquireWakeLock();
 });
 
+// 🆕 v7.421 (Franco) - la domanda dei due caricamenti massivi. Torna true (sì), false (no) o null (chiusa senza rispondere:
+//    il caricamento non parte).
+function _chiediCopiaAnnunci() {
+  const it = currentLang === 'it';
+  return _finestraConferma({
+    titolo: it ? 'Conservare la copia originale della foto come foto per annunci ?' : 'Keep the original copy of the photo as listing photo?',
+    testo: it ? 'Sì: oltre alla foto dell’articolo si carica anche il file di partenza, così com’è.\n\nNo: si carica solo la foto dell’articolo. Le foto per annunci già presenti restano.'
+      : 'Yes: the source file is uploaded too, as it is.\n\nNo: only the item photo is uploaded. Existing listing photos stay.',
+    ok: it ? 'Sì' : 'Yes', annulla: 'No', chiusura: null
+  });
+}
 async function startAdminFotoUpload() {
   const seriesId = document.getElementById('foto-series-select').value;
   if (!seriesId) { toast(currentLang==='it'?'Seleziona una serie':'Select a series', 'error'); return; }
@@ -101298,6 +101413,8 @@ async function startAdminFotoUpload() {
   // già-fatto senza rifare i ritagli (né RMBG).
   const overwriteCut = document.getElementById('foto-overwrite-cut').checked;
   const overwriteOrig = document.getElementById('foto-overwrite-orig').checked;
+  const conCopia = await _chiediCopiaAnnunci();   // v7.421
+  if (conCopia === null) return;
 
   if (doRemoveBg) {
     // Aspetta la libreria fino a 30 secondi
@@ -101365,7 +101482,7 @@ async function startAdminFotoUpload() {
     if (!fig) { errRiga('⚠️ Nessuna figurina base #' + num + ' trovata', 'warn');  continue; }
     // v5.898 — decidi cosa serve per QUESTO pezzo: il ritaglio catalogo e/o l'originale eBay.
     const needCut = !fig.img || overwriteCut;
-    const needOrig = !fig.ebayImg || overwriteOrig;
+    const needOrig = conCopia && (!fig.ebayImg || overwriteOrig);
     if (!needCut && !needOrig) { fotoLog('⏭️ #' + num + ' ' + fig.name + ' — saltata (foto già presenti)', 'info'); skip++; continue; }
 
     try {
@@ -101386,7 +101503,7 @@ async function startAdminFotoUpload() {
       }
       // Foto ORIGINALE eBay (con sfondo, foto vera) → sempre il file originale, senza ritaglio.
       let origUrl = fig.ebayImg;
-      if (needOrig) { fotoLog('☁️ Originale eBay #' + num + '...', 'info'); origUrl = await uploadToCloudinary(file); }
+      if (needOrig) { fotoLog('☁️ Foto per annunci #' + num + '...', 'info'); origUrl = await uploadToCloudinary(file); }
       const updated = { ...fig, img: cutUrl, ebayImg: origUrl };
       await fsSave('figurines', updated);
       if (_cache.figurines) {
@@ -101462,6 +101579,8 @@ async function startAdminFotoNoNumberUpload() {
   // v5.898 — due flag distinti (vedi startAdminFotoUpload): ritaglio catalogo e originale eBay.
   const overwriteCut = document.getElementById('fotonn-overwrite-cut').checked;
   const overwriteOrig = document.getElementById('fotonn-overwrite-orig').checked;
+  const conCopia = await _chiediCopiaAnnunci();   // v7.421
+  if (conCopia === null) return;
 
   if (doRemoveBg) {
     let tries = 0;
@@ -101587,7 +101706,7 @@ async function startAdminFotoNoNumberUpload() {
     const fig = matches[0].item;
     // v5.898 — vedi startAdminFotoUpload: ritaglio catalogo e/o originale eBay, in base ai due flag.
     const needCut = !fig.img || overwriteCut;
-    const needOrig = !fig.ebayImg || overwriteOrig;
+    const needOrig = conCopia && (!fig.ebayImg || overwriteOrig);
     if (!needCut && !needOrig) { fotoNnLog('⏭️ "' + name + '" — saltata (foto già presenti)', 'info'); skip++; continue; }
 
     try {
@@ -101607,7 +101726,7 @@ async function startAdminFotoNoNumberUpload() {
         cutUrl = await uploadToCloudinary(blob);
       }
       let origUrl = fig.ebayImg;
-      if (needOrig) { fotoNnLog('☁️ Originale eBay "' + name + '"...', 'info'); origUrl = await uploadToCloudinary(file); }
+      if (needOrig) { fotoNnLog('☁️ Foto per annunci "' + name + '"...', 'info'); origUrl = await uploadToCloudinary(file); }
       const updated = { ...fig, img: cutUrl, ebayImg: origUrl };
       await fsSave('figurines', updated);
       if (_cache.figurines) {
