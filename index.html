@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.421">
+<link rel="stylesheet" href="css/style.css?v=7.422">
 
 
 <style>
@@ -832,6 +832,13 @@ body.ling-admin:not(.ling-aperte) #imp-linguetta,
 body.ling-admin:not(.ling-aperte) #imp-pannello { display: none !important; }
 body.ling-admin #linguette .wz-ling-corta { display: none !important; }
 body.ling-admin #linguette .wz-ling-lunga { position: static !important; max-width: 26rem !important; opacity: 1 !important; }
+/* 🔄 v7.422 (Franco: «devi mostrare solo "Torna admin"; altrimenti penso che uno user possa vedere quelle voci») -
+   impersonando (`body.ling-imp`) il tasto apre solo «Torna admin», a scritta intera; la colonna resta fuori, com'è per
+   l'utente. Il Questionario gli utenti non lo vedono (`_wzVisibile`): qui la sua linguetta si spegne */
+body.ling-imp:not(.ling-aperte) #imp-linguetta { display: none !important; }
+body.ling-imp #imp-linguetta .wz-ling-corta { display: none !important; }
+body.ling-imp #imp-linguetta .wz-ling-lunga { position: static !important; max-width: 26rem !important; opacity: 1 !important; }
+body.ling-imp #wz-linguetta { display: none !important; }
 /* 🆕 v7.400 (Franco) - sotto «serie precedente/prossima serie», la freccia della sezione e accanto, verso l'esterno,
    «stessa sezione serie precedente/prossima serie» (`_disegnaNavSezione`); la scritta lunga va su due righe. Sul
    telefono le frecce delle sezioni sono spente (style.css), e con loro la coppia */
@@ -1138,7 +1145,7 @@ body:has(#imp-linguetta[style*="flex"]) #linguette { top: 166px; }
 #mac-linguetta { display: none; align-items: center; gap: 0.5rem; border: none; cursor: pointer;
   background: var(--action-admin); color: #fff; font-family: var(--font-ui); font-weight: 700; font-size: 0.9rem; white-space: nowrap; }
 #mac-linguetta:hover { background: var(--action-admin-hover); }
-@media (max-width: 860px) { #mac-linguetta { display: none !important; } }
+@media (max-width: 860px) { #mac-linguetta { display: none !important; } #fig-detail-macchie-btn .fdm-testo { display: none; } }   /* v7.422: nella scheda, dal telefono, solo l'icona */
 /* 🔄 v7.178 (Franco: «non sono a scomparsa, si allungano solamente … ne accorcerei il valore quando non c'è il
    mouse») - anche «Macchie» corta da chiusa e intera al passaggio, con le regole delle linguette blu (v7.108) */
 #mac-linguetta .wz-ling-lunga { display: inline-block; max-width: 0; overflow: hidden; opacity: 0; transition: opacity 0.2s ease; }
@@ -5350,7 +5357,7 @@ di tutte le serie</button>
           <div id="admin-variazioni-cfg"></div>
         </div>
         <div id="admin-orfani" class="admin-section">
-          <div><div id="admin-orfani-annunci"></div><div id="admin-orfani-box"></div></div>
+          <div><div id="admin-orfani-box"></div></div>
         </div>
         <div id="admin-protezione" class="admin-section">
           <div><div id="admin-protezione-tda"></div></div>   <!-- v7.122: senza tetto, gli esempi degli stili (320px) occupano la larghezza del pannello -->
@@ -7585,6 +7592,8 @@ di tutte le serie</button>
              dentro un'altra scheda, torna a quella. Il glifo e il titolo li scrive app.js
              a ogni apertura (✕ chiude, ↩ torna indietro), quindi qui restano solo i valori
              di partenza — quelli che si vedono se lo script non gira. -->
+        <!-- v7.422 (Franco) - «Togli macchie» / «Metti macchie», solo admin: testo e icona li scrive app.js (`_tastoMacchieScheda`) -->
+        <button type="button" id="fig-detail-macchie-btn" class="btn-barra-admin pieno" style="display:none;padding:0.35rem 0.65rem;white-space:nowrap;" onclick="_cliccaLinguettaMacchie()">🧽</button>
         <button id="fig-detail-close-btn" class="modal-close" onclick="chiudiSchedaFigurina()" title="Chiudi">✕</button>
         <!-- v6.566 (Franco) - IL ✕ VERO, che esce dalla catena invece di risalirla. Parte
              NASCOSTO: senza una pila da abbandonare farebbe la stessa cosa del tasto qui
@@ -7941,7 +7950,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.421"></script>
+<script src="js/app.js?v=7.422"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7965,7 +7974,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.421'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.422'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
