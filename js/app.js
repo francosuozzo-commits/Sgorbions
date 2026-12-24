@@ -1,6 +1,26 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.422 - Modificati index.html e js/app.js. VIA IL RIQUADRO USA E GETTA DELLE FOTO PER ANNUNCI (Franco: «si, toglilo
+//          pure»): console → Foto orfane, premuto il 23/12 (0 foto rimaste negli articoli, riletto dal database).
+//          Poi ALTA PROTEZIONE (Franco: «un flag sugli articoli, da chiamare, alta protezione, dove, se spuntato, quelle
+//          foto le facciamo macchiare in modo indelebile»; «sì, scrivi alta protezione nella v7.422»): spunta nella scheda
+//          (`altaProtezione`, non sugli album). Al Salva le foto si macchiano nel browser PRIMA di caricarle, a 1.000 px, con
+//          nomi nuovi; fino a 150 px si vede una miniatura pulita che è un file a parte (`fotoMini`). La foto pulita resta
+//          per l'admin: l'indirizzo sta in `foto_pulite/elenco`, che legge solo lui (regola nuova), e si vede con «Togli
+//          macchie». La vecchia foto pulita la cancella il PC la sera. Vedi il blocco «ALTA PROTEZIONE» dopo `_filigrana`.
+//          Poi IL TASTO DELLE MACCHIE NELLA SCHEDA (Franco: «metti il tasto "togli macchie" anche sulla form dei singoli
+//          articoli (sia togli che metti)»): accanto alla X, in lettura e in modifica, anche dal telefono (dove la linguetta
+//          non c'è). È la stessa scelta della linguetta; le foto della scheda aperta cambiano subito (`_rifaiFotoScheda`),
+//          senza ridisegnarla: quello che si sta scrivendo resta.
+//          Poi «AZIONI RAPIDE» IMPERSONANDO (Franco: «devi mostrare solo "Torna admin"; altrimenti penso che uno user possa
+//          vedere quelle voci»): il tasto apre solo «Torna admin» (scritta intera); le voci dell'utente stanno fuori, sempre
+//          visibili, come le vede lui (`body.ling-imp`). Impersonando la linguetta del Questionario non c'è: gli utenti
+//          non la vedono (`_wzVisibile`).
+//          Poi IL BLOG E LE REGOLE PIÙ STRETTE (Franco: «ok ora li facciamo»): prima di aggiungere o togliere un commento
+//          il post si rilegge dal server (`_postAggiornato`), così non si perdono quelli arrivati nel frattempo; chi
+//          cancella l'account cambia un nome per scrittura (`_anonymizeUserContent`). Regole nuove in
+//          sicurezza/firestore.rules (`users`, `posts`, `email_stats`, `pwd_reset_stats`), da incollare DOPO la v7.422.
 // v7.421 - Modificati index.html, js/app.js e css/style.css. LE IMPOSTAZIONI SI LEGGONO UNA VOLTA SOLA (Franco, sul
 //          consumo di Firebase: «cosa vedi, degno di nota?»; letta la proposta: «tu scrivila»). Misurato il 22/12 aprendo il
 //          sito da admin: 5.579 letture contate, 5.370 delle quali erano `settings` (30 documenti) chiesto 179 volte.
@@ -33543,7 +33563,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.421';
+const JS_VERSION = 'v7.422';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -33670,7 +33690,7 @@ function _urlZoomFoto(img) {
   const orig = img.getAttribute('data-orig') || '';
   // `data-zoom`: la grande con la scritta delle altre foto, che non hanno `data-grande` (la scheda la scambierebbe subito)
   if (!orig || !/^https?:/.test(orig) || _filigrana(orig, 'w_800,h_800,c_fit')) return img.getAttribute('data-zoom') || img.getAttribute('data-grande') || img.src;
-  return orig;
+  return typeof _apPulita === 'function' ? _apPulita(orig) : orig;   // v7.422: con «Togli macchie» la pulita
 }
 function chiudiZoomFoto() {
   const ov = document.getElementById('zoom-foto');
@@ -33795,6 +33815,9 @@ function cloudinaryUrl(url, opts = 'w_300,h_300,c_fit,q_auto,f_auto') {
   if (!url || !url.includes('cloudinary.com')) return url;
   // 🆕 v7.190 - un formato solo, WebP (vedi `_formatoUnico`)
   if (!_cuLasciaAuto) opts = _formatoUnico(opts);
+  // 🆕 v7.422 - alta protezione: la miniatura pulita, o per l'admin la foto pulita (vedi `_apUrl`)
+  const alta = typeof _apUrl === 'function' ? _apUrl(url, opts) : '';
+  if (alta) return alta;
   // Insert transformation parameters after /upload/
   // 🆕 v7.103 - e, sulle foto protette, la filigrana dopo il ridimensionamento (vedi `_filigrana`)
   return url.replace('/upload/', `/upload/${opts}/${_filigrana(url, opts)}`);
@@ -33827,7 +33850,7 @@ function _fotoProtette() {
   const set = new Map(), pagine = new Set();
   // v7.104: `_eProtetto` - la spunta dell'articolo, o quella della sua tipologia in console
   figs.forEach(f => {
-    if (!_eProtetto(f)) return;
+    if (!_eProtetto(f) && !f.altaProtezione) return;   // v7.422: una foto non ancora macchiata nel file ha almeno la scritta
     const k = _chiaveProtezione(f.section, f.tipoProdotto);
     [f.img, f.imgRetro, f.imgRuotato, f.ebayImg].forEach(u => { if (u && !set.has(u)) set.set(u, k); });   // v7.132: e il fronte ruotato
     (Array.isArray(f.altreFoto) ? f.altreFoto : []).forEach(u => { if (u && !set.has(u)) set.set(u, k); });   // v7.384: e le altre foto
@@ -33836,7 +33859,11 @@ function _fotoProtette() {
     //    `orig` parte la pulizia dello sfondo, che scarica senza scritta (`_urlSenzaScritta`)
     if (f.section === 'albums') _pagineDaMostrare(f).forEach(p => { if (p.url && !set.has(p.url)) set.set(p.url, k); if (p.url) pagine.add(p.url); });
   });
-  _fpCache = { figs, n: figs.length, set, pagine };
+  // 🆕 v7.422 - le foto con la macchia già nel file (`_fotoAlte`): la scritta di Cloudinary non si aggiunge
+  const alte = new Map();
+  figs.forEach(f => (f && Array.isArray(f.fotoMini) ? f.fotoMini : []).forEach(x => { if (x && x.g) alte.set(x.g, x.m || ''); }));
+  alte.forEach((m, u) => set.delete(u));
+  _fpCache = { figs, n: figs.length, set, pagine, alte };
   return set;
 }
 function _fotoProtetteRifai() { _fpCache = { figs: null, n: -1, set: new Map(), pagine: new Set() }; }
@@ -33937,6 +33964,219 @@ function _filigrana(url, opts) {
     if (_fpCache.pagine.has(url) && STILI_MACCHIA.some(s => s.k === sp)) return _trasfMacchia(sp, w);
     return _trasfMacchia(_stileMacchia(_fpInCarosello, prot.get(url)), w);
   } catch (e) { return ''; }
+}
+
+// ============================================================
+//  ALTA PROTEZIONE (v7.422)
+// ============================================================
+// 🆕 v7.422 (Franco: «le foto con le macchie possono essere eluse usando bene il browser»; «alta protezione, dove, se
+//    spuntato, quelle foto le facciamo macchiare in modo indelebile») - la scritta di `_filigrana` la mette Cloudinary
+//    leggendo l'indirizzo: togliendola dall'indirizzo la foto torna pulita. Qui la macchia è DENTRO il file.
+// 📌 Per ogni foto dell'articolo tre file, tutti con un nome nuovo:
+//    · la macchiata, 1.000 px: è quella scritta nei campi dell'articolo (`img`, `imgRetro`, …);
+//    · la miniatura pulita, 150 px, in `fotoMini` [{ g: macchiata, m: miniatura }]: è già piccola, ingrandirla non serve;
+//    · la pulita, grande: il suo indirizzo sta SOLO in `foto_pulite/elenco`, che le regole fanno leggere al solo admin.
+// 🔴 `series` e `settings` li legge chiunque: l'indirizzo di una foto pulita non ci va MAI scritto, nemmeno in una richiesta
+//    al PC. Al PC lo dicono le etichette di Cloudinary, che da visitatore non si leggono (401): sulla macchiata
+//    «sost_<vecchia>» e «pul_<pulita>», sulla pulita «pulita» (`strumenti/pulizia-foto-serale.py`).
+const AP_LATO = 1000, AP_LATO_MINI = 150;
+const _AP_CAMPI = ['img', 'imgRetro', 'imgRuotato', 'ebayImg'];
+let _apPulite = new Map();        // macchiata → pulita; piena solo per l'admin
+let _apStato = '';                // '' da leggere, 'corso', 'fatto', 'errore'
+const _apAppena = new Map();      // foto caricate da questo Salva, che nessuno ha mai visto: indirizzo → file
+const _apSua = (f, c) => Object.prototype.hasOwnProperty.call(f, c);
+const _apId = u => { const m = /\/upload\/(?:v\d+\/)?(.+?)\.\w+$/.exec(String(u)); return m ? decodeURIComponent(m[1]) : ''; };
+function _fotoAlte() { _fotoProtette(); return _fpCache.alte || new Map(); }
+function _apFotoDi(f) {
+  const r = _AP_CAMPI.filter(c => _apSua(f, c)).map(c => f[c]);
+  if (_apSua(f, 'altreFoto') && Array.isArray(f.altreFoto)) r.push(...f.altreFoto);
+  return [...new Set(r.filter(u => typeof u === 'string' && u))];
+}
+// L'admin vede le pulite con «Togli macchie», e dove si chiede apposta la foto senza scritta (collage, brochure, sfondo).
+// Un carosello senza scritta per scelta di console non è una richiesta di foto pulite.
+function _apVedePulite() {
+  return typeof currentUser !== 'undefined' && !!(currentUser && currentUser.isAdmin) && (_adminSenzaMacchie || (_fpSenzaScritta && !_fpInCarosello));
+}
+function _apPulita(url) {
+  try { return (_apVedePulite() && _fotoAlte().has(url) && _apPulite.get(url)) || url; } catch (e) { return url; }
+}
+function _apUrl(url, opts) {
+  try {
+    const alte = _fotoAlte();
+    if (!alte.has(url)) return '';
+    if (_apVedePulite()) {
+      const p = _apPulite.get(url);
+      if (p) return p.replace('/upload/', '/upload/' + opts + '/');
+      if (!_apStato) _apCaricaPulite().then(n => { if (n) _apRidisegna(); });
+    }
+    const w = parseInt((String(opts).match(/(?:^|,)w_(\d+)/) || [])[1], 10) || 0, m = alte.get(url);
+    if (!m || !w || w > MINIATURA_MAX_W) return '';
+    // com'è, senza trasformazioni; solo dove la foto va ritagliata la misura la fa Cloudinary, dal file piccolo
+    return /(^|,)c_(fill|crop|thumb)/.test(opts) ? m.replace('/upload/', '/upload/' + opts + '/') : m;
+  } catch (e) { return ''; }
+}
+// Una lettura sola, e solo quando serve. Qui l'errore passa: chi salva deve sapere se la regola manca.
+async function _apLeggiElenco() {
+  const { doc, getDoc } = window._fb;
+  const snap = await getDoc(doc(db, 'foto_pulite', 'elenco'));
+  if (typeof _trackReads === 'function') _trackReads(1);
+  const voci = (snap.exists() && Array.isArray(snap.data().voci)) ? snap.data().voci : [];
+  _apPulite = new Map(voci.filter(x => x && x.g && x.p).map(x => [x.g, x.p]));
+  _apStato = 'fatto';
+  return voci;
+}
+async function _apCaricaPulite() {
+  _apStato = 'corso';
+  try { await _apLeggiElenco(); return _apPulite.size; }
+  catch (e) { _apStato = 'errore'; console.warn('foto_pulite', e && e.message); return 0; }
+}
+function _apRidisegna() {
+  const inVista = id => { const el = document.getElementById(id); return !!(el && el.parentElement && el.parentElement.getClientRects().length); };
+  [['home-carosello-sez', () => renderCarosello()], ['serie-carosello-sez', () => renderCaroselloSerie()],
+   ['prodotto-carosello-sez', () => renderCaroselloProdotto()], ['sezione-carosello-sez', () => renderCaroselloSezione()]]
+    .forEach(([id, fai]) => { try { if (inVista(id)) fai(); } catch (e) { console.error('_apRidisegna', id, e); } });
+  try { if (currentSeriesId && currentSection && document.getElementById('items-grid')) renderItems(); } catch (e) { console.error('renderItems', e); }
+  try { _rifaiFotoScheda(); } catch (e) { console.error('_rifaiFotoScheda', e); }
+}
+// LA MACCHIA, scelta da Franco fra tre esempi («la 1»): scritte bianche e nere, con grandezza, inclinazione e posto a caso.
+// A caso davvero, foto per foto: uno schema fisso si toglierebbe una volta per tutte. «source-atop»: sullo sfondo
+// trasparente di una foto ritagliata non si scrive.
+function _apScritte(ctx, W, H) {
+  const k = Math.max(W, H) / 1000, r = (a, b) => a + Math.random() * (b - a);
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  for (let y = -20, riga = 0; y < H / k + 60; y += 105, riga++) {
+    for (let x = -60 + (riga % 2) * 170; x < W / k + 200; x += 340) {
+      const px = r(24, 40) * k, chiara = Math.random() < 0.5;
+      ctx.save();
+      ctx.translate((x + r(-35, 35)) * k, (y + r(-20, 20)) * k);
+      ctx.rotate(-r(14, 42) * Math.PI / 180);
+      ctx.font = 'bold ' + px.toFixed(1) + 'px Arial, Helvetica, sans-serif';
+      ctx.globalAlpha = 0.5;
+      ctx.lineWidth = px * 0.07;
+      ctx.strokeStyle = chiara ? '#000' : '#fff';
+      ctx.fillStyle = chiara ? '#fff' : '#000';
+      ctx.strokeText('figurinesgorbions.it', 0, 0);
+      ctx.fillText('figurinesgorbions.it', 0, 0);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+async function _apFile(blob) {
+  const bmp = await createImageBitmap(blob);
+  const tela = (sorg, sw, sh, lato) => {
+    const k = Math.min(1, lato / Math.max(sw, sh)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
+    const x = c.getContext('2d');
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(sorg, 0, 0, c.width, c.height);
+    return c;
+  };
+  const grande = tela(bmp, bmp.width, bmp.height, AP_LATO);
+  const mini = tela(grande, grande.width, grande.height, AP_LATO_MINI);   // prima delle scritte: è la pulita
+  const punti = mini.getContext('2d').getImageData(0, 0, mini.width, mini.height).data;
+  let trasparente = false;
+  for (let i = 3; i < punti.length && !trasparente; i += 4) trasparente = punti[i] < 250;
+  _apScritte(grande.getContext('2d'), grande.width, grande.height);
+  // una foto ritagliata tiene il suo sfondo trasparente: il JPEG lo farebbe nero
+  const file = (c, q) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('toBlob')), trasparente ? 'image/webp' : 'image/jpeg', q));
+  return { grande: await file(grande, 0.88), mini: await file(mini, 0.85) };
+}
+// L'articolo con le foto sostituite, o null se non ne usa nessuna. `mappa`: vecchia → { g: nuova, m: miniatura }.
+// `Object.create`: una slim legge la sua parent dal prototipo, e una copia qualunque lo perderebbe.
+function _apSostituisci(f, mappa) {
+  const n = Object.assign(Object.create(Object.getPrototypeOf(f)), f);
+  let toccato = false;
+  const nuova = u => { if (!mappa.has(u)) return u; toccato = true; return mappa.get(u).g; };
+  _AP_CAMPI.forEach(c => { if (_apSua(f, c)) n[c] = nuova(f[c]); });
+  if (_apSua(f, 'altreFoto') && Array.isArray(f.altreFoto)) n.altreFoto = f.altreFoto.map(nuova);
+  if (!toccato) return null;
+  const usate = new Set(_apFotoDi(n));
+  const mini = (Array.isArray(f.fotoMini) ? f.fotoMini : []).filter(x => x && usate.has(x.g));
+  mappa.forEach(v => { if (v.m && usate.has(v.g) && !mini.some(x => x.g === v.g)) mini.push({ g: v.g, m: v.m }); });
+  n.fotoMini = mini.length ? mini : null;
+  return n;
+}
+// AL SALVA, prima di scrivere l'articolo. Torna la mappa delle foto cambiate (vuota se non c'è niente da fare) e lancia un
+// errore, col messaggio da mostrare, se qualcosa non riesce: in quel caso l'articolo non si scrive.
+// 📌 L'ordine conta: prima i file, poi `foto_pulite`, per ultimo l'articolo (lo scrive chi chiama). Se ci si ferma a metà,
+//    l'articolo tiene le foto di prima e di nessuna si perde l'indirizzo.
+async function _apPrepara(f, prima) {
+  const it = currentLang === 'it', mappa = new Map();
+  if ((f.section || 'figurines') === 'albums') return mappa;
+  const alte = _fotoAlte(), foto = _apFotoDi(f).filter(u => u.includes('res.cloudinary.com'));
+  const leggi = async () => {
+    try { return await _apLeggiElenco(); }
+    catch (e) {
+      console.error('foto_pulite', e);
+      throw new Error(e && e.code === 'permission-denied'
+        ? (it ? 'manca la regola «foto_pulite» su Firebase' : 'the «foto_pulite» rule is missing on Firebase')
+        : (it ? 'non riesco a leggere l’elenco delle foto pulite' : 'cannot read the clean photo list'));
+    }
+  };
+  if (f.altaProtezione) {
+    const da = foto.filter(u => !alte.has(u));
+    if (!da.length) return mappa;
+    const voci = (await leggi()).slice();
+    for (let i = 0; i < da.length; i++) {
+      const u = da[i];
+      toast('🛡️ ' + (it ? 'Alta protezione: foto ' : 'High protection: photo ') + (i + 1) + ' / ' + da.length + '…', 'info', null, 8000);
+      let blob = _apAppena.get(u);
+      const nuova = !!blob;
+      if (!blob) {
+        const r = await fetch(u);
+        if (!r.ok) throw new Error((it ? 'la foto non si legge: ' : 'photo not readable: ') + r.status);
+        blob = await r.blob();
+      }
+      const file = await _apFile(blob);
+      const p = nuova ? u : await uploadToCloudinary(blob, 'pulita');
+      const g = await uploadToCloudinary(file.grande, 'alta,pul_' + _apId(p) + (nuova ? '' : ',sost_' + _apId(u)));
+      const m = await uploadToCloudinary(file.mini, 'altamini');
+      voci.push({ g, p });
+      mappa.set(u, { g, m });
+    }
+    await fsSave('foto_pulite', { id: 'elenco', voci });
+    _apPulite = new Map(voci.map(x => [x.g, x.p]));
+  } else if (prima && prima.altaProtezione) {
+    const da = foto.filter(u => alte.has(u));
+    if (!da.length) return mappa;
+    await leggi();
+    const altri = (getData('figurines', []) || []).filter(x => x && x.id !== f.id && x.altaProtezione);
+    const tenute = da.filter(u => altri.some(x => _apFotoDi(x).includes(u)));
+    if (tenute.length) toast(it ? '🛡️ ' + tenute.length + ' foto restano macchiate: le usa anche un altro articolo ad alta protezione.' : '🛡️ ' + tenute.length + ' photos stay marked: another protected item uses them.', 'info', null, 8000);
+    da.filter(u => !tenute.includes(u)).forEach(u => {
+      const p = _apPulite.get(u);
+      if (!p) throw new Error(it ? 'non trovo la foto pulita: la spunta resta com’era' : 'clean photo not found');
+      mappa.set(u, { g: p, m: '' });
+    });
+    // le voci restano nell'elenco: se il salvataggio dell'articolo non riesce, l'indirizzo della pulita serve ancora
+  }
+  const cambiato = mappa.size ? _apSostituisci(f, mappa) : null;
+  if (cambiato) Object.assign(f, cambiato);
+  return mappa;
+}
+// Gli altri articoli che usano le stesse foto (i retro in comune): si scrivono insieme, dentro `collegati`.
+function _apNegliAltri(f, mappa, collegati) {
+  if (!mappa || !mappa.size) return 0;
+  let n = 0;
+  const gia = new Set([f.id]);
+  collegati.forEach((c, i) => { gia.add(c.id); const x = _apSostituisci(c, mappa); if (x) { collegati[i] = x; n++; } });
+  (getData('figurines', []) || []).forEach(x => {
+    if (!x || gia.has(x.id)) return;
+    const y = _apSostituisci(x, mappa);
+    if (y) { collegati.push(y); n++; }
+  });
+  return n;
+}
+// Una vecchia foto nominata fuori dagli articoli (card di una serie, personaggio, impostazioni) il PC non la cancella: si dice.
+function _apAltrove(mappa) {
+  try {
+    const testo = JSON.stringify(Object.keys(_cache).filter(k => k !== 'figurines').map(k => k === 'series'
+      ? (_cache.series || []).map(s => Object.assign({}, s, { items: null })) : _cache[k]));
+    return [...mappa.keys()].filter(u => testo.includes(_apId(u))).length;
+  } catch (e) { return 0; }
 }
 
 function filterNationalities() {
@@ -39550,17 +39790,26 @@ async function _anonymizeUserContent(userId) {
   const anonName = currentLang === 'it' ? 'Utente eliminato' : 'Deleted user';
   const posts = getData('posts', []);
   for (const post of posts) {
-    let changed = false;
-    if (post.authorId === userId) { post.author = anonName; changed = true; }
-    if (post.comments && post.comments.length) {
-      for (const c of post.comments) {
-        if (c.authorId === userId) { c.author = anonName; changed = true; }
-      }
-    }
-    if (changed) {
-      try { await fsSave('posts', post); } catch(e) { console.warn('anonymize post failed', e.message); }
+    // v7.422 - una scrittura per ogni nome: la regola di `posts` ne lascia cambiare uno per volta
+    const salva = async () => { try { await fsSave('posts', post); } catch(e) { console.warn('anonymize post failed', e.message); } };
+    const miei = (post.comments || []).filter(c => c.authorId === userId && c.author !== anonName);
+    if (post.authorId !== userId && !miei.length) continue;
+    await _postAggiornato(post);
+    if (post.authorId === userId) { post.author = anonName; await salva(); }
+    for (const c of (post.comments || [])) {
+      if (c.authorId === userId && c.author !== anonName) { c.author = anonName; await salva(); }
     }
   }
+}
+
+// 🆕 v7.422 - i commenti stanno tutti dentro il post: prima di riscriverlo si rileggono dal server, se no si
+//    cancellerebbero quelli arrivati dopo l'apertura della pagina (e la regola di `posts` rifiuta la scrittura)
+async function _postAggiornato(post) {
+  try {
+    const { doc, getDoc } = window._fb;
+    const snap = await getDoc(doc(db, 'posts', post.id));
+    if (snap.exists() && Array.isArray(snap.data().comments)) post.comments = snap.data().comments;
+  } catch (e) { console.warn('_postAggiornato', e); }
 }
 
 async function _performAccountDeletion(fbUser) {
@@ -46440,6 +46689,7 @@ async function _collagePesca() {
 //    ingrandisce), la prima volta. Dalla card tutto come prima, a 400.
 function _collageUrlFoto(src) {
   const con = (document.querySelector('input[name="collage-sito-macchie"]:checked') || {}).value !== 'senza';
+  if (!_collageBoxDest && !con && typeof _apPulite !== 'undefined' && _apPulite.has(src)) return _apPulite.get(src);   // v7.422: «Senza» = la foto pulita
   if (!_collageBoxDest && (!con || !_fotoProtette().has(src))) return src;
   const prima = _adminSenzaMacchie;
   _fpSenzaScritta = !con;
@@ -74749,6 +74999,7 @@ async function submitComment(postId) {
   if (!text) { toast(currentLang === 'it' ? 'Scrivi prima qualcosa' : 'Please write something first', 'error'); return; }
   const idx = _cache.posts.findIndex(p => p.id === postId);
   if (idx < 0) return;
+  await _postAggiornato(_cache.posts[idx]);   // v7.422
   if (!_cache.posts[idx].comments) _cache.posts[idx].comments = [];
   _cache.posts[idx].comments.push({
     id: Date.now().toString(),
@@ -74771,6 +75022,7 @@ async function deleteComment(postId, commentId) {
   const c = _cache.posts[idx].comments.find(c => c.id === commentId);
   if (!c) return;
   if (!currentUser.isAdmin && c.authorId !== currentUser.id) { toast(currentLang === 'it' ? 'Non autorizzato' : 'Not allowed', 'error'); return; }
+  await _postAggiornato(_cache.posts[idx]);   // v7.422
   _cache.posts[idx].comments = _cache.posts[idx].comments.filter(c => c.id !== commentId);
   await fsSave('posts', _cache.posts[idx]);
   renderBlog();
@@ -75104,7 +75356,9 @@ function _pareggiaLinguette() {
     const viste = ll.filter(l => l.offsetWidth > 0 && !l.matches(':hover'));
     // v7.392 - sotto i 2100px le linguette chiuse sono la sola icona: la larghezza si ricorda a parte (chiave `:icona`)
     const _icona = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(min-width: 861px) and (max-width: 2099px)').matches;
-    const chiave = currentLang + (_icona ? ':icona' : '');
+    // v7.422 - all'admin le linguette mostrano la scritta lunga: larghezza a parte, o impersonando resterebbero larghe
+    const _lunga = typeof document !== 'undefined' && !!document.body?.classList?.contains('ling-admin');
+    const chiave = currentLang + (_icona ? ':icona' : '') + (_lunga ? ':lunga' : '');
     const w = Math.max(_lingLarghe[chiave] || 0, ...viste.map(l => l.offsetWidth));
     if (!w) return;
     _lingLarghe[chiave] = w;
@@ -75292,7 +75546,10 @@ function _aggiornaLinguettaImpersona() {
   const tit = document.getElementById('linguette-titolo');
   if (tit) tit.style.display = (admin || imp) ? '' : 'none';
   // 🔄 v7.409 - con l'etichetta a schermo la colonna di destra si apre solo da lei (`_azioniRapide`, regole nell'index)
-  document.body.classList.toggle('ling-admin', !!(admin || imp));
+  // 🔄 v7.422 (Franco: «devi mostrare solo "Torna admin"») - impersonando (`ling-imp`) il tasto apre solo «Torna admin»;
+  //    la colonna resta fuori, sempre visibile, come la vede l'utente
+  document.body.classList.toggle('ling-admin', admin);
+  document.body.classList.toggle('ling-imp', !!imp && !admin);
   if (!(admin || imp)) document.body.classList.remove('ling-aperte');
   // v7.120 - la linguetta delle macchie, solo per l'admin (impersonando le macchie si vedono comunque)
   const mac = document.getElementById('mac-linguetta');
@@ -75306,6 +75563,7 @@ function _aggiornaLinguettaImpersona() {
     const corta = _adminSenzaMacchie ? '💧' : '🧽';
     mac.innerHTML = '<span class="wz-ling-corta">' + corta + '</span><span class="wz-ling-lunga">' + lunga + '</span>';
   }
+  if (typeof _tastoMacchieScheda === 'function') _tastoMacchieScheda(admin);   // v7.422
   // v7.254 - la linguetta delle Mancoliste, solo per l'admin; quella degli Annunci anche per il venditore
   // 🔄 v7.405 (Franco: «voglio eliminare gli shortcut "Annunci" e "Copie doppie" della home page») - la linguetta delle
   // Copie doppie non c'è più (la riga resta, senza danni, se un giorno tornasse); quella degli Annunci solo al venditore
@@ -75409,7 +75667,36 @@ async function inviaMancolistaUtente() {
   }
 }
 // 🆕 v7.120 - accende e spegne le macchie per l'admin, e ridisegna quello che è a schermo (stesso giro di
-//    `_impostaProtezione`). Una scheda già aperta si aggiorna alla prossima apertura.
+//    `_impostaProtezione`). 🔄 v7.422 - anche la scheda aperta (`_rifaiFotoScheda`), dal suo tasto accanto alla X.
+// Si cambiano gli indirizzi delle foto e basta: ridisegnare la scheda in modifica butterebbe quello che si sta scrivendo.
+// Dall'indirizzo si risale alla foto (via le misure e la scritta) e alla misura, e lo si richiede a `cloudinaryUrl`.
+function _urlRifatta(u) {
+  const m = /^(https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?:(.+)\/)?(v\d+\/.+)$/.exec(String(u || ''));
+  if (!m) return u;
+  let foto = m[1] + m[3];
+  _apPulite.forEach((p, g) => { if (p === foto) foto = g; });   // era la pulita: si riparte dalla macchiata
+  const opts = (m[2] || '').split('/').filter(x => x && !x.includes('l_text:')).join('/');
+  return opts ? cloudinaryUrl(foto, opts) : _apPulita(foto);
+}
+function _rifaiFotoScheda() {
+  const modal = document.getElementById('fig-detail-modal');
+  if (!modal || modal.classList.contains('hidden')) return;
+  modal.querySelectorAll('img').forEach(img => ['src', 'data-grande', 'data-zoom'].forEach(a => {
+    const u = img.getAttribute(a);
+    if (!u) return;
+    const n = _urlRifatta(u);
+    if (n && n !== u) img.setAttribute(a, n);
+  }));
+}
+function _tastoMacchieScheda(admin) {
+  const b = document.getElementById('fig-detail-macchie-btn');
+  if (!b) return;
+  const it = currentLang === 'it';
+  const testo = _adminSenzaMacchie ? (it ? 'Metti macchie' : 'Show watermarks') : (it ? 'Togli macchie' : 'Hide watermarks');
+  b.style.display = admin ? '' : 'none';
+  b.title = testo;
+  b.innerHTML = (_adminSenzaMacchie ? '💧' : '🧽') + '<span class="fdm-testo"> ' + testo + '</span>';
+}
 function _cliccaLinguettaMacchie() {
   if (!currentUser || !currentUser.isAdmin) return;
   const _x = window.scrollX, _y = window.scrollY;   // v7.297: dove si era (vedi in fondo)
@@ -75429,6 +75716,7 @@ function _cliccaLinguettaMacchie() {
   //    pagina torna dov'era, subito e dopo un fotogramma (quando le griglie hanno finito di prendere le loro misure).
   const _tieniY = () => { if (Math.abs(window.scrollY - _y) > 1) window.scrollTo(_x, _y); };
   _tieniY(); requestAnimationFrame(_tieniY); setTimeout(_tieniY, 250);
+  try { _rifaiFotoScheda(); } catch (e) { console.error('_rifaiFotoScheda', e); }   // v7.422
   toast(_adminSenzaMacchie ? '💧 Macchie tolte, solo per te' : '💧 Macchie visibili', 'success');
 }
 function _cliccaLinguettaImpersona() {
@@ -80583,7 +80871,9 @@ async function _tsCarica(piano, dritti, interi) {
       // dal record vero della serie, non dall'oggetto in memoria (che può portare campi calcolati)
       const s = serie.find(x => x.id === art.seriesId), crudo = s && (s.items || []).find(x => x.id === art.id);
       if (!crudo) throw new Error('articolo non trovato nella serie');
-      da.push({ ...crudo, seriesId: crudo.seriesId || art.seriesId, img: url });
+      const rec = { ...crudo, seriesId: crudo.seriesId || art.seriesId, img: url };
+      if (rec.altaProtezione && typeof _apPrepara === 'function') await _apPrepara(rec, rec);   // v7.422
+      da.push(rec);
     } catch (e) { console.error('_tsCarica', art.id, e); errori.push(art.number + ' - ' + art.name); }
   }
   if (da.length) {
@@ -81259,7 +81549,6 @@ async function renderAdminOrfani() {
   const box = document.getElementById('admin-orfani-box');
   if (!box) return;
   const it = currentLang === 'it';
-  _fotoAnnunciDisegna();   // v7.421, usa e getta
   box.textContent = it ? 'Leggo l’elenco…' : 'Reading the list…';
   let rep;
   try { rep = await _orfaniLeggi(); }
@@ -81348,58 +81637,8 @@ async function _orfaniChiedi() {
   _orfaniDisegna();
   toast(it ? '✅ Richiesta salvata: ci pensa il PC stasera.' : '✅ Request saved: the PC will handle it this evening.', 'success');
 }
-// 🧹 v7.421 - USA E GETTA: via le foto per annunci degli articoli (`ebayImg`). Si toglie alla release dopo che Franco l'ha
-//    premuto. Il PC cancella solo le foto con più di 30 giorni: le più recenti restano nella richiesta e vanno via dopo.
-const _fotoAnnunciConFoto = s => (s && Array.isArray(s.items) ? s.items : []).filter(f => f && Object.prototype.hasOwnProperty.call(f, 'ebayImg') && f.ebayImg);
-function _fotoAnnunciDisegna() {
-  const box = document.getElementById('admin-orfani-annunci');
-  if (!box) return;
-  const it = currentLang === 'it', n = (_cache.series || []).reduce((t, s) => t + _fotoAnnunciConFoto(s).length, 0);
-  box.innerHTML = !n || !currentUser?.isAdmin ? '' : '<div style="border:1px solid var(--warn);border-radius:8px;padding:0.8rem;margin-bottom:1rem;">'
-    + '<p style="margin:0 0 0.6rem;"><b>' + (it ? 'Una volta sola: via le foto per annunci degli articoli' : 'One time only: remove the listing photos of the items') + '</b><br>'
-    + (it ? n + ' articoli ne contengono una. Le foto degli articoli e quelle delle copie restano.' : n + ' items contain one. Item photos and copy photos stay.') + '</p>'
-    + '<button type="button" class="btn-danger" id="foto-annunci-via" onclick="_fotoAnnunciVia()">🗑️ ' + (it ? 'Elimina ' + n + ' foto per annunci' : 'Delete ' + n + ' listing photos') + '</button></div>';
-}
-async function _fotoAnnunciVia() {
-  if (!currentUser || !currentUser.isAdmin || _bloccatoDalLucchetto()) return;
-  const it = currentLang === 'it', serie = (_cache.series || []).filter(s => _fotoAnnunciConFoto(s).length);
-  const n = serie.reduce((t, s) => t + _fotoAnnunciConFoto(s).length, 0);
-  if (!n) return;
-  const ok = await _finestraConferma({
-    titolo: '🗑️ ' + (it ? 'Eliminare ' + n + ' foto per annunci ?' : 'Delete ' + n + ' listing photos?'),
-    testo: it ? 'Spariscono subito dagli articoli, e dal sito non si può tornare indietro. Le foto degli articoli e quelle delle copie restano.\n\nI file li cancella il PC stasera, o alla prossima accensione; quelli caricati da meno di 30 giorni quando li compiono. Di ognuno resta una copia sul PC, in «Backup sito», per 90 giorni.'
-      : 'They disappear from the items at once, and this cannot be undone from the site. Item photos and copy photos stay.\n\nThe PC deletes the files this evening, those newer than 30 days later on, and keeps a copy for 90 days.',
-    ok: it ? 'Elimina' : 'Delete', annulla: it ? 'Annulla' : 'Cancel'
-  });
-  if (!ok) return;
-  const b = document.getElementById('foto-annunci-via');
-  if (b) { b.disabled = true; b.textContent = it ? '⏳ Elimino…' : '⏳ Deleting…'; }
-  const ids = [], guasti = [];
-  for (const s of serie) {
-    const conFoto = _fotoAnnunciConFoto(s), prima = conFoto.map(f => f.ebayImg);
-    conFoto.forEach(f => { f.ebayImg = null; });
-    try {
-      await fsSave('series', s);
-      prima.forEach(u => { const m = /\/upload\/(?:v\d+\/)?(.+?)\.\w+$/.exec(u); if (m) ids.push(decodeURIComponent(m[1])); });
-    } catch (e) {
-      console.error('_fotoAnnunciVia', s.name, e);
-      conFoto.forEach((f, i) => { f.ebayImg = prima[i]; });   // la serie non scritta torna com'era
-      guasti.push(s.name);
-    }
-  }
-  // la richiesta al PC, insieme a quelle che ci sono già
-  let chiesta = true;
-  if (ids.length) {
-    try {
-      const ric = (await fsGetAllDalServer('settings')).find(x => x.id === 'orfaniRichiesta');
-      await fsSave('settings', { id: 'orfaniRichiesta', ids: [...new Set([...((ric && ric.ids) || []), ...ids])], quando: new Date().toISOString() });
-    } catch (e) { console.error('_fotoAnnunciVia richiesta', e); chiesta = false; }
-  }
-  if (guasti.length) toast((it ? '⚠️ NON eliminate in: ' : '⚠️ NOT deleted in: ') + guasti.join(', ') + (it ? '. Riprova.' : '. Try again.'), 'error');
-  else if (!chiesta) toast(it ? '⚠️ Tolte dagli articoli, ma la richiesta al PC non è stata salvata: da domani le trovi fra le foto orfane.' : '⚠️ Removed from the items, but the request to the PC was not saved: you will find them among the orphan photos.', 'error');
-  else toast(it ? '✅ ' + ids.length + ' foto per annunci eliminate: i file li cancella il PC stasera.' : '✅ ' + ids.length + ' listing photos deleted: the PC removes the files this evening.', 'success');
-  renderAdminOrfani();
-}
+// 🗑️ v7.422 - qui stava il riquadro usa e getta delle foto per annunci degli articoli (v7.421), premuto da Franco il
+//    23/12: `ebayImg` svuotato in tutte le serie, i file li cancella il PC la sera (`settings/orfaniRichiesta`).
 // 🗑️ v7.352 - qui stava il riquadro usa e getta «Una volta sola: via il retro delle spille» (v7.351: `_spilleConRetro`,
 //    `_spilleRetroDisegna`, `_spilleRetroVia`): premuto da Franco il 28/11, 105 retro tolti e cancellati da Cloudinary.
 // v6.080 (Franco) - LA SEZIONE FIGURINE della console: l'elenco degli oggetti resi INVISIBILI.
@@ -82634,6 +82873,13 @@ function _visiteNellaScheda(f) {
   riga.className = 'detail-row';
   riga.innerHTML = '<span class="detail-label">' + (it ? 'Visite' : 'Visits') + '</span><span class="detail-value" id="fd-visite">…</span>';
   box.appendChild(riga);
+  // 🆕 v7.422 (Franco: «in sola lettura, il flag Alta protezione mettilo sotto Visite e mettine la label in rosso»)
+  if ((f.section || 'figurines') !== 'albums') {
+    const alta = document.createElement('div');
+    alta.className = 'detail-row';
+    alta.innerHTML = '<span class="detail-label" style="color:var(--danger);">' + (it ? 'Alta protezione' : 'High protection') + '</span><span class="detail-value">' + (f.altaProtezione ? (it ? 'Sì' : 'Yes') : 'No') + '</span>';
+    box.appendChild(alta);
+  }
   const id = f.id;
   _visiteLeggi(_visiteDocId(f))
     .then(n => { const el = document.getElementById('fd-visite'); if (el && _currentDetailFigId === id) el.textContent = String(n[id] || 0); })
@@ -90748,6 +90994,14 @@ function switchToEditMode(figId) {
         : _protettoDUfficioArt(f) ? '<div style="font-size:0.72rem;color:var(--text);opacity:0.75;margin-top:2px;">'
           + (currentLang === 'it' ? 'D’ufficio per la versione «' + esc(_RAGGR_VERSIONE.etichettaDi(_rtVersione(f))) + '» (console → Protezione foto).' : 'Default for this version.') + '</div>' : '')
       + '</span></div>';
+    // 🆕 v7.422 (Franco: «un flag sugli articoli, da chiamare, alta protezione») - non sugli album (Franco: «no»)
+    if ((f.section || 'figurines') !== 'albums') {
+      html += '<div class="detail-row"><span class="detail-label" style="color:var(--danger);">' + (currentLang === 'it' ? 'Alta protezione' : 'High protection') + '</span><span class="detail-value">'
+        + '<label style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer;font-size:0.88rem;">'
+        + '<input type="checkbox" id="fe-alta-protezione"' + (f.altaProtezione ? ' checked' : '') + ' style="width:16px;height:16px;cursor:pointer;">'
+        + (currentLang === 'it' ? 'al Salva la scritta entra nelle foto e non si può più togliere; tu vedi le foto pulite con «Togli macchie»' : 'on save the writing goes into the photos for good; you see the clean ones with «Hide watermarks»') + '</label>'
+        + '</span></div>';
+    }
     // 🗑️ v7.093 - qui stava la riga del personaggio (v7.091): è salita dopo i nomi (vedi `_rigaPersonaggiEditHTML`)
     // v6.106 (Franco) - via il testo di aiuto dentro il campo
     html += '<div class="detail-row" style="align-items:flex-start;"><span class="detail-label">Note</span><span class="detail-value"><textarea id="fe-note" class="form-textarea" rows="2" style="padding:0.3rem 0.5rem;font-size:0.9rem;resize:vertical;border:none;background:transparent;">' + esc(f.note || '') + '</textarea></span></div>';
@@ -92349,14 +92603,16 @@ function _ridisegnaAltreFoto() {
 async function _salvaAltreFoto(nuove) {
   const f = _figSlotF;
   if (!f || !f.id) return false;
-  const prima = f.altreFoto;
+  const prima = f.altreFoto, miniPrima = f.fotoMini;
   f.altreFoto = nuove;
   try {
+    if (f.altaProtezione && typeof _apPrepara === 'function') await _apPrepara(f, f);   // v7.422
     await _saveFigurineItem(f);
     try { _fotoProtetteRifai(); } catch (e) {}
     return true;
   } catch (e) {
     f.altreFoto = prima;
+    if (miniPrima !== undefined || f.fotoMini) f.fotoMini = miniPrima || null;
     console.error('_salvaAltreFoto', e);
     toast(currentLang === 'it' ? 'Salvataggio delle altre foto fallito' : 'Saving photos failed', 'error');
     _ridisegnaAltreFoto();
@@ -94659,6 +94915,8 @@ async function saveFigFromDetail(figId, opzioni) {
         // v7.111: anche il tipo senza serie, che ha la sua riga in console
         // v7.121: e la versione, quella scritta ADESSO nella scheda (`_vScheda`), non quella di prima
         return el.checked === _protettoDUfficioArt({ ...rec, ..._vScheda, section: rec.section || 'figurines' }) ? null : (el.checked ? true : 'no'); })(),   // 'no': vedi `_eProtetto`
+      // 🆕 v7.422 - «Alta protezione», solo se la spunta c'era; spenta = null
+      ...(document.getElementById('fe-alta-protezione') ? { altaProtezione: document.getElementById('fe-alta-protezione').checked || null } : {}),
       forSale: document.getElementById('fe-for-sale')?.checked || false,
       price: document.getElementById('fe-for-sale')?.checked ? (parseFloat(document.getElementById('fe-price').value) || 0) : null,
       quantity: document.getElementById('fe-for-sale')?.checked ? (parseInt(document.getElementById('fe-quantity').value) || 1) : null,
@@ -94878,6 +95136,7 @@ async function saveFigFromDetail(figId, opzioni) {
     // Gestione immagini. v6.074 - due slot, un trattamento solo: scrivere due volte lo stesso
     // blocco significa che fra sei mesi uno dei due avra' una correzione che l'altro non ha.
     // 🔄 v7.132 - e il terzo: dove non c'è il riquadro il suo valore resta null e il ciclo non lo tocca
+    const _apSlot = [];   // v7.422: le foto scelte adesso, da rimettere nella scheda se la macchiatura non riesce
     for (const slot of ['fronte', 'retro', 'ruotato']) {
       const dati = _datiSlot(slot);
       const campo = _SLOT_FOTO[slot].campo;
@@ -94887,8 +95146,10 @@ async function saveFigFromDetail(figId, opzioni) {
         try {
           const res = await fetch(dati);
           const blob = await res.blob();
-          const uploaded = await uploadToCloudinary(blob);
+          // v7.422 - ad alta protezione questa è già la foto pulita: nasce con la sua etichetta e non si ricarica
+          const uploaded = await uploadToCloudinary(blob, updates.altaProtezione ? 'pulita' : undefined);
           if (uploaded) updates[campo] = uploaded;
+          if (uploaded && updates.altaProtezione) { _apAppena.set(uploaded, blob); _apSlot.push([slot, dati]); }
         } catch(e) {
           // v6.101 (§12.1) - SI ESCE SENZA SALVARE. Prima qui c'era solo un console.error e il
           // salvataggio proseguiva: si scriveva un record che dichiara una foto mai arrivata.
@@ -95002,6 +95263,17 @@ async function saveFigFromDetail(figId, opzioni) {
     // decide se un annuncio viene pubblicato o no.
     if (ebayCampiCambiati(_creazione ? null : existing, merged)) merged.daPubblicare = true;
 
+    // 🆕 v7.422 - ALTA PROTEZIONE: le foto si macchiano e si caricano adesso; se non riesce non si scrive niente
+    let _apMappa = null;
+    if (typeof _apPrepara === 'function' && (merged.altaProtezione || (existing && existing.altaProtezione))) {
+      try { _apMappa = await _apPrepara(merged, existing); }
+      catch (e) {
+        console.error('alta protezione', e);
+        _apSlot.forEach(([s, d]) => _scriviSlot(s, d));
+        toast((currentLang === 'it' ? '🛡️ Alta protezione non riuscita, non è stato salvato niente: ' : '🛡️ High protection failed, nothing was saved: ') + (e?.message || e), 'error', null, 12000);
+        return;
+      }
+    }
     // v6.116 - LA BASE E I SUOI COLLEGATI IN UNA SCRITTURA SOLA (vedi _salvaFigurineInBlocco).
     // I collegati si calcolano PRIMA di scrivere, sulla base nuova, e viaggiano con lei.
     // v6.386 - non piu' la sola discendenza: anche chi USA questo retro (vedi _daSalvareInsiemeA).
@@ -95017,6 +95289,7 @@ async function saveFigFromDetail(figId, opzioni) {
       await _segnaOrientamentoFoto(merged);
     } catch (e) { console.error('_segnaOrientamentoFoto', e); }
     const _collegati = _daSalvareInsiemeA(merged);
+    if (_apMappa && _apMappa.size) _apNegliAltri(merged, _apMappa, _collegati);   // v7.422: chi usa le stesse foto
     try {
       await _salvaFigurineInBlocco([merged, ..._collegati]);
     } catch(e) {
@@ -95042,6 +95315,11 @@ async function saveFigFromDetail(figId, opzioni) {
     await _salvaPubMod(merged);   // 🆕 v7.331 - e la pubblicità (solo retro)
     _propagati += await _salvaFpaWhiteMod(merged);   // 🆕 v7.385 - le fpa scelte dalla fcr White
     _fotoProtetteRifai();   // 🆕 v7.103 - la spunta «Foto protetta» può essere cambiata: l'elenco delle foto si rifà
+    if (_apMappa && _apMappa.size) {   // v7.422
+      _apAppena.clear();
+      const _apFuori = merged.altaProtezione ? _apAltrove(_apMappa) : 0;
+      if (_apFuori) toast(currentLang === 'it' ? '⚠️ ' + _apFuori + ' foto pulite sono usate anche fuori dagli articoli (card, personaggi o impostazioni): lì restano pulite, e il PC non le cancella.' : '⚠️ ' + _apFuori + ' clean photos are also used outside the items: they stay clean there.', 'warn', null, 12000);
+    }
     // 🔄 v7.390 (Franco: «il messaggio "Figurina per album salvato" deve dire "salvata"») - IL GENERE DALLA TIPOLOGIA, non
     //    dall'ultima lettera del nome («Figurina per album» finisce con la m): `genere` del descrittore, o del tipo senza
     //    serie, che allora dà anche il nome (come `nomiSez`). Senza genere dichiarato, maschile.
