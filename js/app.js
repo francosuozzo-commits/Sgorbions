@@ -1,6 +1,25 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.424 - Modificati index.html e js/app.js. IL CESTINO DEL POST ANCHE ALL'AUTORE (Franco: «aggiungi pure
+//          il cestino per l'intero post, per l'autore del post»), finché nessun altro ha risposto (`_puoCancellarePost`).
+//          🔒 E I TESTI DEL BLOG SI MOSTRANO COME TESTO: titolo, post, commenti e nomi finivano nella pagina senza `esc`,
+//          quindi un iscritto poteva scriverci del codice che girava nel browser di chi leggeva, admin compreso.
+//          Lo stesso nella Classifica, nei messaggi del profilo e, per l'admin, in Utenti, Messaggi e Newsletter.
+//          Poi ALTA PROTEZIONE NELL'AGGIORNAMENTO MASSIVO (Franco: «devi aggiungere alta protezione. chiaramente se metto
+//          alta protezione massivamente, mi mostri un unico popup»): `_apMassivo`, una conferma e un messaggio solo.
+//          Finestra della copia: «Finale» diventa «Finale (prezzo annuncio)» (Franco).
+//          Console, sezione nuova «🖨️ Stampe da recupero» (Franco): una riga per serie con le Figurine per album, due valori
+//          da 1 a 9, «Colore copia da originale» e «Colore copia da copia» (`renderAdminStampe`, `settings/stampeRecupero`).
+//          Poi TRE CORREZIONI AL QUIZ (Franco): «è stata rilasciata questa carta» (`_qzTestoDomanda`); campo «Nomi per quiz» sulla serie,
+//          le risposte valide alla domanda sulla serie (`_nomiSerie`); dove il nome non è stampato la domanda sul nome chiede il
+//          personaggio, scelta per serie/sottoserie in console → Quiz → Ambito (`_qzChiedePers`; i tatuaggi partono così).
+//          Scheda della serie: «Salva e previous» e «Salva e next» (Franco), nell'ordine delle serie, restando sullo stesso
+//          tab (`_serieVicina`, `_serieTasti`, `saveSeries(dove)`).
+//          Console → Serie: «🃏 Crea le foto dei tasti mancanti» (Franco: «va fatto»): in un clic le foto a 2 carte dei tasti
+//          «stessa sezione serie …» di tutte le sezioni che non l'hanno (`creaFotoTasti`, `_fotoTastiMancanti`).
+//          E quelle foto si vedono grandi (Franco: «le foto sono troppo piccole»): via il vuoto attorno alle carte, e riquadro
+//          da 44 a 92x76 px (`.sez-nav-mini`).
 // v7.423 - Modificati index.html e js/app.js (per la versione). «IMPERSONA» PIÙ ALTO (Franco: «il tasto "Impersona" fallo
 //          un po' piu alto»): il tasto dentro la finestrella degli utenti, da 19 a circa 40px.
 //          Poi IL TAG SU «BLOG» NELLA BARRA (Franco: «se ce ne sono che hanno meno di 30 giorni … metti un tag che faccia
@@ -33476,17 +33495,17 @@ function renderNewsletterUsers() {
       const ok = hasNewsletterConsent(u);
       return `<tr style="opacity:${ok ? '1' : '0.75'};">
         <td style="text-align:center;">
-          <input type="checkbox" class="newsletter-user-cb" data-id="${u.id}" data-email="${u.email}" data-username="${u.username}" style="width:16px;height:16px;cursor:pointer;">
+          <input type="checkbox" class="newsletter-user-cb" data-id="${esc(u.id)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}" style="width:16px;height:16px;cursor:pointer;">
         </td>
-        <td style="overflow-wrap:anywhere;${ok ? 'color:var(--accent);' : ''}">${u.username}${u.nationalityCode ? ` <img class="nl-flag-nome" src="${flagUrl(u.nationalityCode)}" title="${u.nationalityName || ''}" style="width:18px;height:12px;object-fit:cover;border-radius:2px;vertical-align:middle;">` : ''}<div class="nl-email-nome">${u.email}</div></td>
-        <td class="nl-col-email" style="color:var(--text);overflow-wrap:anywhere;">${u.email}</td>
-        <td class="nl-col-naz" style="text-align:center;">${u.nationalityCode ? `<img src="${flagUrl(u.nationalityCode)}" title="${u.nationalityName || ''}" style="width:18px;height:12px;object-fit:cover;border-radius:2px;vertical-align:middle;">` : '<span style="color:var(--text);">—</span>'}</td>
+        <td style="overflow-wrap:anywhere;${ok ? 'color:var(--accent);' : ''}">${esc(u.username)}${u.nationalityCode ? ` <img class="nl-flag-nome" src="${esc(flagUrl(u.nationalityCode))}" title="${esc(u.nationalityName || '')}" style="width:18px;height:12px;object-fit:cover;border-radius:2px;vertical-align:middle;">` : ''}<div class="nl-email-nome">${esc(u.email)}</div></td>
+        <td class="nl-col-email" style="color:var(--text);overflow-wrap:anywhere;">${esc(u.email)}</td>
+        <td class="nl-col-naz" style="text-align:center;">${u.nationalityCode ? `<img src="${esc(flagUrl(u.nationalityCode))}" title="${esc(u.nationalityName || '')}" style="width:18px;height:12px;object-fit:cover;border-radius:2px;vertical-align:middle;">` : '<span style="color:var(--text);">—</span>'}</td>
         <td>${consentCell(u)}</td>
         <td style="text-align:center;" title="${ok ? '' : (L ? 'Nessun consenso: e-mail non inviabile' : 'No consent: e-mail cannot be sent')}">
-          <input type="checkbox" class="newsletter-user-email-cb" data-id="${u.id}" ${ok ? 'checked' : 'disabled'} style="width:16px;height:16px;cursor:${ok ? 'pointer' : 'not-allowed'};">
+          <input type="checkbox" class="newsletter-user-email-cb" data-id="${esc(u.id)}" ${ok ? 'checked' : 'disabled'} style="width:16px;height:16px;cursor:${ok ? 'pointer' : 'not-allowed'};">
         </td>
         <td style="text-align:center;">
-          <input type="checkbox" class="newsletter-user-msg-cb" data-id="${u.id}" style="width:16px;height:16px;cursor:pointer;">
+          <input type="checkbox" class="newsletter-user-msg-cb" data-id="${esc(u.id)}" style="width:16px;height:16px;cursor:pointer;">
         </td>
       </tr>`;
     }).join('') + `</tbody></table>`;
@@ -33568,7 +33587,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.423';
+const JS_VERSION = 'v7.424';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -34108,7 +34127,9 @@ function _apSostituisci(f, mappa) {
 // errore, col messaggio da mostrare, se qualcosa non riesce: in quel caso l'articolo non si scrive.
 // 📌 L'ordine conta: prima i file, poi `foto_pulite`, per ultimo l'articolo (lo scrive chi chiama). Se ci si ferma a metà,
 //    l'articolo tiene le foto di prima e di nessuna si perde l'indirizzo.
-async function _apPrepara(f, prima) {
+// 📌 v7.424 - `avanza`: la passa l'aggiornamento massivo, che ha un messaggio solo; riceve una chiamata per foto, e quante
+//    restano macchiate.
+async function _apPrepara(f, prima, avanza) {
   const it = currentLang === 'it', mappa = new Map();
   if ((f.section || 'figurines') === 'albums') return mappa;
   const alte = _fotoAlte(), foto = _apFotoDi(f).filter(u => u.includes('res.cloudinary.com'));
@@ -34127,7 +34148,8 @@ async function _apPrepara(f, prima) {
     const voci = (await leggi()).slice();
     for (let i = 0; i < da.length; i++) {
       const u = da[i];
-      toast('🛡️ ' + (it ? 'Alta protezione: foto ' : 'High protection: photo ') + (i + 1) + ' / ' + da.length + '…', 'info', null, 8000);
+      if (avanza) avanza('foto', 1);
+      else toast('🛡️ ' + (it ? 'Alta protezione: foto ' : 'High protection: photo ') + (i + 1) + ' / ' + da.length + '…', 'info', null, 8000);
       let blob = _apAppena.get(u);
       const nuova = !!blob;
       if (!blob) {
@@ -34150,7 +34172,8 @@ async function _apPrepara(f, prima) {
     await leggi();
     const altri = (getData('figurines', []) || []).filter(x => x && x.id !== f.id && x.altaProtezione);
     const tenute = da.filter(u => altri.some(x => _apFotoDi(x).includes(u)));
-    if (tenute.length) toast(it ? '🛡️ ' + tenute.length + ' foto restano macchiate: le usa anche un altro articolo ad alta protezione.' : '🛡️ ' + tenute.length + ' photos stay marked: another protected item uses them.', 'info', null, 8000);
+    if (tenute.length && avanza) avanza('tenute', tenute);
+    else if (tenute.length) toast(it ? '🛡️ ' + tenute.length + ' foto restano macchiate: le usa anche un altro articolo ad alta protezione.' : '🛡️ ' + tenute.length + ' photos stay marked: another protected item uses them.', 'info', null, 8000);
     da.filter(u => !tenute.includes(u)).forEach(u => {
       const p = _apPulite.get(u);
       if (!p) throw new Error(it ? 'non trovo la foto pulita: la spunta resta com’era' : 'clean photo not found');
@@ -34174,6 +34197,73 @@ function _apNegliAltri(f, mappa, collegati) {
     if (y) { collegati.push(y); n++; }
   });
   return n;
+}
+// 🆕 v7.424 - MASSIVAMENTE, dalla vista tabellare (Franco: «mi mostri un unico popup»): una conferma, e un messaggio solo che
+//    dice a che foto si è e alla fine com'è andata.
+// 📌 Un articolo per volta, finito prima di passare al prossimo, coi suoi collegati: se ci si ferma a metà, quelli fatti sono a
+//    posto e rilanciando si saltano. Al primo errore ci si ferma: di solito è la rete o una regola, e varrebbe per tutti.
+async function _apMassivo(ids, acceso) {
+  if (_bloccatoDalLucchetto()) return;
+  const it = currentLang === 'it';
+  const trova = id => (_cache.figurines || []).find(f => f && f.id === id);
+  const daMacchiare = f => _apFotoDi(f).filter(u => u.includes('res.cloudinary.com') && !_fotoAlte().has(u));
+  const daFare = f => !!f && (f.section || 'figurines') !== 'albums' && (!!f.altaProtezione !== acceso || (acceso && daMacchiare(f).length > 0));
+  const giro = [...new Set(ids)].filter(id => daFare(trova(id)));
+  const gia = new Set(ids).size - giro.length;
+  if (!giro.length) { toast(it ? 'Alta protezione: questi articoli sono già a posto' : 'High protection: nothing to change', 'info'); return; }
+  const foto = acceso ? new Set(giro.flatMap(id => daMacchiare(trova(id)))).size : 0;
+  const nArt = giro.length + (it ? (giro.length === 1 ? ' articolo' : ' articoli') : ' items');
+  if (!confirm((it
+    ? (acceso ? 'Mettere' : 'Togliere') + ' «Alta protezione» ' + (acceso ? 'a ' : 'da ') + nArt + ' ?\n\n'
+      + (acceso ? 'Foto da macchiare: ' + foto + '. Le foto pulite restano visibili solo a te.' : 'Al posto delle foto macchiate tornano quelle pulite, visibili a tutti.')
+      + (gia ? '\nGià a posto, non si toccano: ' + gia + '.' : '') + '\n\nNon chiudere la pagina finché non ha finito.'
+    : (acceso ? 'Turn on' : 'Turn off') + ' high protection for ' + nArt + '?' + (acceso ? ' Photos to mark: ' + foto + '.' : '') + ' Keep the page open until it ends.'))) return;
+
+  const btn = document.getElementById('massivo-applica-btn');
+  if (btn) btn.disabled = true;
+  const box = document.createElement('div');
+  box.className = 'toast info';
+  document.getElementById('toast-container').appendChild(box);
+  let fatti = 0, nFoto = 0, collegati = 0, fuori = 0, errore = '';
+  const tenute = new Set();
+  const dillo = () => { box.textContent = '🛡️ ' + (it ? 'Alta protezione: articolo ' : 'High protection: item ') + (fatti + 1) + ' / ' + giro.length
+    + (acceso && foto ? (it ? ', foto ' : ', photo ') + nFoto + ' / ' + foto : '') + '…'; };
+  for (const id of giro) {
+    const prima = trova(id);
+    if (!prima) continue;
+    dillo();
+    try {
+      const nuovo = Object.assign(Object.create(Object.getPrototypeOf(prima)), prima, { altaProtezione: acceso || null });
+      const mappa = await _apPrepara(nuovo, prima, (che, x) => { if (che === 'foto') { nFoto += x; dillo(); } else x.forEach(u => tenute.add(u)); });
+      const insieme = _daSalvareInsiemeA(nuovo);
+      _apNegliAltri(nuovo, mappa, insieme);
+      await _salvaFigurineInBlocco([nuovo, ...insieme]);
+      const i = _cache.figurines.findIndex(x => x.id === id);
+      if (i >= 0) _cache.figurines[i] = nuovo;
+      collegati += insieme.length;
+      if (acceso && mappa.size) fuori += _apAltrove(mappa);
+      fatti++;
+    } catch (e) {
+      console.error('_apMassivo', id, e);
+      errore = '«' + (prima.fullName || prima.name || id) + '»: ' + ((e && (e.message || e.code)) || e);
+    }
+    _fotoProtetteRifai();   // le foto cambiate adesso valgono già per l'articolo dopo
+    if (errore) break;
+  }
+  // una foto tenuta per un articolo del giro, e tornata pulita con lui, non è più tenuta
+  const ancora = [...tenute].filter(u => _cache.figurines.some(f => f && _apFotoDi(f).includes(u))).length;
+  const pezzi = [(errore ? '⚠️ ' : '✅ ') + (it ? 'Alta protezione ' + (acceso ? 'messa a ' : 'tolta da ') + fatti + (errore ? ' articoli su ' + giro.length : (fatti === 1 ? ' articolo' : ' articoli'))
+    : 'High protection ' + (acceso ? 'on' : 'off') + ': ' + fatti + ' / ' + giro.length + ' items')];
+  if (collegati) pezzi.push(it ? 'aggiornati anche ' + collegati + (collegati === 1 ? ' collegato' : ' collegati') : collegati + ' linked items updated too');
+  if (ancora) pezzi.push(it ? ancora + ' foto restano macchiate: le usa anche un altro articolo ad alta protezione' : ancora + ' photos stay marked: another protected item uses them');
+  if (fuori) pezzi.push(it ? fuori + ' foto sono usate anche fuori dagli articoli (card, personaggi o impostazioni): lì restano pulite' : fuori + ' photos are also used outside the items: they stay clean there');
+  if (errore) pezzi.push(it ? 'mi sono fermato a ' + errore + '. Rilanciandolo riparte da qui' : 'stopped at ' + errore);
+  box.className = 'toast ' + (errore ? 'error' : (ancora || fuori) ? 'warn' : 'success');
+  box.textContent = pezzi.join(' — ') + '.';
+  setTimeout(() => box.remove(), errore || ancora || fuori ? 20000 : 6000);
+  if (btn) btn.disabled = false;
+  try { renderBulkEditView(); } catch (e) { console.error('renderBulkEditView', e); }
+  try { renderItems(); } catch (e) { console.error('renderItems', e); }
 }
 // Una vecchia foto nominata fuori dagli articoli (card di una serie, personaggio, impostazioni) il PC non la cancella: si dice.
 function _apAltrove(mappa) {
@@ -42450,6 +42540,13 @@ function _ripristinaFlagSerie(s) {
   if (na) na.value = (s && s.nomeAlbum) || '';                               // v6.480
   const acr = document.getElementById('series-acronimo-input');
   if (acr) acr.value = (s && s.acronimo) || '';                              // v7.200 - stesso avvertimento
+  // 🆕 v7.424 - i Nomi per il Quiz: senza un elenco suo la casella mostra i nomi che valgono oggi (`_nomiSerie`)
+  const nms = document.getElementById('series-nomi-input');
+  if (nms) {
+    nms.value = _nomiSerie(s).join('\n');
+    nms.dataset.partenza = nms.value;
+    nms.dataset.propri = s && Array.isArray(s.nomi) && s.nomi.length ? '1' : '';
+  }
   // 🆕 v6.645 - i due nomi inglesi. Stesso avvertimento della riga qui sopra, e vale
   //    doppio per un campo FACOLTATIVO: se la form non lo ripristina, il primo
   //    salvataggio lo scrive vuoto e la traduzione sparisce mentre si cambia altro.
@@ -42948,6 +43045,7 @@ function openAddSeriesModal(seriesId) {
   // Modifica, ed e' giusto li': e' lo stesso oggetto guardato in due modi. Qui ogni apertura e'
   // un'altra serie, e non c'e' nessun passaggio lettura/modifica da cui tornare.
   switchSeriesTab('serie');
+  _serieTasti(false);   // v7.424 - «Salva e next / previous» per questa serie
   document.getElementById('add-series-modal').classList.remove('hidden');
 }
 function handleSeriesImg(e) {
@@ -43065,7 +43163,30 @@ async function _applicaRinomineTipo(seriesId, rinomine) {
   return toccati.size;
 }
 
-async function saveSeries() {
+// 🆕 v7.424 (Franco: «anche sulla form della serie metti i tasti "Salva e next" e "Salva e previous"») - la serie accanto,
+//    nell'ordine delle serie (la colonna Ordine della console); null ai capi o su una serie nuova
+function _serieVicina(id, dove) {
+  const ids = _serieOrdinate(getData('series', []) || []).map(s => s.id), i = ids.indexOf(id);
+  return i < 0 ? null : (ids[i + (dove === 'prev' ? -1 : 1)] || null);
+}
+// I tre Salva della scheda: spenti insieme mentre si salva; i due nuovi spenti ai capi e nascosti su una serie nuova
+function _serieTasti(salvando) {
+  const id = document.getElementById('edit-series-id')?.value || '', it = currentLang === 'it';
+  const b = document.getElementById('series-save-btn');
+  if (b) b.disabled = !!salvando;
+  [['prev', it ? 'Salva e apri la serie precedente' : 'Save and open the previous series', it ? 'È la prima serie' : 'This is the first series'],
+   ['next', it ? 'Salva e apri la serie successiva' : 'Save and open the next series', it ? 'È l\'ultima serie' : 'This is the last series']].forEach(([dove, si, no]) => {
+    const t = document.getElementById('series-save-' + dove + '-btn');
+    if (!t) return;
+    const c = !!_serieVicina(id, dove);
+    t.style.display = id ? '' : 'none';
+    t.disabled = !!salvando || !c;
+    t.style.opacity = c ? '' : '0.3';
+    t.title = c ? si : no;
+  });
+}
+// `dove`: 'next' / 'prev' = dopo il salvataggio si apre la serie accanto, sullo stesso tab
+async function saveSeries(dove) {
   const name = document.getElementById('series-name-input').value.trim();
   const year = document.getElementById('series-year-input').value;
   const hasSizes = document.getElementById('series-has-sizes-input').checked;
@@ -43149,6 +43270,7 @@ async function saveSeries() {
   // nell'index. Il vuoto e' ammesso, ed e' una decisione.
   const nomeAlbum = (document.getElementById('series-nome-album-input')?.value || '').trim(); // v6.480
   const acronimo = (document.getElementById('series-acronimo-input')?.value || '').trim(); // v7.200 - «Acronimo nome»
+  const nomi = _nomiSerieDaForm();   // v7.424 - le risposte valide del Quiz sulla serie
   const nameEn = (document.getElementById('series-name-en-input')?.value || '').trim();       // v6.645
   const nomeCortoEn = (document.getElementById('series-nome-corto-en-input')?.value || '').trim(); // v6.645
   const countVariations = parseInt(document.getElementById('series-count-variations-input').value) || null;
@@ -43298,15 +43420,14 @@ async function saveSeries() {
     return;
   }
   const fb = document.getElementById('series-save-feedback');
-  const btn = document.querySelector('#add-series-modal .btn-primary');
   if (fb) { fb.style.display = ''; fb.textContent = (currentLang === 'it' ? '⏳ Salvataggio in corso...' : '⏳ Saving...'); }
-  if (btn) btn.disabled = true;
+  _serieTasti(true);   // v7.424 - tutti e tre i Salva
   // v6.190 - armato PRIMA del caricamento immagine, che sulla rete lenta e' il pezzo piu' lungo.
   const _stopAvviso = _avvisaScritturaLenta(() => { if (fb) fb.textContent = _TESTO_SCRITTURA_LENTA(); });
   // Rimette la form nello stato di riposo. Serve su ogni uscita che NON e' la riuscita.
   const _fineAttesa = () => {
     _stopAvviso();
-    if (btn) btn.disabled = false;
+    _serieTasti(false);
     if (fb) { fb.style.display = 'none'; fb.textContent = ''; }
   };
   let imgUrl = editingSeriesImg || null;
@@ -43335,7 +43456,7 @@ async function saveSeries() {
     if (editId) {
       const idx = series.findIndex(x => x.id === editId);
       if (idx >= 0) {
-        series[idx] = { ...series[idx], colonne, name, year: +year, count: +count, desc, descIt, img: imgUrl || series[idx].img, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */, haCommentoAlbum /* v7.385 */, usaSottonome /* v7.386 */, haTipoFpa /* v7.385 */, haVignette /* v7.397 */, nomeFig /* v7.399 */, numFig /* v7.401 */, tipiFpa /* v7.386 */, persDaFpa /* v7.385 */, haTaglie /* v7.385 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(series[idx].perTDA) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? series[idx].countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? series[idx].countUnofficialVariations ?? null, countChange: countChange ?? series[idx].countChange ?? null, countRetroChange: countRetroChange ?? series[idx].countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? series[idx].countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? series[idx].countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? series[idx].countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? series[idx].countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */ };
+        series[idx] = { ...series[idx], colonne, name, year: +year, count: +count, desc, descIt, img: imgUrl || series[idx].img, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */, haCommentoAlbum /* v7.385 */, usaSottonome /* v7.386 */, haTipoFpa /* v7.385 */, haVignette /* v7.397 */, nomeFig /* v7.399 */, numFig /* v7.401 */, tipiFpa /* v7.386 */, persDaFpa /* v7.385 */, haTaglie /* v7.385 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(series[idx].perTDA) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nomi /* v7.424 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? series[idx].countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? series[idx].countUnofficialVariations ?? null, countChange: countChange ?? series[idx].countChange ?? null, countRetroChange: countRetroChange ?? series[idx].countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? series[idx].countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? series[idx].countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? series[idx].countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? series[idx].countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */ };
         // 🔴 v6.172 - IL PAYLOAD NON PORTA PIU' `items`. Vedi `_serieSenzaItems`: qui cambiano
         // nome, anno, spunte e conteggi — campi di livello serie — e il documento intero partiva
         // lo stesso, 521 KB per Serie 3, perche' lo spread qui sopra si porta dietro gli oggetti.
@@ -43357,7 +43478,7 @@ async function saveSeries() {
         }
       }
     } else {
-      const newS = { colonne, name, year: +year, count: +count||0, desc, descIt, img: imgUrl, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */, haCommentoAlbum /* v7.385 */, usaSottonome /* v7.386 */, haTipoFpa /* v7.385 */, haVignette /* v7.397 */, nomeFig /* v7.399 */, numFig /* v7.401 */, tipiFpa /* v7.386 */, persDaFpa /* v7.385 */, haTaglie /* v7.385 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(null) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? null, countChange: countChange ?? null, countRetroChange: countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */, created: new Date().toISOString() };
+      const newS = { colonne, name, year: +year, count: +count||0, desc, descIt, img: imgUrl, hasSizes, abilitaModifica /* v6.366 */, haRistampe /* v7.181 */, pesoRilevante /* v7.384 */, haCommentoAlbum /* v7.385 */, usaSottonome /* v7.386 */, haTipoFpa /* v7.385 */, haVignette /* v7.397 */, nomeFig /* v7.399 */, numFig /* v7.401 */, tipiFpa /* v7.386 */, persDaFpa /* v7.385 */, haTaglie /* v7.385 */,hasSubseries, hasRetroSubseries, sottoserieRetro /* v7.195 */, famiglie /* v6.837 */, /* v6.788 - le sette spunte non si scrivono piu' qui: vivono in `perTDA` */ perTDA: _perTDAForm(null) /* v6.784 */, nomeCorto, nomeAlbum /* v6.480 */, acronimo /* v7.200 */, nomi /* v7.424 */, nameEn, nomeCortoEn /* v6.645 */, controlliSospesi, noNumbers, /* v6.789 - via noRetro e noAlbums: passo 4 della v6.216 */ serieContenitore /* v6.204 */, unicoRetro /* v6.814 */, personaggioInCard /* v6.966 */, serieGemellaId /* v7.101 */, retroCondivisiId /* v7.123 */, tipologieAmmesse /* v6.789 */, articoliCompletezza /* v6.716 */, countVariations: countVariations ?? null, countUnofficialVariations: countUnofficialVariations ?? null, countChange: countChange ?? null, countRetroChange: countRetroChange ?? null /* v6.170 */, countPrintError: countPrintError ?? null /* v6.219 */, countRetroPrintError: countRetroPrintError ?? null /* v6.794 */, countFreeVersion: countFreeVersion ?? null, countRetroFreeVersion: countRetroFreeVersion ?? null /* v6.248 */, retroChangeTypes, frontChangeTypes /* v6.102 */, sottoserie /* v6.650 */, retroFreeVersionTypes, frontFreeVersionTypes /* v6.246 */, retroPrintErrorTypes, frontPrintErrorTypes /* v6.350 */, statoSerie /* v6.668 - un campo solo al posto di invisibile e inCostruzione */, testoPaginaSerieIt, testoPaginaSerieEn /* v6.628 */, created: new Date().toISOString() };
       const saved = await fsSave('series', newS);
       _cache.series.push(saved);
     }
@@ -43374,12 +43495,28 @@ async function saveSeries() {
   _stopAvviso();   // v6.190 - riuscito: l'avviso non deve comparire un istante dopo il "salvata !"
   editingSeriesImgFile = null;
   if (fb) { fb.textContent = (currentLang === 'it' ? '✅ Serie salvata !' : '✅ Series saved !'); }
-  if (btn) btn.disabled = false;
-  setTimeout(() => {
+  _serieTasti(false);
+  // 🆕 v7.424 - «Salva e next» / «Salva e previous»: la scheda non si chiude, passa alla serie accanto
+  const vicina = dove && editId ? _serieVicina(editId, dove) : null;
+  if (!vicina) setTimeout(() => {
     closeModal('add-series-modal');
     if (fb) { fb.style.display = 'none'; fb.textContent = ''; }
   }, 1000);
   renderCatalog(); renderHomeSeries(); renderHomeStats(); renderAdminSeries();
+  if (vicina) {
+    if (fb) { fb.style.display = 'none'; fb.textContent = ''; }
+    toast(currentLang === 'it' ? '✅ Serie salvata !' : '✅ Series saved !', 'success');
+    const finestra = document.getElementById('add-series-modal');
+    // chiusa con la ✕ mentre salvava: non si riapre
+    if (!finestra.classList.contains('hidden')) {
+      const aperto = [...finestra.querySelectorAll('.series-tab-panel')].find(p => p.style.display !== 'none')?.dataset.tab;
+      openAddSeriesModal(vicina);
+      // lo stesso tab di prima, se la serie nuova ce l'ha (Sottoserie può non esserci)
+      const linguetta = aperto && finestra.querySelector('button[data-tab="' + aperto + '"]');
+      if (linguetta && linguetta.style.display !== 'none') switchSeriesTab(aperto);
+    }
+    return;   // come per la famiglia: la proposta di rifare le targhette solo col Salva semplice
+  }
   // v7.400 - cambiata la posizione del nome (serie o sottoserie): si propone di rifare le targhette
   if (_posPrima) setTimeout(() => _proponiTarghette(editId, _posPrima).catch(e => console.error('_proponiTarghette', e)), 1100);
 }
@@ -45796,6 +45933,79 @@ async function _collageMiniSalva(serie, chiave) {
   }
   toast(it ? '✅ Foto dei tasti «stessa sezione» aggiornata' : '✅ «Same section» button photo updated', 'success');
   return true;
+}
+// 🆕 v7.424 (Franco: «va fatto. devo fare io o riesci a fare tutto tu da solo?») - TUTTE LE FOTO DEI TASTI IN UNA VOLTA, da
+//    console → Serie. Per ogni sezione di ogni serie che il sito conta (pubblicata o in completamento, non la contenitore) che
+//    non ha ancora la sua: 2 articoli base a caso con la foto, a mazzo di carte, sfondo trasparente, foto protette con le
+//    macchie. Fuori le sezioni con meno di 2 foto e le tipologie che stanno in una serie sola (il tasto lì non c'è).
+//    Una foto per volta, salvata subito: interrompendo e ripremendo riparte dalle mancanti.
+function _fotoTastiMancanti() {
+  const cont = (typeof _serieSenzaSerie === 'function' && _serieSenzaSerie()) || null;
+  const righe = [];
+  _serieOrdinate(getData('series', []) || []).filter(s => _serieStatoContabile(s) && (!cont || s.id !== cont.id)).forEach(s => {
+    const per = new Map();
+    _collageArticoliDellaSerie(s.id).forEach(f => { const z = f.section || 'figurines'; if (!per.has(z)) per.set(z, []); if (_chiaveTipo(f) === 'base') per.get(z).push(f); });
+    per.forEach((basi, sez) => righe.push({ s, sez, basi }));
+  });
+  const serieCon = {};
+  righe.forEach(r => { serieCon[r.sez] = (serieCon[r.sez] || 0) + 1; });
+  return righe.filter(r => serieCon[r.sez] > 1 && r.basi.length >= 2 && !((r.s.fotoSezioniMini || {})[r.sez]));
+}
+// due foto a caso che si leggono davvero (al più 6 tentativi); l'indirizzo è quello del collage delle card (`_collageUrlFoto`)
+async function _fotoTastiDue(basi) {
+  const tutti = getData('figurines', []), prese = [], viste = new Set();
+  for (const f of _qzCaso(basi).slice(0, 6)) {
+    const src = _fotoFigurina(f, tutti);
+    if (!src || viste.has(src)) continue;
+    viste.add(src);
+    const prima = _collageBoxDest;
+    _collageBoxDest = { perSerie: true };   // la misura della card; l'indirizzo si decide subito, poi si rimette
+    let attesa;
+    try { attesa = _collageLeggiFoto(src, f.name || ''); } finally { _collageBoxDest = prima; }
+    const x = await attesa;
+    if (x) prese.push(x.img);
+    if (prese.length === 2) return prese;
+  }
+  return null;
+}
+async function creaFotoTasti() {
+  if (!currentUser?.isAdmin || _bloccatoDalLucchetto()) return;
+  const it = currentLang === 'it', giro = _fotoTastiMancanti();
+  if (!giro.length) { toast(it ? 'Le foto dei tasti ci sono già tutte' : 'All button photos are already there', 'info'); return; }
+  if (!confirm(it ? 'Creare ' + giro.length + ' foto dei tasti «stessa sezione» ?\n\nQuelle che ci sono già non si toccano. Non chiudere la pagina finché non ha finito.'
+    : 'Create ' + giro.length + ' button photos? Keep the page open until it ends.')) return;
+  const btn = document.getElementById('foto-tasti-btn');
+  if (btn) btn.disabled = true;
+  const box = document.createElement('div');
+  box.className = 'toast info';
+  document.getElementById('toast-container').appendChild(box);
+  let fatte = 0, saltate = 0, errore = '';
+  for (const r of giro) {
+    const nome = getSectionLabel(r.sez) + ' - ' + (_nomeSerie(r.s) || '');
+    box.textContent = '🃏 ' + (it ? 'Foto dei tasti: ' : 'Button photos: ') + (fatte + saltate + 1) + (it ? ' di ' : ' of ') + giro.length + ' (' + nome + ')…';
+    try {
+      const due = await _fotoTastiDue(r.basi);
+      if (!due) { saltate++; continue; }
+      const c = _collageDisegna('mazzo', due, null, 0, null, null);
+      const blob = await new Promise(ok => c.toBlob(ok, 'image/png'));
+      if (!blob) throw new Error('niente blob');
+      const url = await uploadToCloudinary(blob);
+      const serie = getData('series', []).find(x => x.id === r.s.id), prima = serie.fotoSezioniMini;
+      serie.fotoSezioniMini = Object.assign({}, prima, { [r.sez]: url });
+      try { await fsSave('series', _serieSenzaItems(serie)); } catch (e) { serie.fotoSezioniMini = prima; throw e; }
+      fatte++;
+    } catch (e) {
+      console.error('creaFotoTasti', nome, e);
+      errore = nome + ': ' + ((e && (e.message || e.code)) || e);
+      break;   // di solito è la rete, e varrebbe per tutte
+    }
+  }
+  box.className = 'toast ' + (errore ? 'error' : saltate ? 'warn' : 'success');
+  box.textContent = (errore ? '⚠️ ' : '✅ ') + (it ? 'Foto dei tasti create: ' + fatte + ' su ' + giro.length : 'Button photos created: ' + fatte + ' of ' + giro.length)
+    + (saltate ? (it ? ' — ' + saltate + ' saltate: le foto degli articoli non si leggono' : ' — ' + saltate + ' skipped') : '')
+    + (errore ? (it ? ' — mi sono fermato a ' + errore + '. Ripremendo riparte da qui' : ' — stopped at ' + errore) : '') + '.';
+  setTimeout(() => box.remove(), errore || saltate ? 20000 : 6000);
+  if (btn) btn.disabled = false;
 }
 async function _collageSoloMini() {
   const d = _collageBoxDest;
@@ -53712,6 +53922,7 @@ const _SETTINGS_SENZA_ROTELLINA = {
   // 🔄 v7.393 (Franco: «sposta il tab "Copie doppie" … [in "Dati per amministratore"]; cancella ogni riferimento a questo
   //    tab in giro per il sito (parlo delle nuove rotelline arancioni)») - era la voce `doppioni` di `_VOCI_CONSOLE`
   doppioni:          'Copie doppie: sta in «Dati per amministratore», non fra le Impostazioni (Franco)',
+  stampeRecupero:    'Stampe da recupero: valori per le stampe, non agiscono su una pagina del sito',   // v7.424
   orfaniRichiesta:   'il promemoria delle foto orfane: un dato interno',
   versioni_articolo: 'seminato all\'avvio dall\'admin: non si regola',
 };
@@ -64990,8 +65201,12 @@ function _disegnaNavSezione() {
     //    della card di questa tipologia in quella serie (`_fotoSezioneSerie`), come la freccia della sezione qui accanto;
     //    senza, il riquadro vuoto (niente ripiego sulla copertina: sarebbe di nuovo la serie)
     // v7.403 (Franco: «la miniatura è troppo piccola») - prima la foto da 2 carte fatta apposta (`fotoSezioniMini`)
-    const fotoSez = ((s2.fotoSezioniMini || {})[currentSection]) || _fotoSezioneSerie(currentSection, s2.id);
-    b.innerHTML = (fotoSez ? '<img src="' + esc(cloudinaryUrl(fotoSez, 'w_120,h_120,c_fit,q_auto,f_auto')) + '" alt="">' : '<span class="serie-nav-vuota">🗂️</span>')
+    // 🔄 v7.424 (Franco: «le foto sono troppo piccole. se siamo passati da 5 articoli a 2 ma usiamo la stessa dimensione,
+    //    quasi non abbiamo fatto nulla») - la foto a 2 carte senza il vuoto attorno (`e_trim`: il collage è largo 16:9 e le
+    //    carte ne occupano il centro) e in un riquadro più grande (`.sez-nav-mini`)
+    const mini = (s2.fotoSezioniMini || {})[currentSection], fotoSez = mini || _fotoSezioneSerie(currentSection, s2.id);
+    if (mini) b.classList.add('sez-nav-mini');
+    b.innerHTML = (fotoSez ? '<img src="' + esc(cloudinaryUrl(fotoSez, mini ? 'e_trim/w_184,h_152,c_fit,q_auto,f_auto' : 'w_120,h_120,c_fit,q_auto,f_auto')) + '" alt="">' : '<span class="serie-nav-vuota">🗂️</span>')
       + '<span class="serie-nav-scritta">' + parolaSS(verso) + '</span>'
       + '<span class="serie-nav-freccia">' + (verso === 'prec' ? '←' : '→') + '</span>';
     const sez = currentSection;
@@ -75040,10 +75255,25 @@ async function deleteComment(postId, commentId) {
   toast(currentLang === 'it' ? 'Commento eliminato' : 'Comment deleted', 'success');
 }
 
+// 🆕 v7.424 - l'admin sempre; l'autore finché nel post non c'è la risposta di un altro (sparirebbe anche quella)
+function _puoCancellarePost(p) {
+  if (!currentUser || !p) return false;
+  if (currentUser.isAdmin) return true;
+  return p.authorId === currentUser.id && !(p.comments || []).some(c => c && c.authorId !== currentUser.id);
+}
 async function deletePost(id) {
-  if (!currentUser?.isAdmin) { toast((currentLang === 'it' ? 'Solo per admin' : 'Admin only'), 'error'); return; }
-  if (!confirm('Delete this post?')) return;
-  await fsDelete('posts', id);
+  const post = (_cache.posts || []).find(p => p.id === id);
+  if (!post || !_puoCancellarePost(post)) { toast(currentLang === 'it' ? 'Non autorizzato' : 'Not allowed', 'error'); return; }
+  if (!confirm(currentLang === 'it' ? 'Eliminare questo post ?' : 'Delete this post?')) return;
+  // v7.424 - una risposta può essere arrivata dopo l'apertura della pagina: si riguarda sul server
+  await _postAggiornato(post);
+  if (!_puoCancellarePost(post)) {
+    toast(currentLang === 'it' ? 'Qualcuno ha appena risposto: il post non si può più eliminare' : 'Someone has just replied: the post can no longer be deleted', 'error');
+    renderBlog();
+    return;
+  }
+  try { await fsDelete('posts', id); }
+  catch (e) { console.error('deletePost', e); toast(currentLang === 'it' ? 'Post non eliminato: riprova' : 'Post not deleted: try again', 'error'); return; }
   _cache.posts = _cache.posts.filter(p => p.id !== id);
   renderBlog();
   toast((currentLang === 'it' ? 'Post eliminato' : 'Post deleted'), 'success');
@@ -75100,6 +75330,9 @@ function renderBlog() {
     return;
   }
 
+  // 🔒 v7.424 - quello che scrivono gli utenti passa da `esc`; gli id finiscono dentro un onclick, quindi solo lettere e numeri
+  const nomeDi = x => esc(displayAuthorName(x.author) || '?');
+  const idDi = x => _idPulito(x.id);
   list.innerHTML = posts.map(p => {
     const badgeClass = p.type === 'question' ? 'badge-question' : 'badge-news';
     const badgeLabel = p.type === 'question' ? '❓ ' + (currentLang==='it'?'Domanda':'Question') : '📢 ' + (currentLang==='it'?'Notizia':'News');
@@ -75112,15 +75345,15 @@ function renderBlog() {
       const cDate = new Date(c.date).toLocaleDateString(currentLang==='it'?'it-IT':'en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
       const canDel = currentUser && (currentUser.isAdmin || currentUser.id === c.authorId);
       return `<div class="comment">
-        <div class="comment-avatar ${c.isAdmin ? 'is-admin' : ''}">${displayAuthorName(c.author)[0].toUpperCase()}</div>
+        <div class="comment-avatar ${c.isAdmin ? 'is-admin' : ''}">${esc(String(displayAuthorName(c.author) || '?')[0].toUpperCase())}</div>
         <div class="comment-bubble ${c.isAdmin ? 'is-admin' : ''}">
           <div class="comment-header">
-            <span class="comment-author">@${displayAuthorName(c.author)}</span>${(()=>{ const u = getData("users",[]).find(x=>x.id===c.authorId); return u?.nationalityCode ? `<img src="${flagUrl(u.nationalityCode)}" title="${u.nationalityName||''}" style="width:18px;height:12px;object-fit:cover;border-radius:2px;vertical-align:middle;">` : ""; })()}
+            <span class="comment-author">@${nomeDi(c)}</span>${(()=>{ const u = getData("users",[]).find(x=>x.id===c.authorId); return u?.nationalityCode ? `<img src="${esc(flagUrl(u.nationalityCode))}" title="${esc(u.nationalityName||'')}" style="width:18px;height:12px;object-fit:cover;border-radius:2px;vertical-align:middle;">` : ""; })()}
             ${c.isAdmin ? `<span class="comment-admin-badge">👑 ${t('comment.admin')}</span>` : ''}
             <span class="comment-date">${cDate}</span>
-            ${canDel ? `<button class="comment-del-btn" onclick="deleteComment('${p.id}','${c.id}')" title="Delete">✕</button>` : ''}
+            ${canDel ? `<button class="comment-del-btn" onclick="deleteComment('${idDi(p)}','${idDi(c)}')" title="Delete">✕</button>` : ''}
           </div>
-          <div class="comment-text">${c.text.replace(/\n/g,'<br>')}</div>
+          <div class="comment-text">${esc(c.text).replace(/\n/g,'<br>')}</div>
         </div>
       </div>`;
     }).join('');
@@ -75128,10 +75361,10 @@ function renderBlog() {
     // reply box
     const replyBoxHTML = currentUser
       ? `<div class="reply-box">
-          <div class="reply-box-avatar ${currentUser.isAdmin?'is-admin':''}">${currentUser.username[0].toUpperCase()}</div>
-          <textarea class="reply-textarea" id="reply-input-${p.id}" placeholder="Scrivi una risposta..."
-            onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){submitComment('${p.id}');event.preventDefault();}" rows="1"></textarea>
-          <button class="reply-send-btn" type="button" onclick="event.preventDefault();submitComment('${p.id}')" title="Invia">↑</button>
+          <div class="reply-box-avatar ${currentUser.isAdmin?'is-admin':''}">${esc(String(currentUser.username || '?')[0].toUpperCase())}</div>
+          <textarea class="reply-textarea" id="reply-input-${idDi(p)}" placeholder="Scrivi una risposta..."
+            onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){submitComment('${idDi(p)}');event.preventDefault();}" rows="1"></textarea>
+          <button class="reply-send-btn" type="button" onclick="event.preventDefault();submitComment('${idDi(p)}')" title="Invia">↑</button>
         </div>`
       : `<div style="margin-top:0.75rem;font-size:0.82rem;color:var(--muted);">
           <a style="color:var(--accent3);cursor:pointer;text-decoration:none;" onclick="openAuth('login')">${t('comment.login')}</a>
@@ -75139,13 +75372,13 @@ function renderBlog() {
 
     return `<div class="blog-card">
       <div class="blog-meta">
-        <span class="blog-author">@${displayAuthorName(p.author)}</span>
+        <span class="blog-author">@${nomeDi(p)}</span>
         <span class="blog-date">${dateStr}</span>
         <span class="blog-type-badge ${badgeClass}">${badgeLabel}</span>
-        ${currentUser?.isAdmin ? `<button class="tbl-btn tbl-btn-del" style="margin-left:auto;" onclick="deletePost('${p.id}')" title="${currentLang === 'it' ? 'Elimina questo post' : 'Delete this post'}">🗑️</button>` : ''}
+        ${_puoCancellarePost(p) ? `<button class="tbl-btn tbl-btn-del" style="margin-left:auto;" onclick="deletePost('${idDi(p)}')" title="${currentLang === 'it' ? 'Elimina questo post' : 'Delete this post'}">🗑️</button>` : ''}
       </div>
-      <div class="blog-title">${p.title}</div>
-      ${p.body ? `<div class="blog-excerpt">${p.body}</div>` : ''}
+      <div class="blog-title">${esc(p.title)}</div>
+      ${p.body ? `<div class="blog-excerpt">${esc(p.body)}</div>` : ''}
       <div class="comments-section">
         ${commentsHTML}
         ${replyBoxHTML}
@@ -75453,15 +75686,15 @@ async function renderMyMessages() {
   markRepliesAsRead(myMsgs); // fire-and-forget, non blocca la visualizzazione
   list.innerHTML = myMsgs.map(m => m.isAnnouncement ? `
     <div style="background:var(--card2);border:1px solid var(--accent);border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.75rem;">
-      <div style="font-size:0.78rem;color:var(--accent);margin-bottom:0.3rem;">📢 ${currentLang === 'it' ? 'Comunicazione dello staff' : 'Staff announcement'} — ${new Date(m.date).toLocaleDateString(currentLang === 'it' ? 'it-IT' : 'en-US', {day:'numeric',month:'short',year:'numeric'})}${m.subject ? ' — ' + m.subject : ''}</div>
-      <div style="font-size:0.9rem;">${m.message}</div>
+      <div style="font-size:0.78rem;color:var(--accent);margin-bottom:0.3rem;">📢 ${currentLang === 'it' ? 'Comunicazione dello staff' : 'Staff announcement'} — ${new Date(m.date).toLocaleDateString(currentLang === 'it' ? 'it-IT' : 'en-US', {day:'numeric',month:'short',year:'numeric'})}${m.subject ? ' — ' + esc(m.subject) : ''}</div>
+      <div style="font-size:0.9rem;">${esc(m.message)}</div>
     </div>` : `
     <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.75rem;">
-      <div style="font-size:0.78rem;color:var(--muted);margin-bottom:0.3rem;">${new Date(m.date).toLocaleDateString(currentLang === 'it' ? 'it-IT' : 'en-US', {day:'numeric',month:'short',year:'numeric'})}${m.subject ? ' — ' + m.subject : ''}</div>
-      <div style="font-size:0.9rem;margin-bottom:${m.replyText ? '0.6rem' : '0'};">${m.message}</div>
+      <div style="font-size:0.78rem;color:var(--muted);margin-bottom:0.3rem;">${new Date(m.date).toLocaleDateString(currentLang === 'it' ? 'it-IT' : 'en-US', {day:'numeric',month:'short',year:'numeric'})}${m.subject ? ' — ' + esc(m.subject) : ''}</div>
+      <div style="font-size:0.9rem;margin-bottom:${m.replyText ? '0.6rem' : '0'};">${esc(m.message)}</div>
       ${m.replyText ? `<div style="border-left:2px solid var(--accent);padding-left:0.75rem;margin-top:0.5rem;">
         <div style="font-size:0.78rem;color:var(--accent);margin-bottom:0.2rem;">${currentLang === 'it' ? 'Risposta dello staff' : 'Staff reply'}${m.repliedAt ? ' — ' + new Date(m.repliedAt).toLocaleDateString(currentLang === 'it' ? 'it-IT' : 'en-US', {day:'numeric',month:'short',year:'numeric'}) : ''}</div>
-        <div style="font-size:0.9rem;">${m.replyText}</div>
+        <div style="font-size:0.9rem;">${esc(m.replyText)}</div>
       </div>` : `<div style="font-size:0.82rem;color:var(--muted);font-style:italic;">${currentLang === 'it' ? 'In attesa di risposta...' : 'Awaiting reply...'}</div>`}
     </div>`).join('');
 }
@@ -76995,6 +77228,7 @@ function _impostaQuiz(d) {
     sbagliata: n(d && d.sbagliata, _QZ_CFG_DI_SEMPRE.sbagliata), saltata: n(d && d.saltata, _QZ_CFG_DI_SEMPRE.saltata),
     tda: (d && Array.isArray(d.tda)) ? d.tda.slice() : null,
     matrice: _qzMatriceDa(d && d.tdaMatrice),   // v7.402
+    nomeChiesto: typeof _qzNomeChiestoDa === 'function' ? _qzNomeChiestoDa(d && d.nomeChiesto) : {},   // v7.424 (il `typeof`: i banchi)
     elenco: (d && Array.isArray(d.domandeElenco)) ? d.domandeElenco.map(_qzDomandaValida) : [_qzDomandaValida(_QZ_DOMANDA_DI_SEMPRE)],   // v7.400
     pilota: typeof _qzPilotaDa === 'function' ? _qzPilotaDa(d && d.pilota) : []   // v7.404 (il `typeof`: i banchi la provano da sola)
   };
@@ -77022,7 +77256,8 @@ function _qzVisibile(u) {
 function _qzCfgDaSalvare() {
   const C = _QZ_CFG;
   return { id: 'quiz', domande: C.domande, aperta: C.aperta, chiusa: C.chiusa, sbagliata: C.sbagliata, saltata: C.saltata, tda: C.tda,
-    tdaMatrice: _qzMatriceDaSalvare(C.matrice), domandeElenco: C.elenco, pilota: C.pilota || [] };
+    tdaMatrice: _qzMatriceDaSalvare(C.matrice), domandeElenco: C.elenco, pilota: C.pilota || [],
+    nomeChiesto: Object.keys(C.nomeChiesto || {}).map(r => ({ r, v: C.nomeChiesto[r] })) };   // v7.424
 }
 // le tipologie che possono entrare nel quiz: quelle di serie dell'Inventario
 function _qzTdaPossibili() { return PRODOTTI_INVENTARIO.filter(sez => ARTICOLI[sez]); }
@@ -77131,6 +77366,38 @@ function _qzQuanteDiSerie(sid) {
   }
   return m.get(sid) || 0;
 }
+// 🆕 v7.424 (Franco: «voglio ospitare più risposte valide. crea un campo nella tabella della serie, chiamato Nomi. E per quella
+//    domanda il controllo lo facciamo su quel campo») - I NOMI DELLA SERIE che valgono come risposta: `nomi` (elenco) sulla
+//    serie; finché è vuoto, i cinque di prima (nome, inglese, breve, breve inglese, acronimo). Il nome mostrato vale sempre
+//    (`_qzGiusta`: `d.giusto`).
+function _nomiSerie(s) {
+  if (!s) return [];
+  const pulisci = l => [...new Set(l.map(x => String(x || '').trim()).filter(Boolean))];
+  const suoi = pulisci(Array.isArray(s.nomi) ? s.nomi : []);
+  return suoi.length ? suoi : pulisci([s.name, s.nameEn, s.nomeCorto, s.nomeCortoEn, s.acronimo]);
+}
+// Dalla scheda della serie: uno per riga. Lasciato com'era senza un elenco suo: null, così continua a seguire gli altri nomi
+function _nomiSerieDaForm() {
+  const el = document.getElementById('series-nomi-input');
+  if (!el) return null;
+  const righe = [...new Set(String(el.value || '').split('\n').map(x => x.trim()).filter(Boolean))];
+  if (!righe.length || (el.dataset.propri !== '1' && righe.join('\n') === (el.dataset.partenza || ''))) return null;
+  return righe;
+}
+// 🆕 v7.424 (Franco: «I tatuaggi non hanno nome stampato su di essi, quindi la domanda deve vertere sul personaggio; se vuoi
+//    possiamo portare in cfg questa informazione») - COSA CHIEDE LA DOMANDA SUL NOME, per riga (serie o sottoserie) della
+//    tabella di «Ambito»: `settings/quiz.nomeChiesto` = [{ r: riga, v: 'nome' | 'pers' }]; si scrivono solo le righe diverse
+//    dalla partenza, che è 'pers' per i tatuaggi e 'nome' per il resto. Con 'pers' la risposta è il personaggio dell'articolo.
+function _qzNomeChiestoDa(v) {
+  const m = {};
+  (Array.isArray(v) ? v : []).forEach(x => { if (x && typeof x.r === 'string' && (x.v === 'nome' || x.v === 'pers')) m[x.r] = x.v; });
+  return m;
+}
+function _qzChiedePers(f) {
+  const v = (_QZ_CFG.nomeChiesto || {})[_qzChiaveRiga(f)];
+  return v ? v === 'pers' : (f && f.section) === 'tatuaggi';
+}
+const _QZ_TESTO_PERS = { it: 'Come si chiama il personaggio associato a questo [articolo] ?', en: 'What is the name of the character linked to this [item]?' };
 function _qzRisposta(f, q, ix, serieDi) {
   if (!f || !q) return null;
   if (q.tipo === 'scritta') return null;   // v7.411 - le domande con le risposte scritte non leggono i campi dell'articolo
@@ -77154,7 +77421,7 @@ function _qzRisposta(f, q, ix, serieDi) {
   //    `alias`: i nomi della serie (italiano, inglese, breve, acronimo) che valgono come risposta giusta
   if (q.risposta === 'serie') {
     const n = String(_nomeSerie(s) || '').trim();
-    const alias = [s.name, s.nameEn, s.nomeCorto, s.nomeCortoEn, s.acronimo].map(x => String(x || '').trim()).filter(Boolean);
+    const alias = _nomiSerie(s);   // v7.424: il campo «Nomi» della serie
     return n ? { chiave: 's:' + s.id, testo: n, alias } : null;
   }
   // 🆕 v7.407 (Franco: «una domanda circa l'anno di pubblicazione di un articolo … è l'anno della serie collegata») - l'anno
@@ -77169,6 +77436,11 @@ function _qzRisposta(f, q, ix, serieDi) {
     if (sez !== 'albums' || typeof _nFigurineAlbum !== 'function') return null;
     const n = _nFigurineAlbum(f);
     return n > 0 ? { chiave: 'fa:' + n, testo: String(n) } : null;
+  }
+  // 🆕 v7.424 - dove il nome non è stampato la domanda sul nome chiede il personaggio (`_qzChiedePers`)
+  if (q.risposta === 'nome' && typeof _qzChiedePers === 'function' && _qzChiedePers(f)) {
+    const pid = _qzPersonaggioDi(f, ix, serieDi);
+    return pid ? { chiave: 'p:' + pid, testo: _qzNomePers(pid), pid, pers: true } : null;
   }
   if (q.risposta === 'nome') { const n = String(f.name || '').trim(); return _qzNorm(n) ? { chiave: 'n:' + _qzNorm(n), testo: n } : null; }
   if (q.risposta !== 'numero') return null;
@@ -77234,7 +77506,8 @@ function _qzPartita(n, solo) {
         opz: q.alt.length > 1 ? _qzCaso(q.alt.map(testo)) : null, chiave: c.chiave, pid: null, copriNome: false, copriNumero: false });
       continue;
     }
-    out.push({ q: qid, risposta: q.risposta, grado: q.grado, it: q.it, en: q.en, fig: c.f, giusto: c.testo, alias: c.alias || (c.pids ? c.pids.map(_qzNomePers) : null), pids: c.pids || null, chiave: c.chiave, pid: c.pid || null,
+    // v7.424 - `c.pers`: la domanda sul nome diventata sul personaggio, col testo suo
+    out.push({ q: qid, risposta: c.pers ? 'personaggio' : q.risposta, grado: q.grado, it: c.pers ? _QZ_TESTO_PERS.it : q.it, en: c.pers ? _QZ_TESTO_PERS.en : q.en, fig: c.f, giusto: c.testo, alias: c.alias || (c.pids ? c.pids.map(_qzNomePers) : null), pids: c.pids || null, chiave: c.chiave, pid: c.pid || null,
       copriNome: q.copriNome, copriNumero: q.copriNumero, punti: q.punti, spiega: q.spiega, spiegaEn: q.spiegaEn });   // v7.403 · v7.411: la spiegazione
   }
   return { domande: out, voci };
@@ -78089,7 +78362,7 @@ function renderAdminQuiz() {
     + esc((C.pilota || []).join('\n')) + '</textarea>'
     + '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;color:var(--info);">🧩 ' + (it ? 'Tipologie che entrano nel quiz' : 'Item types in the quiz') + '</h4>'
     + '<p style="font-size:0.85rem;color:var(--info);margin-bottom:0.7rem;line-height:1.5;max-width:900px;">' + (it
-      ? 'Entrano gli articoli delle serie pubblicate che almeno una domanda attiva può usare (per la domanda sul personaggio, quelli con un personaggio solo). Fuori le figurine con retro White; delle figurine per album White solo quelle di Tipologia figurina «Personaggio». Una riga per serie (i suoi articoli senza sottoserie) e una per ogni sottoserie, che vale per conto suo; una colonna per tipologia. Accanto alla spunta, quanti articoli adatti ci sono oggi; la casella c\'è solo dove la riga ha articoli di quella tipologia. Una serie o una sottoserie nuova parte spenta.'
+      ? 'Entrano gli articoli delle serie pubblicate che almeno una domanda attiva può usare (per la domanda sul personaggio, quelli con un personaggio solo). Fuori le figurine con retro White; delle figurine per album White solo quelle di Tipologia figurina «Personaggio». Una riga per serie (i suoi articoli senza sottoserie) e una per ogni sottoserie, che vale per conto suo; una colonna per tipologia. Accanto alla spunta, quanti articoli adatti ci sono oggi; la casella c\'è solo dove la riga ha articoli di quella tipologia. Una serie o una sottoserie nuova parte spenta. Nell\'ultima colonna, cosa chiede la domanda sul nome: dove il nome non è stampato sull\'articolo (i tatuaggi) si sceglie «Personaggio associato».'
       : 'Items with a photo and exactly one character, in published series. White stickers with back are out; of the White album stickers only those with sticker type «Character». One row per series (its items without subseries) and one per subseries, which counts on its own; one column per item type. Next to the tick, how many suitable items there are today; the box is there only where the row has items of that type. A new series or subseries starts off.') + '</p>'
     + _qzMatriceHTML(cand, th, td)   // v7.402 - serie/sottoserie × tipologia
     + salva('-2')
@@ -78246,17 +78519,26 @@ function _qzMatriceHTML(cand, th, td) {
   const cella = (k, set) => colonne.map(z => '<td style="' + td + 'text-align:center;">' + (set.has(z)
     ? '<label style="display:inline-flex;align-items:center;gap:0.35rem;cursor:pointer;"><input type="checkbox" data-qz-riga="' + esc(k) + '" data-qz-tda="' + esc(z) + '"' + (acceso(k, z) ? ' checked' : '') + ' style="width:16px;height:16px;cursor:pointer;">'
       + '<span style="color:var(--muted);font-size:0.78rem;min-width:2.2em;text-align:left;">' + (cand ? (adatti[k + '#' + z] || 0) : '…') + '</span></label>'
-    : '') + '</td>').join('');
+    : '') + '</td>').join('') + cellaNome(k, set);
+  // 🆕 v7.424 - l'ultima colonna: cosa chiede la domanda sul nome (`_qzChiedePers`), dove una domanda sul nome c'è
+  const conNome = z => (_QZ_CFG.elenco || []).some(q => q.risposta === 'nome' && q.tipo !== 'scritta' && (!Array.isArray(q.tda) || q.tda.includes(z)));
+  const cellaNome = (k, set) => {
+    if (![...set].some(conNome)) return '<td style="' + td + '"></td>';
+    const partenza = set.has('tatuaggi') ? 'pers' : 'nome', ora = (_QZ_CFG.nomeChiesto || {})[k] || partenza;
+    return '<td style="' + td + '"><select data-qz-nome-riga="' + esc(k) + '" data-partenza="' + partenza + '" style="padding:2px 4px;background:var(--bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;font-size:0.8rem;">'
+      + [['nome', it ? 'Nome dell\'articolo' : 'Item name'], ['pers', it ? 'Personaggio associato' : 'Linked character']].map(([v, t]) => '<option value="' + v + '"' + (v === ora ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></td>';
+  };
   let righe = '';
   serie.forEach(s => {
     const mappa = perSerie.get(s.id);
     if (mappa.has(String(s.id))) righe += '<tr><td style="' + td + 'font-weight:600;">' + esc(_nomeSerie(s) || s.name || '') + '</td>' + cella(String(s.id), mappa.get(String(s.id))) + '</tr>';
-    else righe += '<tr><td style="' + td + 'font-weight:600;" colspan="' + (colonne.length + 1) + '">' + esc(_nomeSerie(s) || s.name || '') + '</td></tr>';
+    else righe += '<tr><td style="' + td + 'font-weight:600;" colspan="' + (colonne.length + 2) + '">' + esc(_nomeSerie(s) || s.name || '') + '</td></tr>';
     [...mappa.keys()].filter(k => k !== String(s.id)).sort((a, b) => a.localeCompare(b, 'it'))
       .forEach(k => { righe += '<tr><td style="' + td + 'padding-left:1.6rem;color:' + COL_CATEGORIA + ';">↳ ' + esc(k.slice(k.indexOf('|') + 1)) + '</td>' + cella(k, mappa.get(k)) + '</tr>'; });
   });
   return '<div style="overflow-x:auto;max-width:100%;"><table style="border-collapse:collapse;"><tr><th style="' + th + '">' + (it ? 'Serie / sottoserie' : 'Series / subseries') + '</th>'
-    + colonne.map(z => '<th style="' + th + 'text-align:center;white-space:normal;max-width:8rem;">' + esc(getSectionLabel(z)) + '</th>').join('') + '</tr>'
+    + colonne.map(z => '<th style="' + th + 'text-align:center;white-space:normal;max-width:8rem;">' + esc(getSectionLabel(z)) + '</th>').join('')
+    + '<th style="' + th + '">' + (it ? 'La domanda sul nome chiede' : 'The name question asks for') + '</th></tr>'
     + righe + '</table></div>';
 }
 // 🆕 v7.400 (Franco: «nella admin console allestisci una tabella …») - LA TABELLA DELLE DOMANDE: una riga per domanda,
@@ -78716,7 +78998,12 @@ function _qzTestoDomanda(testo, f, it) {
   const corto = _QZ_SING_CORTO[sez];
   const nome = String((corto ? (it ? corto.it : corto.en) : (it ? a.itSing : a.enSing)) || (it ? 'articolo' : 'item')).toLowerCase();
   const fem = a.genere === 'f';
-  return String(testo || '')
+  // 🔄 v7.424 (Franco: «In che anno è stato rilasciato questo carta -> Carta è femminile») - anche il participio concorda,
+  //    prima o dopo il segnaposto: «è stata rilasciata questa carta». E in inglese vale anche «[article]», come lo scrive lui
+  const sesso = t => !fem ? t : t
+    .replace(/\b([Ss]tat)o ([a-zà-ù]+)o (quest[oa] \[articolo\])/g, '$1a $2a $3')
+    .replace(/(\[articolo\] (?:è|era) stat)o ([a-zà-ù]+)o(?![a-zà-ù])/g, '$1a $2a');
+  return sesso(String(testo || '').replace(/\[article\]/g, '[item]'))
     .replace(/\b([Qq])uest[oa] \[(articolo|item)\]/g, (m, q) => q + (fem ? 'uesta ' : 'uesto ') + nome)
     .replace(/\b([Uu])n[a']? ?\[(articolo|item)\]/g, (m, u) => u + (fem ? 'na ' : 'n ') + nome)
     .replace(/\[(articolo|item)\]/g, nome);
@@ -79366,6 +79653,10 @@ async function salvaQuizCfg() {
   const m = {};
   document.querySelectorAll('[data-qz-riga][data-qz-tda]').forEach(i => { if (i.checked) (m[i.dataset.qzRiga] = m[i.dataset.qzRiga] || []).push(i.dataset.qzTda); });
   d.tdaMatrice = _qzMatriceDaSalvare(m);
+  // v7.424 - cosa chiede la domanda sul nome: solo le righe diverse dalla partenza; una riga che non si vede resta com'era
+  const nch = Object.assign({}, _QZ_CFG.nomeChiesto || {});
+  document.querySelectorAll('[data-qz-nome-riga]').forEach(i => { if (i.value === i.dataset.partenza) delete nch[i.dataset.qzNomeRiga]; else nch[i.dataset.qzNomeRiga] = i.value; });
+  d.nomeChiesto = Object.keys(nch).map(r => ({ r, v: nch[r] }));
   const pil = document.getElementById('qz-pilota');   // v7.404 - gli utenti pilota
   d.pilota = pil ? _qzPilotaDa(pil.value) : (_QZ_CFG.pilota || []);
   try {
@@ -79887,6 +80178,75 @@ function _brColonnePiu(k, piu, n) {
 //    numero» e con la card). Vuota = il numero di sempre, scritto in grigio; si salva solo quello che si scrive.
 //    `doppia` come nella brochure: le tipologie le cui caselle mostrano due foto (fronte e retro) partono da meno.
 const _BR_CFG_COLONNE = [['A4', 'nomi'], ['A4', 'card'], ['A5', 'nomi'], ['A5', 'card']];
+// 🆕 v7.424 (Franco: «Mi serve una nuova sezione della admin console, da chiamare "Stampe da recupero"»; «nelle righe metti il
+//    nome delle serie, ma solo delle serie che hanno FPA»; «i due campi devono ospitare un valore che va da 1 a 9») - ogni
+//    scelta si salva da sola. `settings/stampeRecupero` = { valori: { <id serie>: { originale, copia } } }.
+// 📌 Un valore tolto si scrive `null`, non si omette: il salvataggio unisce, e una voce assente resterebbe com'era.
+const _STAMPE_COLONNE = [
+  { k: 'originale', it: 'Colore copia da originale', en: 'Copy colour from original' },
+  { k: 'copia',     it: 'Colore copia da copia',     en: 'Copy colour from copy' },
+];
+let _stampeValori = null;   // null = non ancora letti
+async function renderAdminStampe() {
+  const box = document.getElementById('admin-stampe-box');
+  if (!box) return;
+  const it = currentLang === 'it';
+  if (!_stampeValori) {
+    box.textContent = it ? 'Caricamento...' : 'Loading...';
+    try {
+      const { doc, getDoc } = window._fb;
+      const snap = await getDoc(doc(db, 'settings', 'stampeRecupero'));
+      if (typeof _trackReads === 'function') _trackReads(1);
+      _stampeValori = (snap.exists() && snap.data().valori) || {};
+    } catch (e) {
+      // senza i valori letti la tabella non si apre: salvandola da vuota si scriverebbe sopra a quelli veri
+      console.error('renderAdminStampe', e);
+      box.textContent = (it ? '⚠️ Non riesco a leggere i valori: ' : '⚠️ Cannot read the values: ') + (e?.code || e?.message || e);
+      return;
+    }
+  }
+  _stampeDisegna();
+}
+function _stampeDisegna() {
+  const box = document.getElementById('admin-stampe-box');
+  if (!box) return;
+  const it = currentLang === 'it';
+  const serie = _serieOrdinate(getData('series', [])).filter(s => _tipologiaAmmessa('attaccare', s.id));
+  const th = 'padding:5px 12px;font-size:0.8rem;color:var(--info);border-bottom:1px solid var(--border);';
+  const td = 'padding:5px 12px;font-size:0.9rem;color:var(--text);border-bottom:1px solid var(--border);';
+  const tendina = (s, c) => {
+    const v = (_stampeValori[s.id] || {})[c.k];
+    return '<select class="form-select" style="width:auto;min-width:4.5rem;" aria-label="' + esc((it ? c.it : c.en) + ', ' + _nomeSerie(s)) + '"'
+      + ' data-serie="' + esc(s.id) + '" data-campo="' + c.k + '" onchange="salvaStampa(this)"><option value="">—</option>'
+      + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => '<option value="' + n + '"' + (v === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>';
+  };
+  box.innerHTML = '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;color:var(--info);">🖨️ ' + (it ? 'Stampe da recupero' : 'Recovery prints') + '</h4>'
+    + '<p style="font-size:0.85rem;color:var(--text);margin-bottom:0.9rem;line-height:1.5;">'
+    + (it ? 'Le serie che hanno le Figurine per album. I valori vanno da 1 a 9 e si salvano da soli.' : 'The series that have album stickers. Values go from 1 to 9 and are saved automatically.') + '</p>'
+    + '<div style="overflow-x:auto;"><table style="border-collapse:collapse;"><tr><th style="' + th + 'text-align:left;">' + (it ? 'Serie' : 'Series') + '</th>'
+    + _STAMPE_COLONNE.map(c => '<th style="' + th + 'text-align:center;">' + esc(it ? c.it : c.en) + '</th>').join('') + '</tr>'
+    + serie.map(s => '<tr><td style="' + td + '">' + esc(_nomeSerie(s)) + '</td>'
+      + _STAMPE_COLONNE.map(c => '<td style="' + td + 'text-align:center;">' + tendina(s, c) + '</td>').join('') + '</tr>').join('')
+    + '</table></div><div id="stampe-esito" style="font-size:0.85rem;margin-top:0.7rem;min-height:1.2em;"></div>';
+}
+async function salvaStampa(sel) {
+  if (!currentUser?.isAdmin || !_stampeValori) return;
+  const it = currentLang === 'it', id = sel.dataset.serie, campo = sel.dataset.campo;
+  const n = sel.value === '' ? null : Number(sel.value);
+  if (n !== null && !(Number.isInteger(n) && n >= 1 && n <= 9)) return;
+  const prima = (_stampeValori[id] || {})[campo] ?? null;
+  _stampeValori[id] = Object.assign({ originale: null, copia: null }, _stampeValori[id], { [campo]: n });
+  const esito = (testo, colore) => { const e = document.getElementById('stampe-esito'); if (e) { e.textContent = testo; e.style.color = colore; } };
+  try {
+    await fsSave('settings', { id: 'stampeRecupero', valori: _stampeValori });
+    esito(it ? '✅ Salvato' : '✅ Saved', 'var(--success)');
+  } catch (e) {
+    console.error('salvaStampa', e);
+    _stampeValori[id][campo] = prima;
+    _stampeDisegna();
+    esito((it ? '❌ Salvataggio fallito: ' : '❌ Save failed: ') + (e?.code || e?.message || ''), 'var(--danger)');
+  }
+}
 function renderAdminBrochure() {
   const box = document.getElementById('admin-brochure-box');
   if (!box) return;
@@ -80535,6 +80895,7 @@ function adminTab(tab) {
   if (tab === 'segnalazioni') renderAdminSegnalazioni();
   if (tab === 'eventi') renderAdminEventi();
   if (tab === 'attivita') renderAdminAttivita();   // v7.302 (Franco)
+  if (tab === 'stampe') renderAdminStampe();       // v7.424 (Franco)
   if (tab === 'visite') renderAdminVisite();       // v7.419 (Franco: il contatore delle visite)
   if (tab === 'risorse') renderAdminRisorse();
   if (tab === 'foto') renderAdminFoto();
@@ -82062,28 +82423,28 @@ function renderAdminContacts() {
       <div style="display:flex;align-items:center;gap:0.5rem;">
         ${m.read ? '' : '<span style="font-size:0.7rem;background:var(--info);color:#fff;border-radius:4px;padding:1px 6px;">NEW</span>'}
         ${m.replied ? `<span style="font-size:0.7rem;background:rgba(181,255,46,0.15);color:var(--accent);border-radius:4px;padding:1px 6px;">✓ ${currentLang === 'it' ? 'RISPOSTO' : 'REPLIED'}</span>` : ''}
-        <strong style="font-family:var(--font-ui);">${esc(m.name || m.email || "—")} <span style="font-size:0.8rem;color:var(--text);font-family:var(--font-body);">&lt;${m.email}&gt;</span></strong>
+        <strong style="font-family:var(--font-ui);">${esc(m.name || m.email || "—")} <span style="font-size:0.8rem;color:var(--text);font-family:var(--font-body);">&lt;${esc(m.email)}&gt;</span></strong>
       </div>
       <div style="display:flex;align-items:center;gap:0.5rem;">
         <span style="font-size:0.78rem;color:var(--text);">${new Date(m.date).toLocaleDateString(currentLang === 'it' ? 'it-IT' : 'en-GB')}</span>
         <div style="display:flex;gap:0.4rem;align-items:center;">
-          ${!m.read ? `<button class="tbl-btn tbl-btn-edit" onclick="markContactRead('${m.id}')">${currentLang === 'it' ? 'Segna come letto' : 'Mark as read'}</button>` : '<span style="font-size:0.78rem;color:var(--text);">✓</span>'}
-          <button class="tbl-btn tbl-btn-edit" onclick="toggleReplyBox('${m.id}')">↩️ ${currentLang === 'it' ? 'Rispondi' : 'Reply'}</button>
-          <button class="tbl-btn tbl-btn-del" onclick="deleteContactMsg('${m.id}')">🗑️</button>
+          ${!m.read ? `<button class="tbl-btn tbl-btn-edit" onclick="markContactRead('${_idPulito(m.id)}')">${currentLang === 'it' ? 'Segna come letto' : 'Mark as read'}</button>` : '<span style="font-size:0.78rem;color:var(--text);">✓</span>'}
+          <button class="tbl-btn tbl-btn-edit" onclick="toggleReplyBox('${_idPulito(m.id)}')">↩️ ${currentLang === 'it' ? 'Rispondi' : 'Reply'}</button>
+          <button class="tbl-btn tbl-btn-del" onclick="deleteContactMsg('${_idPulito(m.id)}')">🗑️</button>
         </div>
       </div>
     </div>
     ${m.subject ? `<div style="font-size:0.85rem;color:var(--accent3);margin-bottom:0.35rem;">Re: ${esc(m.subject)}</div>` : ''}
     <div style="font-size:0.88rem;color:var(--text);white-space:pre-wrap;">${esc(m.message)}</div>
-    <div id="reply-box-${m.id}" style="display:none;margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--border);">
-      <textarea id="reply-text-${m.id}" class="form-textarea" rows="3" placeholder="${currentLang === 'it' ? 'Scrivi la tua risposta...' : 'Write your reply...'}" style="margin-bottom:0.5rem;"></textarea>
+    <div id="reply-box-${_idPulito(m.id)}" style="display:none;margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--border);">
+      <textarea id="reply-text-${_idPulito(m.id)}" class="form-textarea" rows="3" placeholder="${currentLang === 'it' ? 'Scrivi la tua risposta...' : 'Write your reply...'}" style="margin-bottom:0.5rem;"></textarea>
       <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.82rem;color:var(--text);margin-bottom:0.6rem;">
-        <input type="checkbox" id="reply-also-email-${m.id}" style="width:16px;height:16px;cursor:pointer;">
+        <input type="checkbox" id="reply-also-email-${_idPulito(m.id)}" style="width:16px;height:16px;cursor:pointer;">
         ${currentLang === 'it' ? 'Invia anche via e-mail' : 'Also send by e-mail'}
       </label>
       <div style="display:flex;gap:0.5rem;">
-        <button class="btn-primary btn-admin" style="font-size:0.82rem;padding:6px 14px;" onclick="sendContactReply('${m.id}')">📧 ${currentLang === 'it' ? 'Invia risposta' : 'Send reply'}</button>
-        <button class="tbl-btn" onclick="toggleReplyBox('${m.id}')">${currentLang === 'it' ? 'Annulla' : 'Cancel'}</button>
+        <button class="btn-primary btn-admin" style="font-size:0.82rem;padding:6px 14px;" onclick="sendContactReply('${_idPulito(m.id)}')">📧 ${currentLang === 'it' ? 'Invia risposta' : 'Send reply'}</button>
+        <button class="tbl-btn" onclick="toggleReplyBox('${_idPulito(m.id)}')">${currentLang === 'it' ? 'Annulla' : 'Cancel'}</button>
       </div>
     </div>
   </div>`).join('');
@@ -82221,15 +82582,15 @@ function renderAdminUsers() {
     <th style="cursor:pointer;" onclick="sortAdminUsers('lastLogin')">${(currentLang === 'it') ? 'Ultima login' : 'Last login'}${arrow('lastLogin')}</th>
     <th style="cursor:pointer;" onclick="sortAdminUsers('joined')">${(currentLang === 'it') ? 'Iscritto dal' : 'Member since'}${arrow('joined')}</th></tr></thead><tbody>
     ${users.map(u => `<tr>
-      <td><div style="display:flex;gap:0.3rem;"><button class="tbl-btn" style="background:rgba(181,255,46,0.12);border-color:rgba(181,255,46,0.4);color:var(--accent);" onclick="openEditUserModal('${u.id}')">${currentLang === 'it' ? 'Visualizza' : 'View'}</button>${!u.isAdmin ? `<button class="tbl-btn" style="background:rgba(var(--warn-rgb),0.15);border-color:rgba(var(--warn-rgb),0.4);color:var(--warn);" onclick="impersonateUser('${u.id}')">🎭 ${(currentLang === 'it') ? 'Impersona' : 'Impersonate'}</button>` : ''}</div></td>
+      <td><div style="display:flex;gap:0.3rem;"><button class="tbl-btn" style="background:rgba(181,255,46,0.12);border-color:rgba(181,255,46,0.4);color:var(--accent);" onclick="openEditUserModal('${_idPulito(u.id)}')">${currentLang === 'it' ? 'Visualizza' : 'View'}</button>${!u.isAdmin ? `<button class="tbl-btn" style="background:rgba(var(--warn-rgb),0.15);border-color:rgba(var(--warn-rgb),0.4);color:var(--warn);" onclick="impersonateUser('${_idPulito(u.id)}')">🎭 ${(currentLang === 'it') ? 'Impersona' : 'Impersonate'}</button>` : ''}</div></td>
       <td>
         <div style="display:flex;align-items:center;gap:0.4rem;">
-          <div style="width:24px;height:24px;border-radius:50%;flex-shrink:0;background:${u.avatar ? 'url(' + u.avatar + ') center/cover' : 'var(--card2)'};border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.8rem;color:var(--text);">${u.avatar ? '' : (u.username || '?')[0].toUpperCase()}</div>
-          ${u.username || '(senza nickname)'}${u.isAdmin?'<span class="admin-badge">ADMIN</span>':''}${u.nationalityCode ? '<img src="'+flagUrl(u.nationalityCode)+'" title="'+(u.nationalityName||'')+'" style="width:18px;height:12px;object-fit:cover;border-radius:2px;margin-left:4px;">' : ''}
+          <div style="width:24px;height:24px;border-radius:50%;flex-shrink:0;background:${u.avatar ? 'url(' + esc(u.avatar) + ') center/cover' : 'var(--card2)'};border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.8rem;color:var(--text);">${u.avatar ? '' : esc((u.username || '?')[0].toUpperCase())}</div>
+          ${esc(u.username || '(senza nickname)')}${u.isAdmin?'<span class="admin-badge">ADMIN</span>':''}${u.nationalityCode ? '<img src="'+esc(flagUrl(u.nationalityCode))+'" title="'+esc(u.nationalityName||'')+'" style="width:18px;height:12px;object-fit:cover;border-radius:2px;margin-left:4px;">' : ''}
         </div>
       </td>
       <td>${esc(u.chiE || '')}</td>
-      <td>${u.email}</td>
+      <td>${esc(u.email)}</td>
       <td style="font-size:0.82rem;">${u.lastLogin ? new Date(u.lastLogin).toLocaleDateString('it-IT') + ' ' + new Date(u.lastLogin).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}) : '<span style="color:var(--text);font-style:italic;">mai</span>'}</td>
       <td>${new Date(u.joined).toLocaleDateString()}</td>
     </tr>`).join('')}
@@ -82644,6 +83005,8 @@ function _iniziali(nome) {
   const m = /[a-zà-ÿ]([A-ZÀ-Þ])/.exec(s);
   return (s[0] + (m ? m[1] : '')).toUpperCase();
 }
+// v7.424 - per gli id scritti dentro un onclick, dove `esc` non basta
+function _idPulito(id) { return String(id ?? '').replace(/[^\w-]/g, ''); }
 function esc(str) {
   return String(str ?? '').replace(/[&<>"']/g, c =>
     ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -88429,7 +88792,8 @@ function _copiaApri(artId, chiave, sola) {
       + _COPIA_QUALITA.map(q => '<option value="' + q + '"' + (c.qualita === q ? ' selected' : '') + '>' + _copiaQualitaTesto(q) + '</option>').join('')
       + (typeof c.qualita === 'number' && !_COPIA_QUALITA.includes(c.qualita) ? '<option value="' + c.qualita + '" selected>' + _copiaQualitaTesto(c.qualita) + '</option>' : '') + '</select></div>'
     // v7.279 - il Finale viene dagli annunci della copia: si legge e non si scrive; lo aggiorna `_copieAnnunciRiempi`
-    + '<div style="flex:1;min-width:5.5rem;">' + lab(it ? 'Finale' : 'Final')
+    // 🔄 v7.424 (Franco: «cambia la etichetta in "Finale (prezzo annuncio)"»)
+    + '<div style="flex:1;min-width:11rem;">' + lab(it ? 'Finale (prezzo annuncio)' : 'Final (listing price)')
     + '<input id="cp-finale" class="form-input" type="text" disabled data-art="' + esc(artId) + '" data-chiave="' + esc(chiave) + '" value="' + esc((x.finali || []).map(p => it ? String(p).replace('.', ',') : String(p)).join(' / ')) + '"></div>'
     // 🆕 v7.274 (Franco: «scrivilo in rosso») - intero da 0 in su; 🔄 v7.279 (Franco: «togliamo la parola "Figurine"»)
     + '<div style="flex:1;min-width:5.5rem;">' + lab(it ? 'Mancanti' : 'Missing')
@@ -103311,6 +103675,8 @@ const CAMPI_MASSIVI = [
   { id: 'fotoNonDisponibile', it: 'Foto non disponibile', en: 'Photo unavailable', tipo: 'bool' },
   { id: 'forSale',            it: 'In vendita (eBay)',    en: 'For sale (eBay)',   tipo: 'bool' },
   { id: 'daPubblicare',       it: 'Da pubblicare (coda eBay)', en: 'To publish (eBay queue)', tipo: 'bool' },
+  // 🆕 v7.424 (Franco: «devi aggiungere alta protezione») - non è un campo da scrivere e basta: le foto si macchiano (`_apMassivo`)
+  { id: 'altaProtezione',     it: 'Alta protezione',      en: 'High protection',   tipo: 'bool', altaProt: true },
   { id: 'noNumber',           it: 'Non ha numero',        en: 'Has no number',     tipo: 'bool' },
   { id: 'condition',          it: 'Condizione',           en: 'Condition',         tipo: 'scelta',
     opzioni: [{ v: 'new', it: 'Nuovo', en: 'New' }, { v: 'used', it: 'Usato', en: 'Used' }] },
@@ -103416,6 +103782,7 @@ const CAMPI_MASSIVI = [
 let _campiMassiviConfig = (() => { try { return JSON.parse(LOCAL.get('campiMassivi') || 'null'); } catch (e) { return null; } })();
 function _campoMassivoCompatibile(c, sez, chiave) {
   if (c.taglia) return _massivoTagliaPossibile(sez, chiave);   // v7.384
+  if (c.altaProt) return sez !== 'albums';   // v7.424: come nella scheda
   // 🆕 v7.386 (Franco: «perche metti questo messaggio quando provo a fare aggiornamento massivo della Tipologia?») - sulle
   //    fpa la «Tipologia» delle versioni (tipo di change, errore, omaggio) non esiste: una fpa non è versione di niente
   //    (v6.370). Lì c'è la «Tipologia» della fpa (`tipoFpa`), e solo lì.
@@ -103661,6 +104028,7 @@ async function applicaAggiornamentoMassivo() {
   const idsSel = Array.from(document.querySelectorAll('.bulk-select-row:checked')).map(cb => cb.dataset.id);
   const bersagli = (ambito === 'sel') ? idsSel : getCurrentlyFilteredItems().map(f => f.id);
   if (!bersagli.length) { toast(it ? 'Nessun articolo da aggiornare' : 'No items to update', 'error'); return; }
+  if (c.altaProt) { await _apMassivo(bersagli, valore); return; }   // v7.424
 
   const etichettaValore = (c.tipo === 'bool') ? (valore ? (it ? 'Sì' : 'Yes') : 'No')
     // v6.106 - un testo vuoto si dice a parole: fra le virgolette della conferma non si vedrebbe,
@@ -104374,10 +104742,10 @@ async function renderClassifica() {
 
     const displayName = isAnon
       ? (currentLang === 'it' ? 'Collezionista Anonimo ' + anonCount : 'Anonymous Collector ' + anonCount)
-      : user.username;
+      : esc(user.username);
     const avatarHTML = user.avatar
-      ? `<div style="width:40px;height:40px;border-radius:50%;background:url('${user.avatar}') center/cover;border:2px solid ${isTop3 ? 'var(--accent)' : 'var(--border)'};flex-shrink:0;"></div>`
-      : `<div style="width:40px;height:40px;border-radius:50%;background:var(--card2);border:2px solid ${isTop3 ? 'var(--accent)' : 'var(--border)'};display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:var(--muted);flex-shrink:0;">${(user.username || '?')[0].toUpperCase()}</div>`;
+      ? `<div style="width:40px;height:40px;border-radius:50%;background:url('${esc(user.avatar)}') center/cover;border:2px solid ${isTop3 ? 'var(--accent)' : 'var(--border)'};flex-shrink:0;"></div>`
+      : `<div style="width:40px;height:40px;border-radius:50%;background:var(--card2);border:2px solid ${isTop3 ? 'var(--accent)' : 'var(--border)'};display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:var(--muted);flex-shrink:0;">${esc((user.username || '?')[0].toUpperCase())}</div>`;
     const displayAvatar = isAnon
       ? `<div style="width:40px;height:40px;border-radius:50%;background:var(--card2);border:2px solid ${isTop3 ? 'var(--accent)' : 'var(--border)'};display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;">🕵️</div>`
       : avatarHTML;
@@ -104396,7 +104764,7 @@ async function renderClassifica() {
       <div class="cl-pos" style="font-size:1.1rem;width:40px;text-align:center;flex-shrink:0;font-family:var(--font-ui);color:${isTop3 ? 'var(--accent)' : 'var(--text)'};">#${position}</div>
       <div class="cl-avatar">${displayAvatar}</div>
       <div style="flex:1;">
-        <div style="font-family:var(--font-ui);font-size:1.15rem;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span style="color:var(--nome-entita);">${displayName}</span>${adminNote}${meNote}${!isAnon && user.nationalityCode ? `<img src="${flagUrl(user.nationalityCode)}" title="${user.nationalityName||''}" style="width:22px;height:15px;object-fit:cover;border-radius:2px;">` : ''}${!isAnon ? `<span style="font-size:0.92rem;color:var(--text);font-family:var(--font-body);font-weight:400;">(${(currentLang === 'it') ? 'utente dal' : 'member since'} ${user.joined ? new Date(user.joined).toLocaleDateString((currentLang === 'it') ? 'it-IT' : 'en-GB') : '—'})</span>` : ''}</div>
+        <div style="font-family:var(--font-ui);font-size:1.15rem;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span style="color:var(--nome-entita);">${displayName}</span>${adminNote}${meNote}${!isAnon && user.nationalityCode ? `<img src="${esc(flagUrl(user.nationalityCode))}" title="${esc(user.nationalityName||'')}" style="width:22px;height:15px;object-fit:cover;border-radius:2px;">` : ''}${!isAnon ? `<span style="font-size:0.92rem;color:var(--text);font-family:var(--font-body);font-weight:400;">(${(currentLang === 'it') ? 'utente dal' : 'member since'} ${user.joined ? new Date(user.joined).toLocaleDateString((currentLang === 'it') ? 'it-IT' : 'en-GB') : '—'})</span>` : ''}</div>
         <div style="font-size:0.82rem;color:var(--text);margin-top:2px;">${countFigurines} ${(currentLang === 'it') ? 'figurine' : 'stickers'} · ${countAlbums} album · ${countExtras} ${(currentLang === 'it') ? 'altri articoli' : 'extras'}</div>
       </div>
       <div style="display:flex;align-items:center;gap:0.75rem;">
