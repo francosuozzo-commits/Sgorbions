@@ -1,6 +1,11 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.423 - Modificati index.html e js/app.js (per la versione). «IMPERSONA» PIÙ ALTO (Franco: «il tasto "Impersona" fallo
+//          un po' piu alto»): il tasto dentro la finestrella degli utenti, da 19 a circa 40px.
+//          Poi IL TAG SU «BLOG» NELLA BARRA (Franco: «se ce ne sono che hanno meno di 30 giorni … metti un tag che faccia
+//          capire che ci sono aggiornamenti»): «nuovi post !» se un post o un commento ha meno di 30 giorni (`_aggiornaTagBlog`).
+//          Conta solo quello degli altri; aprendo il Blog si spegne finché non arriva altro (`blogVisto` sull'utente).
 // v7.422 - Modificati index.html e js/app.js. VIA IL RIQUADRO USA E GETTA DELLE FOTO PER ANNUNCI (Franco: «si, toglilo
 //          pure»): console → Foto orfane, premuto il 23/12 (0 foto rimaste negli articoli, riletto dal database).
 //          Poi ALTA PROTEZIONE (Franco: «un flag sugli articoli, da chiamare, alta protezione, dove, se spuntato, quelle
@@ -33563,7 +33568,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.422';
+const JS_VERSION = 'v7.423';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -35914,6 +35919,7 @@ async function loadAllData() {
       for (const s of _cache.series) s.items = figsBySeriesId[s.id] || [];
       // Ricarica solo i dati dinamici
       _cache.posts = await fsGetAll('posts');
+      _aggiornaTagBlog();   // v7.423
       _cache.public_profiles = await fsGetAll('public_profiles');
       if (currentUser?.isAdmin) await _loadAdminOnlyData();
     } else {
@@ -35930,6 +35936,7 @@ async function loadAllData() {
         for (const item of (s.items || [])) _cache.figurines.push(item);
       }
       _cache.posts = await fsGetAll('posts');
+      _aggiornaTagBlog();   // v7.423
       _cache.public_profiles = await fsGetAll('public_profiles');
       if (currentUser?.isAdmin) await _loadAdminOnlyData();
       _cache.levels = await fsGetAll('levels');
@@ -36561,6 +36568,7 @@ function setLang(lang, byUser = false) {
   applyI18n();
   // v7.328 - le linguette scritte dal codice (Impersona, Macchie, «Inviaci la tua mancolista») cambiano lingua anche loro
   try { _aggiornaLinguettaImpersona(); } catch (e) {}
+  try { _aggiornaTagBlog(); } catch (e) {}   // v7.423
   renderAll();
 }
 
@@ -40367,6 +40375,7 @@ function updateNavUser() {
     const navBlogEl = document.getElementById('nav-blog');
     // 🔄 v6.834 - admin e visitatori leggono la stessa voce: «Blog / D&R» è diventato «Blog» per tutti.
     if (navBlogEl) navBlogEl.textContent = t('nav.blog');
+    try { _aggiornaTagBlog(); } catch (e) {}   // v7.423
     // 🔄 v6.834 (Franco: «nella navbar, mostra "Ciò che cerco" anche all'admin») - la voce c'è per tutti.
     // 🔄 v7.089 (Franco: «il tasto "Ciò che cerco" nella navbar, toglilo all'admin») - di nuovo solo per gli utenti.
     //    Impersonando un utente `currentUser.isAdmin` è falso, quindi lì la voce torna.
@@ -75040,7 +75049,35 @@ async function deletePost(id) {
   toast((currentLang === 'it' ? 'Post eliminato' : 'Post deleted'), 'success');
 }
 
+// 🆕 v7.423 (Franco: «quando ci sono nuovi post o commenti a post esistenti, se ce ne sono che hanno meno di 30 giorni …
+//    metti un tag che faccia capire che ci sono aggiornamenti») - IL TAG SULLA VOCE «BLOG» della barra. Conta quello
+//    che hanno scritto gli altri, con meno di 30 giorni e arrivato dopo l'ultima volta che uno ha aperto il Blog
+//    (`blogVisto` sull'utente: la data dell'ultima cosa letta, quindi vale su tutti i suoi dispositivi).
+var BLOG_TAG_GIORNI = 30;   // var: la barra si disegna anche prima che il file arrivi qui
+function _blogHaNovita(posts, adesso, utente) {
+  const da = Math.max(adesso - BLOG_TAG_GIORNI * 86400000, Date.parse((utente && utente.blogVisto) || '') || 0);
+  const nuovo = x => !!x && Date.parse(x.date || '') > da && !(utente && x.authorId === utente.id);
+  return (posts || []).some(p => p && (nuovo(p) || (p.comments || []).some(nuovo)));
+}
+// Chi guarda il Blog ha letto: si scrive solo se c'era qualcosa di nuovo, e il solo campo. Impersonando no: non l'ha letto lui
+function _blogLetto() {
+  if (!currentUser || isImpersonating() || !_blogHaNovita(_cache.posts, Date.now(), currentUser)) return;
+  const date = [];
+  _cache.posts.forEach(p => [p, ...(p.comments || [])].forEach(x => { const t = Date.parse((x && x.date) || ''); if (t) date.push(t); }));
+  currentUser.blogVisto = new Date(Math.max(...date)).toISOString();
+  LOCAL.set('currentUser', currentUser);
+  const { doc, setDoc } = window._fb;
+  setDoc(doc(db, 'users', currentUser.id), { blogVisto: currentUser.blogVisto }, { merge: true }).catch(e => console.warn('blogVisto non salvato', e.message));
+}
+function _aggiornaTagBlog() {
+  const el = document.getElementById('nav-blog');
+  if (!el) return;
+  if (_blogHaNovita(_cache.posts, Date.now(), currentUser)) el.setAttribute('data-tag', currentLang === 'it' ? 'nuovi post !' : 'new posts !');   // parole di Franco
+  else el.removeAttribute('data-tag');
+}
 function renderBlog() {
+  try { _blogLetto(); } catch (e) { console.error('_blogLetto', e); }
+  try { _aggiornaTagBlog(); } catch (e) { console.error('_aggiornaTagBlog', e); }
   const list = document.getElementById('blog-list');
   // migrate old posts that used single reply field
   let posts = getData('posts', []);
