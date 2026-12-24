@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.423">
+<link rel="stylesheet" href="css/style.css?v=7.424">
 
 
 <style>
@@ -851,6 +851,8 @@ body.ling-imp #wz-linguetta { display: none !important; }
 .sez-nav-coppia { display: flex; gap: 6px; align-items: stretch; }
 .sez-nav-coppia > .serie-nav-btn { flex: 1 1 0; margin: 0 !important; }
 .sez-nav-coppia .sez-nav-serie .serie-nav-scritta { white-space: normal; max-width: 6.5rem; }
+/* 🆕 v7.424 (Franco: «le foto sono troppo piccole») - il tasto con la sua foto a 2 carte: riquadro grande */
+.sez-nav-coppia .sez-nav-mini img { width: 92px; height: 76px; }
 @media (max-width: 860px) { .sez-nav-coppia { display: none !important; } }
 /* 🆕 v7.400 (Franco: sfondo animato in tutto il Quiz, tono vivace da show) - raggi che girano, simboli da quiz che salgono,
    miniature degli articoli che attraversano lo schermo (`_qzSfondoImmagine`). Tutto sotto il contenuto (`.qz-sopra`) */
@@ -4914,6 +4916,9 @@ di tutte le serie</button>
           <button class="admin-tab" onclick="adminTab('series')" data-i18n="admin.series">Series</button>
           <!-- 🗑️ v7.267 (Franco: «la sezione "Set doppi" della admin console falla diventare un secondo tab della sezione
                "Copie doppie"») - qui stava il tab «🧾 Set doppi» (v7.254 «Mancoliste», v7.255 «Set doppi") -->
+          <!-- 🆕 v7.424 (Franco: «una nuova sezione della admin console, da chiamare "Stampe da recupero"») - la disegna
+               `renderAdminStampe`; fra le Impostazioni (Franco: «non sono dati ma metadati»), in ordine alfabetico dopo Serie -->
+          <button class="admin-tab" onclick="adminTab('stampe')">🖨️ Stampe da recupero</button>
           <button class="admin-tab" onclick="adminTab('tipoarticolo')">🧩 Tipologie di articoli</button>
         </div>
         <!-- 🔄 v7.393 (Franco: «sì, spostali») - qui anche gli altri tab di soli dati, in ordine alfabetico: Attività utenti,
@@ -5028,7 +5033,11 @@ di tutte le serie</button>
         <div id="admin-series" class="admin-section">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
             <h3 style="font-family:var(--font-ui);" data-i18n="admin.series.title">Manage Series</h3>
-            <button class="btn-primary btn-admin" onclick="openAddSeriesModal()" data-i18n="catalog.addseries">+ Add Series</button>
+            <!-- 🆕 v7.424 (Franco, sulle foto dei tasti «stessa sezione»: «va fatto») - `creaFotoTasti` -->
+            <span style="display:flex;gap:0.6rem;flex-wrap:wrap;justify-content:flex-end;">
+              <button type="button" id="foto-tasti-btn" class="btn-secondary btn-admin" onclick="creaFotoTasti()">🃏 Crea le foto dei tasti mancanti</button>
+              <button class="btn-primary btn-admin" onclick="openAddSeriesModal()" data-i18n="catalog.addseries">+ Add Series</button>
+            </span>
           </div>
           <div id="admin-series-table"></div>
         </div>
@@ -5364,6 +5373,9 @@ di tutte le serie</button>
           <button type="button" class="btn-primary btn-admin" onclick="apriCercaVariazioni()">🔍 Cerca variazioni</button>
           <!-- 🆕 v7.331 - cosa segnalare, serie per serie: la disegna `renderAdminCercaVariazioni` -->
           <div id="admin-variazioni-cfg"></div>
+        </div>
+        <div id="admin-stampe" class="admin-section">
+          <div><div id="admin-stampe-box"></div></div>
         </div>
         <div id="admin-orfani" class="admin-section">
           <div><div id="admin-orfani-box"></div></div>
@@ -6059,7 +6071,13 @@ di tutte le serie</button>
          in due secondi bisognava scorrere tutto. Il feedback lo segue, se no la conferma comparirebbe
          dove il pulsante non e' piu'. -->
     <div style="margin-bottom:0.9rem;">
-      <button class="btn-primary btn-admin admin-anche-telefono" style="width:100%;" onclick="saveSeries()" data-i18n="modal.series.save">Salva serie</button>
+      <!-- 🆕 v7.424 (Franco: «anche sulla form della serie metti i tasti "Salva e next" e "Salva e previous"») - come nella
+           scheda dell'articolo: prima di «Salva», spenti ai capi; su una serie nuova non ci sono (`_serieTasti`) -->
+      <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+        <button type="button" id="series-save-prev-btn" class="btn-primary btn-admin admin-anche-telefono" style="flex:1 1 9rem;" onclick="saveSeries('prev')">💾 Salva e previous</button>
+        <button type="button" id="series-save-next-btn" class="btn-primary btn-admin admin-anche-telefono" style="flex:1 1 9rem;" onclick="saveSeries('next')">💾 Salva e next</button>
+        <button id="series-save-btn" class="btn-primary btn-admin admin-anche-telefono" style="flex:2 1 12rem;" onclick="saveSeries()" data-i18n="modal.series.save">Salva serie</button>
+      </div>
       <div id="series-save-feedback" style="display:none;margin-top:0.75rem;background:rgba(181,255,46,0.1);border:1px solid rgba(181,255,46,0.2);color:var(--accent);padding:0.6rem 1rem;border-radius:8px;font-size:0.9rem;text-align:center;"></div>
     </div>
     <!-- 🆕 v6.217 (Franco: "la form della serie sta diventando un lenzuolo infinito; cosa ne pensi
@@ -6639,6 +6657,13 @@ di tutte le serie</button>
           <div style="margin-top:0.6rem;">
             <label class="form-label">Acronimo nome</label>
             <input class="form-input" type="text" id="series-acronimo-input" placeholder="es. S1">
+          </div>
+          <!-- 🆕 v7.424 (Franco: «crea un campo nella tabella della serie, chiamato Nomi»; poi: «chiamalo "Nomi per quiz"») - le risposte che il Quiz accetta
+               alla domanda sulla serie (`_nomiSerie`) -->
+          <div style="margin-top:0.6rem;">
+            <label class="form-label">Nomi per quiz</label>
+            <textarea class="form-input" id="series-nomi-input" rows="5" style="resize:vertical;font-family:inherit;"></textarea>
+            <div class="form-hint">Uno per riga. Sono le risposte che il Quiz accetta quando chiede la serie; maiuscole, spazi e trattini non contano. Il nome della serie vale sempre.</div>
           </div>
     </div>
     <div class="form-group">
@@ -7959,7 +7984,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.423"></script>
+<script src="js/app.js?v=7.424"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7983,7 +8008,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.423'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.424'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
