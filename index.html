@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.422">
+<link rel="stylesheet" href="css/style.css?v=7.423">
 
 
 <style>
@@ -414,6 +414,12 @@
    📌 Dove il vuoto non c'è - finestre strette - non cambia niente: il contenitore vale quanto la
    casella, e la casella si stringe come prima. */
 .nav-links { flex:1 1 auto; min-width:0; }
+/* 🆕 v7.423 (Franco: «se ce ne sono che hanno meno di 30 giorni … metti un tag che faccia capire che ci sono aggiornamenti») -
+   il tag di «Blog» (`_aggiornaTagBlog`). In `::after` perché la scritta della voce la riscrive la traduzione */
+#nav-blog[data-tag] { position: relative; }
+#nav-blog[data-tag]::after { content: attr(data-tag); position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: var(--danger); color: #fff;
+  font-size: 0.6rem; font-weight: 700; line-height: 1; padding: 0.2rem 0.4rem; border-radius: 999px; pointer-events: none; white-space: nowrap; }
+@media (max-width: 860px) { #nav-blog[data-tag]::after { position: static; transform: none; display: inline-block; margin-left: 0.5rem; vertical-align: middle; font-size: 0.7rem; } }
 /* 🔄 v6.855 (Franco: «lo spazio tra la buca e l'elemento alla sua sx non è quello tra la buca e
    l'elemento alla sua dx», e poi «è come prima» sulla v6.854) - IL CENTRAGGIO DELLA v6.854 VALEVA
    SOLO DOVE AVANZA SPAZIO, e sulla finestra di Franco non ne avanza: la riga è piena, la casella si
@@ -1138,6 +1144,9 @@ body:has(#imp-linguetta[style*="flex"]) #linguette { top: 130px; }
 /* 🔄 v7.402 - sopra tutte c'è l'etichetta «Azioni rapide» (`#linguette-titolo`, 80px): tutto scende di 36px */
 #imp-linguetta { top: 116px; }
 #imp-pannello { top: 166px; }
+/* 🔄 v7.423 (Franco: «il tasto "Impersona" fallo un po' piu alto»; «è ancora troppo basso») - il tasto DENTRO la finestrella:
+   era alto 19px, col bordo grigio del browser, perché `.btn` da sola non dà misure */
+#imp-pannello .btn { padding: 0.65rem 1rem; border: none; border-radius: 8px; font-family: var(--font-ui); font-weight: 700; font-size: 0.95rem; cursor: pointer; }
 #linguette { top: 116px; }
 body:has(#imp-linguetta[style*="flex"]) #linguette { top: 166px; }
 /* 🆕 v7.120 (Franco: «una linguetta admin arancio sulla dx, chiamala "Togli macchie"») - in cima alla colonna, quindi
@@ -7950,7 +7959,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.422"></script>
+<script src="js/app.js?v=7.423"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -7974,7 +7983,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.422'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.423'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
