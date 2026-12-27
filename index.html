@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.425">
+<link rel="stylesheet" href="css/style.css?v=7.426">
 
 
 <style>
@@ -868,10 +868,25 @@ body.ling-imp #wz-linguetta { display: none !important; }
    il titolo sta subito sotto la barra, dove il Questionario mette il suo. L'id batte le regole di `.section` dei tagli
    da telefono, quindi vale per tutte le misure */
 #page-quiz .qz-sopra { padding-top: 0; }
+/* 🔄 v7.426 (Franco: «togli lo spazio che c'è tra l'inizio della pagina e il titolo») - erano i 56px di `.page`, nati per una
+   barra fissa: come nelle altre pagine, qui era solo vuoto */
+/* 🆕 v7.426 (Franco: «Il tasto "Non lo so dammi delle alternative" fallo a sfondo giallo») - il giallo del Quiz */
+#quiz-pagina .qz-aiuto { background: #ffd166; border-color: #ffd166; color: #1a1030; font-weight: 700; }
+#quiz-pagina .qz-aiuto:hover { background: #ffdf91; border-color: #ffdf91; color: #1a1030; }
+/* 🆕 v7.426 (Franco: «il simbolo del tirassegno mettilo sovrapposto alla Q di quiz») - la coda della Q resta in vista */
+.qz-q { position: relative; display: inline-block; }
+.qz-bersaglio { position: absolute; left: 50%; top: 50%; transform: translate(calc(-50% + 0.066em), calc(-50% - 0.089em)); font-size: 0.55em; line-height: 1; pointer-events: none; }   /* 📏 misurato: il cerchio del bersaglio, senza la freccetta, al centro dell'anello e largo quanto il suo vuoto (Franco: «perfettamente dentro alla Q») */
+/* 🆕 v7.426 (Franco: «la scritta Quiz Sgorbions va nel colore viola titoli») */
+#quiz-pagina > h1.titolo-pagina { color: var(--accent3) !important; }
+/* v7.426 - dal telefono titolo e versione a sinistra, «Esci» a destra, su una riga sola */
+@media (max-width: 480px) { #quiz-pagina > h1.titolo-pagina { font-size: 1.55rem !important; text-align: left; } #quiz-pagina .qz-esci { top: 0; right: 0; padding: 0.35rem 0.6rem; } }
+#page-quiz { padding-top: 0.5rem; }
 /* 🔄 v7.411 (Franco: «il titolo della pagina del Quiz lo voglio ancora più in alto e tra il titolo e il box sottostante,
    vorrei più spazio») - via gli ultimi 0.4rem sopra e l'interlinea del titolo; sotto il titolo 2rem fissi (prima
    0.6rem, poi il centraggio del riquadro) */
 #page-quiz .qz-sopra > .section-inner > #quiz-pagina > h1.titolo-pagina { line-height: 1.1; margin-bottom: 2rem !important; }
+/* 🔄 v7.426 (Franco: «c'è ancora spazio tra il titolo e il frame della domanda») - sopra la domanda e la fine basta poco */
+#page-quiz .qz-sopra > .section-inner > #quiz-pagina > h1.titolo-pagina:has(+ .qz-centro > .qz-scheda) { margin-bottom: 0.7rem !important; }
 .qz-simbolo { position: absolute; bottom: -12vh; line-height: 1; opacity: 0.45; z-index: 1; animation: qz-sale linear infinite; filter: drop-shadow(0 0 8px rgba(255,209,102,0.35)); }
 @keyframes qz-sale { 0% { transform: translateY(0) rotate(-15deg) scale(0.9); } 50% { transform: translateY(-62vh) rotate(15deg) scale(1.1); } 100% { transform: translateY(-125vh) rotate(-15deg) scale(0.9); } }
 .qz-volo { position: absolute; left: 0; z-index: 1; height: auto; opacity: 0.5; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.5); display: block; line-height: 0; }
@@ -889,6 +904,9 @@ body.ling-imp #wz-linguetta { display: none !important; }
    e titolo, e mette il benvenuto in mezzo; la classifica resta sotto, si raggiunge scorrendo. 📏 14rem a occhio */
 /* 🔄 v7.400 (Franco: «tutto il blocco tiralo un po' su») - meno alto e senza lo spazio sopra: sale di circa 4rem */
 .qz-centro { min-height: calc(100vh - 19rem); display: flex; align-items: center; justify-content: center; padding-top: 0; }
+/* 🔄 v7.426 (Franco: «tira su il box della domanda») - la domanda (e la fine) subito sotto il titolo; il benvenuto resta
+   al centro */
+.qz-centro:has(> .qz-scheda) { align-items: flex-start; }
 .qz-centro .qz-intro, .qz-centro .qz-scheda { margin: 0 auto 1.4rem; width: 100%; }   /* v7.400: anche la domanda e la fine */
 .qz-classifica { margin-left: auto; margin-right: auto; }   /* v7.400 (Franco): la classifica, sotto il benvenuto, al centro come gli altri riquadri */
 /* 🆕 v7.400 (Franco) - il benvenuto: sottotitolo, poi «Istruzioni del gioco» in grande; le righe vuote sono margini */
@@ -898,17 +916,13 @@ body.ling-imp #wz-linguetta { display: none !important; }
 .qz-inizia { margin-top: 3.2em; }
 .qz-btn-grande { font-size: 1.05rem; padding: 0.6rem 2rem; }
 .qz-testa { font-family: var(--font-ui); font-size: 0.95rem; color: var(--info); margin-bottom: 0.8rem; text-align: center; }   /* v7.400 (Franco): al centro */
-/* 🔄 v7.407 - tre colonne: il punteggio a metà dello spazio a sinistra della foto, la foto sempre in mezzo */
-.qz-foto { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 0.9rem; }
-.qz-foto .qz-foto-box { grid-column: 2; }
-.qz-punteggio { grid-column: 1; justify-self: center; text-align: center; color: var(--success, #22c55e); font-family: var(--font-ui); font-weight: 800; line-height: 1.2; padding: 0 0.3rem; }
-/* sul telefono lo spazio ai lati non basta: punteggio e foto affiancati al centro, la foto si stringe per starci */
-@media (max-width: 600px) {
-  .qz-foto { grid-template-columns: auto auto; justify-content: center; column-gap: 0.8rem; }
-  .qz-foto .qz-foto-box { grid-column: auto; }
-  .qz-foto img { max-width: calc(100vw - 10rem); }
-}
-.qz-foto img { max-width: 300px; max-height: 300px; width: auto; height: auto; border-radius: 8px; }
+/* 🔄 v7.426 (Franco: «il numero del punteggio mettiamolo sotto la foto»; «riduciamo 15% la dimensione della foto») - foto e
+   sotto il punteggio, al centro (era a sinistra della foto, v7.407); la foto da 300 a 255px */
+.qz-foto { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; margin-bottom: 0.9rem; }
+.qz-punteggio { text-align: center; color: var(--success, #22c55e); font-family: var(--font-ui); font-weight: 800; font-size: 0.95rem; line-height: 1.2; }
+.qz-punteggio-n { font-size: 1.6rem; vertical-align: -0.12em; margin-left: 0.25rem; }
+.qz-foto img { max-width: 255px; max-height: 255px; width: auto; height: auto; border-radius: 8px; }
+@media (max-width: 600px) { .qz-foto img { max-width: calc((100vw - 10rem) * 0.85); } }
 /* 🆕 v7.399 - la fascia che copre il nome stampato sulla figurina (`_nomeSullaFigurina`); 📏 18% dell'altezza, a occhio */
 .qz-foto-box { position: relative; display: inline-block; line-height: 0; }
 .qz-copri { position: absolute; left: 0; right: 0; height: 18%; background: #14161f; color: var(--accent); display: flex; align-items: center;
@@ -941,6 +955,11 @@ body.ling-imp #wz-linguetta { display: none !important; }
 .qz-casella.qz-casella-num { width: 11rem; display: block; margin-left: auto; margin-right: auto; text-align: center; }
 .qz-tasti { display: flex; flex-wrap: wrap; gap: 1.1rem 0.6rem; justify-content: center; margin-top: 0.6rem; }   /* v7.411 (Franco: «le 2 righe da 2 bottoni … separale con un po' di spazio»): fra le righe 1.1rem */
 .qz-succ { padding-left: 1.1rem; padding-right: 1.1rem; }   /* v7.411 (Franco: «"Domanda successiva" fallo un po' meno largo»): ai lati 1.1rem invece di 2 */
+/* 🆕 v7.426 (Franco: «il tasto "Non lo so, dammi delle alternative" fallo alto come gli altri due») - il suo bordo da 1,5px lo
+   faceva più alto, e dal telefono andava su due righe */
+.qz-tasti > button { white-space: nowrap; }
+.qz-tasti > .btn-secondary { padding-top: calc(0.75rem - 1.5px); padding-bottom: calc(0.75rem - 1.5px); }
+@media (max-width: 600px) { .qz-tasti > button { font-size: 1rem; padding-left: 0.9rem; padding-right: 0.9rem; } }
 .qz-msg { text-align: center; font-size: 1.05rem; margin: 0.4rem 0 0.6rem; }
 .qz-si { color: var(--success); }
 .qz-no { color: var(--danger); }
@@ -957,13 +976,10 @@ body.ling-imp #wz-linguetta { display: none !important; }
 /* 🔄 v7.408 - le alternative numeriche (numero, anno) un po' più grandi */
 #quiz-pagina .qz-opzioni-num .qz-opzione { font-size: 1.2rem; }
 /* 🆕 v7.399 - «🚪 Esci dal quiz» piccolo come «Esci dal questionario» (il colore lo dà `.wz-scritta-rossa`) */
-.qz-esci { font-size: 0.8rem; padding: 0.35rem 0.8rem; }
-.qz-tasti .qz-esci { margin-left: 2.5rem; }
-/* v7.411 (Franco: «la finestra del quiz non ha una via di uscita … come in Questionario») - in alto a destra, sulla riga
-   del titolo; dal telefono sotto il titolo, a destra */
+.qz-esci { font-size: 0.8rem; padding: 0.35rem 0.8rem; position: absolute; top: 0.2rem; right: calc(50% - 50vw + 2rem); z-index: 2; white-space: nowrap; }
+/* v7.411 (Franco: «la finestra del quiz non ha una via di uscita … come in Questionario») - in alto. 🔄 v7.426
+   (Franco: «Esci va tutto a dx»): sulla riga del titolo, al bordo destro dello schermo */
 #quiz-pagina { position: relative; }
-.qz-esci-alto { position: absolute; top: 0.2rem; right: 0; z-index: 2; }
-@media (max-width: 860px) { .qz-esci-alto { position: static; text-align: right; margin: -1.4rem 0 0.6rem; } }   /* v7.411 (Franco: «il tasto "Esci dal quiz" mettilo più a dx») */
 /* 🆕 v7.399 - l'emoticon del messaggio grande il triplo, animata da `_qzAnimaEmo`; la lacrima del 👎 */
 .qz-emo { display: inline-block; font-size: 3em; line-height: 1; vertical-align: middle; position: relative; }
 .qz-lacrima { position: absolute; left: 20%; top: 45%; width: 7px; height: 10px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #4dc3ff; opacity: 0; }
@@ -7618,9 +7634,6 @@ di tutte le serie</button>
              compone app.js insieme ai due numeri, quindi applyI18n() non deve toccarla (§5). -->
         <span id="fig-detail-nav-count" style="font-size:0.72rem;color:var(--muted);font-family:var(--font-ui);white-space:nowrap;flex-shrink:0;min-width:3.5rem;text-align:center;"></span>
         <button id="fig-detail-next-btn" onclick="navigateFigDetail(1)" class="btn-secondary btn-admin-ghost" style="padding:0.35rem 0.65rem;flex-shrink:0;" title="Next">▶</button>
-        <!-- 🆕 v7.419 (Franco: «non so se sia possibile pubblicizzare lo swipe»; scelta: scritta sotto le frecce) - la scritta
-             dello swipe: nascosta, la accende solo la regola del telefono (style.css); il testo lo scrive app.js -->
-        <span id="fig-detail-swipe-hint" class="fd-swipe-hint"></span>
       </div>
       <!-- v6.989 - la X nella terza colonna, a destra -->
       <div style="display:flex;align-items:center;gap:0.5rem;justify-self:end;grid-column:3;grid-row:1;">
@@ -7628,8 +7641,9 @@ di tutte le serie</button>
              dentro un'altra scheda, torna a quella. Il glifo e il titolo li scrive app.js
              a ogni apertura (✕ chiude, ↩ torna indietro), quindi qui restano solo i valori
              di partenza — quelli che si vedono se lo script non gira. -->
-        <!-- v7.422 (Franco) - «Togli macchie» / «Metti macchie», solo admin: testo e icona li scrive app.js (`_tastoMacchieScheda`) -->
-        <button type="button" id="fig-detail-macchie-btn" class="btn-barra-admin pieno" style="display:none;padding:0.35rem 0.65rem;white-space:nowrap;" onclick="_cliccaLinguettaMacchie()">🧽</button>
+        <!-- v7.422 (Franco) - «Togli macchie» / «Metti macchie», solo admin: testo e icona li scrive app.js (`_tastoMacchieScheda`);
+             v7.426 - vale solo per l'articolo aperto (`_macchieSchedaClic`) -->
+        <button type="button" id="fig-detail-macchie-btn" class="btn-barra-admin pieno" style="display:none;padding:0.35rem 0.65rem;white-space:nowrap;" onclick="_macchieSchedaClic()">🧽</button>
         <button id="fig-detail-close-btn" class="modal-close" onclick="chiudiSchedaFigurina()" title="Chiudi">✕</button>
         <!-- v6.566 (Franco) - IL ✕ VERO, che esce dalla catena invece di risalirla. Parte
              NASCOSTO: senza una pila da abbandonare farebbe la stessa cosa del tasto qui
@@ -7986,7 +8000,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.425"></script>
+<script src="js/app.js?v=7.426"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -8010,7 +8024,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.425'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.426'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
