@@ -3002,10 +3002,12 @@ body.qz-nascosto #classifica-quiz-wrap { display: none !important; }
   #fig-detail-modal .modal-header > .modal-title { grid-column: 1 !important; grid-row: 1 !important; }
   #fig-detail-modal .modal-header > div:nth-of-type(2) { grid-column: 2 !important; grid-row: 1 !important; }
   #fig-detail-modal .modal-header > div:nth-of-type(1) { grid-column: 1 / -1 !important; grid-row: 2 !important; justify-self: center; }
-  /* 🆕 v7.419 (Franco: «pubblicizzare lo swipe»; scelta: scritta sotto le frecce) - la riga delle frecce va a capo e la
-     scritta prende tutta la seconda riga, centrata */
-  #fig-detail-modal .modal-header > div:nth-of-type(1) { flex-wrap: wrap; justify-content: center; row-gap: 0.1rem !important; }
-  #fig-detail-modal .fd-swipe-hint { display: block; flex-basis: 100%; text-align: center; font-size: 0.7rem; color: var(--muted); font-family: var(--font-ui); }
+  /* 🔄 v7.426 (Franco: «mettila sotto la foto (sopra "mia lista")») - la scritta dello swipe (v7.419), non più sotto le frecce */
+  #fig-detail-modal .fd-swipe-hint { display: block; margin-top: 0.6rem; text-align: center; font-size: 0.75rem; color: var(--muted); font-family: var(--font-ui); }
+  /* 🆕 v7.426 (Franco: «diminuisci spazio tra foto e le due frecce di scorrimento articoli») - erano 1,5rem sotto le frecce
+     e 0,9 sopra la foto */
+  #fig-detail-modal .modal-header { margin-bottom: 0.4rem; }
+  #fig-detail-photo { margin-top: -0.4rem; }
   /* 🔄 v7.418 (Franco: «da mobile, metti prima la etichetta del campo, e sotto di essa il contenuto del campo,
      giustificato a sx» - il Commento album) - `.detail-sotto`: etichetta sopra, valore sotto a sinistra, largo tutta la
      riga (in lettura e in modifica) */
@@ -3038,7 +3040,6 @@ body.qz-nascosto #classifica-quiz-wrap { display: none !important; }
    metteva in colonne affiancate, ed era sbagliata. */
 #fig-detail-collegati:empty { display: none; }
 .fd-swipe-hint { display: none; }   /* v7.419 - la scritta dello swipe: dal PC no (la accende la regola del telefono) */
-#fig-detail-modal .fd-swipe-hint:empty { display: none; }   /* v7.419 - senza frecce app.js la svuota */
 #fig-detail-copie:empty { display: none; }   /* v7.312 - la sezione delle Copie, quando l'articolo non le ha */
 @media (min-width: 861px) {
   #fig-detail-collegati .linked-fig-barra {
