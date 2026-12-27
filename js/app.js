@@ -1,6 +1,12 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.427 - Modificati index.html (solo i numeri di versione) e js/app.js. INSERTI FUMETTI SENZA VERSIONE BASE (Franco): le due
+//          versioni sono «Inserto sigillato» e «Fumetto non sigillato», ovunque si legge la versione (`_TIPI_SENZA_BASE`,
+//          `_nomeVerTipo`). L'utente parte dai soli sigillati (`_semeVersione`); la linguetta «Mostra / Nascondi fumetti
+//          originali» accende e spegne gli altri. Filtro, legenda e griglia (a pari nome) mettono prima i sigillati. Il carosello mostra i sigillati; testata e card contano le due versioni.
+//          I dati non cambiano: il non sigillato resta l'articolo da cui partono i sigillati.
+//          Scheda in lettura: l'admin vede anche l'Ordinamento, quando è scritto (Franco; `_rigaOrdinamentoLettura`).
 // v7.426 - Modificati index.html, css/style.css e js/app.js. Definizioni delle legende in console: ci sono anche
 //          le tipologie senza serie che ammettono una versione, come i Fumetti sigillati (Franco: «si»), salvate con la
 //          chiave «tipo:<id>» (`_sezioniLegende`). La loro legenda legge quelle; senza definizione resta il solo nome, mai
@@ -33622,7 +33628,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.426';
+const JS_VERSION = 'v7.427';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -36954,6 +36960,9 @@ const _LING_VERSIONI = [
   { g: 'change',     ico: '🔁', chiavi: ['change'],                           it: 'Mostra change',           en: 'Show changes',      nascIt: 'Nascondi change',           nascEn: 'Hide changes',      corta: 'Change',     cortaEn: 'Changes' },
   { g: 'free',       ico: '🎁', chiavi: ['free'],                             it: 'Mostra omaggio',          en: 'Show free items',   nascIt: 'Nascondi omaggio',          nascEn: 'Hide free items',   corta: 'Omaggio',    cortaEn: 'Free' },
   { g: 'slim',       ico: '📏', chiavi: ['slim'],                             it: 'Mostra SLIM',             en: 'Show SLIM',         nascIt: 'Nascondi SLIM',             nascEn: 'Hide SLIM',         corta: 'SLIM',       cortaEn: 'SLIM' },
+  // 🆕 v7.427 (Franco: «La voce della linguetta chiamala "Mostra/Nascondi fumetti originali"») - solo dentro la sua tipologia
+  //    (`tipo`): altrove la base non ha una linguetta. `resta`: la versione che rimane se il filtro si svuota
+  { g: 'originali',  ico: '📖', chiavi: ['base'], tipo: 'tp_mvimmldmf0z8', resta: 'sealed', it: 'Mostra fumetti originali', en: 'Show original comic books', nascIt: 'Nascondi fumetti originali', nascEn: 'Hide original comic books', corta: 'Originali', cortaEn: 'Originals' },
 ];
 let _lvStato = null;     // { dove: 'serie' | 'rt', nascosti: Map gruppo → articoli, presenti: Set gruppi, chiavi: Set versioni, ancora }
 let _lvPortaA = null;    // l'articolo della card premuta: `renderItems` apre la sua pagina
@@ -36964,7 +36973,7 @@ function _versioniNascoste(pool, chiaveDi, accese) {
   for (const f of pool) {
     const k = chiaveDi(f);
     if (accese.has(k)) continue;
-    const L = _LING_VERSIONI.find(l => l.chiavi.includes(k));
+    const L = _LING_VERSIONI.find(l => l.chiavi.includes(k) && (!l.tipo || l.tipo === f.tipoProdotto));
     if (!L) continue;
     if (!m.has(L.g)) m.set(L.g, []);
     m.get(L.g).push(f);
@@ -36978,7 +36987,7 @@ function _statoVersioni(pool, chiaveDi, accese) {
   for (const f of pool) {
     const k = chiaveDi(f);
     chiavi.add(k);
-    const L = _LING_VERSIONI.find(l => l.chiavi.includes(k));
+    const L = _LING_VERSIONI.find(l => l.chiavi.includes(k) && (!l.tipo || l.tipo === f.tipoProdotto));
     if (L) presenti.add(L.g);
   }
   return { nascosti: _versioniNascoste(pool, chiaveDi, accese), presenti, chiavi };
@@ -37053,7 +37062,7 @@ function linguettaVersioni(g) {
 function _senzaGruppo(accese, chiaviPagina, L) {
   const nuovo = new Set(accese && accese.size ? accese : chiaviPagina);
   L.chiavi.forEach(k => nuovo.delete(k));
-  return nuovo.size ? nuovo : new Set(['base']);
+  return nuovo.size ? nuovo : new Set([L.resta || 'base']);
 }
 function nascondiVersioni(g) {
   const L = _LING_VERSIONI.find(l => l.g === g);
@@ -37857,6 +37866,7 @@ function _caroselloRighe(f, nomeSerie, mostraSerie, conSottoserie, conNumero, re
   const _conVersione = (r, dim, alt) => {
     const ch = _rtVersione(f);
     if (ch === 'base') return r;
+    if (f.tipoProdotto && typeof _nomeVerTipo === 'function' && _nomeVerTipo(f.tipoProdotto, ch)) return r;   // v7.427: qui sono tutti sigillati
     const v = _versioneDiChiave(ch);
     const riga = { t: esc(_nomeVersione(ch, currentLang === 'it' ? 'it' : 'en')), col: (v && v.colore) || 'var(--text)', dim, alt, k: 'versione' };
     const iN = r.findIndex(x => x.k === 'nome');
@@ -38056,6 +38066,9 @@ function _caroselloSenzaTipologia(sez) {
 //    - via la colonna, la chiave `ns:` e il suo controllo: i retro di una sottoserie seguono la riga della tipologia,
 //    come gli altri (era già così, perché la colonna mai salvata valeva accesa)
 function _inCaroselloPerVersione(f) {
+  // 🆕 v7.427 - senza una versione base (Inserti fumetti) gira la versione che l'utente trova accesa
+  const _sb = f && f.tipoProdotto && typeof _TIPI_SENZA_BASE !== 'undefined' ? _TIPI_SENZA_BASE[f.tipoProdotto] : null;
+  if (_sb) return !!f.img && _rtVersione(f) === _sb.seme;
   if (_eBase(f)) return true;
   if (!f.img) return false;
   return _CAROSELLI_CFG['ver:' + (f.section || 'figurines') + ':' + _rtVersione(f)] === true;
@@ -44836,7 +44849,10 @@ function _voceLegendaDi(sez, ch) {
 //    avesse messo il nome davanti da se', sarebbe uscito DOPPIO - il rischio che lui ha nominato.
 // ✅ ADESSO IL CAMPO CONTIENE LA SOLA DEFINIZIONE, e il nome lo mette la legenda, preso da dove il
 //    nome vive gia': `VERSIONI_ARTICOLO`. Una fonte sola, e niente da tenere allineato.
-function _nomeVersione(ch, lingua) {
+// 🆕 v7.427 - `tipo`: la tipologia senza serie, dove i nomi possono essere suoi (`_nomeVerTipo`)
+function _nomeVersione(ch, lingua, tipo) {
+  const suo = tipo && typeof _nomeVerTipo === 'function' ? _nomeVerTipo(tipo, ch) : null;
+  if (suo) return (lingua === 'it') ? suo.it : suo.en;
   if (ch === 'base') return (lingua === 'it') ? 'Versione base' : 'Base version';
   const v = VERSIONI_ARTICOLO.find(x => x.chiave === ch);
   return v ? ((lingua === 'it') ? v.it : v.en) : ch;
@@ -44872,7 +44888,7 @@ function renderAdminLegendeDefinizioni() {
   if (!box) return;
   const it = currentLang === 'it';
   const def = _LEGENDE_DEF || {};
-  const etichetta = ch => _nomeVersione(ch, it ? 'it' : 'en');
+  const etichetta = (ch, sez) => _nomeVersione(ch, it ? 'it' : 'en', sez && sez.startsWith('tipo:') ? sez.slice(5) : null);   // v7.427
   const sezioni = _sezioniLegende();
 
   // 🆕 v6.919 — IL SEGNAPOSTO E' LA FRASE CHE IL SITO DICE OGGI, non un invito generico.
@@ -44943,7 +44959,7 @@ function renderAdminLegendeDefinizioni() {
       + '</div>'
       + _vociLegendaDellaTDA(sez).map(ch =>
           '<div style="margin-bottom:0.6rem;">'
-          + '<div style="font-size:0.85rem;color:var(--accent);margin-bottom:0.2rem;">' + etichetta(ch) + '</div>'
+          + '<div style="font-size:0.85rem;color:var(--accent);margin-bottom:0.2rem;">' + etichetta(ch, sez) + '</div>'
           + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">'
           // ⚠️ v6.437 — NIENTE `--muted` DENTRO UNA SCHERMATA DA AMMINISTRATORE: su questo fondo
           //    quel grigio non si legge, e `prova-v6437` conta i grigi rimasti. Ci sono cascato
@@ -54981,7 +54997,9 @@ const _RAGGR_VERSIONE = {
   // mestiere e non cambia veste continua a dichiarare il mestiere vecchio.
   pieHTML: () => `<button onclick="openFilterLegendModal()" title="${currentLang === 'it' ? 'Cosa significano questi termini ?' : 'What do these terms mean?'}" style="background:none;border:none;color:var(--text);font-size:0.75rem;text-decoration:underline;cursor:pointer;padding:0;font-family:inherit;white-space:normal;text-align:right;line-height:1.25;">${currentLang === 'it' ? 'Legenda versioni' : 'Versions glossary'}</button>`,
   valoreDi: f => _chiaveTipo(f),
-  etichettaDi: val => {
+  etichettaDi: (val, tipo) => {
+    const suo = tipo ? _nomeVerTipo(tipo, val) : null;   // v7.427 - `tipo`: la tipologia senza serie aperta
+    if (suo) return (currentLang === 'it') ? suo.plurIt : suo.plurEn;
     // 🔄 v6.475 (Franco: *"la pillola «Base» etichettala «Versioni base»"*, poi al
     // SINGOLARE su sua conferma) — LA PILLOLA E LA SUA LEGENDA ORA DICONO LA STESSA
     // PAROLA. Diceva «Base» mentre la voce che la definisce diceva «Figurina set base»,
@@ -55005,7 +55023,13 @@ const _RAGGR_VERSIONE = {
     // dichiara continua a dire la sua etichetta di sempre (meccanismo della v6.372).
     return v ? ((currentLang === 'it') ? (v.filtroIt || v.it) : (v.filtroEn || v.en)) : val;
   },
-  ordina: (a, b) => _ordineVersione(a[0]) - _ordineVersione(b[0]),
+  // 🆕 v7.427 (Franco: «nel box "Filtra per versione", metti prima "Inserti sigillati"») - senza una versione base l'ordine
+  //    è quello dei nomi della tipologia (_TIPI_SENZA_BASE)
+  ordina: (a, b) => {
+    const sb = typeof _tipoProdottoCorrente !== 'undefined' && _tipoProdottoCorrente && typeof _TIPI_SENZA_BASE !== 'undefined' ? _TIPI_SENZA_BASE[_tipoProdottoCorrente] : null;
+    if (sb) { const k = Object.keys(sb.nomi); return k.indexOf(a[0]) - k.indexOf(b[0]); }
+    return _ordineVersione(a[0]) - _ordineVersione(b[0]);
+  },
   // 🆕 v6.357 (Franco) - QUESTO RIQUADRO STA SU UNA RIGA SOLA, e la bandierina sta qui invece che
   // nel pannello per una ragione precisa: e' vera di QUESTO riquadro e falsa degli altri.
   // Le pillole della versione sono al massimo SEI e il numero non puo' crescere - vengono da
@@ -55374,8 +55398,8 @@ const _puoEsserePartenza = chiave =>
 // parole per la stessa cosa, nella stessa finestra, a cinque centimetri l'una dall'altra.
 // ✅ Nessuna stringa nuova: è un ripiego in più, non una copia. Le altre quattro versioni
 // non dichiarano `titoloIt` e continuano a dire quello che dicevano.
-function _labelVersione(chiave) {
-  const v = _versioneDiChiave(chiave);
+function _labelVersione(chiave, tipo) {
+  const v = (tipo && _nomeVerTipo(tipo, chiave)) || _versioneDiChiave(chiave);   // v7.427: + tipologia senza serie
   const testo = v ? (currentLang === 'it' ? (v.titoloIt || v.it) : (v.titoloEn || v.en)) : chiave;
   const col = (v && v.colore) || 'var(--text)';
   return '<span class="detail-label" style="color:' + col + ';">' + esc(testo) + '</span>';
@@ -59548,7 +59572,11 @@ function tipoProdottoCardHTML(t, tutti) {
   // 🆕 v6.484 - la stessa domanda della gemella, con i nomi di qui. Le due card sono
   // state unificate dalla v6.474: se una impara la regola e l'altra no, tornano a
   // divergere - ed e' esattamente cio' che quella release voleva impedire.
-  const desc = _descArticoliBase(quanti, quanti === suoi.length);
+  // 🆕 v7.427 - senza una versione base si contano gli articoli che l'utente trova accesi, col loro nome
+  const _sb = typeof _TIPI_SENZA_BASE !== 'undefined' ? _TIPI_SENZA_BASE[t.id] : null;
+  const _nSb = _sb ? suoi.filter(f => _chiaveTipo(f) === _sb.seme).length : 0, _vSb = _sb && _sb.nomi[_sb.seme];
+  const desc = _sb ? _nSb + ' ' + (l => l.charAt(0).toLowerCase() + l.slice(1))(currentLang === 'it' ? (_nSb === 1 ? _vSb.it : _vSb.plurIt) : (_nSb === 1 ? _vSb.en : _vSb.plurEn))
+    : _descArticoliBase(quanti, quanti === suoi.length);
   const _url = _fotoBoxUrl(t.id);   // v6.145
   const _foto = _url
     ? '<img src="' + cloudinaryUrl(_url, 'w_400,h_400,c_fit,q_auto,f_auto') +
@@ -61409,7 +61437,7 @@ function renderCatalogSearch(q) {
                 //    differenza si vede tutta su una spilla errore di stampa, che prima taceva e
                 //    adesso parla.
                 const mostraVersione = !_soloNomeENumero && sec !== 'retros'
-                  && (_chiaveTipo(f) !== 'base' || sec === 'figurines');
+                  && (_chiaveTipo(f) !== 'base' || sec === 'figurines' || !!(f.tipoProdotto && _nomeVerTipo(f.tipoProdotto, 'base')));   // v7.427
                 // v6.103 (Franco) - IL TIPO TORNA NEI RISULTATI, per i soli Change ed errori di stampa.
                 // Era stato tolto con la nota "il tipo e' gia' in fondo al Nome completo, ripeterlo
                 // era la stessa parola due volte". Vero per i RETRO, che qui mostrano
@@ -62302,7 +62330,8 @@ function _badgeNuovo(f) {
 //    articolo è un eds, … "ERRORE:"») - l'etichetta della riga TIPOLOGIA sulla card, per versione; le altre restano «TIPOLOGIA»
 const _ETICHETTA_TIPO_CARD = { change: 'CHANGE', printError: 'ERRORE' };
 function _badgeVersioneHTML(f, sez) {
-  const _vBadge = _versioneDiChiave(_chiaveTipo(f));
+  const _vBadge = (f && f.tipoProdotto && typeof _nomeVerTipo === 'function' && _nomeVerTipo(f.tipoProdotto, _chiaveTipo(f)))   // v7.427
+    || _versioneDiChiave(_chiaveTipo(f));
   if (!_vBadge) return '';
   if ((_vBadge.chiave === 'variation' || _vBadge.chiave === 'unofficialVariation') && sez !== 'figurines') return '';
   const _codaLatoBadge = _latoErroreStampaTesto(f);
@@ -64783,7 +64812,15 @@ function renderSeriesMeta(s) {
     //    del nome della tda, sempre») - il nome sta già a sinistra nell'hub e nella testata dentro la sezione: accanto al
     //    numero non si scrive più, per nessuna tipologia (era la v7.013 per le sole Figurine per album)
     const _nomeNum = '';
-    if (g.base.length) m.push(colonna(BULLET, g.base,
+    // 🆕 v7.427 - senza una versione base (Inserti fumetti) una riga per versione, ognuna col suo nome
+    const _senzaBase = typeof _tipoProdottoCorrente !== 'undefined' && _tipoProdottoCorrente && typeof _TIPI_SENZA_BASE !== 'undefined'
+      ? _TIPI_SENZA_BASE[_tipoProdottoCorrente] : null;
+    if (_senzaBase) Object.keys(_senzaBase.nomi).forEach(ch => {
+      const n = _senzaBase.nomi[ch], suoi = g.items.filter(f => _chiaveTipo(f) === ch);
+      const testo = suoi.length === 1 ? (it ? n.it : n.en) : (it ? n.plurIt : n.plurEn);
+      if (suoi.length) m.push(colonna(BULLET, suoi, testo.charAt(0).toLowerCase() + testo.slice(1), false, false, n.colore));
+    });
+    else if (g.base.length) m.push(colonna(BULLET, g.base,
       (_altreVersioni
         // 🔄 v6.907 (Franco: «nelle numeriche della pagina della serie, il primo numero e' sempre
         //    "N TDA set base" - esempio: 160 Figurine con retro set base - mettiamo solo N set
@@ -69985,6 +70022,8 @@ function _controllaVersioniMultiple(f) {
 // errori). Non e' una sfumatura di stile: e' la ragione per cui i due punti non potevano usare la
 // stessa riga di codice prima che questa funzione esistesse.
 function _etichettaTipo(f, conBase) {
+  const suo = f && f.tipoProdotto ? _nomeVerTipo(f.tipoProdotto, _chiaveTipo(f)) : null;   // v7.427
+  if (suo) return currentLang === 'it' ? suo.it : suo.en;
   const v = _versioneDiChiave(_chiaveTipo(f));
   if (!v) return conBase ? 'Base' : '';
   return currentLang === 'it' ? v.it : v.en;
@@ -69993,6 +70032,7 @@ function _etichettaTipo(f, conBase) {
 // La forma BREVE, dove lo spazio e' poco (l'anteprima allinea-figli). Se una versione non ne
 // dichiara una si usa quella lunga: meglio una parola in piu' di una cella vuota.
 function _etichettaTipoBreve(f) {
+  if (f && f.tipoProdotto && _nomeVerTipo(f.tipoProdotto, 'base')) return _etichettaTipo(f, true);   // v7.427
   const v = _versioneDiChiave(_chiaveTipo(f));
   if (!v) return '';
   return currentLang === 'it' ? (v.itBreve || v.it) : (v.enBreve || v.en);
@@ -70487,6 +70527,7 @@ function _voceLegendaServe(k, sez) {
 //    figurine con retro. I retro tengono il loro elenco, che porta anche la «non standard». Un tipo senza serie usa le sue.
 function _vociLegendaAperta(sez, tipo) {
   if (sez === 'retros') return _VOCI_LEGENDA.retros;
+  if (tipo && typeof _TIPI_SENZA_BASE !== 'undefined' && _TIPI_SENZA_BASE[tipo]) return Object.keys(_TIPI_SENZA_BASE[tipo].nomi);   // v7.427: stesso ordine del filtro
   if (tipo) return ['base'].concat(_versioniDelTipo(tipo));
   return _vociLegendaDellaTDA(currentSection || 'figurines');
 }
@@ -70550,7 +70591,7 @@ function openFilterLegendModal() {
     //    da `VERSIONI_ARTICOLO`, che e' dove il nome vive.
     // 📌 La riga a schermo resta identica a com'era: nome in grassetto, due punti, definizione.
     if (_suo) {
-      const _nome = _nomeVersione(_VERSIONE_DI_VOCE_LEGENDA[k] || k, currentLang === 'it' ? 'it' : 'en');
+      const _nome = _nomeVersione(_VERSIONE_DI_VOCE_LEGENDA[k] || k, currentLang === 'it' ? 'it' : 'en', _tipoAperto);
       return `<li style="--legenda-colore:${col};"><strong>${_nome}</strong>: ${_suo}</li>`;
     }
     // v7.425 - sigillata, e slim fuori dai retro: nel dizionario una frase non c'è. Il suggerimento del badge se c'è, se no il
@@ -70559,7 +70600,7 @@ function openFilterLegendModal() {
     if (_tipoAperto || !_VOCI_LEGENDA[sez].includes(k)) {
       const _v = VERSIONI_ARTICOLO.find(x => x.chiave === k) || {}, _it = currentLang === 'it';
       const _hint = !_tipoAperto && sez === 'figurines' && currentSection === 'figurines' ? (_it ? _v.hintBadgeIt : _v.hintBadgeEn) : '';
-      return `<li style="--legenda-colore:${col};"><strong>${_nomeVersione(k, _it ? 'it' : 'en')}</strong>${_hint ? ': ' + _hint : ''}</li>`;
+      return `<li style="--legenda-colore:${col};"><strong>${_nomeVersione(k, _it ? 'it' : 'en', _tipoAperto)}</strong>${_hint ? ': ' + _hint : ''}</li>`;
     }
     return `<li data-i18n-html="${chiave}" style="--legenda-colore:${col};">${t(chiave)}</li>`;
   }).join('');
@@ -71829,7 +71870,7 @@ function _cfgRaggr(v) {
     // costruisce sopra credendo che il progetto quella distinzione la faccia. È la regola
     // della v6.393 sul codice irraggiungibile, e la famiglia dei «valori vecchi che
     // restano in giro» del §COLORI.
-    label: val => (v.etichettaDi ? v.etichettaDi(val) : _raggrLabel(val)),
+    label: val => (v.etichettaDi ? v.etichettaDi(val, typeof _tipoProdottoCorrente !== 'undefined' ? _tipoProdottoCorrente : null) : _raggrLabel(val)),   // v7.427: + tipologia
     // 🆕 v6.266 - `setter` e `adder` sono FUNZIONI dell'indice e restituiscono la chiamata intera.
     // Prima erano il NOME di una funzione globale e il pannello ci appiccicava `(i)`: con quella
     // forma ogni versione avrebbe voluto quattro funzioni globali scritte a mano col suo nome
@@ -73233,6 +73274,11 @@ function _semeVersione(section) {
   //    articoli, come default, nelle ricerche») - chi la accende parte da tutto, come l'admin
   if (currentUser?.vistaEsperta) return new Set();
   const g = tipiPresenti(currentSeriesId, section || currentSection || 'figurines');
+  // 🆕 v7.427 - negli Inserti fumetti si parte dai sigillati (`_TIPI_SENZA_BASE`), se ce n'è almeno uno
+  if (typeof _tipoProdottoCorrente !== 'undefined' && _tipoProdottoCorrente && _TIPI_SENZA_BASE[_tipoProdottoCorrente]) {
+    const seme = _TIPI_SENZA_BASE[_tipoProdottoCorrente].seme;
+    return g.items.some(f => f.tipoProdotto === _tipoProdottoCorrente && _chiaveTipo(f) === seme) ? new Set([seme]) : new Set();
+  }
   // ⚠️ SOLO SE LE BASI CI SONO. Seminare un valore che in questa sezione non esiste vorrebbe dire
   // aprire su una griglia vuota, e la pillola per rimediare non ci sarebbe nemmeno - il riquadro
   // disegna le pillole che i dati contengono (v5.711). E' il gemello del ripiego che
@@ -77295,7 +77341,8 @@ function _brACapoRetro(pezzi, i, inRiga, c, idx) {
 //    esempio: CHANGE: MOSCA ROSSA») - il nome della versione (`_versioneDiChiave`) in maiuscolo e, dove la versione ha un
 //    tipo (`valoreDi`: change, omaggio, errore di stampa…), «: » e il tipo; la base niente
 function _brVersioneTesto(f) {
-  const v = f && _versioneDiChiave(_chiaveTipo(f));
+  const v = f && ((f.tipoProdotto && typeof _nomeVerTipo === 'function' && _nomeVerTipo(f.tipoProdotto, _chiaveTipo(f)))   // v7.427
+    || _versioneDiChiave(_chiaveTipo(f)));
   if (!v) return '';
   let val = '';
   // senza `valoreDi` (l'errore di stampa) il campo del tipo, se la versione ne ha uno
@@ -85191,6 +85238,9 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
   if (currentUser?.isAdmin && f.daTrovare && (f.section || 'figurines') === 'figurines') rows.push('<div class="detail-row"><span class="detail-label">' + (currentLang === 'it' ? 'Da trovare' : 'To be found') + '</span><span class="detail-value" style="color:var(--warn);">' + (currentLang === 'it' ? 'Sì' : 'Yes') + '</span></div>');
 
 
+  // 🆕 v7.427 (Franco: «Il campo Ordinamento della form di un articolo, l'admin deve vederlo anche in sola lettura, quando è
+  //    popolato») - nello stesso punto della scheda in modifica
+  rows.push(_rigaOrdinamentoLettura(f));
   // 🔄 v7.387 - qui stava la Rarità: è scesa prima della Descrizione, come in modifica (vedi lì)
 
   // Da vendere: spostato nel tab Ebay, vedi sotto
@@ -86003,6 +86053,25 @@ function _eProdottoExtraSerie(f) {
 //    spuntate nel tab «Versioni» della tipologia (`versioni`, chiavi del descrittore). Le altre restano spente.
 // 🔄 v7.203, stessa release - la spunta stava nella finestra della tipologia; per scelta di Franco («la B») sta nella
 //    tabella della console, riga «tipo:<id>» di `settings/versioniTDA`
+// 🆕 v7.427 (Franco, sugli Inserti fumetti: «è meglio dire proprio che non esiste una versione base di nulla»; «le tdv sono
+//    due: Fumetto sigillato, Fumetto non sigillato»; «lo user standard ha il filtro impostato in modo che non vede anche i
+//    fumetti non sigillati»; poi «la definizione non deve riguardare il fumetto ma l'inserto»: «Inserto sigillato») - LE
+//    TIPOLOGIE SENZA UNA VERSIONE BASE. L'articolo Sgorbions è l'inserto, venduto col fumetto
+//    sigillato; il fumetto non sigillato è l'originale e resta la partenza dei sigillati («fa da parent»): nei dati è la
+//    'base' di sempre, cambiano il nome a schermo e il filtro. `seme` = la versione che l'utente trova accesa.
+// 📌 Il sigillato non porta il badge (Franco: «di fatto lui è la versione base»): `badgeIt` / `badgeEn` vuoti.
+const _TIPI_SENZA_BASE = {
+  tp_mvimmldmf0z8: { seme: 'sealed', nomi: {
+    sealed: { it: 'Inserto sigillato', en: 'Sealed add-on', plurIt: 'Inserti sigillati', plurEn: 'Sealed add-ons',
+              badgeIt: '', badgeEn: '', badge: 'fig-badge-sealed', colore: 'var(--type-sealed)' },
+    base:   { it: 'Fumetto non sigillato', en: 'Unsealed comic book', plurIt: 'Fumetti non sigillati', plurEn: 'Unsealed comic books',
+              badgeIt: 'Fumetto<br>non sigillato', badgeEn: 'Unsealed<br>comic book', badge: 'fig-badge-base', colore: 'var(--type-base)' } } }
+};
+// i nomi di una versione dentro quella tipologia; null = valgono i nomi di sempre
+function _nomeVerTipo(idTipo, chiave) {
+  const t = idTipo ? _TIPI_SENZA_BASE[idTipo] : null;
+  return (t && t.nomi[chiave]) || null;
+}
 function _versioniDelTipo(idTipo) {
   const v = _VERSIONI_TDA_CFG['tipo:' + idTipo];
   return Array.isArray(v) ? v : [];
@@ -86109,7 +86178,11 @@ const CAMPI_ORDINAMENTO_TIPO = {
   creazione:   { etichetta: 'Creazione',   num: true,  val: f => (_dataCreazione(f) || 0) },
   // 🆕 v7.207 (Franco: per i Fumetti sigillati «nome, versione (prima le base, poi le sigillate)») - la base, poi le
   //    versioni nell'ordine in cui le elenca il sito (`_ordineVersione`, lo stesso dei filtri per versione)
-  versione:    { etichetta: 'Versione',    num: true,  val: f => _ordineVersione(_chiaveTipo(f)) + 1 }
+  versione:    { etichetta: 'Versione',    num: true,  val: f => {
+    // 🆕 v7.427 (Franco: «nella griglia mostra prima gli inserti sigillati») - l'ordine dei nomi della tipologia, come nel filtro
+    const sb = f && f.tipoProdotto && typeof _TIPI_SENZA_BASE !== 'undefined' ? _TIPI_SENZA_BASE[f.tipoProdotto] : null;
+    return sb ? Object.keys(sb.nomi).indexOf(_chiaveTipo(f)) : _ordineVersione(_chiaveTipo(f)) + 1;
+  } }
 };
 
 // Spezza la stringa in passi. Torna anche gli SCONOSCIUTI, invece di scartarli: chi salva deve
@@ -86987,10 +87060,17 @@ function _corniceErroreStampaHTML(dentro, tipo) {
   return '<div style="position:relative;border:2px solid var(--type-printerror);border-radius:10px;padding:6px;">' + eti + dentro + '</div>';
 }
 
+// 🆕 v7.427 - la riga «Ordinamento» in lettura: solo admin, solo dove il campo è un ordinamento (`_numeroEOrdinamento`) e scritto
+function _rigaOrdinamentoLettura(f) {
+  if (!currentUser?.isAdmin || !f || !_numeroEOrdinamento(f.section) || _haLettera(f.section)) return '';
+  const n = String(f.number ?? '').trim();
+  return n ? '<div class="detail-row"><span class="detail-label">' + (currentLang === 'it' ? 'Ordinamento' : 'Sort order') + '</span><span class="detail-value">' + esc(n) + '</span></div>' : '';
+}
 function _titoloSchedaHTML(f, nomeVisualizzato) {
   const tipo = _titoloTipoScheda(f);
   const nome = (_haNumero(f) && (f.number || f.lettera)) ? (_numeroAschermo(f) + ' - ' + nomeVisualizzato) : nomeVisualizzato;   // v7.198
-  const _v = _eBase(f) ? null : _versioneDiChiave(_chiaveTipo(f));
+  const _v = (f.tipoProdotto && typeof _nomeVerTipo === 'function' && _nomeVerTipo(f.tipoProdotto, _chiaveTipo(f)))   // v7.427
+    || (_eBase(f) ? null : _versioneDiChiave(_chiaveTipo(f)));
   const _coda = _v
     ? ' - <span style="color:' + (_v.colore || 'var(--text)') + ';">'
       // 🆕 v6.372 - se la versione dichiara un'etichetta PER IL TITOLO si usa quella, se no la sua
@@ -87653,6 +87733,8 @@ function buildLinkedFiguresTabsHTML(baseId) {
   // che guarda `retroId` e non `baseFigurineId`. Metterlo nell'elenco vorrebbe dire dire il falso
   // sulla natura di quel legame.
   const _etichettaVersione = v => {
+    const _suo = typeof _self !== 'undefined' && _self && _self.tipoProdotto && typeof _nomeVerTipo === 'function' ? _nomeVerTipo(_self.tipoProdotto, v.chiave) : null;   // v7.427
+    if (_suo) return currentLang === 'it' ? _suo.plurIt : _suo.plurEn;
     // Il plurale, che e' cio' che serve al titolo di un tab. `pluraleIt` ce l'hanno solo tre delle
     // cinque versioni; per le altre due `esportaIt` e' gia' al plurale. Nessuna delle due chiavi
     // nasce per questo posto, ma sono i plurali che il sito ha gia' deciso — inventarne di nuovi
@@ -87977,6 +88059,8 @@ function buildLinkedFiguresTabsHTML(baseId) {
         const retroFig = item.retroId ? allFigs.find(x => x.id === item.retroId) : null;
         label = retroFig
           ? _retroNomeCompletoSenzaSottonome(retroFig, allFigs) /* v6.030 */
+          // 🆕 v7.427 (Franco: «correggi la scritta nel tab») - solo le figurine portano un retro: per gli altri articoli il nome
+          : (item.section || 'figurines') !== 'figurines' ? (item.name || item.fullName || '')
           : (currentLang === 'it' ? 'Nessun Retro collegato' : 'No Retro linked');
         const _sotto = retroFig ? _retroSottonome(retroFig, allFigs) : '';
         if (_sotto) labelExtra = `<div style="font-size:0.78rem;color:var(--info);margin-top:1px;">${esc(_sotto)}</div>`;
@@ -91108,7 +91192,7 @@ function switchToEditMode(figId) {
         //    e cosa NON e'. «NOTA:» lo dichiara prima che lo si legga col piede sbagliato.
         //    ⚠️ In inglese «NOTE:»: «NOTA» in mezzo a una frase inglese sarebbe un refuso, e i
         //    refusi si notano piu' della nota.
-        (currentLang==='it'?'NOTA: decide solo la posizione in griglia; non si vede da nessuna parte':'NOTE: only sets the position in the grid; not shown anywhere') + '</span>' : '') +
+        (currentLang==='it'?'NOTA: decide solo la posizione in griglia; gli utenti non lo vedono':'NOTE: only sets the position in the grid; users do not see it') + '</span>' : '') +
     // La casella "Non ha numero" resta SEMPRE nel DOM, anche dove non si mostra: il salvataggio la
     // legge (`fe-no-number`), e se non la trova scrive `false`. Toglierla avrebbe azzerato il flag
     // in silenzio al primo salvataggio, che e' il modo peggiore di perdere un dato.
@@ -91186,7 +91270,7 @@ function switchToEditMode(figId) {
     _vc.printError = '<div class="detail-row">' + _labelVersione('printError') + '<span class="detail-value"><input type="checkbox" id="fe-is-printerror" onchange="toggleFeBaseFigurineGroup(\'fe-is-printerror\');_feRifaiFacceErrore()" ' + (f.isPrintError?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
     // 🆕 v7.078 - la Versione sigillata (solo album). 🔄 v7.082: ultima, dopo l'errore di stampa, come nel descrittore
     if (_versioneAmmessa('sealed', f, figSeries))
-    _vc.sealed = '<div class="detail-row">' + _labelVersione('sealed') + '<span class="detail-value"><input type="checkbox" id="fe-is-sealed" onchange="toggleFeBaseFigurineGroup(\'fe-is-sealed\')" ' + (f.isSealed?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
+    _vc.sealed = '<div class="detail-row">' + _labelVersione('sealed', f.tipoProdotto) + '<span class="detail-value"><input type="checkbox" id="fe-is-sealed" onchange="toggleFeBaseFigurineGroup(\'fe-is-sealed\')" ' + (f.isSealed?'checked':'') + ' style="width:18px;height:18px;cursor:pointer;"></span></div>';
     // 🆕 v7.263 - la Slim (figurine con retro e retro), ultima come nel descrittore
     if (_versioneAmmessa('slim', f, figSeries))
     // 🔄 v7.399 (Franco: «la spunta sulle fcr … non deve essere editabile; in quanto è il retro (slim) a determinare il fatto
