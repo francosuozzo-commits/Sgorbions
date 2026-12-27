@@ -1,6 +1,26 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.426 - Modificati index.html, css/style.css e js/app.js. Definizioni delle legende in console: ci sono anche
+//          le tipologie senza serie che ammettono una versione, come i Fumetti sigillati (Franco: «si»), salvate con la
+//          chiave «tipo:<id>» (`_sezioniLegende`). La loro legenda legge quelle; senza definizione resta il solo nome, mai
+//          una frase che parla di figurine.
+//          Collage dal sito: se gli articoli di quella tipologia stanno tutti in una sottoserie sola, «Quale sottoserie ?» non
+//          si chiede (Franco; `_collageSottoserieDellaSerie`).
+//          «Togli / Metti macchie» nella scheda è usa e getta (Franco): vale per l'articolo aperto, poi torna l'impostazione di
+//          prima (`_macchieSchedaClic`, `_macchieSchedaFine`). La linguetta resta la scelta che dura.
+//          Scheda dal telefono (Franco), anche css/style.css: «↔ swipe per cambiare articolo» sta sotto la foto, sopra *Mia
+//          lista*; meno spazio sotto le due frecce.
+//          Ricerca dei personaggi (Franco): «Filtri admin» confluisce in «Filtri aggiuntivi», con gli interruttori arancio;
+//          «Personaggi senza Figurine / …» diventa «Senza Figurine / …». Nelle card le foto sono tutte alte uguali e in cima,
+//          anche accanto a un nome su due righe (`_cardPersonaggioHTML`).
+//          Quiz (Franco): foto più piccola del 15%; il punteggio sotto la foto, e mai sotto lo zero (`_qzEsito`); «Esci dal
+//          quiz» diventa «Esci» e resta solo in alto (via `_qzTastoEsci`); via lo spazio sopra il titolo; «Non lo so, dammi
+//          delle alternative» alto come gli altri due tasti; in testa «Domanda 1 di 30 (Vale 3 punti)»;
+//          la domanda sull'anno accetta anche le due cifre, «90» per 1990 (`_qzGiusta`); «Domanda
+//          successiva» diventa «Prossima domanda»; nel titolo il tirassegno sta sulla Q di «Quiz», con la coda in vista (`.qz-q`),
+//          e «Esci» sta sulla riga del titolo, tutto a destra, e il riquadro della domanda sale; titolo nel viola dei titoli; il
+//          numero non si chiede per le figurine con retro a 2 o 4 vignette, che ne hanno 2 o 4 (`_qzRisposta`); «Non lo so, dammi delle alternative» a sfondo giallo (`.qz-aiuto`).
 // v7.425 - Modificati index.html e js/app.js. Finestra della copia: «Finale (prezzo annuncio)» diventa «Finale (da annunci)»
 //          (Franco); il campo resta in sola lettura.
 //          Legenda delle versioni, tre correzioni (Franco): le voci sono le versioni ammesse dalla tipologia aperta, quindi
@@ -33602,7 +33622,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.425';
+const JS_VERSION = 'v7.426';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -34070,6 +34090,8 @@ async function _apCaricaPulite() {
   catch (e) { _apStato = 'errore'; console.warn('foto_pulite', e && e.message); return 0; }
 }
 function _apRidisegna() {
+  // v7.426 - le pulite chieste dalla scheda (`_macchieSchedaClic`) riguardano lei sola: la pagina sotto non si tocca
+  if (typeof _macchiePrima !== 'undefined' && _macchiePrima !== null) { _rifaiFotoScheda(); return; }
   const inVista = id => { const el = document.getElementById(id); return !!(el && el.parentElement && el.parentElement.getClientRects().length); };
   [['home-carosello-sez', () => renderCarosello()], ['serie-carosello-sez', () => renderCaroselloSerie()],
    ['prodotto-carosello-sez', () => renderCaroselloProdotto()], ['sezione-carosello-sez', () => renderCaroselloSezione()]]
@@ -44791,6 +44813,15 @@ function _vociLegendaDellaTDA(sez) {
 // ⚠️ LA MAIUSCOLA LA FA `_maiuscola`, NON DUE RIGHE SCRITTE QUI. Erano sei copie a mano quando la
 //    v6.711 le ha raccolte in una funzione, e `prova-v6711` le CONTA: scrivendo la settima si e'
 //    accesa al primo giro, che e' esattamente il suo mestiere.
+// 🆕 v7.426 (Franco: «si», al campo per i Fumetti sigillati) - LE TIPOLOGIE CHE HANNO UNA LEGENDA DA SCRIVERE: quelle delle
+//    serie e quelle senza serie («tipo:<id>», la stessa chiave della tabella delle versioni), se ammettono almeno una versione.
+function _sezioniLegende() {
+  return Object.keys(VERSIONI_PER_TDA).concat(_tipiProdotto().map(tp => 'tipo:' + tp.id)).filter(s => _vociLegendaDellaTDA(s).length > 1);
+}
+function _nomeSezioneLegenda(sez) {
+  if (!sez.startsWith('tipo:')) return getSectionLabel(sez);
+  return esc(_nomeTipo(_tipiProdotto().find(tp => 'tipo:' + tp.id === sez)) || sez);
+}
 function _voceLegendaDi(sez, ch) {
   return (sez === 'retros') ? ('retro' + _maiuscola(ch)) : ch;
 }
@@ -44815,6 +44846,7 @@ function _nomeVersione(ch, lingua) {
 // riscrive. ⚠️ Il taglio si fa sul `</strong>:` del dizionario, non sul primo «:» che capita -
 // dentro una definizione i due punti ci possono stare, e taglierebbero nel mezzo di una frase.
 function _fraseLegendaOggi(sez, ch) {
+  if (sez.startsWith('tipo:')) return { it: '', en: '' };   // v7.426: le frasi del dizionario parlano di figurine
   const k = 'items.filterLegend.' + _voceLegendaDi(sez, ch);
   const _soloDef = t2 => {
     const s = t2 || '';
@@ -44841,7 +44873,7 @@ function renderAdminLegendeDefinizioni() {
   const it = currentLang === 'it';
   const def = _LEGENDE_DEF || {};
   const etichetta = ch => _nomeVersione(ch, it ? 'it' : 'en');
-  const sezioni = Object.keys(VERSIONI_PER_TDA).filter(s => _vociLegendaDellaTDA(s).length > 1);
+  const sezioni = _sezioniLegende();
 
   // 🆕 v6.919 — IL SEGNAPOSTO E' LA FRASE CHE IL SITO DICE OGGI, non un invito generico.
   // 📌 Cosi' Franco legge quello che c'e' e scrive solo dove e' sbagliato: sugli Album la
@@ -44893,20 +44925,21 @@ function renderAdminLegendeDefinizioni() {
       + 'style="font-size:0.88rem;padding:4px 8px;border-radius:6px;border:1px solid var(--border);'
       + 'background:var(--bg2);color:var(--text);">'
       + sezioni.map((sez, i) => '<option value="' + sez + '"' + (i === 0 ? ' selected' : '') + '>'
-          + getSectionLabel(sez) + '</option>').join('')
+          + _nomeSezioneLegenda(sez) + '</option>').join('')
       + '</select></div>' +
     sezioni.map((sez, i) =>
       '<div class="legdef-tda" id="legdef-blocco-' + sez + '"'
       + (i === 0 ? '' : ' style="display:none;"') + '>'
       + '<div style="margin-bottom:1.1rem;border:1px solid var(--border);border-radius:10px;padding:0.7rem 0.9rem;">'
       + '<div style="display:flex;align-items:center;gap:0.8rem;flex-wrap:wrap;margin-bottom:0.5rem;">'
-      + '<span style="font-weight:700;color:var(--accent3);">' + getSectionLabel(sez) + '</span>'
+      + '<span style="font-weight:700;color:var(--accent3);">' + _nomeSezioneLegenda(sez) + '</span>'
       // 🆕 v6.919 — il pulsante che porta dentro i campi le frasi di oggi, per questa tipologia.
       // 📌 E' un GESTO di Franco, non un effetto del primo salvataggio: finche' non lo preme, le
       //    frasi restano quelle del dizionario e continuano a valere anche se domani cambiano.
-      + '<button class="btn-admin" onclick="legendeCopiaFrasiDiOggi(\'' + sez + '\')" '
+      // v7.426 - non per le tipologie senza serie: una frase di oggi non ce l'hanno
+      + (sez.startsWith('tipo:') ? '' : '<button class="btn-admin" onclick="legendeCopiaFrasiDiOggi(\'' + sez + '\')" '
       + 'style="font-size:0.75rem;padding:2px 8px;">'
-      + (it ? '✍️ parti dalle frasi di oggi' : '✍️ start from today’s sentences') + '</button>'
+      + (it ? '✍️ parti dalle frasi di oggi' : '✍️ start from today’s sentences') + '</button>')
       + '</div>'
       + _vociLegendaDellaTDA(sez).map(ch =>
           '<div style="margin-bottom:0.6rem;">'
@@ -44977,6 +45010,15 @@ async function salvaLegendeDefinizioni() {
     const vIt = (document.getElementById('legdef-' + sez + '-' + ch + '-it')?.value || '').trim();
     const vEn = (document.getElementById('legdef-' + sez + '-' + ch + '-en')?.value || '').trim();
     if (vIt || vEn) voci[sez + '.' + ch] = { it: vIt, en: vEn };
+  }));
+  // 🆕 v7.426 - e le tipologie senza serie. 🔴 Il loro elenco arriva dalla rete: se il campo in pagina non c'è (elenco non
+  //    ancora arrivato, versione spenta in console) resta la definizione salvata, o un salvataggio la cancellerebbe.
+  Object.keys(_LEGENDE_DEF || {}).filter(k => k.startsWith('tipo:')).forEach(k => { voci[k] = _LEGENDE_DEF[k]; });
+  _sezioniLegende().filter(sez => sez.startsWith('tipo:')).forEach(sez => _vociLegendaDellaTDA(sez).forEach(ch => {
+    const elIt = document.getElementById('legdef-' + sez + '-' + ch + '-it'), elEn = document.getElementById('legdef-' + sez + '-' + ch + '-en');
+    if (!elIt || !elEn) return;
+    const vIt = elIt.value.trim(), vEn = elEn.value.trim();
+    if (vIt || vEn) voci[sez + '.' + ch] = { it: vIt, en: vEn }; else delete voci[sez + '.' + ch];
   }));
   try {
     await fsSave('settings', { id: 'legende', voci });
@@ -46399,6 +46441,9 @@ function _collageSottoserieDellaSerie(sid, sez) {
   const art = _collageArticoliDellaSerie(sid).filter(f => (f.section || 'figurines') === sez);
   const voci = _sottoserieUsate(serie, art);
   if (!voci.some(v => v)) return '';
+  // 🔄 v7.426 (Franco: «se per quella tipologia di Articolo c'è una sola sotto serie non mi deve chiedere la sottoserie») -
+  //    una voce sola non è una domanda. Dalla card di una sottoserie resta: è già puntata su di lei
+  if (voci.length < 2 && !_collageBoxDest) return '';
   const conti = {};
   art.forEach(f => { const k = String(f.subseries || '').trim(); conti[k] = (conti[k] || 0) + 1; });
   return '<option value="">' + (it ? '— scegli —' : '— choose —') + '</option>' +
@@ -57007,26 +57052,25 @@ function renderCatalogPersonaggi(grid) {
     //    blu dei filtri della ricerca di sezione.
     + '<div id="personaggi-filtri-agg" style="position:relative;margin-top:1.15rem;background:var(--card);border:1px solid rgba(255,255,255,0.6);border-radius:var(--radius-lg);padding:0.95rem 0.9rem 0.8rem;">'   // v7.000: id per la barra
     + '<div style="' + _etichettaBordo + '">' + (it ? 'Filtri aggiuntivi' : 'More filters') + '</div>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:0.6rem 1.4rem;">'
     + '<label style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer;font-size:0.9rem;color:var(--text);">'
     + '<button type="button" class="toggle-btn-blue ' + (_personaggiSenzaFigurine ? 'on' : '') + '" onclick="_personaggiSenzaFigurine=!_personaggiSenzaFigurine;_personaggiPagina=1;renderCatalog();"></button>'
     // 🔄 v7.192 (Franco: «il filtro "senza figurine" chiamalo "Personaggi senza figurine o card"»)
     // 🔄 v7.308 (Franco: «"Personaggi senza figurine o card" diventa "Personaggi senza Figurine / Carte / Olografiche"»)
     //    - e il conto segue la scritta: anche le olografiche (`_haFigurineSue`)
-    + (it ? 'Personaggi senza Figurine / Carte / Olografiche' : 'Characters without Stickers / Cards / Holographic') + '</label>'
-    + '</div>'
-    // 🆕 v7.088 (Franco) - «Filtri admin», un riquadro suo, dopo quello dei filtri per tutti: dentro «Senza foto»
-    //    e «Alter ego» (v6.972), che stava fra i filtri per tutti con la scritta «(admin)» accanto.
-    + (currentUser?.isAdmin ? '<div id="personaggi-filtri-admin" style="position:relative;margin-top:1.15rem;background:var(--card);border:1px solid rgba(255,255,255,0.6);border-radius:var(--radius-lg);padding:0.95rem 0.9rem 0.8rem;">'
-      + '<div style="' + _etichettaBordo + '">' + (it ? 'Filtri admin' : 'Admin filters') + '</div>'
-      + '<label style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer;font-size:0.9rem;color:var(--text);">'
-      + '<button type="button" class="toggle-btn-blue ' + (_personaggiSenzaFoto ? 'on' : '') + '" onclick="_personaggiSenzaFoto=!_personaggiSenzaFoto;if(_personaggiSenzaFoto)_personaggiConFoto=false;_personaggiPagina=1;renderCatalog();"></button>'
+    // 🔄 v7.426 (Franco: «il filtro "personaggi senza figurine .." diventa "Senza figurine..."») - via la parola «Personaggi»
+    + (it ? 'Senza Figurine / Carte / Olografiche' : 'Without Stickers / Cards / Holographic') + '</label>'
+    // 🔄 v7.426 (Franco: «filtri aggiuntivi e filtri admin sono ancora separati») - «Senza foto» e «Con foto» (v7.088) stanno
+    //    in «Filtri aggiuntivi», solo per l'admin e con l'interruttore arancio, come nelle altre ricerche dalla v7.333.
+    // 🗑️ v7.308 (Franco: «nel filtro admin dei personaggi, cancelliamo "alter ego", che non serve più e aggiungiamo
+    //    "Con foto"») - «Con foto» è il contrario di «Senza foto»: accendendone uno l'altro si spegne.
+    + (currentUser?.isAdmin ? '<label style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer;font-size:0.9rem;color:var(--text);">'
+      + '<button type="button" class="toggle-btn-blue toggle-btn-admin ' + (_personaggiSenzaFoto ? 'on' : '') + '" onclick="_personaggiSenzaFoto=!_personaggiSenzaFoto;if(_personaggiSenzaFoto)_personaggiConFoto=false;_personaggiPagina=1;renderCatalog();"></button>'
       + (it ? 'Senza foto' : 'Without photo') + '</label>'
-      // 🗑️ v7.308 (Franco: «nel filtro admin dei personaggi, cancelliamo "alter ego", che non serve più e aggiungiamo
-      //    "Con foto"») - qui stava l'interruttore «Alter ego» (v6.972). v7.332: via anche `_personaggiAlterEgo`.
-      //    «Con foto» è il contrario di «Senza foto»: accendendone uno l'altro si spegne (insieme non troverebbero nessuno).
-      + '<label style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer;font-size:0.9rem;color:var(--text);margin-left:1.4rem;">'
-      + '<button type="button" class="toggle-btn-blue ' + (_personaggiConFoto ? 'on' : '') + '" onclick="_personaggiConFoto=!_personaggiConFoto;if(_personaggiConFoto)_personaggiSenzaFoto=false;_personaggiPagina=1;renderCatalog();"></button>'
-      + (it ? 'Con foto' : 'With photo') + '</label></div>' : '')
+      + '<label style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer;font-size:0.9rem;color:var(--text);">'
+      + '<button type="button" class="toggle-btn-blue toggle-btn-admin ' + (_personaggiConFoto ? 'on' : '') + '" onclick="_personaggiConFoto=!_personaggiConFoto;if(_personaggiConFoto)_personaggiSenzaFoto=false;_personaggiPagina=1;renderCatalog();"></button>'
+      + (it ? 'Con foto' : 'With photo') + '</label>' : '')
+    + '</div></div>'
     + '</div>'
     // 🔄 v6.972 (Franco: «prima di esporre i risultati manca anche questa sezione, che per figurine e
     //    TDA abbiamo: I risultati della tua ricerca: 2 articoli trovati») - la forma di
@@ -57063,8 +57107,6 @@ function renderCatalogPersonaggi(grid) {
   _bmApplica(document.getElementById('personaggi-filtro-serie'), 'pers-serie');
   _bmApplica(document.getElementById('personaggi-filtro-tipi'), 'pers-tipi');   // v7.189
   _bmApplica(document.getElementById('personaggi-filtri-agg'), 'pers-agg');
-  // 🆕 v7.377 - anche «Filtri admin», come «Filtri aggiuntivi admin» della sezione: «Chiudi filtri» li chiude tutti
-  _bmApplica(document.getElementById('personaggi-filtri-admin'), 'pers-admin');
   _entAggiornaBottoni();
 }
 // LA CARD DI UN PERSONAGGIO (hub; v7.314: anche «Personaggi collegati»; v7.315: `da` = il personaggio di partenza, che la
@@ -57088,11 +57130,16 @@ function _cardPersonaggioHTML(p, ix, da) {
     //    piedi, che decide l'altezza della riga, non ha spazio libero e non si muove.
     //    📌 Per questo il testo non si allunga più (`flex:0 0 auto` invece di `1 1 auto`): era lui a
     //    prendersi tutto lo spazio, e la foto restava incollata in cima. Il conto resta in fondo.
+    // 🔄 v7.426 (Franco: «alcune card hanno la foto coi due angoli superiori smussati … altre no … dipende dal fatto che il
+    //    personaggio ha nome con 2 righe. non mi importa: le foto devono sempre essere alte uguali») - via i due margini
+    //    automatici: accanto a un nome su due righe la foto scendeva dalla cima della card. Ora il riquadro della foto è
+    //    sempre in cima e alto 1,4 volte la larghezza, qualunque foto ci sia; la foto sdraiata sta al centro del riquadro
+    //    (la richiesta della v6.972 resta). Lo spazio in più se lo prende il nome, e il conto resta in fondo.
     return '<div class="card" style="position:relative;display:flex;flex-direction:column;" onclick="apriPersonaggio(\'' + p.id + '\'' + (da ? ', \'' + da + '\'' : '') + ')">'
       // 🆕 v7.192 - `_persSdraiata` al caricamento: una foto sdraiata sul desktop allarga la card a due colonne
-      + '<div class="card-img-placeholder" style="margin-top:auto;">' + (foto ? '<img src="' + cloudinaryUrl(foto, 'w_400,h_400,c_fit,q_auto,f_auto') + '" loading="lazy" alt="' + esc(p.nome) + '" style="width:100%;height:100%;object-fit:contain;" onload="_persSdraiata(this)">' : '') + '</div>'
+      + '<div class="card-img-placeholder" style="flex:0 0 auto;aspect-ratio:5/7;min-height:0;overflow:hidden;">' + (foto ? '<img src="' + cloudinaryUrl(foto, 'w_400,h_400,c_fit,q_auto,f_auto') + '" loading="lazy" alt="' + esc(p.nome) + '" style="width:100%;height:100%;object-fit:contain;" onload="_persSdraiata(this)">' : '') + '</div>'
       // 🔄 v6.968 — card a un quarto: testo e margini scalati con lei (titolo 1,35 → 0,85rem).
-      + '<div class="card-body" style="display:flex;flex-direction:column;flex:0 0 auto;margin-top:auto;padding:0.55rem 0.65rem 0.6rem;">'
+      + '<div class="card-body" style="display:flex;flex-direction:column;flex:1 0 auto;padding:0.55rem 0.65rem 0.6rem;">'
       + '<div class="card-title" style="margin-bottom:0.2rem;font-size:0.85rem;line-height:1.2;color:var(--nome-entita);flex:1 1 auto;">' + esc(p.nome) + '</div>'
       + '<div class="card-desc" style="margin-top:0.3rem;padding-top:0.3rem;font-size:0.72rem;line-height:1.3;border-top:1px solid rgba(255,255,255,0.06);color:var(--accent);">' + conto + ' ' + _paroleArticoli(conto).trim() + '</div>'
       + '</div></div>';
@@ -58236,7 +58283,7 @@ function _pubAzzera() { _pubFiltro = ''; _pubSerie = new Set(); _pubCategorie = 
 //    premibile solo con un filtro acceso, la parola cercata compresa; «Chiudi filtri», il suo rovescio, premibile solo a
 //    filtri spenti e con un riquadro aperto, e chiude tutti i riquadri. Spenti, tutti e due sbiaditi. Prima «Azzera» era
 //    sempre acceso e «Chiudi» non c'era.
-const _ENT_RIQUADRI = { personaggi: ['pers-serie', 'pers-tipi', 'pers-agg', 'pers-admin'], pubblicita: ['pub-serie', 'pub-cat'] };
+const _ENT_RIQUADRI = { personaggi: ['pers-serie', 'pers-tipi', 'pers-agg'], pubblicita: ['pub-serie', 'pub-cat'] };
 function _entAcceso(tipo) {
   if (tipo === 'pubblicita') return !!(String(_pubFiltro || '').trim() || _pubSerie.size || _pubCategorie.size);
   return !!(String(_personaggiFiltro || '').trim() || _personaggiSenzaFigurine || _personaggiSenzaFoto || _personaggiConFoto
@@ -70478,7 +70525,8 @@ function openFilterLegendModal() {
     //    che non hanno una legenda propria (gli Album, per esempio), ed e' proprio quel ripiego la
     //    ragione per cui la frase e' falsa sugli album. La definizione, invece, si cerca per la
     //    tipologia in cui si sta davvero guardando.
-    const _sezVera = currentSection || 'figurines';
+    // 🔄 v7.426 - aperta una tipologia senza serie, la chiave è la sua
+    const _sezVera = _tipoAperto ? 'tipo:' + _tipoAperto : (currentSection || 'figurines');
     const _suo = _legendaDefinizione(_sezVera, _VERSIONE_DI_VOCE_LEGENDA[k] || k);
     // 🆕 v6.420 (Franco) - IL COLOR CODE ENTRA NELLE DUE LEGENDE.
     // 🔴 IL COLORE STA NELLO `style` DEL <li>, NON DENTRO IL TESTO, ED E' L'UNICO MODO CHE REGGE.
@@ -70507,9 +70555,10 @@ function openFilterLegendModal() {
     }
     // v7.425 - sigillata, e slim fuori dai retro: nel dizionario una frase non c'è. Il suggerimento del badge se c'è, se no il
     //    solo nome, finché Franco non scrive la definizione
-    if (!_VOCI_LEGENDA[sez].includes(k)) {
+    // 🔄 v7.426 - e per una tipologia senza serie vale per ogni voce, base compresa: il dizionario parla di figurine
+    if (_tipoAperto || !_VOCI_LEGENDA[sez].includes(k)) {
       const _v = VERSIONI_ARTICOLO.find(x => x.chiave === k) || {}, _it = currentLang === 'it';
-      const _hint = sez === 'figurines' && currentSection === 'figurines' ? (_it ? _v.hintBadgeIt : _v.hintBadgeEn) : '';
+      const _hint = !_tipoAperto && sez === 'figurines' && currentSection === 'figurines' ? (_it ? _v.hintBadgeIt : _v.hintBadgeEn) : '';
       return `<li style="--legenda-colore:${col};"><strong>${_nomeVersione(k, _it ? 'it' : 'en')}</strong>${_hint ? ': ' + _hint : ''}</li>`;
     }
     return `<li data-i18n-html="${chiave}" style="--legenda-colore:${col};">${t(chiave)}</li>`;
@@ -76067,6 +76116,7 @@ function _cliccaLinguettaMacchie() {
   if (!currentUser || !currentUser.isAdmin) return;
   const _x = window.scrollX, _y = window.scrollY;   // v7.297: dove si era (vedi in fondo)
   _adminSenzaMacchie = !_adminSenzaMacchie;
+  _macchiePrima = null;   // v7.426 - la linguetta è la scelta che resta
   try { localStorage.setItem('sgorb.senzaMacchie', _adminSenzaMacchie ? '1' : '0'); } catch (e) {}
   _aggiornaLinguettaImpersona();
   const inVista = id => { const el = document.getElementById(id); return !!(el && el.parentElement && el.parentElement.getClientRects().length); };
@@ -76084,6 +76134,32 @@ function _cliccaLinguettaMacchie() {
   _tieniY(); requestAnimationFrame(_tieniY); setTimeout(_tieniY, 250);
   try { _rifaiFotoScheda(); } catch (e) { console.error('_rifaiFotoScheda', e); }   // v7.422
   toast(_adminSenzaMacchie ? '💧 Macchie tolte, solo per te' : '💧 Macchie visibili', 'success');
+}
+// 🆕 v7.426 (Franco: «mostra e togli macchie anche a di articolo: lì è usa e getta. Nel senso che vale solo per l'articolo
+//    corrente. Appena lo si lascia si perde, e torna l'impostazione precedente») - IL TASTO DELLA SCHEDA NON È PIÙ LA
+//    LINGUETTA (v7.422): cambia le foto di quell'articolo, non scrive niente nel browser e non ridisegna la pagina sotto.
+//    Si torna com'era passando a un altro articolo (`openFigDetail`), a una bozza o chiudendo la scheda, da qualunque
+//    strada (l'osservatore accanto a `_rifaiRicercaGlobaleSeAperta`). Da lettura a modifica resta: l'articolo è lo stesso.
+let _macchiePrima = null;   // l'impostazione da ridare; null = la scheda non l'ha toccata
+function _macchieSchedaClic() {
+  if (!currentUser || !currentUser.isAdmin) return;
+  if (_macchiePrima === null) _macchiePrima = _adminSenzaMacchie;
+  _adminSenzaMacchie = !_adminSenzaMacchie;
+  _tastoMacchieScheda(true);
+  _rifaiFotoScheda();
+  toast(_adminSenzaMacchie ? '💧 Macchie tolte, solo per questo articolo' : '💧 Macchie visibili, solo per questo articolo', 'success');
+}
+function _macchieSchedaFine() {
+  if (_macchiePrima === null) return;
+  const cambiata = _adminSenzaMacchie !== _macchiePrima;
+  _adminSenzaMacchie = _macchiePrima;
+  _macchiePrima = null;
+  _aggiornaLinguettaImpersona();
+  // un Salva fatto intanto può aver ridisegnato la griglia con la scelta della scheda: si rimettono a posto le sue foto
+  if (cambiata) document.querySelectorAll('#items-grid img').forEach(img => {
+    const u = img.getAttribute('src'), n = u && _urlRifatta(u);
+    if (n && n !== u) img.setAttribute('src', n);
+  });
 }
 function _cliccaLinguettaImpersona() {
   if (typeof isImpersonating === 'function' && isImpersonating()) { stopImpersonation(true); return; }   // v7.323: si resta qui
@@ -77544,6 +77620,9 @@ function _qzRisposta(f, q, ix, serieDi) {
   //    fpa White») - il numero nell'Inventario non basta: deve essere stampato sull'articolo, cioè «Posizione numero
   //    sull'articolo» (famiglia > sottoserie > serie) diversa da «Numero assente»
   if (!_numeroSullaFigurina(f)) return null;
+  // 🆕 v7.426 (Franco: «non puoi chiedere il numero delle figurine sg4 a 2 o 4 vignette, in quanto esse hanno 2 o 4
+  //    numeri») - la stessa regola dei personaggi (`_persDaFpaFcr`): serie col campo Vignette, da 2 in su
+  if (typeof _quanteFpaDellaFcr === 'function' && _serieHaVignette(f.seriesId) && _quanteFpaDellaFcr(f) >= 2) return null;
   const l = _letteraDi(f);
   if (!l && !_haNumero(f)) return null;
   const t = String(l || (f.number != null ? f.number : '')).trim();
@@ -77650,6 +77729,8 @@ function _qzGiusta(d, scritto) {
     return !!p(scritto) && p(scritto) === p(d.giusto);
   }
   const k = _qzNorm(scritto);
+  // 🆕 v7.426 (Franco: «per la domanda sull'anno, prendi buoni anche gli anni senza 19 davanti; quindi 90 per 1990»)
+  if (d.risposta === 'anno' && /^\d{2}$/.test(k) && '19' + k === String(d.giusto)) return true;
   // v7.411 - la serie: vale ogni suo nome (lungo, inglese, breve, acronimo) · v7.412: il retro, ognuno dei suoi personaggi
   return !!k && (k === _qzNorm(d.giusto) || (Array.isArray(d.alias) && d.alias.some(a => _qzNorm(a) === k)));
 }
@@ -77844,8 +77925,12 @@ async function quizProvaDomanda(id) {
   showPage('quiz');
   renderQuiz();
 }
+// 🔄 v7.426 (Franco: «il punteggio non può mai andare sotto lo zero») - si toglie solo quello che c'è, e il messaggio dice
+//    i punti tolti davvero (a zero non dice niente)
 function _qzEsito(tipo, delta) {
-  _qz.punti += delta;
+  const prima = _qz.punti;
+  _qz.punti = Math.max(0, prima + delta);
+  delta = _qz.punti - prima;
   // v7.412 - il retro con più personaggi: indovinato, il nome che si è dato; sbagliato, tutti i suoi personaggi
   const d = _qzDomanda(), az = d.pids && Array.isArray(d.alias) ? d.alias : null;
   const dato = az && tipo !== 'sbagliata' ? az.find(a => _qzNorm(a) === _qzNorm(_qz.ultima || '')) : null;
@@ -77904,12 +77989,13 @@ function quizScegliNome(i) {
 // v7.411 - le domande che si scelgono da subito, senza casella: la scritta con più risposte
 function _qzSceltaSubito(d) { return !!d && d.tipo === 'scritta' && !!d.opz; }
 function quizCinqueNomi() { if (_qz && _qz.stato === 'aperta' && _qzDomanda().tipo !== 'scritta') _qzPassaAChiusa(false); }
-// «Domanda successiva →»: dopo un esito si va avanti; senza aver risposto vale «saltata»
+// 🔄 v7.426 (Franco: «cambia "domanda successiva" in "prossima domanda"») - il tasto si chiama «Prossima domanda →»
+// «Prossima domanda →»: dopo un esito si va avanti; senza aver risposto vale «saltata»
 // 🔄 v7.399 (Franco: «quando si preme "DOMANDA SUCCESSIVA", non dire quale era il nome del personaggio») - la saltata
 //    toglie i suoi punti e passa subito alla domanda dopo, senza il messaggio «Era …»
 function quizSuccessiva() {
   if (!_qz || _qz.fase !== 'domanda') return;
-  if (_qz.stato !== 'esito') _qz.punti += _QZ_CFG.saltata;
+  if (_qz.stato !== 'esito') _qz.punti = Math.max(0, _qz.punti + _QZ_CFG.saltata);   // v7.426: mai sotto lo zero
   _qz.i++;
   Object.assign(_qz, { stato: 'aperta', opzioni: null, esito: null, proposto: null, scritto: '', sbagliataAperta: false });
   if (_qz.i >= _qz.domande.length) return _qzFine();
@@ -78133,11 +78219,8 @@ function quizAudioCambia() {
   if (muto) _qzMusicaFerma(); else _qzMusicaAvvia();
   _qzAudioTasto();
 }
-// 🆕 v7.399 (Franco: «Esci dal quiz, fallo del colore e formato del tasto che esce dal questionario») - le classi di
-//    «🚪 Esci dal questionario» (`_wzBtnEsci`: scritta e bordo rossi su bianco, piccolo) più `.qz-esci` per la misura
-function _qzTastoEsci(it) {
-  return '<button type="button" class="btn-secondary wz-esci wz-scritta-rossa qz-esci" onclick="quizEsci()">🚪 ' + (it ? 'Esci dal quiz' : 'Leave the quiz') + '</button>';
-}
+// 🗑️ v7.426 (Franco: «togliamo Esci dal quiz anche sotto») - via `_qzTastoEsci` (v7.399), il tasto fra quelli della domanda
+//    e in testa alla prova: resta quello in alto a destra, che c'è sempre e dalla prova riporta alla console
 // 🆕 v7.399 (Franco: «quando indovino, la emoticon deve essere animata, come quando premo su "mia lista" e deve essere
 //    grossa il triplo; stessa cosa per quando sbaglio») - L'EMOTICON DEL MESSAGGIO SI MUOVE COME QUELLE DI `_mlFesta`:
 //    👏 batte quattro volte salendo; 👎 si affloscia e scende, con la lacrima blu. Un secondo. Alla fine resta ferma
@@ -78185,6 +78268,7 @@ async function _qzFine() {
 }
 // La partita finita entra in classifica se batte il record (una riga per utente, la migliore)
 async function _qzRegistra(punti, data) {
+  punti = Math.max(0, punti);   // v7.426 - una partita tenuta nel browser prima di questa versione poteva essere sotto zero
   const prof = _qzProfili().find(p => p.id === currentUser.id);
   const prima = prof && typeof prof.quizRecord === 'number' ? prof.quizRecord : null;
   _qz.record = prima;
@@ -78242,12 +78326,15 @@ function renderQuiz() {
   if (!box) return;
   const it = currentLang === 'it', C = _QZ_CFG;
   try { _qzSfondoAccendi(); } catch (e) { console.error('_qzSfondoAccendi', e); }   // v7.400 - sfondo e musica
+  // 🔄 v7.426 (Franco: «il simbolo del tirassegno mettilo sovrapposto alla Q di quiz», con la coda della Q in vista) -
+  //    `.qz-bersaglio`, dentro l'anello della Q
   // 🆕 v7.403 (Franco: «dai una versione al quiz, mostrandone il nome all'utente. Usciremo con la v1.0») - accanto al titolo
-  const h1 = '<h1 class="titolo-pagina" style="font-family:var(--font-ui);font-size:1.9rem;margin-bottom:0.6rem;">🎯 Quiz Sgorbions'
-    + ' <span class="qz-versione" style="font-size:0.9rem;font-weight:400;color:var(--text);opacity:0.6;">v' + _QZ_VERSIONE + '</span>' + (typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('quiz') : '') + '</h1>'
+  const h1 = '<h1 class="titolo-pagina" style="font-family:var(--font-ui);font-size:1.9rem;margin-bottom:0.6rem;"><span class="qz-q">Q<span class="qz-bersaglio" aria-hidden="true">🎯</span></span>uiz Sgorbions'
+    + ' <span class="qz-versione" style="font-size:0.9rem;font-weight:400;color:var(--text);opacity:0.6;">v' + _QZ_VERSIONE + '</span>' + (typeof _rotellinaConsoleHTML === 'function' ? _rotellinaConsoleHTML('quiz') : '')
     // 🆕 v7.411 (Franco: «la finestra del quiz non ha una via di uscita; deve averla, come in Questionario») - in alto a
     //    destra, in ogni momento (benvenuto, domanda, fine): esce dalla pagina del Quiz (`quizEsciPagina`)
-    + '<div class="qz-esci-alto"><button type="button" class="btn-secondary wz-esci wz-scritta-rossa qz-esci" onclick="quizEsciPagina()">🚪 ' + (it ? 'Esci dal quiz' : 'Leave the quiz') + '</button></div>';
+    // 🔄 v7.426 (Franco: «Esci va tutto a dx») - sulla riga del titolo, al bordo destro dello schermo (`.qz-esci`)
+    + ' <button type="button" class="btn-secondary wz-esci wz-scritta-rossa qz-esci" onclick="quizEsciPagina()">🚪 ' + (it ? 'Esci' : 'Leave') + '</button></h1>';   // v7.426 (Franco: «Esci dal quiz diventa Esci»)
   // 1. il benvenuto (testo 1, approvato da Franco) e la classifica
   if (!_qz) {
     // v7.399 - in `.qz-centro`: il riquadro sta al centro dello schermo (Franco)
@@ -78323,13 +78410,14 @@ function renderQuiz() {
   // 🆕 v7.411 - una domanda scritta con due o più risposte si sceglie da subito (punti pieni a chi indovina)
   if (q.tipo === 'scritta' && q.opz && _qz.stato === 'aperta') { _qz.stato = 'chiusa'; _qz.opzioni = q.opz; _qz.sbagliataAperta = false; }
   // v7.403 (Franco: «per ogni domanda, il quiz deve dire quanti punti dà») - «Vale 3 punti»
+  // 🔄 v7.426 (Franco: «passare a Domanda 1 di 30 (Vale 3 punti)») - fra parentesi, senza il puntino
   // 🆕 v7.408 (Franco: «Esci dal quiz non lo vedo, quando faccio una prova») - nella prova, in cima e in ogni momento della
   //    domanda, «🧪 Prova della domanda» e il tasto per uscire (torna alla console, `quizEsci`)
   // 🗑️ v7.411 (Franco: «il numero delle domande va via: cancellalo») - non più «Prova della domanda N»
-  const testa = (_qz.prova ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.8rem;margin-bottom:0.6rem;">'
-      + '<span style="font-family:var(--font-ui);font-weight:700;color:var(--action-admin);">🧪 ' + (it ? 'Prova della domanda' : 'Question test') + '</span>' + _qzTastoEsci(it) + '</div>' : '')
+  const testa = (_qz.prova ? '<div style="margin-bottom:0.6rem;">'
+      + '<span style="font-family:var(--font-ui);font-weight:700;color:var(--action-admin);">🧪 ' + (it ? 'Prova della domanda' : 'Question test') + '</span></div>' : '')
     + '<div class="qz-testa">' + (it ? 'Domanda ' : 'Question ') + (_qz.i + 1) + (it ? ' di ' : ' of ') + tot
-    + ' · ' + (it ? 'Vale ' : 'Worth ') + _codaPunti(_qzPuntiPieni(q)) + '</div>';
+    + ' (' + (it ? 'Vale ' : 'Worth ') + _codaPunti(_qzPuntiPieni(q)) + ')</div>';
   // 🔄 v7.404 (Franco: «il punteggio corrente scrivilo in verde e mettilo a sx a mezza altezza rispetto alla area della
   //    figurina … "Punteggio" / valore») - fuori dalla riga in alto, accanto alla foto (`.qz-punteggio`, dentro `.qz-foto-box`)
   // 🔄 v7.404 (Franco, todo 2: «più a sx, e chiamalo "Punteggio corrente"») - staccato dalla foto di 4rem invece di 1.2
@@ -78337,8 +78425,8 @@ function renderQuiz() {
   //    metti questa scritta esattamente a metà, nello spazio a disposizione tra la foto dell'articolo e il bordo del box») -
   //    su due righe, e non più appesa alla foto: è la prima colonna della griglia di `.qz-foto` (1fr · foto · 1fr), centrata
   //    nella sua colonna, cioè a metà tra il bordo del riquadro e la foto
-  const punteggio = currentUser ? '<span class="qz-punteggio">'
-    + '<span style="display:block;font-size:0.95rem;">' + (it ? 'Punteggio<br>raggiunto' : 'Score<br>so far') + '</span><span style="display:block;font-size:2rem;">' + _qz.punti + '</span></span>' : '';
+  // 🔄 v7.426 (Franco: «il numero del punteggio mettiamolo sotto la foto») - su una riga sola, sotto la foto e al centro
+  const punteggio = currentUser ? '<span class="qz-punteggio">' + (it ? 'Punteggio raggiunto' : 'Score so far') + ' <span class="qz-punteggio-n">' + _qz.punti + '</span></span>' : '';
   // 🆕 v7.404 (Franco: «quando la risposta è corretta, prima di passare alla domanda dopo, scopri la parte nascosta della
   //    foto») - con la risposta giusta le coperture non si disegnano più
   const scoperta = _qz.stato === 'esito' && _qz.esito && (_qz.esito.tipo === 'giusta' || _qz.esito.tipo === 'giusta-chiusa');
@@ -78350,11 +78438,11 @@ function renderQuiz() {
   // 🔄 v7.401 - e il numero: le coperture le dà `_qzCoperture` (targhetta o fascia; riquadro del numero o i due angoli)
   // v7.411 - la domanda scritta: la foto della sua entità, intera, o nessuna foto (resta il punteggio)
   const foto = q.tipo === 'scritta'
-    ? '<div class="qz-foto">' + punteggio + (q.img ? '<span class="qz-foto-box"><img src="' + esc(cloudinaryUrl(q.img)) + '" alt=""></span>' : '') + '</div>'
-    : '<div class="qz-foto">' + punteggio + '<span class="qz-foto-box"><img src="' + esc(cloudinaryUrl(f.img)) + '" alt="">'
+    ? '<div class="qz-foto">' + (q.img ? '<span class="qz-foto-box"><img src="' + esc(cloudinaryUrl(q.img)) + '" alt=""></span>' : '') + punteggio + '</div>'
+    : '<div class="qz-foto"><span class="qz-foto-box"><img src="' + esc(cloudinaryUrl(f.img)) + '" alt="">'
     // 🔄 v7.403 - solo quello che la domanda dice di coprire (una partita sospesa di prima: la regola, dalla risposta)
     + (scoperta ? [] : typeof _qzCoperture === 'function' ? _qzCoperture(f, null, typeof q.copriNome === 'boolean' ? { nome: q.copriNome, numero: !!q.copriNumero } : _qzCopriDiRegola(q.risposta)) : doveNome ?[{ cls: 'qz-copri-' + doveNome, stile: '' }] : [])
-      .map(k => '<span class="qz-copri ' + k.cls + '"' + (k.stile ? ' style="' + k.stile + '"' : '') + '>?</span>').join('') + '</span></div>';
+      .map(k => '<span class="qz-copri ' + k.cls + '"' + (k.stile ? ' style="' + k.stile + '"' : '') + '>?</span>').join('') + '</span>' + punteggio + '</div>';
   // 🔄 v7.400 - il testo della domanda viene dall'elenco della console (in inglese, se manca, quello italiano)
   // 🔄 v7.401 (Franco: «la domanda del Quiz deve essere sempre posta in riferimento al nome della tda … nella domanda
   //    scrivo [articolo] o [item]») - il segnaposto diventa il nome della tipologia dell'articolo (`_qzTestoDomanda`)
@@ -78372,11 +78460,10 @@ function renderQuiz() {
       + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizConferma()">' + (it ? 'Conferma' : 'Confirm') + '</button>'
       // 🔄 v7.399 (Franco: «"Scegli tra 5 nomi" diventa "Non lo so, dammi delle alternative"»)
       // v7.411 - non sulla domanda scritta con una risposta sola: non ci sono alternative
-      + (q.tipo === 'scritta' ? '' : '<button type="button" class="btn-secondary" onclick="quizCinqueNomi()">' + (it ? 'Non lo so, dammi delle alternative' : 'I don\'t know, give me some options') + '</button>')
+      + (q.tipo === 'scritta' ? '' : '<button type="button" class="btn-secondary qz-aiuto" onclick="quizCinqueNomi()">' + (it ? 'Non lo so, dammi delle alternative' : 'I don\'t know, give me some options') + '</button>')
       // 🔄 v7.405 (Franco: «il tasto "domanda successiva" fallo blu anche lui») - `.btn-primary` come «Conferma»,
       // anche qui sotto con le alternative
-      + '<button type="button" class="btn-primary qz-succ" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
-      + _qzTastoEsci(it) + '</div>';
+      + '<button type="button" class="btn-primary qz-succ" onclick="quizSuccessiva()">' + (it ? 'Prossima domanda →' : 'Next question →') + '</button></div>';
   } else if (_qz.stato === 'intendevi') {
     sotto = '<div class="qz-msg">' + (it ? 'Intendevi ' : 'Did you mean ') + '<strong>' + esc(_qz.proposto) + '</strong>' + (it ? ' ?' : '?') + '</div>'
       + '<div class="qz-tasti"><button type="button" class="btn-primary" onclick="quizIntendevi(true)">' + (it ? 'Sì' : 'Yes') + '</button>'
@@ -78388,11 +78475,10 @@ function renderQuiz() {
       // 🔄 v7.408 (Franco: «le alternative numeriche scrivile aumentando un minimo il font usato per il numero») - numero e
       //    anno: `.qz-opzioni-num`, un po' più grandi
       + '<div class="qz-opzioni' + (q.risposta === 'numero' || q.risposta === 'anno' || q.risposta === 'quante' || q.risposta === 'figalbum' ? ' qz-opzioni-num' : '') + '">' + _qz.opzioni.map((t, i) => '<button type="button" class="qz-opzione" onclick="quizScegliNome(' + i + ')">' + esc(t) + '</button>').join('') + '</div>'
-      + '<div class="qz-tasti"><button type="button" class="btn-primary qz-succ" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button>'
-      + _qzTastoEsci(it) + '</div>';
+      + '<div class="qz-tasti"><button type="button" class="btn-primary qz-succ" onclick="quizSuccessiva()">' + (it ? 'Prossima domanda →' : 'Next question →') + '</button></div>';
   } else {
     const e = _qz.esito, nome = '<strong>' + esc(e.nome) + '</strong>';
-    const coda = currentUser ? ' <span class="qz-delta">' + _qzPunti(e.delta, it) + '</span>' : '';
+    const coda = currentUser && e.delta ? ' <span class="qz-delta">' + _qzPunti(e.delta, it) + '</span>' : '';
     // v7.399 - l'emoticon in `.qz-emo`: grande il triplo e animata (`_qzAnimaEmo`, dopo il disegno)
     // 🔄 v7.405 (Franco: «anche la frase che dice "è proprio nome personaggio!" falla cominciare a capo») - «Esatto !» accanto
     // all'emoticon, «È proprio …» su una riga sua (`.qz-a-capo`), e sotto il punteggio (`.qz-delta`, anche lui a capo)
@@ -78403,10 +78489,11 @@ function renderQuiz() {
           // 🆕 v7.411 (Franco: «questa spiegazione deve essere mostrata se l'utente sbaglia la domanda») - se c'è
           + ((it ? q.spiega : (q.spiegaEn || q.spiega)) ? '<div class="qz-spiega">💡 ' + esc(it ? q.spiega : (q.spiegaEn || q.spiega)) + '</div>' : '')
         : '<div class="qz-msg">' + (it ? 'Era ' : 'It was ') + nome + '.' + coda + '</div>';
-    sotto = msg + '<div class="qz-tasti"><button type="button" class="btn-primary qz-succ" onclick="quizSuccessiva()">' + (it ? 'Domanda successiva →' : 'Next question →') + '</button></div>';
+    sotto = msg + '<div class="qz-tasti"><button type="button" class="btn-primary qz-succ" onclick="quizSuccessiva()">' + (it ? 'Prossima domanda →' : 'Next question →') + '</button></div>';
   }
   // 🔄 v7.400 (Franco: «il box con la domanda deve essere sempre centrato orizzontalmente e verticalmente») - in `.qz-centro`,
   //    come il benvenuto
+  // 🔄 v7.426 (Franco: «tira su il box della domanda, ora che il tasto Esci è salito, c'è spazio») - subito sotto il titolo
   box.innerHTML = h1 + '<div class="qz-centro"><div class="qz-scheda">' + testa + foto + domanda + sotto + '</div></div>';
   const emo = box.querySelector('.qz-emo');
   if (emo) _qzAnimaEmo(emo, emo.dataset.esito === 'si');
@@ -84830,6 +84917,7 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
   // torna null, cioe' si riparte dalla griglia: aprendo una card non resta appiccicato l'elenco
   // dell'ultimo tab visitato.
   _elencoNav = Array.isArray(elencoNav) && elencoNav.length ? elencoNav.slice() : null;
+  if (_currentDetailFigId !== figId && typeof _macchieSchedaFine === 'function') _macchieSchedaFine();   // v7.426
   _currentDetailFigId = figId;
   const allFigs = getData('figurines', []);
   const f = allFigs.find(x => x.id === figId);
@@ -84889,10 +84977,6 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     // quando il contatore non c'e' - un pulsante che si muove sotto il dito e' un click sbagliato.
     countEl.style.visibility = navIdx === -1 ? 'hidden' : '';
   }
-  // 🆕 v7.419 (Franco: «non so se sia possibile pubblicizzare lo swipe in qualche modo»; scelta: scritta sotto le frecce) -
-  //    la scritta c'è solo quando ci sono le frecce (vuota = nascosta, style.css); dal PC la nasconde lo stile
-  const swipeEl = document.getElementById('fig-detail-swipe-hint');
-  if (swipeEl) swipeEl.textContent = navIdx === -1 ? '' : (currentLang === 'it' ? '↔ o scorri col dito' : '↔ or swipe');
   if (prevBtn && nextBtn) {
     prevBtn.title = currentLang === 'it' ? 'Precedente' : 'Previous';
     nextBtn.title = currentLang === 'it' ? 'Successivo' : 'Next';
@@ -85544,6 +85628,11 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     const _altreLett = photoEl ? _altreFotoLetturaHTML(f) : '';
     if (_altreLett) photoEl.insertAdjacentHTML('beforeend', _altreLett);
   } catch (e) { console.error('_altreFotoLetturaHTML', e); }
+  // 🔄 v7.426 (Franco: «da mobile, "o scorri col dito" diventa "swipe per cambiare articolo"»; «mettila sotto la foto (sopra
+  //    "mia lista")») - la scritta della v7.419 stava sotto le frecce. Solo se c'è dove andare; dal PC la nasconde lo stile.
+  //    In modifica non c'è: lì lo swipe non funziona.
+  if (photoEl && navIdx !== -1 && _navIds.length > 1) photoEl.insertAdjacentHTML('beforeend',
+    '<div class="fd-swipe-hint">↔ ' + (currentLang === 'it' ? 'swipe per cambiare articolo' : 'swipe to change item') + '</div>');
   if (currentUser && photoEl) {
     const _azioni = [];
     _azioni.push(`<span style="display:inline-flex;align-items:center;gap:0.45rem;">
@@ -90418,6 +90507,7 @@ function _apriSchedaSuBozza(bozza) {
   _returnToErroriAfterSave = false;   // v6.105 - come in `openFigDetail`, vedi li' il perche'
   _figEditImgData = null; _figEditImgRetroData = null; _figEditImgRuotatoData = null;
   _elencoNav = null;
+  if (typeof _macchieSchedaFine === 'function') _macchieSchedaFine();   // v7.426
   _currentDetailFigId = '';
   const modal = document.getElementById('fig-detail-modal');
   if (!modal) return false;
@@ -96613,6 +96703,7 @@ function _rifaiRicercaGlobaleSeAperta() {
   let chiusa = m.classList.contains('hidden');
   new MutationObserver(() => {
     const ora = m.classList.contains('hidden');
+    if (ora && !chiusa) _macchieSchedaFine();   // v7.426 - prima della ricerca, che si ridisegna con l'impostazione di sempre
     if (ora && !chiusa) _rifaiRicercaGlobaleSeAperta();
     chiusa = ora;
   }).observe(m, { attributes: true, attributeFilter: ['class'] });
