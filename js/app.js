@@ -1,6 +1,21 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.425 - Modificati index.html e js/app.js. Finestra della copia: «Finale (prezzo annuncio)» diventa «Finale (da annunci)»
+//          (Franco); il campo resta in sola lettura.
+//          Legenda delle versioni, tre correzioni (Franco): le voci sono le versioni ammesse dalla tipologia aperta, quindi
+//          compaiono la sigillata negli album e la slim nelle figurine con retro (`_vociLegendaAperta`); gli a capo delle
+//          definizioni si vedono; il titolo dice la tipologia, «degli album» (`_titoloLegendaAperta`).
+//          Bustine: l'Omaggio può nascere anche da un Change (Franco), solo lì (`partenzaTDA`). Il gruppo di versioni delle
+//          bustine risale fino alla base e si ordina ad albero, come gli album: base, Change, l'Omaggio di quel Change.
+//          La casella Slim solo su figurine con retro e retro (Franco): dove i retro della serie sono anche slim usciva in
+//          tutte le tipologie, bustine comprese (`_versioneAmmessa`).
+//          Tasti «stessa sezione prossima serie / serie precedente» (Franco): portano alla serie accanto anche se quella
+//          sezione è ancora vuota; se la serie accanto non ammette la tipologia il tasto non c'è (`_disegnaNavSezione`).
+//          Testata della serie: con un nome lungo («I Mitici Sgorbions - Stamps») «prossima serie» non va più a capo, se
+//          fino a «Opzioni» c'è posto (Franco; `_allargaRigaTitolo`).
+//          Collage dalle card, anche con un articolo solo (Franco: «non deve bloccarsi»): `_collageProblema`, `_collagePesca`,
+//          la foto dei tasti (`_collageMiniBlob`) e «Crea le foto dei tasti mancanti». Da Annunci il minimo resta 2.
 // v7.424 - Modificati index.html e js/app.js. IL CESTINO DEL POST ANCHE ALL'AUTORE (Franco: «aggiungi pure
 //          il cestino per l'intero post, per l'autore del post»), finché nessun altro ha risposto (`_puoCancellarePost`).
 //          🔒 E I TESTI DEL BLOG SI MOSTRANO COME TESTO: titolo, post, commenti e nomi finivano nella pagina senza `esc`,
@@ -33587,7 +33602,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.424';
+const JS_VERSION = 'v7.425';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -45897,7 +45912,7 @@ async function _collageUsaPerBox() {
 //    sola col tasto «Solo la foto dei tasti», per le card che la foto ce l'hanno già. Senza, il tasto usa la foto della card.
 function _collageMiniPossibile() {
   const d = _collageBoxDest;
-  return !!(d && d.perSerie && !d.famiglia && !d.sottoserie && !d.tutteFamiglie && d.seriesId && _collageFoto.length >= 2);
+  return !!(d && d.perSerie && !d.famiglia && !d.sottoserie && !d.tutteFamiglie && d.seriesId && _collageFoto.length);   // v7.425: anche con una foto sola
 }
 async function _collageMiniBlob() {
   const tx = COLLAGE_TEXTURE.find(t => t.k === (document.querySelector('input[name="collage-texture"]:checked') || {}).value);
@@ -45906,7 +45921,8 @@ async function _collageMiniBlob() {
   const i = Math.floor(Math.random() * _collageFoto.length);
   let j = Math.floor(Math.random() * (_collageFoto.length - 1));
   if (j >= i) j++;
-  const c = _collageDisegna('mazzo', [_collageFoto[i].img, _collageFoto[j].img], sfondo, 0, null, null);
+  const due = _collageFoto.length === 1 ? [_collageFoto[0].img] : [_collageFoto[i].img, _collageFoto[j].img];   // v7.425: con un articolo solo, lui
+  const c = _collageDisegna('mazzo', due, sfondo, 0, null, null);
   return new Promise(ok => sfondo ? c.toBlob(ok, 'image/jpeg', 0.9) : c.toBlob(ok, 'image/png'));
 }
 async function _collageMiniSalva(serie, chiave) {
@@ -45937,7 +45953,7 @@ async function _collageMiniSalva(serie, chiave) {
 // 🆕 v7.424 (Franco: «va fatto. devo fare io o riesci a fare tutto tu da solo?») - TUTTE LE FOTO DEI TASTI IN UNA VOLTA, da
 //    console → Serie. Per ogni sezione di ogni serie che il sito conta (pubblicata o in completamento, non la contenitore) che
 //    non ha ancora la sua: 2 articoli base a caso con la foto, a mazzo di carte, sfondo trasparente, foto protette con le
-//    macchie. Fuori le sezioni con meno di 2 foto e le tipologie che stanno in una serie sola (il tasto lì non c'è).
+//    macchie. Con un articolo solo, quello (v7.425). Fuori le sezioni senza foto e le tipologie che stanno in una serie sola (il tasto lì non c'è).
 //    Una foto per volta, salvata subito: interrompendo e ripremendo riparte dalle mancanti.
 function _fotoTastiMancanti() {
   const cont = (typeof _serieSenzaSerie === 'function' && _serieSenzaSerie()) || null;
@@ -45949,7 +45965,7 @@ function _fotoTastiMancanti() {
   });
   const serieCon = {};
   righe.forEach(r => { serieCon[r.sez] = (serieCon[r.sez] || 0) + 1; });
-  return righe.filter(r => serieCon[r.sez] > 1 && r.basi.length >= 2 && !((r.s.fotoSezioniMini || {})[r.sez]));
+  return righe.filter(r => serieCon[r.sez] > 1 && r.basi.length && !((r.s.fotoSezioniMini || {})[r.sez]));
 }
 // due foto a caso che si leggono davvero (al più 6 tentativi); l'indirizzo è quello del collage delle card (`_collageUrlFoto`)
 async function _fotoTastiDue(basi) {
@@ -45966,7 +45982,7 @@ async function _fotoTastiDue(basi) {
     if (x) prese.push(x.img);
     if (prese.length === 2) return prese;
   }
-  return null;
+  return prese.length ? prese : null;   // v7.425 - una sola è meglio di niente
 }
 async function creaFotoTasti() {
   if (!currentUser?.isAdmin || _bloccatoDalLucchetto()) return;
@@ -46182,7 +46198,7 @@ function _collageSitoHTML() {
     '<div id="collage-n-box">' +
       '<div style="' + dom + '">' + (it ? 'Quante foto devi unire ?' : 'How many photos?') + '</div>' +
       // v7.243 - da Annunci divisi in più foto, e (v7.244) senza tetto
-      '<input type="number" id="collage-n" class="form-input" min="2"' + (_collageBoxDest ? ' max="' + COLLAGE_MAX_FOTO + '"' : '') + ' step="1" value="3" style="width:6rem;" oninput="_collageStato()">' +
+      '<input type="number" id="collage-n" class="form-input" min="' + (_collageBoxDest ? 1 : 2) + '"' + (_collageBoxDest ? ' max="' + COLLAGE_MAX_FOTO + '"' : '') + ' step="1" value="3" style="width:6rem;" oninput="_collageStato()">' +
     '</div>' +
     '<div id="collage-sito-prendi" style="margin-top:0.6rem;"><button type="button" class="btn-primary" onclick="_collagePrendi()">🎲 ' + (it ? 'Prendi le foto' : 'Pick the photos') + '</button></div>';
 }
@@ -46826,7 +46842,7 @@ async function _collagePesca() {
     return;
   }
   const coppia = n === 1 && lato === 'fronte' && (sezSc === 'figurines' || !!uno);
-  if (!Number.isInteger(n) || n < (coppia ? 1 : 2)) { _collageStato(); return; }
+  if (!Number.isInteger(n) || n < (coppia || _collageBoxDest ? 1 : 2)) { _collageStato(); return; }   // v7.425: dalle card ne basta uno
   // v7.222 - oltre 40 si ferma qui, prima di leggere le foto (il numero può arrivare da `_collageSitoAggiorna`)
   // 🔄 v7.234 - il tetto è quello del tipo scelto (griglia 50, mazzo e ruota 40), o `COLLAGE_MAX_FOTO` se il tipo non
   //    c'è ancora: anche con mazzo e ruota ci si ferma prima di leggere le foto, che lette e poi scartate costano
@@ -46883,7 +46899,7 @@ async function _collagePesca() {
     const r = src ? await _collageLeggiFoto(src, _collageFoto[0].nome + (it ? ' (retro)' : ' (back)')) : null;
     if (giro !== giroOra()) return;   // v7.294
     if (r) _collageFoto.push(Object.assign(r, { fig: f.id, diRetro: true }));
-    else {
+    else if (!_collageBoxDest) {   // v7.425 - dalle card, senza retro, la foto si fa col solo fronte
       _collageFoto = [];
       _collageMostraScelte();
       _collageStato();
@@ -46996,11 +47012,15 @@ function _collageProblema() {
   if (n === 1 && _collageFoto.length === 2 && _collageFoto[1] && _collageFoto[1].diRetro) n = 2;
   const tipo = COLLAGE_TIPI.find(t => t.k === (document.querySelector('input[name="collage-tipo"]:checked') || {}).value);
   if (!tipo) return it ? 'Scegli il tipo di collage.' : 'Choose a collage type.';
-  if (!Number.isInteger(n) || n < 2) return it ? 'Le foto da unire sono almeno 2.' : 'At least 2 photos.';
+  // 🔄 v7.425 (Franco: «quando usata dalle card, non deve bloccarsi se c'è solo 1 articolo. deve generare una foto con 1
+  //    articolo. non sarà un collage ma è meglio nulla») - dalle card il minimo è 1; da Annunci restano 2
+  const minimo = _collageBoxDest ? 1 : tipo.min;
+  if (_collageBoxDest && n === 0) return it ? 'Non ci sono articoli con la foto.' : 'No items with a photo.';
+  if (!Number.isInteger(n) || n < minimo) return it ? (minimo === 1 ? 'Serve almeno 1 foto.' : 'Le foto da unire sono almeno 2.') : 'At least ' + minimo + ' photo(s).';
   // v7.243 - da Annunci oltre il massimo del tipo il collage si divide in più foto (v7.244: senza tetto)
-  if (n < tipo.min || (_collageBoxDest && n > tipo.max)) return it
-    ? (tipo.min === tipo.max ? 'Il collage ' + tipo.it.toLowerCase() + ' vuole esattamente ' + tipo.min + ' foto.' : 'Il collage ' + tipo.it.toLowerCase() + ' va da ' + tipo.min + ' a ' + tipo.max + ' foto.')
-    : 'This collage takes ' + tipo.min + '–' + tipo.max + ' photos.';
+  if (_collageBoxDest && n > tipo.max) return it
+    ? 'Il collage ' + tipo.it.toLowerCase() + ' va da ' + minimo + ' a ' + tipo.max + ' foto.'
+    : 'This collage takes ' + minimo + '–' + tipo.max + ' photos.';
   // v7.261 - gli articoli in ogni foto: da 1 al massimo del tipo
   const pfEl = !_collageBoxDest && document.getElementById('collage-perfoto');
   const pf = pfEl ? Number(pfEl.value) : tipo.max;
@@ -47128,7 +47148,7 @@ function _collageDisponi(tipo, foto, retri) {
   }
   if (tipo === 'ruota') {
     // in cerchio, ogni foto con la base verso il centro; il raggio fa appena toccare le vicine
-    const R = Math.max(0.75, 0.62 / Math.sin(Math.PI / n));
+    const R = n === 1 ? 0 : Math.max(0.75, 0.62 / Math.sin(Math.PI / n));   // v7.425: una foto sola sta al centro
     return foto.map((img, i) => {
       const a = -Math.PI / 2 + i * 2 * Math.PI / n;
       const f = forma(img);
@@ -53744,7 +53764,10 @@ function renderAdminPartenzeVersione() {
       return '<tr><td style="' + td + 'white-space:nowrap;"><span style="color:var(--text);font-weight:600;">' +
         esc(it ? v.it : v.en) + '</span></td>' +
         colonne.map(c => '<td style="' + td + 'text-align:center;">' +
-          (amm.includes(c) ? '<span style="color:var(--success);">\u2713</span>' : '<span style="color:var(--text);">\u2014</span>') +
+          (amm.includes(c) ? '<span style="color:var(--success);">\u2713</span>'
+            // v7.425 - ammessa solo in qualche tipologia (`partenzaTDA`): la spunta col suo nome
+            : (sole => sole.length ? '<span style="color:var(--success);">\u2713 ' + (it ? 'solo ' : 'only ') + esc(sole.join(', ')) + '</span>'
+              : '<span style="color:var(--text);">\u2014</span>')(Object.keys(v.partenzaTDA || {}).filter(k => v.partenzaTDA[k].includes(c)).map(k => getSectionLabel(k)))) +
           '</td>').join('') + '</tr>';
     }).join('') +
     '</table></div>' +
@@ -53755,10 +53778,8 @@ function renderAdminPartenzeVersione() {
           (foglie.length
             ? 'Oggi <strong>' + foglie.map(v => esc(v.it)).join(', ') + '</strong> non compare in nessuna riga: \u00E8 una <em>foglia</em>, ci si appende e basta. '
             : 'Oggi ogni versione pu\u00F2 fare da partenza per qualcun\'altra. ') +
-          '<br>⚠️ In questa versione del sito <strong>nessuno legge ancora questa tabella</strong>: la tendina ' +
-          '\u201Cfigurina di partenza\u201D filtra come ha sempre fatto. Serve a controllare le regole <em>prima</em> ' +
-          'che comincino a comandare.'
-        : '\uD83D\uDCCC Derived, not declared. Not yet enforced anywhere.') +
+          '<br>La tendina dell\'articolo di partenza e l\'aggiornamento massivo seguono questa tabella.'
+        : '\uD83D\uDCCC Derived, not declared. The starting-item picker follows this table.') +
     '</p>';
 }
 
@@ -54353,6 +54374,10 @@ const VERSIONI_ARTICOLO = [
     // cio' che la v6.234 aveva reso derivato non e' stato toccato in questa release: e' la prova
     // che quel lavoro serviva a qualcosa.
     livello: 'figlio', partenza: ['base', 'variation'],
+    // 🆕 v7.425 (Franco: «nelle bustine, la versione omaggio puo essere tale anche rispetto a una bustine versione change;
+    //    quindi non solo rispetto a una bustina in versione base») - `partenzaTDA`: le partenze di una tipologia che non
+    //    segue la regola di tutte. Sostituisce `partenza`, non si somma.
+    partenzaTDA: { bustine: ['base', 'variation', 'change'] },
     campoTipo: 'freeVersionType', opzioniTipo: '_opzioniTipoOmaggio', idForm: 'fe-is-free-version',
     flagSerie: 'hasFreeVersion', flagSerieRetro: 'hasRetroFreeVersion',   // v6.655
     idSpuntaSerie: 'series-has-free-version-input',                 // v6.788
@@ -54636,9 +54661,11 @@ function _versioneAmmessa(chiave, f, serie) {
   //    tipologie né la serie contenitore. Senza spunte, nessuna versione (la regola v6.146).
   if (f && f.tipoProdotto) return _versioniDelTipo(f.tipoProdotto).includes(chiave);
   const sez = (f && f.section) || 'figurines';
-  // 🆕 v7.399 - la Slim delle figurine con retro segue quella dei retro (console e serie): la decide il retro
-  if (v.segue && sez !== v.segue) return _versioneAmmessa(chiave, { section: v.segue }, serie);
   if (!_versioneEsistePerTDA(chiave, sez)) return false;   // livello 1: non esiste
+  // 🆕 v7.399 - la Slim delle figurine con retro segue quella dei retro (console e serie): la decide il retro
+  // 🐛 v7.425 (Franco: «vedo che per le bustine è attivabile la opzione SLIM; ma dovrebbe essere solo per le figurine») -
+  //    DOPO il livello 1: stava prima, e la casella usciva anche nelle tipologie che in console la Slim non ce l'hanno
+  if (v.segue && sez !== v.segue) return _versioneAmmessa(chiave, { section: v.segue }, serie);
   if (v.sempre) return true;   // v7.078: la versione sigillata non ha spunta per serie
   const detta = _dichiarazionePerTDA(serie, sez, chiave);  // livello 2
   return detta === null ? _ripiegoStorico(serie, sez, v) : detta;
@@ -55106,7 +55133,8 @@ const _prioritaTipo = f => { const i = _VERSIONI_VIVE.findIndex(v => f && f[v.ca
 // ⚠️ IN QUESTA RELEASE NESSUNO LEGGE ANCORA QUESTO CAMPO. La tendina "figurina di partenza" filtra
 // come sempre. E' una dichiarazione, e la tabella in console serve a controllarla PRIMA che
 // cominci a comandare.
-const _partenzeDi = chiave => (_versioneDiChiave(chiave)?.partenza) || [];
+// 🔄 v7.425 - con la `sezione`: dove il descrittore dichiara `partenzaTDA` per quella tipologia, vale quella.
+const _partenzeDi = (chiave, sezione) => _versioneDiChiave(chiave)?.partenzaTDA?.[sezione] || (_versioneDiChiave(chiave)?.partenza) || [];
 
 // 🆕 v6.242 — LA TIPOLOGIA: quale campo porta il "tipo di..." di questa versione.
 //
@@ -55253,7 +55281,7 @@ function verificaPartenzeSuiDati(silenzioSeOk) {
     const padre = idx.get(f.baseFigurineId);
     if (!padre) continue;                         // legame rotto: e' un'altra diagnosi (_diagnosiErrori)
     const suo = _chiaveTipo(padre);
-    if (_partenzeDi(mia).includes(suo)) continue;
+    if (_partenzeDi(mia, f.section).includes(suo)) continue;
     violazioni.push({ figlio: f, tipoFiglio: mia, padre, tipoPadre: suo });
   }
   if (!violazioni.length) {
@@ -55278,7 +55306,7 @@ function verificaPartenzeSuiDati(silenzioSeOk) {
   return violazioni;
 }
 const _puoEsserePartenza = chiave =>
-  chiave === 'base' || VERSIONI_ARTICOLO.some(v => (v.partenza || []).includes(chiave));
+  chiave === 'base' || VERSIONI_ARTICOLO.some(v => (v.partenza || []).concat(...Object.values(v.partenzaTDA || {})).includes(chiave));
 // 🆕 v6.236 (Franco) — L'ETICHETTA DELLA CASELLA PORTA IL COLORE DELLA SUA VERSIONE.
 //
 // 📌 Le cinque caselle della scheda oggetto dicono la stessa cosa che dicono il badge sulla card,
@@ -56509,6 +56537,7 @@ function personaggiDiArticolo(f, ix) {
   //    prendere i personaggi dalle fpa, e il giro chiuso dava a ogni fpa senza personaggio quelli di tutte le altre.
   if (sez === 'attaccare' && f.baseFigurineId && typeof _persDaFpaFcr === 'function' && _persDaFpaFcr(ix.perId.get(f.baseFigurineId), ix)) return out;
   if (!out.length && f.baseFigurineId) out = d(f.baseFigurineId);   // fpa → la sua fcr; versioni → la base
+  if (!out.length && sez === 'bustine' && f.baseFigurineId) out = d(_familyKey(f, ix.perId));   // v7.425: omaggio di un change → la base
   return out;
 }
 function personaggiDelRetroDi(f, ix) {
@@ -57610,7 +57639,8 @@ function _slugPersonaggio(nome) {   // la stessa di `genera-caricamento.py`: gli
 function _rigaDelPersonaggio(f, ix) {
   const sez = f.section || 'figurines';
   if (sez === 'attaccare') return f;
-  const base = f.baseFigurineId ? (ix.perId.get(f.baseFigurineId) || f) : f;
+  // v7.425 - bustine: la base del gruppo, anche per l'omaggio di un change
+  const base = f.baseFigurineId ? (ix.perId.get(sez === 'bustine' ? _familyKey(f, ix.perId) : f.baseFigurineId) || f) : f;
   if (sez === 'figurines') return (ix.figliDi.get(base.id) || []).find(x => x.section === 'attaccare') || base;
   return base;
 }
@@ -63100,7 +63130,8 @@ function _familyKey(f, idx) {
   //    album») - per gli ALBUM si risale fino alla base, non di un gradino: un errore di stampa nato da
   //    una sigillata sta nel gruppo della base della sigillata. Stessa regola della sottoserie a ogni
   //    gradino. Le altre tipologie restano come prima.
-  if (f.section === 'albums') return (_catenaAlbero(f, idx)[0] || f).id;
+  // 🔄 v7.425 - e per le BUSTINE, dove un omaggio può nascere da un change: il gruppo è quello della base del change.
+  if (f.section === 'albums' || f.section === 'bustine') return (_catenaAlbero(f, idx)[0] || f).id;
   if ((b.section || 'figurines') !== (f.section || 'figurines')) return f.id;   // v7.199, vedi sopra
   return g(f) === g(b) ? b.id : f.id;
 }
@@ -65175,19 +65206,14 @@ function _disegnaNavSezione() {
   // 🆕 v7.400 (Franco: «affianco al tasto "prossima sezione", nella pagina della sezione, metti un tasto che si chiama
   //    "Stessa sezione prossima serie". Deve portare alla sezione della stessa tda, della serie successiva. Analogamente
   //    fallo per "precedente"») - la serie vicina nell'ordine delle frecce delle serie (`_serieVicine`: Inventario, senza
-  //    la serie contenitore) che ha QUELLA tipologia: ammessa e con almeno un articolo. Le serie che non ce l'hanno si
-  //    saltano. Si apre la sezione senza sottoserie. La miniatura è la copertina di quella serie (la stessa delle frecce
+  //    la serie contenitore), se ammette QUELLA tipologia. Si apre la sezione senza sottoserie. La miniatura è la copertina di quella serie (la stessa delle frecce
   //    delle serie: nessuna trasformazione nuova). Dove non ce n'è, il posto resta vuoto (regola v7.126).
+  // 🔄 v7.425 (Franco: «mi ci devi portare cmq anche se non ce ne sono. Se la prossima serie non ha quella tda, allora non
+  //    mostri quel bottone») - solo la serie accanto, anche se di quella tipologia non contiene ancora articoli; se non la
+  //    ammette niente tasto. Prima si saltava alla prima serie con almeno un articolo: dalle bustine della serie 4 a Holidays.
   const _stessaSez = verso => {
-    const cont = (typeof _serieSenzaSerie === 'function' && _serieSenzaSerie()) || null;
-    const tutte = _serieOrdinate(getData('series', []) || []).filter(x => !cont || x.id !== cont.id);
-    const i = tutte.findIndex(x => String(x.id) === String(currentSeriesId));
-    if (i < 0) return null;
-    const figs = getData('figurines', []) || [];
-    const ha = x => _tipologiaAmmessa(currentSection, x.id) && figs.some(f => f.seriesId === x.id && (f.section || 'figurines') === currentSection);
-    const passo = verso === 'prec' ? -1 : 1;
-    for (let k = i + passo; k >= 0 && k < tutte.length; k += passo) if (ha(tutte[k])) return tutte[k];
-    return null;
+    const vicina = _serieVicine()[verso];
+    return vicina && _tipologiaAmmessa(currentSection, vicina.id) ? vicina : null;
   };
   // v7.402 (Franco: «prova a scrivere "Prossima serie" e "Prossima sezione" su due righe … restringendo la larghezza») -
   //    qui le parole sono quattro: si va a capo a metà, col <br>; le altre scritte vanno a capo col CSS (`min-content`)
@@ -65324,13 +65350,46 @@ function _vaiAllaTDA(chiave, eTipo) {
 //    tocca il resto della griglia) finché il centro del nome cade sul centro della pagina. Mai sopra la foto della
 //    sezione, «Opzioni» o «← Inventario»: se ci finirebbe, si ferma 16px prima. Sotto, la miniatura della serie si
 //    mette in asse col nome. Sul telefono niente: lì la testata è una griglia con il nome già in mezzo.
+// 🆕 v7.425 (Franco: «per la serie "I mitici sgorbions - stamps" il tasto "Prossima serie" va a capo … non c'è soluzione
+//    per averlo sulla stessa riga?») - il blocco del titolo sta nella colonna da 1100px della testata: con un nome lungo
+//    frecce, nome e anno non ci stanno, anche se fino a «Opzioni» lo schermo è vuoto. Se la riga chiede più della colonna
+//    e fra gli ostacoli il posto c'è, il blocco si allarga; il margine negativo restituisce l'aggiunta, così intorno non
+//    si sposta niente. Se il posto non c'è resta l'a capo di prima.
+function _allargaRigaTitolo(box, nome, cont, ostacoli) {
+  const mini = document.getElementById('detail-cover-serie');
+  const riga = [...box.children].filter(e => e.getClientRects().length && e !== mini && e.id !== 'detail-subname'
+    && getComputedStyle(e).position !== 'absolute');
+  if (riga.length < 2) return;
+  const num = v => parseFloat(v) || 0, st = getComputedStyle(box);
+  const serve = Math.ceil(riga.reduce((t, e) => { const c = getComputedStyle(e); return t + e.getBoundingClientRect().width + num(c.marginLeft) + num(c.marginRight); }, 0)
+    + num(st.columnGap) * (riga.length - 1)) + 2;
+  const largo = box.getBoundingClientRect().width;
+  if (serve <= largo) return;
+  const n = nome.getBoundingClientRect(), rc = cont.getBoundingClientRect();
+  const sotto = n.top + Math.max(...riga.map(e => e.getBoundingClientRect().height));
+  let sx = rc.left + 16, dx = rc.right - 16;
+  ostacoli.forEach(o => {
+    if (!o || !o.getClientRects().length || box.contains(o)) return;
+    const r = o.getBoundingClientRect();
+    if (!r.width || r.bottom <= n.top || r.top >= sotto) return;
+    if (r.right <= n.left + 1) sx = Math.max(sx, r.right + 16);
+    else if (r.left >= n.right - 1) dx = Math.min(dx, r.left - 16);
+  });
+  if (serve > dx - sx) return;
+  box.style.flex = '0 0 ' + serve + 'px';
+  box.style.marginRight = Math.floor(largo - serve) + 'px';
+}
 function _centraTitoloSerie() {
   const nome = document.getElementById('detail-name'), box = nome && nome.parentElement;
   const cont = document.getElementById('series-detail'), mini = document.getElementById('detail-cover-serie');
   if (!box || !cont) return;
   box.style.transform = '';
+  box.style.flex = ''; box.style.marginRight = '';   // v7.425, vedi `_allargaRigaTitolo`
   if (mini) mini.style.transform = '';
   if (window.innerWidth <= 860 || !nome.getClientRects().length) return;
+  const ostacoli = [document.querySelector('#series-detail .series-title-area .cover-riga'), document.getElementById('detail-admin-menu'),
+    ...document.querySelectorAll('#series-detail .series-hero-inner > .back-btn')];
+  _allargaRigaTitolo(box, nome, cont, ostacoli);
   const rc = cont.getBoundingClientRect(), C = rc.left + rc.width / 2;
   // i pezzi della riga del nome (frecce, nome, anno): il loro ingombro è quello che non deve toccare niente
   const nT = nome.getBoundingClientRect().top;
@@ -65342,17 +65401,17 @@ function _centraTitoloSerie() {
   const gT = Math.min(...rr.map(r => r.top)), gB = Math.max(...rr.map(r => r.bottom));
   // gli ostacoli: ciò che sta all'altezza del blocco, a sinistra o a destra di lui
   let minD = rc.left + 16 - gL, maxD = rc.right - 16 - gR;
-  const ostacoli = [document.querySelector('#series-detail .series-title-area .cover-riga'), document.getElementById('detail-admin-menu'),
-    ...document.querySelectorAll('#series-detail .series-hero-inner > .back-btn')];
+  const nR = nome.getBoundingClientRect().right;
   ostacoli.forEach(o => {
     if (!o || !o.getClientRects().length || box.contains(o)) return;
     const r = o.getBoundingClientRect();
     if (!r.width || r.bottom <= gT || r.top >= gB) return;
     if (r.right <= gL + 1) minD = Math.max(minD, r.right + 16 - gL);
-    else if (r.left >= gR - 1) maxD = Math.min(maxD, r.left - 16 - gR);
+    else if (r.left >= nR - 1) maxD = Math.min(maxD, r.left - 16 - gR);   // v7.425: dal nome, la riga allargata può arrivargli sotto
   });
   const n = nome.getBoundingClientRect(), voluto = C - (n.left + n.width / 2);
-  const d = minD > maxD ? 0 : Math.max(minD, Math.min(maxD, voluto));
+  // v7.425 - senza posto da nessuna parte si va a sinistra fin dove si può (mai a destra, sotto «Opzioni»)
+  const d = minD > maxD ? Math.min(0, minD) : Math.max(minD, Math.min(maxD, voluto));
   if (Math.abs(d) >= 1) box.style.transform = 'translateX(' + Math.round(d) + 'px)';
   if (mini && mini.firstChild && mini.getClientRects().length) {
     const n2 = nome.getBoundingClientRect(), m = mini.getBoundingClientRect();
@@ -65525,7 +65584,12 @@ function _opzioniSottoLaCopertina() {
   if (mini && mini.closest('div:has(> #detail-name)')) {
     if (window.innerWidth > 860 && document.querySelector('#series-detail .series-title-area.con-sottoserie') && menu.getClientRects().length) {
       const area = menu.offsetParent || document.body;
+      // 🐛 v7.425 - si misura con la riga senza a capo e il titolo non allargato (`_allargaRigaTitolo`): con un nome lungo
+      //    «Opzioni» scendeva sotto le frecce, e lì restava
+      const rigaT = menu.parentElement, box = mini.parentElement, capo = rigaT.style.flexWrap;
+      box.style.flex = ''; box.style.marginRight = ''; rigaT.style.flexWrap = 'nowrap';
       const b = menu.getBoundingClientRect(), r = area.getBoundingClientRect();
+      rigaT.style.flexWrap = capo;
       menu.style.position = 'absolute'; menu.style.right = 'auto';
       menu.style.left = Math.round(b.left - r.left) + 'px'; menu.style.top = Math.round(b.top - r.top) + 'px';
     }
@@ -70371,15 +70435,38 @@ function _voceLegendaServe(k, sez) {
   const v = VERSIONI_ARTICOLO.find(x => x.chiave === ch);
   return v ? items.some(f => !!f[v.campo]) : true;
 }
+// 🆕 v7.425 (Franco: «correggi i tre difetti») - LE VOCI E IL TITOLO DELLA TIPOLOGIA APERTA. Le voci sono le versioni che la
+//    tipologia ammette (console, «Versioni di articolo possibili»): così entrano la sigillata negli album e la slim nelle
+//    figurine con retro. I retro tengono il loro elenco, che porta anche la «non standard». Un tipo senza serie usa le sue.
+function _vociLegendaAperta(sez, tipo) {
+  if (sez === 'retros') return _VOCI_LEGENDA.retros;
+  if (tipo) return ['base'].concat(_versioniDelTipo(tipo));
+  return _vociLegendaDellaTDA(currentSection || 'figurines');
+}
+// Il titolo con la tipologia aperta; null = quello del dizionario (figurine con retro, retro, tipologia sconosciuta)
+function _titoloLegendaAperta(tipo) {
+  if (!tipo && (!currentSection || _VOCI_LEGENDA[currentSection])) return null;
+  const tp = tipo ? _tipiProdotto().find(x => x.id === tipo) : null;
+  const a = tipo ? (tp && { it: tp.nome, enSing: tp.singolareEn || tp.nomeEn || tp.nome, genere: tp.genere }) : ARTICOLI[currentSection];
+  if (!a || !a.it) return null;
+  if (currentLang !== 'it') return '📖 ' + _maiuscola(a.enSing) + ' versions glossary';
+  const di = { Le: 'delle', Gli: 'degli', I: 'dei' }[_articoloPlurale(a.it, a.genere)];
+  return '📖 Legenda delle versioni ' + di + ' ' + a.it.charAt(0).toLowerCase() + a.it.slice(1);
+}
 function openFilterLegendModal() {
   const sez = _VOCI_LEGENDA[currentSection] ? currentSection : 'figurines';
+  const _tipoAperto = typeof _tipoProdottoCorrente !== 'undefined' ? _tipoProdottoCorrente : null;
   const chiaveTitolo = (sez === 'retros') ? 'items.filterLegend.titleRetros' : 'items.filterLegend.title';
   const h = document.querySelector('#filter-legend-modal .modal-title');
   if (h) { h.dataset.i18n = chiaveTitolo; h.textContent = t(chiaveTitolo); }
+  // v7.425 - il titolo della tipologia non sta nel dizionario: senza togliere la chiave, `applyI18n` lo riscriverebbe
+  const _titolo = h && typeof _titoloLegendaAperta === 'function' ? _titoloLegendaAperta(_tipoAperto) : null;
+  if (_titolo) { delete h.dataset.i18n; h.textContent = _titolo; }
   // 🆕 v7.392 - la rotellina delle definizioni, dopo il titolo (il titolo si riscrive a ogni apertura: ne resta una)
   if (h && typeof _rotellinaConsoleHTML === 'function') h.insertAdjacentHTML('beforeend', _rotellinaConsoleHTML('legende'));
   const ul = document.getElementById('filter-legend-list');
-  if (ul) ul.innerHTML = _VOCI_LEGENDA[sez].filter(k => typeof _voceLegendaServe !== 'function' || _voceLegendaServe(k, currentSection || 'figurines')).map(k => {
+  const _voci = typeof _vociLegendaAperta === 'function' ? _vociLegendaAperta(sez, _tipoAperto) : _VOCI_LEGENDA[sez];
+  if (ul) ul.innerHTML = _voci.filter(k => _tipoAperto || typeof _voceLegendaServe !== 'function' || _voceLegendaServe(k, currentSection || 'figurines')).map(k => {
     const chiave = 'items.filterLegend.' + k;
     // 🆕 v6.918 — SE FRANCO HA SCRITTO UNA DEFINIZIONE PER QUESTA TIPOLOGIA, VINCE LA SUA.
     // 📌 La chiave della definizione e' quella della VERSIONE, non quella della voce di legenda:
@@ -70401,7 +70488,7 @@ function openFilterLegendModal() {
     // E' la trappola di §5 vista dall'altro lato: li' si perde il TESTO, qui si perderebbe il COLORE.
     // 📌 Lo `style` dell'elemento invece `applyI18n()` non lo tocca: riscrive cio' che c'e'
     // DENTRO, non l'attributo. Il colore sopravvive perche' non abita nel contenuto.
-    const col = _COLORE_TIPO[_VERSIONE_DI_VOCE_LEGENDA[k]]
+    const col = _COLORE_TIPO[_VERSIONE_DI_VOCE_LEGENDA[k] || k]
       || (k === 'retroNonStandard' && typeof COL_CATEGORIA !== 'undefined' ? COL_CATEGORIA : 'var(--text)');   // v7.381
     // ⚠️ v6.918 — CON UNA DEFINIZIONE SCRITTA DA FRANCO, LA VOCE PERDE IL `data-i18n-html`, e non
     //    e' una svista: quell'attributo dice ad `applyI18n()` di riscrivere il contenuto pescando
@@ -70417,6 +70504,13 @@ function openFilterLegendModal() {
     if (_suo) {
       const _nome = _nomeVersione(_VERSIONE_DI_VOCE_LEGENDA[k] || k, currentLang === 'it' ? 'it' : 'en');
       return `<li style="--legenda-colore:${col};"><strong>${_nome}</strong>: ${_suo}</li>`;
+    }
+    // v7.425 - sigillata, e slim fuori dai retro: nel dizionario una frase non c'è. Il suggerimento del badge se c'è, se no il
+    //    solo nome, finché Franco non scrive la definizione
+    if (!_VOCI_LEGENDA[sez].includes(k)) {
+      const _v = VERSIONI_ARTICOLO.find(x => x.chiave === k) || {}, _it = currentLang === 'it';
+      const _hint = sez === 'figurines' && currentSection === 'figurines' ? (_it ? _v.hintBadgeIt : _v.hintBadgeEn) : '';
+      return `<li style="--legenda-colore:${col};"><strong>${_nomeVersione(k, _it ? 'it' : 'en')}</strong>${_hint ? ': ' + _hint : ''}</li>`;
     }
     return `<li data-i18n-html="${chiave}" style="--legenda-colore:${col};">${t(chiave)}</li>`;
   }).join('');
@@ -73471,6 +73565,8 @@ function _comparatoreGriglia(sez, elenco, _idx, _allFigs) {
       //    tornerebbero "pari" e si scambierebbero posto a ogni ridisegno (v6.616).
       return String(capoA.id || '').localeCompare(String(capoB.id || ''));
     }
+    // v7.425 - bustine: dentro il gruppo ogni articolo sta subito dopo il suo genitore; fra i gruppi l'ordine di sempre
+    if (sez === 'bustine') return _comparatoreAlbero(sez, _idx, _allFigs)(a, b);
     // stessa famiglia: prima il capo, poi i suoi nell'ordine dichiarato
     const pA = _prioritaTipo(a), pB = _prioritaTipo(b);
     if (pA !== pB) return pA - pB;
@@ -88792,8 +88888,8 @@ function _copiaApri(artId, chiave, sola) {
       + _COPIA_QUALITA.map(q => '<option value="' + q + '"' + (c.qualita === q ? ' selected' : '') + '>' + _copiaQualitaTesto(q) + '</option>').join('')
       + (typeof c.qualita === 'number' && !_COPIA_QUALITA.includes(c.qualita) ? '<option value="' + c.qualita + '" selected>' + _copiaQualitaTesto(c.qualita) + '</option>' : '') + '</select></div>'
     // v7.279 - il Finale viene dagli annunci della copia: si legge e non si scrive; lo aggiorna `_copieAnnunciRiempi`
-    // 🔄 v7.424 (Franco: «cambia la etichetta in "Finale (prezzo annuncio)"»)
-    + '<div style="flex:1;min-width:11rem;">' + lab(it ? 'Finale (prezzo annuncio)' : 'Final (listing price)')
+    // 🔄 v7.425 (Franco: «va solo cambiata la etichetta in "Finale (da annunci)"»; resta in sola lettura)
+    + '<div style="flex:1;min-width:11rem;">' + lab(it ? 'Finale (da annunci)' : 'Final (from listings)')
     + '<input id="cp-finale" class="form-input" type="text" disabled data-art="' + esc(artId) + '" data-chiave="' + esc(chiave) + '" value="' + esc((x.finali || []).map(p => it ? String(p).replace('.', ',') : String(p)).join(' / ')) + '"></div>'
     // 🆕 v7.274 (Franco: «scrivilo in rosso») - intero da 0 in su; 🔄 v7.279 (Franco: «togliamo la parola "Figurine"»)
     + '<div style="flex:1;min-width:5.5rem;">' + lab(it ? 'Mancanti' : 'Missing')
@@ -90009,7 +90105,7 @@ let _feRecord = null;
 //   candidati senza mai guardare `f`, e con la quinta versione avrebbe ammesso "omaggio di un
 //   omaggio", che Franco nega. La tabella smette di descrivere e comincia a comandare.
 function _costruisciPartenze(f, chiaveVersione) {
-  const amm = _partenzeDi(chiaveVersione);
+  const amm = _partenzeDi(chiaveVersione, f && f.section);
   const num = document.getElementById('fe-number')?.value;
   const rec = f ? { ...f, number: (num === '' || num === undefined) ? f.number : num } : null;
   _feBaseFigurineLinkOptions = (!rec || !amm.length) ? [] : getData('figurines', [])
@@ -104105,7 +104201,7 @@ async function applicaAggiornamentoMassivo() {
       const padre = _idx.get(rec.baseFigurineId);
       if (!padre) return;
       if (valore === 'base') return;                       // una base perde la partenza, non la viola
-      if (_partenzeDi(valore).includes(_chiaveTipo(padre))) return;
+      if (_partenzeDi(valore, rec.section).includes(_chiaveTipo(padre))) return;
       _illegali.push({ rec, padre });
     });
     if (_illegali.length) {
