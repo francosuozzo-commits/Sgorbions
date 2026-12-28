@@ -31,7 +31,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/email.min.js?v=6.791"></script>
-<link rel="stylesheet" href="css/style.css?v=7.427">
+<link rel="stylesheet" href="css/style.css?v=7.428">
 
 
 <style>
@@ -4932,6 +4932,8 @@ di tutte le serie</button>
           <button class="admin-tab" onclick="adminTab('series')" data-i18n="admin.series">Series</button>
           <!-- 🗑️ v7.267 (Franco: «la sezione "Set doppi" della admin console falla diventare un secondo tab della sezione
                "Copie doppie"») - qui stava il tab «🧾 Set doppi» (v7.254 «Mancoliste», v7.255 «Set doppi") -->
+          <!-- 🆕 v7.428 (Franco) - i costi di spedizione: la disegna `renderAdminSpedizioni`; in ordine alfabetico dopo Serie -->
+          <button class="admin-tab" onclick="adminTab('spedizioni')">📦 Spedizioni</button>
           <!-- 🆕 v7.424 (Franco: «una nuova sezione della admin console, da chiamare "Stampe da recupero"») - la disegna
                `renderAdminStampe`; fra le Impostazioni (Franco: «non sono dati ma metadati»), in ordine alfabetico dopo Serie -->
           <button class="admin-tab" onclick="adminTab('stampe')">🖨️ Stampe da recupero</button>
@@ -4955,8 +4957,6 @@ di tutte le serie</button>
           <button class="admin-tab" onclick="adminTab('risorse')" data-i18n="admin.risorse">🗄️ Risorse</button>
           <button class="admin-tab" onclick="adminTab('segnalazioni')" data-i18n="admin.segnalazioni">🔔 Segnalazioni</button>
           <button class="admin-tab active" onclick="adminTab('users')" data-i18n="admin.users">Users</button>
-          <!-- 🆕 v7.419 - il contatore delle visite: la classifica la disegna `renderAdminVisite` -->
-          <button class="admin-tab" onclick="adminTab('visite')">👁️ Visite articoli</button>
         </div>
         <!-- 🆕 v6.221 (Franco: "devi creare la tabella del tipo di articolo") — LA SEZIONE
              "TIPO DI ARTICOLO", il punto 7 delle decisioni e il passo 1 della scaletta.
@@ -5378,10 +5378,6 @@ di tutte le serie</button>
           <h3 style="font-family:var(--font-ui);margin-bottom:0.5rem;color:var(--info);">👣 Attività utenti</h3>
           <div id="admin-attivita-box"></div>
         </div>
-        <div id="admin-visite" class="admin-section">
-          <h3 style="font-family:var(--font-ui);margin-bottom:0.5rem;color:var(--info);">👁️ Visite articoli</h3>
-          <div id="admin-visite-box"></div>
-        </div>
         <!-- 🆕 v7.304 - «Cerca variazioni»: un tasto che apre la finestra (`apriCercaVariazioni`) -->
         <div id="admin-variazioni" class="admin-section">
           <h3 style="font-family:var(--font-ui);margin-bottom:0.5rem;">🔍 Cerca variazioni</h3>
@@ -5389,6 +5385,9 @@ di tutte le serie</button>
           <button type="button" class="btn-primary btn-admin" onclick="apriCercaVariazioni()">🔍 Cerca variazioni</button>
           <!-- 🆕 v7.331 - cosa segnalare, serie per serie: la disegna `renderAdminCercaVariazioni` -->
           <div id="admin-variazioni-cfg"></div>
+        </div>
+        <div id="admin-spedizioni" class="admin-section">
+          <div><div id="admin-spedizioni-box"></div></div>
         </div>
         <div id="admin-stampe" class="admin-section">
           <div><div id="admin-stampe-box"></div></div>
@@ -8000,7 +7999,7 @@ di tutte le serie</button>
     <span id="sfoglia-album-conta" style="font-family:var(--font-ui);font-size:0.95rem;min-width:5rem;text-align:center;"></span>
   </div>
 </div>
-<script src="js/app.js?v=7.427"></script>
+<script src="js/app.js?v=7.428"></script>
 <script>
 /* Rete di sicurezza contro la cache — v5.917.
    Due guasti diversi, non uno solo:
@@ -8024,7 +8023,7 @@ di tutte le serie</button>
    un URL diverso no. Guardia in sessionStorage: mai un secondo tentativo, mai
    un loop. Se anche quello non basta, fascetta visibile con l'istruzione. */
 (function () {
-  var expected = 'v7.427'; // deve coincidere con JS_VERSION in app.js
+  var expected = 'v7.428'; // deve coincidere con JS_VERSION in app.js
   var KEY = 'sg_last_version', TRIED = 'sg_cache_reload';
   var n = function (v) { var m = /^v(\d+)\.(\d+)/.exec(v || ''); return m ? (+m[1]) * 10000 + (+m[2]) : 0; };
 
