@@ -1,6 +1,20 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.428 - Modificati index.html (solo i numeri di versione) e js/app.js. Foto per annuncio album: nelle caselle della scheda
+//          una foto può unire anche 3 foto di pagine, [3+4+5] (Franco; `_faLeggiPiano`, `_faDescriviPiano`): due sopra e una
+//          sotto, al centro (`_faComponiGruppo`). La divisione automatica (`_faPiano`) non cambia.
+//          Scheda dell'articolo, in lettura e in modifica: i tab «Copie» e «Annunci» dicono fra parentesi quante copie e quanti
+//          annunci ha l'articolo (Franco; `_copieConteggi`). Nella finestra della copia, il tab «Annunci» dice quanti ne ha quella copia.
+//          Foto annuncio allegate alla copia: sotto ogni miniatura il nome dell'account per cui sono state create (Franco;
+//          `fotoAccount` sulla copia, `_cpFotoAccount`). Le foto già allegate prima non ce l'hanno.
+//          Annunci della stessa copia a prezzi diversi: si salvano (via il controllo della v7.269). Il Finale della copia,
+//          nella finestra e nell'ELENCO COPIE, è il più basso dei suoi annunci (Franco).
+//          🐞 Contatore delle visite: Firebase rifiutava ogni scrittura (la regola usava `toList()`, che sugli insiemi non
+//          esiste). La visita ora porta anche `u`, l'articolo contato, e la regola nuova controlla quello: da incollare.
+//          «Visite articoli» non è più un tab della console: è l'ultima scheda di «Attività utenti» (Franco).
+//          Console, Impostazioni: nuova sezione «📦 Spedizioni» (Franco): costi in euro, righe Album, Una figurina, Figurine, le buste (da lettera, 10x16, 15x21, 26x33, 30x44), e i totali con ogni busta,
+//          colonne Posta 4 20g, 50g e 100g, Pieghi di libri, Pieghi di libri raccomandata, Ebay spedizioni, Postamail internazionale 50g e 100g (`renderAdminSpedizioni`, `settings/spedizioni`).
 // v7.427 - Modificati index.html (solo i numeri di versione) e js/app.js. INSERTI FUMETTI SENZA VERSIONE BASE (Franco): le due
 //          versioni sono «Inserto sigillato» e «Fumetto non sigillato», ovunque si legge la versione (`_TIPI_SENZA_BASE`,
 //          `_nomeVerTipo`). L'utente parte dai soli sigillati (`_semeVersione`); la linguetta «Mostra / Nascondi fumetti
@@ -33628,7 +33642,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.427';
+const JS_VERSION = 'v7.428';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -45296,7 +45310,7 @@ const _FA_SITI = [
   { nome: 'Subito.it', chiave: 'subito', limite: 6, soloScritto: true },
 ];
 // Il piano scritto nella scheda: i numeri del tab Pagine (1 = copertina), la virgola separa le foto e il + unisce le
-// pagine della stessa foto (1, 2 o 4); le pagine non scritte si saltano. Restituisce { gruppi } (indici da 0, null se
+// pagine della stessa foto (da 1 a 4; 🔄 v7.428, Franco: anche 3); le pagine non scritte si saltano. Restituisce { gruppi } (indici da 0, null se
 // vuoto) o { errore }, con la frase da mostrare.
 function _faLeggiPiano(testo, N, limite) {
   const t = String(testo || '').trim();
@@ -45314,7 +45328,7 @@ function _faLeggiPiano(testo, N, limite) {
       if (visti.has(n)) return { errore: 'la foto ' + n + ' è scritta due volte' };
       visti.add(n);
     }
-    if (![1, 2, 4].includes(g.length)) return { errore: '«' + pezzo + '»: una foto unisce 1, 2 o 4 foto di pagine' };
+    if (g.length > 4) return { errore: '«' + pezzo + '»: una foto unisce 1, 2, 3 o 4 foto di pagine' };
     gruppi.push(g.map(n => n - 1));
   }
   if (!gruppi.length) return { gruppi: null };
@@ -45354,7 +45368,7 @@ function renderAdminFotoAnnuncio() {
     '<p style="font-size:0.85rem;color:var(--text);margin-bottom:0.9rem;line-height:1.5;">' +
       (it
         ? 'Dalle foto delle pagine di un album, le foto per un annuncio su eBay o Vinted: in ordine di pagina, girate nel verso giusto, ' +
-          'senza lo sfondo in più e unite a due (o a quattro) quando le pagine sono più delle foto che il sito accetta.<br>' +
+          'senza lo sfondo in più e unite a due (o a tre, o a quattro) quando le pagine sono più delle foto che il sito accetta.<br>' +
           'Le foto si scaricano e basta: sul sito non si salva niente. Album con le pagine: <strong>' + n + '</strong>.'
         : 'Listing photos for eBay or Vinted from the photos of an album\'s pages. Nothing is saved on the site. Albums with pages: <strong>' + n + '</strong>.') +
     '</p>' +
@@ -48535,24 +48549,9 @@ function _annDaCopia(r, c) {
   if (c) _ANN_DA_COPIA.forEach(([a, k]) => { if (!_annVuoto(c[k])) n[a] = _annValCopia(a, c[k]); });
   return n;
 }
-// 🆕 v7.269 (Franco: «gli annunci avranno tutti lo stesso valore; vorrei un controllo in salvataggio di annuncio che
-//    impedisce di salvare un annuncio per un dato articolo se esistono già annunci per quello stesso articolo a differente
-//    valore del campo Finale») - gli ALTRI annunci della stessa copia (stesso articolo e stessa copia: è il pezzo messo in
-//    vendita) con un Finale scritto e diverso da questo; null se non ce ne sono, o se questo annuncio non ha copia (lotti
-//    misti) o non ha il Finale.
-function _annFinaleDiverso(riga, righe) {
-  if (!riga || !riga.articoloId || !riga.copiaId || _annVuoto(riga.prezzo)) return null;
-  const altri = (righe || []).filter(r => r && r.id !== riga.id && r.articoloId === riga.articoloId && r.copiaId === riga.copiaId
-    && !_annVuoto(r.prezzo) && Number(r.prezzo) !== Number(riga.prezzo));
-  return altri.length ? altri : null;
-}
-function _annFinaleDiversoTesto(altri) {
-  const it = currentLang === 'it';
-  const v = [...new Set(altri.map(r => Number(r.prezzo)))].map(p => it ? String(p).replace('.', ',') : String(p)).join(' / ');
-  const dove = altri.map(r => [r.sito, r.account].filter(Boolean).join(' · ')).filter(Boolean).join(', ');
-  return it ? '⚠️ Non salvato: questa copia è già in vendita con Finale ' + v + (dove ? ' (' + dove + ')' : '') + '. Lo stesso pezzo ha un solo Finale.'
-    : '⚠️ Not saved: this copy is already listed with final ' + v + (dove ? ' (' + dove + ')' : '') + '.';
-}
+// 🗑️ v7.428 (Franco: «i suoi annunci possono avere prezzi diversi. quindi non deve darmi errore al salvataggio») - qui c'era
+//    il controllo della v7.269 (`_annFinaleDiverso`) che non salvava un annuncio con un Finale diverso dagli altri della
+//    stessa copia. Il Finale della copia è il più basso dei suoi annunci.
 // la copia di un annuncio collegato, se c'è ancora (null se non è collegato o se la copia non si trova)
 function _annCopiaDi(r, idx) {
   if (!r || !r.copiaId || !r.articoloId) return null;
@@ -48599,11 +48598,6 @@ async function _annCampo(i, campo, el) {
   if (campo === 'titolo' && !val) { el.value = r.titolo || ''; el.style.borderColor = 'var(--danger)'; toast(currentLang === 'it' ? 'Il titolo non può restare vuoto.' : 'The title cannot be empty.', 'error'); return; }
   const righe = _annRighe.slice();
   righe[i] = { ...r, [campo]: val };
-  // v7.269 - il Finale cambiato nella riga: lo stesso controllo del Salva della finestra
-  if (campo === 'prezzo') {
-    const diversi = _annFinaleDiverso(righe[i], righe);
-    if (diversi) { el.value = r.prezzo ?? ''; el.style.borderColor = 'var(--danger)'; toast(_annFinaleDiversoTesto(diversi), 'error'); return; }
-  }
   // v7.187 - per Vinted il titolo tutto maiuscolo si converte anche qui: cambiando il titolo, o il sito in Vinted
   const tit = _annTitoloPerSito(righe[i].sito, righe[i].titolo), titCambia = tit !== righe[i].titolo;
   righe[i].titolo = tit;
@@ -49094,13 +49088,6 @@ async function _annSalva(i, da, dopo) {
     stato.textContent = it ? 'Servono almeno la serie e il titolo.' : 'Series and title are required.';
     return;
   }
-  // v7.269 - lo stesso pezzo non si mette in vendita a due prezzi (vedi `_annFinaleDiverso`)
-  const diversi = _annFinaleDiverso(riga, _annRighe);
-  if (diversi) {
-    stato.style.color = 'var(--danger, #e5484d)';
-    stato.textContent = _annFinaleDiversoTesto(diversi);
-    return;
-  }
   // v7.189 - durante il salvataggio si spengono tutti e tre i Salva, non solo quello premuto
   const salvi = ['ann-salva', 'ann-salva-resta', 'ann-salva-next'].map(v).filter(Boolean);
   salvi.forEach(b => { b.disabled = true; });
@@ -49317,12 +49304,13 @@ function _faPiano(N, limite) {
 // 🔄 v7.184 - con il piano scritto la prima e l'ultima foto possono non essere copertina e retro, e delle pagine si
 //    possono saltare: la frase lo dice (`N`, quante pagine ha l'album)
 function _faDescriviPiano(g, N) {
-  const c = { 1: 0, 2: 0, 4: 0 };
+  const c = { 1: 0, 2: 0, 3: 0, 4: 0 };
   const capi = g.length > 1 && g[0].length === 1 && g[0][0] === 0 && g[g.length - 1].length === 1 && g[g.length - 1][0] === N - 1;
   (capi ? g.slice(1, -1) : g).forEach(x => c[x.length]++);
   const pezzi = [];
   if (c[1]) pezzi.push(c[1] + (c[1] === 1 ? ' pagina da sola' : ' pagine da sole'));
   if (c[2]) pezzi.push(c[2] + ' foto da 2 pagine');
+  if (c[3]) pezzi.push(c[3] + ' foto da 3 pagine');
   if (c[4]) pezzi.push(c[4] + ' foto da 4 pagine');
   const saltate = N ? N - g.reduce((t, x) => t + x.length, 0) : 0;
   const coda = saltate > 0 ? '; ' + saltate + (saltate === 1 ? ' pagina saltata' : ' pagine saltate') : '';
@@ -49764,7 +49752,7 @@ async function _ftComponi() {
         try { tessuto = await _collageLeggiTexture(tx); }
         catch (e) { console.error('_ftComponi/texture', e); _faStato('⚠️ Non riesco a leggere il tessuto «' + tx.it + '»: foto di ' + l.s.nome + ' su sfondo bianco.'); }
       }
-      const giro = { campo, vecchie: (_fa.allegateDi[campo] || []).slice(), nuove: [], fermo: false };
+      const giro = { campo, vecchie: (_fa.allegateDi[campo] || []).slice(), nuove: [], fermo: false, acc: l.acc };   // v7.428: + l'account
       l.tutto.forEach(g => g.filter(p => !perPagina.has(p)).forEach(p => saltate.add(_faNomePagina(p, N))));
       let n = 0;
       for (const g of l.piano) {
@@ -51134,7 +51122,8 @@ function _faEditorEventi() {
 
 // ---- comporre ----
 // Due pagine larghe (l'album aperto) una sopra l'altra: affiancate verrebbe una striscia tre volte più larga che alta.
-// Due pagine strette una accanto all'altra; quattro in due righe da due.
+// Due pagine strette una accanto all'altra; quattro in due righe da due; tre (v7.428, Franco: «2 sopra ed una sotto») con la
+// terza al centro della seconda riga, alta quanto le altre.
 const _FA_SPAZIO = 16, _FA_LATO = 1600;
 function _faAffianca(tele, h) {
   const s = tele.map(c => { const t = _faTela(c.width * h / c.height, h); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); return t; });
@@ -51195,7 +51184,7 @@ async function _faComponi() {
   _fa.avTot = _fa.copia ? 2 * _daFare : _daFare;
   // 🆕 v7.340 (il telefono che si blocca, strada A) - dalla copia ogni foto si allega e si salva appena pronta (`_faAllegaUna`):
   //    se il telefono si ferma a metà, quelle già allegate restano sulla copia. `vecchie`: le foto del giro prima, da sostituire
-  const giro = _fa.copia ? { vecchie: (_fa.allegate || []).slice(), nuove: [], fermo: false } : null;
+  const giro = _fa.copia ? { vecchie: (_fa.allegate || []).slice(), nuove: [], fermo: false, acc: _fa.venditore } : null;   // v7.428: + l'account
   for (const g of (_faPianoDi(a, sito, _fa.venditore) || [])) {
     g.filter(p => !perPagina.has(p)).forEach(p => saltate.push(_faNomePagina(p, N)));
     const presenti = g.filter(p => perPagina.has(p));
@@ -51262,6 +51251,8 @@ async function _faAllegaUna(giro, blob, k, tot) {
     const nuove = giro.nuove.concat(url);
     const elenco = prima.filter(u => !giro.vecchie.includes(u) && !nuove.includes(u)).concat(nuove);
     copie[j] = Object.assign({}, copie[j], { [campo]: elenco });
+    if (giro.acc) copie[j].fotoAccount = Object.assign({}, copie[j].fotoAccount, { [_cpFotoCorto(url)]: giro.acc });   // v7.428
+    if (copie[j].fotoAccount) _cpFotoAccountPulisci(copie[j]);
     await _saveFigurineItem(Object.assign({}, art, { copie }));
     giro.nuove = nuove;
     if (giro.campo) _fa.allegateDi[giro.campo] = nuove;   // v7.416 - per tutti i siti, quelle di ogni linguetta
@@ -51269,7 +51260,7 @@ async function _faAllegaUna(giro, blob, k, tot) {
     // la finestra della copia, se è aperta su questa copia: le foto già sul sito diventano quelle scritte, quelle ancora da salvare restano
     if (_cpFotoDi && _cpFotoDi.artId === artId && _cpFotoDi.chiave === chiave) {
       const daSalvare = _cpFotoElenco(campo).filter(f => !f.url);
-      _cpFoto[campo] = elenco.map(u => ({ url: u })).concat(daSalvare);
+      _cpFoto[campo] = elenco.map(u => ({ url: u, acc: copie[j].fotoAccount ? _cpFotoAccount(copie[j], u) : undefined })).concat(daSalvare);
       _cpFotoDisegna(campo);
     }
     // il respiro fra una foto e l'altra (400 ms): il telefono libera la memoria prima di preparare la successiva
@@ -54005,6 +53996,7 @@ const _SETTINGS_SENZA_ROTELLINA = {
   //    tab in giro per il sito (parlo delle nuove rotelline arancioni)») - era la voce `doppioni` di `_VOCI_CONSOLE`
   doppioni:          'Copie doppie: sta in «Dati per amministratore», non fra le Impostazioni (Franco)',
   stampeRecupero:    'Stampe da recupero: valori per le stampe, non agiscono su una pagina del sito',   // v7.424
+  spedizioni:        'Spedizioni: i costi, non agiscono su una pagina del sito',   // v7.428
   orfaniRichiesta:   'il promemoria delle foto orfane: un dato interno',
   versioni_articolo: 'seminato all\'avvio dall\'admin: non si regola',
 };
@@ -80408,6 +80400,126 @@ function _brColonnePiu(k, piu, n) {
 //    numero» e con la card). Vuota = il numero di sempre, scritto in grigio; si salva solo quello che si scrive.
 //    `doppia` come nella brochure: le tipologie le cui caselle mostrano due foto (fronte e retro) partono da meno.
 const _BR_CFG_COLONNE = [['A4', 'nomi'], ['A4', 'card'], ['A5', 'nomi'], ['A5', 'card']];
+// 🆕 v7.428 (Franco: «aggiungiamo una sezione di admin console, sotto Impostazioni, chiamandola Spedizioni»; righe Album,
+//    Figurina, Figurine; colonne Posta 4 20g, 50g e 100g, Pieghi di libri, Pieghi di libri raccomandata, Ebay spedizioni, Postamail internazionale 50g e 100g) - una casella per costo in euro, che si salva da sola quando si esce dalla casella.
+//    `settings/spedizioni` = { costi: { <riga>: { <colonna>: numero } } }. Una riga o una colonna in più è una voce qui sotto.
+// 📌 Un costo tolto si scrive `null`, come nelle Stampe da recupero: il salvataggio unisce.
+const _SPED_RIGHE = [
+  { k: 'album',    it: 'Album',    en: 'Album' },
+  { k: 'figurina', it: 'Una figurina', en: 'One sticker' },
+  { k: 'figurine', it: 'Figurine', en: 'Stickers' },
+  // Franco: «dopo la ultima riga, aggiungi una linea di separazione e poi … "Spese pacco"» - `linea` = la linea sopra la riga
+  // poi (Franco) «Spese pacco» è diventata «Busta 10x16», con sotto le altre buste; la chiave resta: i costi scritti valgono
+  // Franco: «metti "Busta da lettera" prima delle altre buste; anche nei totali» - i totali seguono quest'ordine
+  { k: 'bustaLettera',  it: 'Busta da lettera', en: 'Letter envelope', busta: true, linea: true },
+  { k: 'pacco',         it: 'Busta 10x16',      en: 'Envelope 10x16', busta: true },
+  { k: 'busta15x21',    it: 'Busta 15x21',      en: 'Envelope 15x21', busta: true },
+  { k: 'busta26x33',    it: 'Busta 26x33',      en: 'Envelope 26x33', busta: true },
+  { k: 'busta30x44',    it: 'Busta 30x44',      en: 'Envelope 30x44', busta: true },
+];
+const _SPED_COLONNE = [
+  { k: 'posta4',     it: 'Posta 4 20g',                  en: 'Posta 4 20g' },   // la chiave resta quella della prima colonna «Posta 4»: i costi già scritti valgono
+  { k: 'posta4_50',  it: 'Posta 4 50g',                  en: 'Posta 4 50g' },
+  { k: 'posta4_100', it: 'Posta 4 100g',                 en: 'Posta 4 100g' },
+  { k: 'pieghi',     it: 'Pieghi di libri',              en: 'Pieghi di libri' },
+  { k: 'pieghiRacc', it: 'Pieghi di libri raccomandata', en: 'Pieghi di libri raccomandata' },
+  { k: 'ebay',       it: 'Ebay spedizioni',              en: 'Ebay spedizioni' },
+  { k: 'intern50',   it: 'Postamail internazionale 50g',  en: 'Postamail internazionale 50g' },
+  { k: 'intern100',  it: 'Postamail internazionale 100g', en: 'Postamail internazionale 100g' },
+];
+// Franco: «disabilita le seguenti combinazioni: Album - Posta 4 (tutte e 3)»; «anche Album e le 2 "Postamail internazionale"» - la casella è spenta e vuota, il totale un
+// trattino; un costo già scritto resta nei dati ma non conta
+// poi (Franco): Pieghi di libri con Busta 10x16, Busta 15x21 e Busta da lettera
+const _SPED_SPENTE = {
+  album: ['posta4', 'posta4_50', 'posta4_100', 'intern50', 'intern100'],
+  bustaLettera: ['pieghi'], pacco: ['pieghi'], busta15x21: ['pieghi'],
+};
+const _spedSpenta = (riga, colonna) => (_SPED_SPENTE[riga] || []).includes(colonna);
+let _spedCosti = null;   // null = non ancora letti
+const _spedTesto = n => typeof n !== 'number' ? '' : (currentLang === 'it' ? n.toFixed(2).replace('.', ',') : n.toFixed(2));
+// Franco: «metti un'altra riga azzurra e dopo aggiungi una riga chiamata Totale»; poi «non mettermi la scelta delle bustine
+// ma mettimi direttamente i 3 totali» - per Album, Una figurina e Figurine un totale con ognuna delle buste.
+// Si legge e non si scrive; trattino se manca uno dei due costi.
+// Franco: «disabilita le combinazioni Album + Busta 10x16, Busta 15x21, Busta da lettera» - quei totali non ci sono
+const _SPED_BUSTE_NO = { album: ['pacco', 'busta15x21', 'bustaLettera'] };
+const _spedSpedite = () => _SPED_RIGHE.filter(r => !r.busta), _spedLeBuste = riga => _SPED_RIGHE.filter(r => r.busta && !(_SPED_BUSTE_NO[riga] || []).includes(r.k));
+function _spedTotale(riga, busta, colonna) {
+  if (_spedSpenta(riga, colonna) || _spedSpenta(busta, colonna)) return '—';
+  const a = (_spedCosti[riga] || {})[colonna], b = (_spedCosti[busta] || {})[colonna];
+  return typeof a === 'number' && typeof b === 'number' ? _spedTesto(a + b) + ' €' : '—';
+}
+function _spedTotaliAggiorna() {
+  _spedSpedite().forEach(r => _spedLeBuste(r.k).forEach(b => _SPED_COLONNE.forEach(c => {
+    const el = document.getElementById('sped-totale-' + r.k + '-' + b.k + '-' + c.k);
+    if (el) el.textContent = _spedTotale(r.k, b.k, c.k);
+  })));
+}
+async function renderAdminSpedizioni() {
+  const box = document.getElementById('admin-spedizioni-box');
+  if (!box) return;
+  const it = currentLang === 'it';
+  if (!_spedCosti) {
+    box.textContent = it ? 'Caricamento...' : 'Loading...';
+    try {
+      const { doc, getDoc } = window._fb;
+      const snap = await getDoc(doc(db, 'settings', 'spedizioni'));
+      if (typeof _trackReads === 'function') _trackReads(1);
+      _spedCosti = (snap.exists() && snap.data().costi) || {};
+    } catch (e) {
+      // senza i costi letti la tabella non si apre: salvandola da vuota si scriverebbe sopra a quelli veri
+      console.error('renderAdminSpedizioni', e);
+      box.textContent = (it ? '⚠️ Non riesco a leggere i costi: ' : '⚠️ Cannot read the costs: ') + (e?.code || e?.message || e);
+      return;
+    }
+  }
+  const th = 'padding:5px 12px;font-size:0.8rem;color:var(--info);border-bottom:1px solid var(--border);';
+  const td = 'padding:5px 12px;font-size:0.9rem;color:var(--text);border-bottom:1px solid var(--border);';
+  const linea = '<tr data-linea><td colspan="' + (_SPED_COLONNE.length + 1) + '" style="padding:0.5rem 0 0;border-bottom:3px solid var(--info);"></td></tr>';
+  const casella = (r, c) => '<input type="text" inputmode="decimal" class="form-input" style="width:5.5rem;text-align:right;' + (_spedSpenta(r.k, c.k) ? 'opacity:0.3;cursor:not-allowed;' : '') + '" aria-label="' + esc(it ? r.it + ', ' + c.it : r.en + ', ' + c.en) + '"'
+    + ' data-riga="' + r.k + '" data-colonna="' + c.k + '" ' + (_spedSpenta(r.k, c.k) ? 'value="" disabled title="' + (it ? 'Combinazione non usata' : 'Combination not used') + '"><span style="visibility:hidden;"> €</span>'   // Franco: niente € nelle spente; il posto resta, se no la casella si sposta
+      : 'value="' + _spedTesto((_spedCosti[r.k] || {})[c.k]) + '" onchange="salvaSpedizione(this)"> €');
+  box.innerHTML = '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;color:var(--info);">📦 ' + (it ? 'Spedizioni' : 'Shipping') + '</h4>'
+    + '<p style="font-size:0.85rem;color:var(--text);margin-bottom:0.9rem;line-height:1.5;">'
+    + (it ? 'I costi di spedizione, in euro. Ogni casella si salva da sola quando ne esci. In fondo i totali: la spedizione più la busta.' : 'Shipping costs, in euros. Each box is saved automatically when you leave it. At the bottom, the totals: shipping plus envelope.') + '</p>'
+    + '<div style="overflow-x:auto;"><table style="border-collapse:collapse;"><tr><th style="' + th + '"></th>'
+    + _SPED_COLONNE.map(c => '<th style="' + th + 'text-align:center;">' + esc(it ? c.it : c.en) + '</th>').join('') + '</tr>'
+    + _SPED_RIGHE.map(r => (r.linea ? linea : '')
+      + '<tr><td style="' + td + '">' + esc(it ? r.it : r.en) + '</td>'
+      + _SPED_COLONNE.map(c => '<td style="' + td + 'text-align:center;white-space:nowrap;">' + casella(r, c) + '</td>').join('') + '</tr>').join('')
+    + linea + _spedSpedite().map((r, i) => _spedLeBuste(r.k).map((b, n) => {
+      const st = td + (i && !n ? 'border-top:2px solid var(--border);' : '');   // un filo più spesso fra un gruppo e l'altro
+      return '<tr><td style="' + st + 'white-space:nowrap;"><b>' + (it ? 'Totale ' : 'Total ') + esc(it ? r.it : r.en) + '</b> + ' + esc(it ? b.it : b.en) + '</td>'
+        + _SPED_COLONNE.map(c => '<td id="sped-totale-' + r.k + '-' + b.k + '-' + c.k + '" style="' + st + 'text-align:center;white-space:nowrap;font-weight:700;">' + _spedTotale(r.k, b.k, c.k) + '</td>').join('') + '</tr>';
+    }).join('')).join('')
+    + '</table></div><div id="spedizioni-esito" style="font-size:0.85rem;margin-top:0.7rem;min-height:1.2em;"></div>';
+}
+async function salvaSpedizione(el) {
+  if (!currentUser?.isAdmin || !_spedCosti) return;
+  const it = currentLang === 'it', riga = el.dataset.riga, colonna = el.dataset.colonna;
+  if (_spedSpenta(riga, colonna)) return;
+  const esito = (testo, colore) => { const e = document.getElementById('spedizioni-esito'); if (e) { e.textContent = testo; e.style.color = colore; } };
+  const prima = (_spedCosti[riga] || {})[colonna] ?? null;
+  const s = String(el.value || '').replace('€', '').trim().replace(',', '.');
+  if (s && !/^\d{1,4}(\.\d{1,2})?$/.test(s)) {
+    el.value = _spedTesto(prima);
+    esito(it ? '⚠️ Non salvato: scrivi un costo in euro, per esempio 4,50.' : '⚠️ Not saved: enter a cost in euros, for example 4.50.', 'var(--danger)');
+    return;
+  }
+  const n = s ? Number(s) : null;
+  _spedCosti[riga] = Object.assign({}, _spedCosti[riga], { [colonna]: n });
+  el.value = _spedTesto(n);
+  _spedTotaliAggiorna();
+  try {
+    await fsSave('settings', { id: 'spedizioni', costi: _spedCosti });
+    esito(it ? '✅ Salvato' : '✅ Saved', 'var(--success)');
+  } catch (e) {
+    console.error('salvaSpedizione', e);
+    _spedCosti[riga][colonna] = prima;
+    el.value = _spedTesto(prima);
+    _spedTotaliAggiorna();
+    esito((it ? '❌ Salvataggio fallito: ' : '❌ Save failed: ') + (e?.code || e?.message || ''), 'var(--danger)');
+  }
+}
 // 🆕 v7.424 (Franco: «Mi serve una nuova sezione della admin console, da chiamare "Stampe da recupero"»; «nelle righe metti il
 //    nome delle serie, ma solo delle serie che hanno FPA»; «i due campi devono ospitare un valore che va da 1 a 9») - ogni
 //    scelta si salva da sola. `settings/stampeRecupero` = { valori: { <id serie>: { originale, copia } } }.
@@ -81126,7 +81238,7 @@ function adminTab(tab) {
   if (tab === 'eventi') renderAdminEventi();
   if (tab === 'attivita') renderAdminAttivita();   // v7.302 (Franco)
   if (tab === 'stampe') renderAdminStampe();       // v7.424 (Franco)
-  if (tab === 'visite') renderAdminVisite();       // v7.419 (Franco: il contatore delle visite)
+  if (tab === 'spedizioni') renderAdminSpedizioni();   // v7.428 (Franco)
   if (tab === 'risorse') renderAdminRisorse();
   if (tab === 'foto') renderAdminFoto();
   if (tab === 'funzioni') renderAdminFunzioni(); // v6.055
@@ -83424,6 +83536,9 @@ const _ATTIVITA_TIPI = [
   { k: 'q_inizio', it: 'QUESTIONARI INIZIATI',   en: 'QUESTIONNAIRES STARTED' },
   { k: 'q_fine',   it: 'QUESTIONARI COMPLETATI', en: 'QUESTIONNAIRES COMPLETED' },
   { k: 'brochure', it: 'BROCHURE COMPLETATE',    en: 'BROCHURES COMPLETED' },   // v7.359 - il tasto «Stampa / Salva PDF»
+  // 🔄 v7.428 (Franco: «metti VISITE ARTICOLI sotto ATTIVITA' UTENTI») - era un tab della console. Non sono righe del
+  //    registro: la scheda la riempie `renderAdminVisite` dalla raccolta `visite`
+  { k: 'visite',   it: 'VISITE ARTICOLI',        en: 'ITEM VISITS' },
 ];
 // 🗑️ v7.328 - qui c'era la sotto-scheda «MANCOLISTE INVIATE» (v7.325): la mancolista ora è un messaggio dei Contatti
 let _attivitaVista = 'cerco';
@@ -83449,6 +83564,7 @@ function _registraSpunta(tipo, figId, messa) {
 //  classifica in console, tutti e tre solo per l'admin).
 //  📌 LA RACCOLTA `visite`: un documento per serie (id = seriesId) e, per gli articoli senza serie, uno per tipo
 //     (`tipo_<id del tipo>`), con `n: { <id articolo>: conteggio }`. Una visita = `increment(1)` su un campo solo.
+//     🔄 v7.428 - e `u` = l'articolo appena contato: la regola non può ricavarlo da sola, e senza `u` rifiuta.
 //  📌 «UNA AL GIORNO» LA RICORDA IL BROWSER (localStorage, per utente e giorno): riaprire non scrive.
 //  🔒 La regola in sicurezza/firestore.rules: chi è loggato può solo aggiungere 1 a un campo di `n`; legge solo l'admin.
 //     Va incollata nella console Firebase: finché non c'è, le scritture falliscono in silenzio (un avviso in console).
@@ -83475,8 +83591,15 @@ function _registraVisita(f) {
   mem.ids.push(f.id);
   try { localStorage.setItem(chiave, JSON.stringify(mem)); } catch (e) {}
   const { doc, setDoc, increment } = window._fb;
-  Promise.resolve().then(() => setDoc(doc(db, 'visite', _visiteDocId(f)), { n: { [f.id]: increment(1) } }, { merge: true }))
-    .catch(e => console.warn('visite', e && e.message));
+  Promise.resolve().then(() => setDoc(doc(db, 'visite', _visiteDocId(f)), { n: { [f.id]: increment(1) }, u: f.id }, { merge: true }))
+    .catch(e => {
+      console.warn('visite', e && e.message);
+      // v7.428 - rifiutata: non è contata, quindi si dimentica e alla prossima apertura si riprova
+      try {
+        const m = JSON.parse(localStorage.getItem(chiave) || 'null');
+        if (m && Array.isArray(m.ids)) { m.ids = m.ids.filter(x => x !== f.id); localStorage.setItem(chiave, JSON.stringify(m)); }
+      } catch (e2) {}
+    });
 }
 // Lettura (solo admin): un documento alla volta, tenuto 5 minuti
 const _visiteLette = new Map();   // docId → { t, n }
@@ -83546,13 +83669,14 @@ async function renderAdminVisite(ricarica) {
   }));
   righe.sort((a, b) => b.n - a.n);
   const totale = righe.reduce((s, r) => s + r.n, 0);
+  const nScheda = document.getElementById('attivita-visite-n');   // v7.428 - il numero sulla scheda, come le altre
+  if (nScheda) nScheda.textContent = ' (' + righe.length + ')';
   const th = 'padding:6px 10px;text-align:left;color:var(--info);border-bottom:1px solid var(--border);font-size:0.8rem;';
   const td = 'padding:5px 10px;color:var(--text);border-bottom:1px solid var(--border);font-size:0.85rem;';
   const nomeTda = f => { const t = f.section === 'extras' && f.tipoProdotto ? _tipiProdotto().find(x => x.id === f.tipoProdotto) : null; return t ? _nomeTipo(t) : ((ARTICOLI[f.section || 'figurines'] || {})[it ? 'it' : 'en'] || ''); };
   box.innerHTML = '<div style="display:flex;align-items:center;gap:0.8rem;flex-wrap:wrap;margin-bottom:0.8rem;">'
     + '<span style="color:var(--text);font-size:0.9rem;">' + (it ? 'Visite contate: ' : 'Visits counted: ') + '<b>' + totale.toLocaleString('it-IT') + '</b>'
-    + (it ? ', su ' : ', on ') + righe.length.toLocaleString('it-IT') + _paroleArticoli(righe.length) + '</span>'
-    + '<button class="btn-primary btn-admin" onclick="renderAdminVisite(true)">🔄 ' + (it ? 'Aggiorna' : 'Refresh') + '</button></div>'
+    + (it ? ', su ' : ', on ') + righe.length.toLocaleString('it-IT') + _paroleArticoli(righe.length) + '</span></div>'
     + (righe.length
       ? '<div style="overflow-x:auto;"><table style="border-collapse:collapse;min-width:520px;"><thead><tr>'
         + '<th style="' + th + '">#</th><th style="' + th + '">' + (it ? 'Articolo' : 'Item') + '</th><th style="' + th + '">' + (it ? 'Serie' : 'Series') + '</th>'
@@ -83633,8 +83757,17 @@ function _attivitaDisegna() {
   const th = 'color:var(--info);';
   const schede = '<div style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;margin:0.4rem 0 1rem;">'
     + _ATTIVITA_TIPI.map(t => '<button class="admin-subtab' + (t.k === _attivitaVista ? ' active' : '') + '" onclick="_attivitaScheda(\'' + t.k + '\')">'
-      + (it ? t.it : t.en) + ' (' + tutte.filter(r => r.tipo === t.k).length + ')</button>').join('')
-    + '<button class="tbl-btn tbl-btn-edit" style="margin-left:auto;" onclick="renderAdminAttivita(true)">🔄 ' + (it ? 'Aggiorna' : 'Refresh') + '</button></div>';
+      + (it ? t.it : t.en) + (t.k === 'visite' ? '<span id="attivita-visite-n"></span>' : ' (' + tutte.filter(r => r.tipo === t.k).length + ')') + '</button>').join('')
+    + '<button class="tbl-btn tbl-btn-edit" style="margin-left:auto;" onclick="' + (_attivitaVista === 'visite' ? 'renderAdminVisite(true)' : 'renderAdminAttivita(true)') + '">🔄 ' + (it ? 'Aggiorna' : 'Refresh') + '</button></div>';
+  // 🆕 v7.428 - la scheda delle visite: la classifica se la legge da sola
+  if (_attivitaVista === 'visite') {
+    box.innerHTML = schede + '<p style="color:var(--info);font-size:0.85rem;margin:0 0 0.75rem;">' + (it
+      ? 'Una visita è un utente con l\'accesso che apre la scheda di un articolo: se ne conta una al giorno per persona e articolo. Non ci sono le tue visite, quelle fatte impersonando un utente e quelle degli utenti dummy.'
+      : 'A visit is a logged-in user opening an item: one per day per person and item. Your own visits, those made while impersonating a user, and those of dummy users are not counted.') + '</p>'
+      + '<div id="admin-visite-box"></div>';
+    renderAdminVisite();
+    return;
+  }
   const nota = '<p style="color:var(--info);font-size:0.85rem;margin:0 0 0.75rem;">' + (it
     ? 'Le righe più nuove in alto. Si tengono ' + ATTIVITA_RETENTION_MONTHS + ' mesi, poi si cancellano da sole. Non ci sono le tue azioni, né quelle fatte impersonando un utente.'
     : 'Newest rows at the top. They are kept for ' + ATTIVITA_RETENTION_MONTHS + ' months, then deleted automatically. Your own actions, and those made while impersonating a user, are not here.') + '</p>';
@@ -84015,11 +84148,24 @@ function _copieInRiga(dentro, idDiv, artId) {
   // 🔄 v7.414 (Franco: «la sezione Copie, della form dell'articolo, mostrala già aperta. Ora per aprire devo cliccarci
   //    sopra») - nasce APERTA (tab acceso), in lettura e in modifica; il clic la chiude e la riapre come prima
   el.innerHTML = '<div style="display:flex;gap:0.5rem;border-bottom:1px solid var(--border);margin:1rem 0;">'
-    + '<button type="button" id="fig-detail-copie-btn" onclick="_copieApriChiudi()" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid var(--accent);background:transparent;color:var(--accent);font-weight:600;font-size:0.85rem;cursor:pointer;">🧾 ' + (it ? 'Copie' : 'Copies') + '</button>'
-    + (ann ? '<button type="button" id="fig-detail-annunci-btn" data-art="' + esc(artId) + '" onclick="_copieAnnunciTab()" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-weight:400;font-size:0.85rem;cursor:pointer;">📢 ' + (it ? 'Annunci' : 'Listings') + '</button>' : '')
+    + '<button type="button" id="fig-detail-copie-btn" onclick="_copieApriChiudi()" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid var(--accent);background:transparent;color:var(--accent);font-weight:600;font-size:0.85rem;cursor:pointer;">🧾 ' + (it ? 'Copie' : 'Copies') + '<span id="fig-detail-copie-n"></span></button>'
+    + (ann ? '<button type="button" id="fig-detail-annunci-btn" data-art="' + esc(artId) + '" onclick="_copieAnnunciTab()" style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text);font-weight:400;font-size:0.85rem;cursor:pointer;">📢 ' + (it ? 'Annunci' : 'Listings') + '<span id="fig-detail-annunci-n"></span></button>' : '')
     + '</div>'
     + '<div id="' + idDiv + '">' + dentro + '</div>'
     + (ann ? '<div id="fig-detail-annunci" style="display:none;"></div>' : '');
+  if (!ann) return;
+  _copieConteggi();
+  if (!dentro.includes('data-ann-art')) _copieAnnunciDopo();   // con le celle Annunci la lettura è già partita: una sola
+}
+// 🆕 v7.428 (Franco: «dopo il nome del tab, metti tra () il numero di copie e di annunci esistenti») - le copie salvate
+//    dell'articolo e i suoi annunci, gli stessi che il tab elenca. Finché gli annunci non sono letti il loro numero non c'è.
+function _copieConteggi() {
+  const btn = document.getElementById?.('fig-detail-annunci-btn');
+  if (!btn) return;
+  const art = _articoloVivo(btn.dataset.art);
+  const nc = document.getElementById('fig-detail-copie-n'), na = document.getElementById('fig-detail-annunci-n');
+  if (nc) nc.textContent = art && _doppiAccesoPer('copie', art) ? ' (' + (Array.isArray(art.copie) ? art.copie.length : 0) + ')' : '';
+  if (na) na.textContent = _annLetti ? ' (' + _annRighe.filter(r => r && r.articoloId === btn.dataset.art).length + ')' : '';
 }
 // v7.414 - accende o spegne un tab della sezione
 function _copieTabSegna(btn, su) {
@@ -84072,6 +84218,7 @@ async function _copieAnnunciTabRiempi(artId) {
       return;
     }
   }
+  if (typeof _copieConteggi === 'function') _copieConteggi();   // v7.428
   const figs = new Map((getData('figurines', []) || []).map(f => [f.id, f]));
   const qui = _annRighe.map((r, i) => ({ r, i })).filter(x => x.r && x.r.articoloId === artId);
   if (!qui.length) { box.innerHTML = '<p style="color:var(--text);font-size:0.85rem;font-style:italic;">' + (it ? 'Nessun annuncio per questo articolo.' : 'No listings for this item.') + '</p>'; return; }
@@ -88344,7 +88491,7 @@ function _cdRighe() {
       // v7.269 - con o senza annuncio collegato ('' finché gli annunci non sono letti)
       annunci: !_annLetti ? '' : (_annRighe.some(r => r.articoloId === f.id && r.copiaId === chiave) ? 'si' : 'no'),
       // v7.269 (Franco: «aggiungere la colonna Finale, riportante il valore Finale degli annunci») - i Finali diversi fra
-      //    gli annunci della copia (di regola uno solo: lo garantisce `_annFinaleDiverso` al salvataggio)
+      //    gli annunci della copia, dal più basso: il primo è il Finale della copia (v7.428)
       finali: !_annLetti ? [] : [...new Set(_annRighe.filter(r => r.articoloId === f.id && r.copiaId === chiave && !_annVuoto(r.prezzo)).map(r => Number(r.prezzo)))].sort((a, b) => a - b), tipo: _aggTipoDi(f), versione: ver,
       sOrd: sOrd.get(f.seriesId) ?? 9999, tOrd: posto(_aggTipoDi(f)), numOrd: parseInt(num(f), 10) || 1e9,
       nomeSerie: sNome(f.seriesId), nomeTipo: _aggNomeTipo(_aggTipoDi(f)), nomeVer: nomeVer(ver),
@@ -88535,10 +88682,9 @@ function _cdInterno() {
       + '<td data-cd="totale" style="' + td + 'text-align:center;white-space:nowrap;">' + esc(_copiaTotaleTesto(_copiaTotale(x.c))) + '</td>'   // v7.414: Iniziale + Add +
       // 🔄 v7.283 (Franco: «metti la colonna Voto dopo la colonna Add+»); `data-cd` segna le colonne nate nella v7.267
       + '<td data-cd="voto" style="' + td + 'text-align:center;white-space:nowrap;">' + esc(_copiaQualitaTesto(x.c.qualita)) + '</td>'
-      // v7.269 - il Finale degli annunci della copia; più valori (annunci salvati prima del controllo) in arancio, tutti
-      + '<td data-cd="finale" style="' + td + 'text-align:center;white-space:nowrap;' + (x.finali.length > 1 ? 'color:var(--warn);font-weight:600;' : '') + '"'
-        + (x.finali.length > 1 ? ' title="' + (it ? 'Gli annunci di questa copia hanno Finali diversi' : 'This copy’s listings have different finals') + '"' : '') + '>'
-        + esc(x.finali.map(p => it ? String(p).replace('.', ',') : String(p)).join(' / ')) + '</td>'
+      // v7.269 - il Finale degli annunci della copia
+      // 🔄 v7.428 (Franco: «deve prendere il valore inferiore dei prezzi di vendita dei suoi annunci») - il più basso
+      + '<td data-cd="finale" style="' + td + 'text-align:center;white-space:nowrap;">' + esc(_annFinaleTesto(x.finali)) + '</td>'
       // 🔄 v7.316 (Franco: «il campo condizioni della tabellina sottostante, lo possiamo anche lui tenere chiuso con un
       //    collassatore?») - dal telefono le Condizioni stanno in un <details> chiuso, come nel tab Copie (v7.312)
       + '<td style="' + td + 'white-space:pre-wrap;min-width:12rem;width:100%;">'
@@ -88709,6 +88855,18 @@ async function _cpFotoScaricaTutte(campo) {
     di((it ? '⚠️ Non sono riuscito a scaricare tutte le foto: ' : '⚠️ Could not download all the photos: ') + (e?.message || e), 'var(--danger)');
   }
 }
+// 🆕 v7.428 (Franco: «taggare le foto con nome dell'account associato»; «mi basta sul sito») - L'ACCOUNT DI OGNI FOTO ANNUNCIO,
+//    in `fotoAccount` sulla copia: { <foto>: 'Lendys' }. Lo scrive solo `_faAllegaUna`; le foto caricate a mano non ce l'hanno.
+// 🔴 La chiave è l'inizio del nome della foto, MAI l'indirizzo: il lavoro serale tiene una foto se ne trova il nome intero
+//    scritto nei dati, e una foto tolta non verrebbe più cancellata.
+const _cpFotoCorto = url => String(url || '').split('/').pop().replace(/\.\w+$/, '').slice(0, 12);
+const _cpFotoAccount = (c, url) => (c && c.fotoAccount || {})[_cpFotoCorto(url)];
+// via i nomi delle foto che la copia non ha più; senza nessuno, via il campo
+function _cpFotoAccountPulisci(c) {
+  const vive = new Set(_CP_FOTO_CANALI.flatMap(d => Array.isArray(c[d.k]) ? c[d.k] : []).map(_cpFotoCorto));
+  const resto = Object.entries(c.fotoAccount || {}).filter(([k]) => vive.has(k));
+  if (resto.length) c.fotoAccount = Object.fromEntries(resto); else delete c.fotoAccount;
+}
 function _cpFotoElenco(campo) {
   if (!_cpFoto[campo]) _cpFoto[campo] = [];
   return _cpFoto[campo];
@@ -88720,13 +88878,15 @@ function _cpFotoMiniature(sola, campo) {
   return elenco.map((f, i) => {
     const grande = f.anteprima || f.url;
     const mini = f.anteprima || _urlSenzaScritta(f.url, 'w_160,h_200,c_fit,q_auto,f_auto');
-    return '<div data-cp-foto style="position:relative;width:80px;height:100px;">'
+    const cella = '<div data-cp-foto style="position:relative;width:80px;height:100px;">'
       + '<a href="' + esc(grande) + '" target="_blank" rel="noopener"><img src="' + esc(mini) + '" alt="" style="width:80px;height:100px;object-fit:contain;border-radius:6px;background:#fff;"></a>'
       + (sola ? '' : '<button type="button" title="' + (it ? 'Togli la foto' : 'Remove the photo') + '" onclick="_cpFotoTogli(' + i + ',\'' + campo + '\')" style="position:absolute;top:2px;right:2px;width:20px;height:20px;padding:0;line-height:1;border:none;border-radius:50%;background:var(--danger);color:#fff;cursor:pointer;">✕</button>')
       // 🆕 v7.310 (Franco: «anche la singola foto deve essere scaricabile; metti un pulsantino nella sua cella») - nelle linguette
       //    dei siti, anche in sola lettura: ⬇ in basso a destra (`_cpFotoScarica`)
       + (_cpFotoDelCanale(campo).sito ? '<button type="button" title="' + (it ? 'Scarica la foto' : 'Download the photo') + '" onclick="_cpFotoScarica(\'' + campo + '\',' + i + ')" style="position:absolute;bottom:2px;right:2px;width:20px;height:20px;padding:0;line-height:1;border:none;border-radius:50%;background:var(--info);color:#fff;cursor:pointer;font-size:0.7rem;">⬇</button>' : '')
       + '</div>';
+    // v7.428 - l'account sotto la foto
+    return f.acc ? '<div style="width:80px;">' + cella + '<div data-cp-foto-acc style="font-size:0.78rem;line-height:1.3;color:var(--text);text-align:center;margin-top:2px;">' + esc(f.acc) + '</div></div>' : cella;
   }).join('');
 }
 // 🆕 v7.416 (Franco: «il tasto "Crea annuncio" del sottotab "Ebay" del tab foto, mettilo nel tab "Annunci" e chiamalo
@@ -88746,7 +88906,7 @@ function _cpFotoHTML(c, sola, artId, chiave, album) {
   const it = currentLang === 'it';
   Object.values(_cpFoto).forEach(el => el.forEach(f => { if (f.anteprima) URL.revokeObjectURL(f.anteprima); }));
   _cpFoto = {};
-  _CP_FOTO_CANALI.forEach(d => { _cpFoto[d.k] = (Array.isArray(c[d.k]) ? c[d.k] : []).map(url => ({ url })); });
+  _CP_FOTO_CANALI.forEach(d => { _cpFoto[d.k] = (Array.isArray(c[d.k]) ? c[d.k] : []).map(url => ({ url, acc: c.fotoAccount ? _cpFotoAccount(c, url) : undefined })); });
   _cpFotoDi = artId ? { artId, chiave } : null;
   // le linguette, vestite come quelle della copia ma più piccole; il numero delle foto accanto al nome
   const barra = '<div style="display:flex;gap:0.4rem;flex-wrap:wrap;border-bottom:1px solid var(--border);margin:0.4rem 0 0.5rem;">'
@@ -88838,6 +88998,7 @@ async function _cpFotoTogli(i, campo) {
     if (j >= 0 && Array.isArray(copie[j][campo]) && copie[j][campo].includes(via.url)) {
       const nuova = Object.assign({}, copie[j]), resto = nuova[campo].filter(u => u !== via.url);
       if (resto.length) nuova[campo] = resto; else delete nuova[campo];
+      if (nuova.fotoAccount) _cpFotoAccountPulisci(nuova);   // v7.428
       copie[j] = nuova;
       try {
         await _saveFigurineItem(Object.assign({}, art, { copie }));
@@ -88876,6 +89037,7 @@ async function _cpFotoTogliTutte(campo) {
     if (j >= 0 && campo in copie[j]) {
       const nuova = Object.assign({}, copie[j]);
       delete nuova[campo];
+      if (nuova.fotoAccount) _cpFotoAccountPulisci(nuova);   // v7.428
       copie[j] = nuova;
       try {
         await _saveFigurineItem(Object.assign({}, art, { copie }));
@@ -88974,6 +89136,7 @@ async function _cpFotoCarica(nuova) {
     if (elenco.length) nuova[d.k] = elenco.map(f => f.url);
     else delete nuova[d.k];
   }
+  if (nuova.fotoAccount) _cpFotoAccountPulisci(nuova);   // v7.428
 }
 // 🆕 v7.310 - LE LINGUETTE DELLA COPIA (Generale, Foto, Annunci), vestite come quelle della scheda dell'articolo
 const _CP_TAB = ['generale', 'condizioni', 'foto', 'annunci'];   // v7.316: + condizioni, seconda
@@ -88983,7 +89146,7 @@ const _cpSegnoFoto = n => n ? ' 📷' : '';
 function _cpTabBarra(c) {
   const it = currentLang === 'it';
   const nFoto = _CP_FOTO_CANALI.reduce((t, d) => t + (c && Array.isArray(c[d.k]) ? c[d.k].length : 0), 0);
-  const et = { generale: it ? 'Generale' : 'General', condizioni: it ? 'Condizioni' : 'Condition', foto: (it ? 'Foto' : 'Photos') + '<span id="cp-tab-segno-foto" title="' + (it ? 'Ci sono foto' : 'There are photos') + '">' + _cpSegnoFoto(nFoto) + '</span>', annunci: it ? 'Annunci' : 'Listings' };
+  const et = { generale: it ? 'Generale' : 'General', condizioni: it ? 'Condizioni' : 'Condition', foto: (it ? 'Foto' : 'Photos') + '<span id="cp-tab-segno-foto" title="' + (it ? 'Ci sono foto' : 'There are photos') + '">' + _cpSegnoFoto(nFoto) + '</span>', annunci: (it ? 'Annunci' : 'Listings') + '<span id="cp-tab-annunci-n"></span>' };   // v7.428: il numero lo scrive `_copieAnnunciRiempi`
   return '<div style="display:flex;gap:0.5rem;border-bottom:1px solid var(--border);margin-bottom:0.6rem;">'
     + _CP_TAB.map((k, n) => '<button type="button" id="cp-tab-btn-' + k + '" onclick="_cpTab(\'' + k + '\')" '
       + 'style="padding:0.4rem 0.9rem;border:none;border-bottom:2px solid ' + (n === 0 ? 'var(--accent)' : 'transparent')
@@ -89063,7 +89226,7 @@ function _copiaApri(artId, chiave, sola) {
     // v7.279 - il Finale viene dagli annunci della copia: si legge e non si scrive; lo aggiorna `_copieAnnunciRiempi`
     // 🔄 v7.425 (Franco: «va solo cambiata la etichetta in "Finale (da annunci)"»; resta in sola lettura)
     + '<div style="flex:1;min-width:11rem;">' + lab(it ? 'Finale (da annunci)' : 'Final (from listings)')
-    + '<input id="cp-finale" class="form-input" type="text" disabled data-art="' + esc(artId) + '" data-chiave="' + esc(chiave) + '" value="' + esc((x.finali || []).map(p => it ? String(p).replace('.', ',') : String(p)).join(' / ')) + '"></div>'
+    + '<input id="cp-finale" class="form-input" type="text" disabled data-art="' + esc(artId) + '" data-chiave="' + esc(chiave) + '" value="' + esc(_annFinaleTesto(x.finali)) + '"></div>'
     // 🆕 v7.274 (Franco: «scrivilo in rosso») - intero da 0 in su; 🔄 v7.279 (Franco: «togliamo la parola "Figurine"»)
     + '<div style="flex:1;min-width:5.5rem;">' + lab(it ? 'Mancanti' : 'Missing')
     + '<input id="cp-mancanti" class="form-input" type="number" min="0" step="1" value="' + (c.mancanti ?? '') + '" style="color:var(--danger);font-weight:600;"' + dis + '></div>'
@@ -89147,8 +89310,7 @@ function _cpComandiHTML(sola, artId, chiave) {
 //    si crea un annuncio che prende questi 3 valori … serie e tipologia di articolo sono presi direttamente dalla copia; così
 //    come "Articolo" e "Copia"; così come "Voto", "Iniziale" … Titolo Ita e Titolo Eng sono presi dal tab "Annunci"
 //    dell'articolo collegato alla copia, dal tab relativo al venditore selezionato») - la copia come è SALVATA. Il Titolo -
-//    ITA serve (un annuncio senza titolo non si salva, come nella finestra dell'annuncio); il Finale passa dallo stesso
-//    controllo del Salva (`_annFinaleDiverso`: lo stesso pezzo ha un solo Finale).
+//    ITA serve (un annuncio senza titolo non si salva, come nella finestra dell'annuncio).
 // 🆕 v7.337 - dalla copia in sola lettura alla stessa in modifica, restando sul tab che si guardava
 function _copiaInModifica(artId, chiave) {
   const tab = _CP_TAB.find(k => { const d = document.getElementById('cp-tab-' + k); return d && d.style.display !== 'none'; }) || 'generale';
@@ -89277,8 +89439,6 @@ async function _cpCreaAnnuncioSalva(artId, chiave) {
       _annRighe.forEach(r => { if (r.sito === 'Subito') r.sito = 'Subito.it'; });
       _annLetti = true;
     }
-    const diversi = _annFinaleDiverso(riga, _annRighe);
-    if (diversi) { bottone.disabled = false; return dire(_annFinaleDiversoTesto(diversi)); }
     await _annScrivi(_annRighe.concat([riga]));
     v('cp-crea-ann-modal')?.remove();
     toast(it ? '✅ Annuncio creato.' : '✅ Listing created.', 'success');
@@ -89702,9 +89862,16 @@ function _cpFotoDelSito(copia, nomeSito) {
   if (!copia || !d) return { n: 0, tab: '' };
   return { n: Array.isArray(copia[d.k]) ? copia[d.k].length : 0, tab: currentLang === 'it' ? d.it : d.en };
 }
+// 🆕 v7.428 (Franco: «per il campo finale della copia, esso deve prendere il valore inferiore dei prezzi di vendita dei suoi
+//    annunci») - dai prezzi degli annunci di una copia al testo del suo Finale: il più basso, vuoto se non ce ne sono
+function _annFinaleTesto(prezzi) {
+  if (!prezzi || !prezzi.length) return '';
+  const p = String(Math.min(...prezzi));
+  return currentLang === 'it' ? p.replace('.', ',') : p;
+}
 async function _copieAnnunciRiempi() {
   const celle = [...document.querySelectorAll('td[data-ann-art]')];
-  if (!celle.length) return;
+  if (!celle.length && !document.getElementById?.('fig-detail-annunci-btn')) return;   // v7.428: anche solo per il numero nel tab
   if (!_annLetti) {
     try {
       const d = (await fsGetAll('settings')).find(x => x.id === 'annunci');
@@ -89713,11 +89880,16 @@ async function _copieAnnunciRiempi() {
       _annLetti = true;
     } catch (e) { console.error('_copieAnnunciRiempi', e); return; }
   }
+  if (typeof _copieConteggi === 'function') _copieConteggi();   // v7.428
   const it = currentLang === 'it';
   celle.forEach(td => {
     const qui = _annRighe.map((r, i) => ({ r, i })).filter(x => x.r.articoloId === td.dataset.annArt && x.r.copiaId === td.dataset.annChiave);
     // 🔄 v7.281 (Franco: «nella colonna Annunci, metti un annuncio per riga») - via i due per riga (v7.278, v7.279), nell'ELENCO COPIE e nel tab «Copie»; in fila resta solo la finestra della copia
     const inRiga = td.dataset.annRiga !== undefined;
+    // 🆕 v7.428 (Franco: «anche al tab Annunci della scheda della copia, metti il numero (di annunci) tra ()») - la cella in
+    //    riga è solo della finestra della copia: i suoi annunci sono quelli di questa copia
+    const nTab = inRiga && document.getElementById?.('cp-tab-annunci-n');
+    if (nTab) nTab.textContent = ' (' + qui.length + ')';
     // 🆕 v7.310 (Franco: «alle copie che hanno foto, metti … una qualsiasi icona che faccia capire che sono state caricate
     //    delle foto nel tab associato all'annuncio; la relazione annuncio tab è data dalla domanda "Sito" dell'annuncio e dal
     //    nome del tab») - 📷 dopo il link, se la linguetta del sito dell'annuncio (`_cpFotoDelSito`) ha almeno una foto
@@ -89743,7 +89915,7 @@ async function _copieAnnunciRiempi() {
   const fin = document.getElementById?.('cp-finale');
   if (fin && fin.dataset.art) {
     const fp = _annRighe.filter(r => r.articoloId === fin.dataset.art && r.copiaId === fin.dataset.chiave && !_annVuoto(r.prezzo)).map(r => Number(r.prezzo));
-    fin.value = [...new Set(fp)].sort((a, b) => a - b).map(p => it ? String(p).replace('.', ',') : String(p)).join(' / ');
+    fin.value = _annFinaleTesto(fp);
   }
 }
 // chi disegna la tabella torna una stringa, che il chiamante mette in pagina subito dopo: le celle si riempiono al giro dopo
@@ -89874,6 +90046,7 @@ function _copiaClonaRiga(btn) {
   // 🔄 v7.282 (Franco: «non copiare tutti i campi legati alla qualità»; «non copiare nemmeno Voto, Iniziale, Addizionale, Finale») - via i campi degli album (v7.279 li portava con sé), Voto, Iniziale e Addizionale
   const altri = tr.dataset.copiaAltri ? JSON.parse(tr.dataset.copiaAltri) : {};
   _COPIA_ALBUM.forEach(d => delete altri[d.k]);
+  delete altri.fotoAccount;   // v7.428
   _CP_FOTO_CANALI.forEach(d => delete altri[d.k]);   // v7.310: le foto di tutte e quattro le linguette (Originali = `foto`)
   tr.insertAdjacentHTML('afterend', _copiaRigaHTML({ ...altri,
     // 🔄 v7.289 (Franco: «si vanno lasciati vuoti anche loro») - anche Condizioni e Mancanti
@@ -92961,9 +93134,9 @@ function _bloccoFotoAnnuncioEdit(f, a) {
     //    pagine per crere le foto di un annuncio"») - «creare»
     + '<div style="font-size:0.88rem;font-weight:600;margin-bottom:0.3rem;">📸 ' + (it ? 'Come unire le foto delle pagine per creare le foto di un annuncio di ' : 'How to join the page photos to create the photos of a listing of ') + a + '</div>'
     + '<div style="font-size:0.72rem;color:var(--text);margin-bottom:0.6rem;line-height:1.45;">' + (it
-        ? 'I numeri del tab Pagine (1 = copertina, ' + N + ' = retro). La virgola separa una foto dall’altra; le pagine della stessa foto (2 o 4) vanno fra quadre, unite dal +; le pagine non scritte si saltano. Esempio: 1, 2, [3+4], [5+6+7+8], ' + N + '.<br>'
+        ? 'I numeri del tab Pagine (1 = copertina, ' + N + ' = retro). La virgola separa una foto dall’altra; le pagine della stessa foto (2, 3 o 4) vanno fra quadre, unite dal + (con 3, due sopra e una sotto); le pagine non scritte si saltano. Esempio: 1, 2, [3+4], [5+6+7+8], ' + N + '.<br>'
           + 'Obbligatoria per creare le foto: finché è vuota, quel sito per questo album resta spento.'
-        : 'Page numbers from the Pages tab (1 = cover, ' + N + ' = back). A comma separates the photos; pages in the same photo (2 or 4) go in square brackets, joined by +; pages not written are skipped. Example: 1, 2, [3+4], [5+6+7+8], ' + N + '.<br>'
+        : 'Page numbers from the Pages tab (1 = cover, ' + N + ' = back). A comma separates the photos; pages in the same photo (2, 3 or 4) go in square brackets, joined by + (with 3, two above and one below); pages not written are skipped. Example: 1, 2, [3+4], [5+6+7+8], ' + N + '.<br>'
           + 'Required to create the photos: while it is empty, that site stays off for this album.') + '</div>'
     // 🆕 v7.199 (Franco: «i campi ebay e Vinted devono essere read only se le foto dell'album sono meno di 25 (ebay) e 21
     //    (vinted), in quanto non serve fare compressioni»; «sai già quante pagine hanno») - il limite è quello del sito
