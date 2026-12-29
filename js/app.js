@@ -1,6 +1,16 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.429 - Modificati index.html (solo i numeri di versione) e js/app.js. Console, Spedizioni (Franco): il prezzo di una busta
+//          si scrive una volta sola, accanto al suo nome, e si rilegge sotto le spedizioni che la ammettono (`_spedPrezzoBusta`);
+//          Busta da lettera, 10x16 e 15x21 disabilitate anche con Pieghi di libri raccomandata; Posta 4 e Postamail
+//          internazionale solo con la Busta da lettera. Il collage dalle card, con «Usa anche foto retro» (di serie spenta),
+//          prende di ogni articolo anche le altre foto, non le pagine (`_collageFotoInPiu`), e con «Usa solo foto retro» i soli retro; il numero di serie è sempre 10, o quanti
+//          articoli ci sono se sono meno; niente domande su account e texture (sfondo sempre trasparente).
+//          «Quale versione ?» anche da «Tipologia di articolo» (`_collageVersioniDellaTda`). In «Attività utenti» «Visite articoli»
+//          è la prima scheda, e la seconda, nuova, sono le login (`_attivitaLogin`); la domanda lì è «Quanti articoli devi unire ?». Nel collage le foto ad alta protezione
+//          hanno le macchie di tutte le altre, messe sulla foto pulita. Con 2 foto, «Scambia le 2 foto» (`_collageScambia`). Le macchie del collage: bianche, nere o senza
+//          (`_fpColore`).
 // v7.428 - Modificati index.html (solo i numeri di versione) e js/app.js. Foto per annuncio album: nelle caselle della scheda
 //          una foto può unire anche 3 foto di pagine, [3+4+5] (Franco; `_faLeggiPiano`, `_faDescriviPiano`): due sopra e una
 //          sotto, al centro (`_faComponiGruppo`). La divisione automatica (`_faPiano`) non cambia.
@@ -33642,7 +33652,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.428';
+const JS_VERSION = 'v7.429';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -33941,8 +33951,9 @@ function _fotoProtette() {
   // 🆕 v7.422 - le foto con la macchia già nel file (`_fotoAlte`): la scritta di Cloudinary non si aggiunge
   const alte = new Map();
   figs.forEach(f => (f && Array.isArray(f.fotoMini) ? f.fotoMini : []).forEach(x => { if (x && x.g) alte.set(x.g, x.m || ''); }));
-  alte.forEach((m, u) => set.delete(u));
-  _fpCache = { figs, n: figs.length, set, pagine, alte };
+  const alteK = new Map();   // v7.429 - la riga della console anche per loro: lo stile della macchia standard nel collage
+  alte.forEach((m, u) => { alteK.set(u, set.get(u)); set.delete(u); });
+  _fpCache = { figs, n: figs.length, set, pagine, alte, alteK };
   return set;
 }
 function _fotoProtetteRifai() { _fpCache = { figs: null, n: -1, set: new Map(), pagine: new Set() }; }
@@ -33991,7 +34002,14 @@ const STILI_MACCHIA = [
   { k: 'F', it: 'Nera, col bordo bianco, ripetuta, normale', en: 'Black, white outline, tiled, normal' },
   { k: 'G', it: 'Nera, col bordo bianco, ripetuta, leggera', en: 'Black, white outline, tiled, faint' },
 ];
+// 🆕 v7.429 (Franco: «la opzione "Con macchie" chiamala "Con macchie bianche" e aggiungi una opzione che si chiama "Con
+//    macchie nere"; se selezionata, le macchie sono nere») - il colore chiesto dal collage, solo per la chiamata in corso
+//    (`_collageUrlFoto`): lo stile di console passa al suo gemello di quel colore, normale con normale e leggero con
+//    leggero. '' = lo stile di console com'è
+let _fpColore = '';
+const _GEMELLA_NERA = { A: 'F', B: 'F', C: 'F', D: 'G', E: 'G' }, _GEMELLA_BIANCA = { F: 'B', G: 'E' };
 function _trasfMacchia(stile, w) {
+  if (typeof _fpColore !== 'undefined' && _fpColore) stile = (_fpColore === 'nere' ? _GEMELLA_NERA : _GEMELLA_BIANCA)[stile] || stile;
   const px = Math.max(12, Math.round(w * 0.057));
   const bordo = Math.max(1, Math.round(px / 11));
   if (stile === 'F' || stile === 'G') return 'l_text:Arial_' + px + '_bold_stroke:figurinesgorbions.it,co_black,bo_' + bordo + 'px_solid_white,' + (stile === 'F' ? 'o_55' : 'o_30') + ',a_-30,fl_tiled/';
@@ -34093,6 +34111,14 @@ function _apUrl(url, opts) {
     // com'è, senza trasformazioni; solo dove la foto va ritagliata la misura la fa Cloudinary, dal file piccolo
     return /(^|,)c_(fill|crop|thumb)/.test(opts) ? m.replace('/upload/', '/upload/' + opts + '/') : m;
   } catch (e) { return ''; }
+}
+// 🆕 v7.429 - la pulita con la scritta di `_filigrana` al posto della macchia nel file: solo per il collage dell'admin
+//    (`_collageUrlFoto`). '' = non è una foto ad alta protezione, o la pulita non c'è
+function _apConMacchiaStandard(url, opts) {
+  const p = _fotoAlte().has(url) && _apPulite.get(url);
+  if (!p) return '';
+  const w = parseInt((String(opts).match(/(?:^|,)w_(\d+)/) || [])[1], 10) || 1000;
+  return p.replace('/upload/', '/upload/' + _formatoUnico(opts) + '/' + _trasfMacchia(_stileMacchia(false, _fpCache.alteK.get(url)), w));
 }
 // Una lettura sola, e solo quando serve. Qui l'errore passa: chi salva deve sapere se la regola manca.
 async function _apLeggiElenco() {
@@ -45551,7 +45577,7 @@ function _collageHTML(perBox) {
   const scelta = (nome, val, testo, extra) => '<label style="display:flex;align-items:center;gap:0.45rem;cursor:pointer;font-size:0.88rem;color:var(--text);margin:0.25rem 0;">' +
     '<input type="radio" name="' + nome + '" value="' + val + '"' + (extra || '') + '>' + testo + '</label>';
   return '<p style="font-size:0.85rem;color:var(--text);margin-bottom:0.6rem;line-height:1.5;">' +
-      (it ? 'Unisce più foto in una foto sola, sopra un tessuto o sullo sfondo trasparente, con la forma dei box degli hub (' +
+      (it ? 'Unisce più foto in una foto sola, ' + (perBox ? '' : 'sopra un tessuto o ') + 'sullo sfondo trasparente, con la forma dei box degli hub (' +
             (perBox ? COLLAGE_W + '×' + COLLAGE_H + ' px' : '16:9, fino a ' + COLLAGE_MAX_W + '×' + COLLAGE_MAX_H + ' px') + ').<br>' +   // v7.222
             (perBox ? 'Con «Usa come foto della card» il collage diventa la foto di questa card.' : 'La foto si scarica e basta: sul sito non si salva niente.')
           : 'Joins several photos into one, transparent background, hub box shape.' + (perBox ? '' : ' Nothing is saved on the site.')) +
@@ -45568,7 +45594,7 @@ function _collageHTML(perBox) {
     '<label id="collage-pc-opz" style="display:none;align-items:center;gap:0.45rem;cursor:pointer;font-size:0.86rem;color:var(--text);margin:0.4rem 0 0 1.4rem;">' +
       '<input type="checkbox" id="collage-sfondo">' + (it ? 'Rimuovo sfondo foto selezionate' : 'Remove background of selected photos') +
       ' <span style="font-size:0.75rem;opacity:0.7;">(' + (it ? 'solo sfondi di un colore unito, che toccano i bordi della foto' : 'plain one-colour backgrounds only') + ')</span></label>' +
-    '<div id="collage-sito" style="display:none;margin:0.5rem 0 0 1.4rem;padding:0.6rem 0.9rem;border-left:2px solid var(--border);">' + _collageSitoHTML() + '</div>' +
+    '<div id="collage-sito" style="display:none;margin:0.5rem 0 0 1.4rem;padding:0.6rem 0.9rem;border-left:2px solid var(--border);">' + _collageSitoHTML(perBox) + '</div>' +
     '<div id="collage-scelte" style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;margin-top:0.4rem;"></div>' +
     '<div style="' + dom + '">2. ' + (it ? 'Che tipo di collage vuoi ?' : 'Which collage?') + '</div>' +
     COLLAGE_TIPI.map((t, i) => scelta('collage-tipo', t.k, esc(it ? t.it : t.en) + ' <span style="font-size:0.75rem;opacity:0.7;">(' +
@@ -45602,6 +45628,9 @@ function _collageHTML(perBox) {
     '</div>') +
     // 🆕 v7.220 - il venditore (facoltativo) mette la sua texture; la texture è obbligatoria: da Annunci non ce n'è una
     //    di serie, dal «Cambia foto» di una card «Nessuna», come prima
+    // 🔄 v7.429 (Franco: «la domanda sulla texture di sfondo disabilitala proprio quando la funzione è lanciata da una card») -
+    //    dalle card non si vede, e vale «Nessuna»; con lei l'account, che lì serviva solo a scegliere la texture
+    '<div id="collage-texture-box"' + (perBox ? ' style="display:none;"' : '') + '>' +
     '<div style="' + dom + '">3. ' + (it ? 'Per quale account è ? (facoltativa)' : 'Which account is it for? (optional)') + '</div>' +
     '<select id="collage-venditore" onchange="_collageVenditoreScelto()" style="background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:0.35rem 0.5rem;font-size:0.88rem;">' +
       '<option value="">—</option>' + _ANN_ACCOUNT.map(a => '<option value="' + esc(a) + '">' + esc(a) + '</option>').join('') + '</select>' +
@@ -45628,6 +45657,7 @@ function _collageHTML(perBox) {
       // v7.251 - le parti dell'usura, accese di serie (`COLLAGE_USURA_PARTI`)
       '<div style="margin-top:0.3rem;">' + COLLAGE_USURA_PARTI.map(x => '<label style="display:inline-flex;align-items:center;gap:0.35rem;cursor:pointer;font-size:0.86rem;color:var(--text);margin:0.15rem 1rem 0.15rem 0;">' +
         '<input type="checkbox" id="collage-usura-' + x.k + '" checked>' + esc(it ? x.it : x.en) + '</label>').join('') + '</div>' +
+    '</div>' +
     '</div>' +
     // 🆕 v7.222 - la grandezza massima, solo da Annunci (dalla card il collage è sempre 1200×675)
     (perBox ? '' : '<div style="' + dom + '">5. ' + (it ? 'Quanto grande al massimo ?' : 'How large at most?') + '</div>' +
@@ -45806,7 +45836,8 @@ function _collageUnoPerSerie(el, sez, k) {
   k = k || 1;
   const tutti = getData('figurines', []), idx = new Map(tutti.map(x => [x.id, x]));
   const perSerie = new Map();
-  el.forEach(f => { if (f.seriesId && _eBase(f)) { if (!perSerie.has(f.seriesId)) perSerie.set(f.seriesId, []); perSerie.get(f.seriesId).push(f); } });
+  const basi = el.some(f => _eBase(f));   // v7.429 - scelta un'altra versione, basi non ce ne sono: valgono quegli articoli
+  el.forEach(f => { if (f.seriesId && (!basi || _eBase(f))) { if (!perSerie.has(f.seriesId)) perSerie.set(f.seriesId, []); perSerie.get(f.seriesId).push(f); } });
   const out = [];
   _serieOrdinate(getData('series', []) || []).forEach(s => {
     const qui = perSerie.get(s.id);
@@ -45990,10 +46021,13 @@ async function _collageMiniBlob() {
   const tx = COLLAGE_TEXTURE.find(t => t.k === (document.querySelector('input[name="collage-texture"]:checked') || {}).value);
   let sfondo = null;
   if (tx && tx.file) { try { sfondo = await _collageLeggiTexture(tx); } catch (e) { console.error('_collageMiniBlob/texture', e); } }
-  const i = Math.floor(Math.random() * _collageFoto.length);
-  let j = Math.floor(Math.random() * (_collageFoto.length - 1));
+  // v7.429 - due articoli diversi, dal fronte; con un articolo solo, le sue foto
+  const fronti = _collageFoto.filter(x => !x.diRetro), fra = fronti.length > 1 ? fronti : _collageFoto;
+  const i = Math.floor(Math.random() * fra.length);
+  let j = Math.floor(Math.random() * (fra.length - 1));
   if (j >= i) j++;
-  const due = _collageFoto.length === 1 ? [_collageFoto[0].img] : [_collageFoto[i].img, _collageFoto[j].img];   // v7.425: con un articolo solo, lui
+  const due = fra.length <= 2 ? fra.map(x => x.img) : [fra[i].img, fra[j].img];   // con 2 l'ordine scelto (`_collageScambia`)
+    // v7.425: con un articolo solo, lui
   const c = _collageDisegna('mazzo', due, sfondo, 0, null, null);
   return new Promise(ok => sfondo ? c.toBlob(ok, 'image/jpeg', 0.9) : c.toBlob(ok, 'image/png'));
 }
@@ -46142,7 +46176,9 @@ function _collageDa() {
   _collageMostraScelte();
   _collageStato();
 }
-function _collageSitoHTML() {
+// 🐛 v7.429 - `perBox` passato, non letto da `_collageBoxDest`: la finestra si disegna prima che chi la apre lo scriva, e le
+//    parti per le card (minimo 1, «Quanti articoli», «Usa anche foto retro») non uscivano mai
+function _collageSitoHTML(perBox) {
   const it = currentLang === 'it';
   const dom = 'font-size:0.86rem;font-weight:700;color:var(--info);margin:0.6rem 0 0.3rem;';
   const radio = (nome, val, testo, chk) => '<label style="display:inline-flex;align-items:center;gap:0.35rem;cursor:pointer;font-size:0.86rem;color:var(--text);margin:0.15rem 1rem 0.15rem 0;">' +
@@ -46211,6 +46247,11 @@ function _collageSitoHTML() {
         _tdaDellHub().map(sec => '<option value="' + esc(sec) + '">' + esc(getSectionLabel(sec)) + '</option>').join('') +
         tipi.map(t => '<option value="tipo:' + esc(t.id) + '">' + esc(_nomeTipo(t)) + '</option>').join('') +
       '</select>' +
+      // v7.429 - la versione anche dalla tipologia (`_collageVersioniDellaTda`)
+      '<div id="collage-sito-tda-ver-box" style="display:none;">' +
+        '<div style="' + dom + '">' + (it ? 'Quale versione ?' : 'Which version?') + '</div>' +
+        '<select id="collage-sito-tda-ver" style="' + sel + '" onchange="_collageTdaVerScelta()">' + _collageVersioniDellaTda(_tdaDellHub()[0] || (tipi[0] ? 'tipo:' + tipi[0].id : '')) + '</select>' +
+      '</div>' +
       // v7.218 - la famiglia anche dalla tipologia, subito dopo (`_collageFamiglieDellaTda`)
       '<div id="collage-sito-tda-fam-box" style="display:none;">' +
         '<div style="' + dom + '">' + (it ? 'Quale famiglia ? <span style="font-weight:400;opacity:0.7;">(facoltativa)</span>' : 'Which family? <span style="font-weight:400;opacity:0.7;">(optional)</span>') + '</div>' +
@@ -46257,10 +46298,11 @@ function _collageSitoHTML() {
     '</div>' +
     // v7.216 - con o senza le macchie (`_collageUrlFoto`); cambiando, le foto già prese si rileggono
     '<div style="' + dom + '">' + (it ? 'Con le macchie o senza ?' : 'With or without watermark?') + '</div>' +
-    ['con', 'senza'].map(v => '<label style="display:inline-flex;align-items:center;gap:0.35rem;cursor:pointer;font-size:0.86rem;color:var(--text);margin:0.15rem 1rem 0.15rem 0;">' +
+    // 🔄 v7.429 - bianche o nere (`_fpColore`)
+    ['con', 'nere', 'senza'].map(v => '<label style="display:inline-flex;align-items:center;gap:0.35rem;cursor:pointer;font-size:0.86rem;color:var(--text);margin:0.15rem 1rem 0.15rem 0;">' +
       // 🔄 v7.222 (Franco: «la domanda sulle macchie come default metti "senza macchie"») - era «Con» (v7.216)
       '<input type="radio" name="collage-sito-macchie" value="' + v + '"' + (v === 'senza' ? ' checked' : '') + ' onchange="_collageMacchieScelta()">' +
-      (v === 'con' ? (it ? 'Con le macchie' : 'With watermark') : (it ? 'Senza macchie' : 'Without watermark')) + '</label>').join('') +
+      (v === 'con' ? (it ? 'Con macchie bianche' : 'White watermark') : v === 'nere' ? (it ? 'Con macchie nere' : 'Black watermark') : (it ? 'Senza macchie' : 'Without watermark')) + '</label>').join('') +
     // 🆕 v7.223 - «Crea anche foto retro», solo per le fcr (`_collageSitoAggiorna` la mostra), vedi `_collageRetroBase`
     '<label id="collage-sito-retro-box" style="display:none;align-items:center;gap:0.45rem;cursor:pointer;font-size:0.86rem;color:var(--text);margin:0.6rem 0 0;">' +
       // v7.225 (Franco: «mettila di default a true, se la tipologia è Figurine con retro») - spuntata di serie: si vede
@@ -46268,9 +46310,13 @@ function _collageSitoHTML() {
       '<input type="checkbox" id="collage-sito-retro" checked onchange="_collageMostraScelte()">' + (it ? 'Crea anche foto retro' : 'Also create the backs photo') + '</label>' +
     // 🔄 v7.222 - «Quante foto devi unire?» qui, appena prima di «Prendi le foto», già riempita da `_collageSitoAggiorna`
     '<div id="collage-n-box">' +
-      '<div style="' + dom + '">' + (it ? 'Quante foto devi unire ?' : 'How many photos?') + '</div>' +
+      '<div style="' + dom + '">' + (perBox ? (it ? 'Quanti articoli devi unire ?' : 'How many items?') : it ? 'Quante foto devi unire ?' : 'How many photos?') + '</div>' +
       // v7.243 - da Annunci divisi in più foto, e (v7.244) senza tetto
-      '<input type="number" id="collage-n" class="form-input" min="' + (_collageBoxDest ? 1 : 2) + '"' + (_collageBoxDest ? ' max="' + COLLAGE_MAX_FOTO + '"' : '') + ' step="1" value="3" style="width:6rem;" oninput="_collageStato()">' +
+      '<input type="number" id="collage-n" class="form-input" min="' + (perBox ? 1 : 2) + '"' + (perBox ? ' max="' + COLLAGE_MAX_FOTO + '"' : '') + ' step="1" value="3" style="width:6rem;" oninput="_collageStato()">' +
+      // 🆕 v7.429 - solo dalle card, di serie spenta; cambiarla toglie le foto prese, come ogni risposta (`_collageRispostaCambiata`)
+      // le due spunte sulla stessa riga (Franco); a capo solo se non ci stanno
+      (perBox ? '<div style="display:flex;flex-wrap:wrap;gap:0.4rem 1.4rem;margin:0.6rem 0 0;"><label style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer;font-size:0.86rem;color:var(--text);"><input type="checkbox" id="collage-usa-retro" onchange="_collageRetroSpunta(this)">' + (it ? 'Usa anche foto retro' : 'Use back photos too') + '</label>' +
+        '<label style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer;font-size:0.86rem;color:var(--text);"><input type="checkbox" id="collage-solo-retro" onchange="_collageRetroSpunta(this)">' + (it ? 'Usa solo foto retro' : 'Use back photos only') + '</label></div>' : '') +
     '</div>' +
     '<div id="collage-sito-prendi" style="margin-top:0.6rem;"><button type="button" class="btn-primary" onclick="_collagePrendi()">🎲 ' + (it ? 'Prendi le foto' : 'Pick the photos') + '</button></div>';
 }
@@ -46309,6 +46355,8 @@ function _collageSitoAggiorna() {
   const fb = document.getElementById('collage-sito-fam-box'), fam = document.getElementById('collage-sito-serie-fam');   // v7.215
   if (fb) fb.style.display = !uno && da === 'serie' && fam && fam.options.length > 1 ? '' : 'none';
   if (t) t.style.display = da === 'tda' ? '' : 'none';
+  const tvb = document.getElementById('collage-sito-tda-ver-box'), tver = document.getElementById('collage-sito-tda-ver');   // v7.429
+  if (tvb) tvb.style.display = da === 'tda' && tver && tver.options.length ? '' : 'none';
   const psb = document.getElementById('collage-sito-perserie-box');   // v7.387 - «Quanti articoli per ogni serie ?»
   if (psb) psb.style.display = da === 'tda' && !uno ? '' : 'none';
   const tfb = document.getElementById('collage-sito-tda-fam-box'), tfam = document.getElementById('collage-sito-tda-fam');   // v7.218
@@ -46363,7 +46411,10 @@ function _collageContaCandidati() {
   if (!nn || _collageModo !== 'sito') return;
   const { el, spec } = _collageCandidati();
   _collageConSub = el.some(f => String(f.subcategory || '').trim());
-  nn.value = el.length;
+  // 🔄 v7.429 (Franco: «dalle card, quel pulsante deve sempre dare come default value 10 o il massimo numero di articoli
+  //    relativi; per i tatuaggi da 60 ma dovrebbe dare 10») - il 10 si metteva solo aprendo la finestra della card di una
+  //    tipologia: a ogni risposta cambiata, e da sottoserie e famiglie, tornavano tutti. Coi numeri specifici, tutti loro
+  nn.value = !spec && typeof _collageBoxDest !== 'undefined' && _collageBoxDest ? Math.min(COLLAGE_N_DALLE_CARD, el.length) : el.length;
   _collageNSoloLettura(!!spec);
   _collageStato();
 }
@@ -46404,15 +46455,16 @@ function _collageTdaDellaSerie(sid) {
   //    la serie le ha; se no la prima, come prima. Dal «Cambia foto» di una card la sceglie `apriCollageBox`
   return _collageSezioniDellaSerie(sid).map(([s, n]) => '<option value="' + esc(s) + '"' + (s === 'figurines' ? ' selected' : '') + '>' + esc(getSectionLabel(s)) + ' (' + n + ')</option>').join('');
 }
-function _collageVersioniDellaSerie(sid, sez) {
+// 🔄 v7.429 - `articoli`: contare quelli invece che quelli della serie (`_collageVersioniDellaTda`)
+function _collageVersioniDellaSerie(sid, sez, articoli) {
   const it = currentLang === 'it';
   const conti = {};
   // v7.294 - scelta la sottoserie, le versioni contano solo lei (prima di sceglierla, tutte)
   const ssR = typeof _collageSottoserieRisposta === 'function' ? _collageSottoserieRisposta() : null;
   const ssF = ssR && ssR.valore !== null ? ssR : null;
-  _collageArticoliDellaSerie(sid).forEach(f => {
-    if ((f.section || 'figurines') !== sez) return;
-    if (ssF && !_collageSottoserieOk(f, ssF)) return;
+  (articoli || _collageArticoliDellaSerie(sid)).forEach(f => {
+    if (!articoli && (f.section || 'figurines') !== sez) return;
+    if (!articoli && ssF && !_collageSottoserieOk(f, ssF)) return;
     const ch = _chiaveTipo(f);
     conti[ch] = (conti[ch] || 0) + 1;
   });
@@ -46568,25 +46620,34 @@ function _collageSottocategorieDi(el) {
   return '<option value="">' + (it ? 'Tutte' : 'All') + '</option>' +
     voci.map(c => '<option value="' + esc(c) + '">' + esc(c) + ' (' + conti[c] + ')</option>').join('');
 }
-function _collageArticoliDellaTda(v) {
+// 🆕 v7.429 (Franco: «ok per la tda ma la tdv ha senso anche partendo dalla card di una tda») - LA VERSIONE ANCHE DALLA
+//    TIPOLOGIA. Prima quella strada prendeva solo le basi, senza chiederlo; ora la domanda c'è, con le versioni che la
+//    tipologia ha in tutte le serie, e di partenza resta «Base»
+function _collageVersioniDellaTda(v) { return _collageVersioniDellaSerie('', '', _collageArticoliDellaTda(v, 'tutte')); }
+function _collageTdaVerScelta() {
+  const t = document.getElementById('collage-sito-tda'), v = document.getElementById('collage-sito-tda-ver'), fam = document.getElementById('collage-sito-tda-fam');
+  if (t && fam) fam.innerHTML = _collageFamiglieDellaTda(t.value, v && v.value);
+  _collageSitoAggiorna();
+}
+function _collageArticoliDellaTda(v, ver) {
   const tutti = getData('figurines', []);
   v = String(v || '');
-  return _articoliDaContareSito().filter(f => _fotoFigurina(f, tutti) && _eBase(f) &&
+  return _articoliDaContareSito().filter(f => _fotoFigurina(f, tutti) && (!ver || ver === 'base' ? _eBase(f) : _collageVerOk(f, ver)) &&
     (v.startsWith('tipo:') ? f.tipoProdotto === v.slice(5) : (f.section || 'figurines') === v && !f.tipoProdotto));
 }
-function _collageFamiglieDellaTda(v) {
+function _collageFamiglieDellaTda(v, ver) {
   const it = currentLang === 'it';
   const conti = {};
-  _collageArticoliDellaTda(v).forEach(f => { const fam = _collageFamiglia(f); if (fam) conti[fam] = (conti[fam] || 0) + 1; });
+  _collageArticoliDellaTda(v, ver).forEach(f => { const fam = _collageFamiglia(f); if (fam) conti[fam] = (conti[fam] || 0) + 1; });
   const voci = Object.keys(conti).sort((a, b) => a.localeCompare(b, 'it', { sensitivity: 'base' }));
   if (!voci.length) return '';
   return '<option value="">' + (it ? 'Tutte' : 'All') + '</option>' +
     voci.map(fam => '<option value="' + esc(fam) + '">' + esc(fam) + ' (' + conti[fam] + ')</option>').join('');
 }
 function _collageTdaHubScelta() {
-  const t = document.getElementById('collage-sito-tda'), fam = document.getElementById('collage-sito-tda-fam');
-  if (t && fam) fam.innerHTML = _collageFamiglieDellaTda(t.value);
-  _collageSitoAggiorna();
+  const t = document.getElementById('collage-sito-tda'), v = document.getElementById('collage-sito-tda-ver');
+  if (t && v) v.innerHTML = _collageVersioniDellaTda(t.value);   // v7.429
+  _collageTdaVerScelta();
 }
 function _collageVerScelta() {
   const s = document.getElementById('collage-sito-serie'), t = document.getElementById('collage-sito-serie-tda'),
@@ -46657,7 +46718,7 @@ function _collageRetroPossibile() {
   if (_collageBoxDest || _collageModo !== 'sito') return false;
   if (typeof _collageUnoAttivo === 'function' && _collageUnoAttivo()) return false;   // v7.303 - il retro è già accanto
   // v7.236 - con un articolo solo il retro è già nella foto, accanto al fronte
-  if (_collageFoto.length === 2 && _collageFoto[1] && _collageFoto[1].diRetro) return false;
+  if (_collageFoto.length === 2 && _collageFoto.some(x => x && x.diRetro)) return false;   // v7.429: anche scambiate
   // v7.224 (Franco: «per ora stiamo ragionando solo per la griglia»; con ruota e mazzo «spunta nascosta») - solo la griglia
   if ((document.querySelector('input[name="collage-tipo"]:checked') || {}).value !== 'griglia') return false;
   const da =(document.querySelector('input[name="collage-sito-da"]:checked') || {}).value;
@@ -46747,7 +46808,9 @@ function _collageCandidati(senzaNumeri, finoAllaFamiglia) {
     const fam = (document.getElementById('collage-sito-serie-fam') || {}).value;   // v7.215 - la famiglia, se scelta
     if (fam) el = el.filter(f => _collageFamiglia(f) === fam);
   } else {
-    el = el.filter(f => _eBase(f));
+    const ver = (document.getElementById('collage-sito-tda-ver') || {}).value || 'base';   // v7.429
+    if (ver === 'base') el = el.filter(f => _eBase(f));
+    else el = el.filter(f => _collageVerOk(f, ver));
     const v = String((document.getElementById('collage-sito-tda') || {}).value || '');
     el = v.startsWith('tipo:') ? el.filter(f => f.tipoProdotto === v.slice(5))
                                : el.filter(f => (f.section || 'figurines') === v && !f.tipoProdotto);
@@ -46771,7 +46834,9 @@ function _collageCandidati(senzaNumeri, finoAllaFamiglia) {
   }
   // v7.214 - il retro, se chiesto (solo da una serie e per una versione non base): uno per foto
   const verSc = (document.getElementById('collage-sito-serie-ver') || {}).value;
-  const lato = da === 'serie' && verSc && verSc !== 'base' && (document.querySelector('input[name="collage-sito-lato"]:checked') || {}).value === 'retro' ? 'retro' : 'fronte';
+  const soloRetro = typeof _collageSoloRetro === 'function' && _collageSoloRetro();   // v7.429 - dalle card, ogni versione
+  if (soloRetro) el = el.filter(f => (f.section || 'figurines') === 'figurines' || (_nFotoArticolo(f) !== '1' && f.unaFaccia !== true));
+  const lato = soloRetro || (da === 'serie' && verSc && verSc !== 'base' && (document.querySelector('input[name="collage-sito-lato"]:checked') || {}).value === 'retro') ? 'retro' : 'fronte';
   if (lato === 'retro') {
     const viste = new Set();
     el = el.filter(f => { const u = _collageFotoCandidato(f, tutti, lato); if (!u || viste.has(u)) return false; viste.add(u); return true; });
@@ -46871,6 +46936,32 @@ function _collagePescaTasti() {
     if (!_collagePescaInCorso) delete b.dataset.primaSpento;
   });
 }
+// 🆕 v7.429 (Franco: «la funzione "Crea collage" quando usata contro articoli che hanno piu foto proprie (ma non c'entrano le
+//    foto album) deve usarle tutte. Esempio: nella card della tda "Palloncini", deve usare sia la foto del fronte che quella
+//    del retro») - LE ALTRE FOTO DI UN ARTICOLO, dopo il fronte: il retro e il fronte ruotato, se la tipologia li prevede;
+//    mai le pagine. Vale dalle card; da Annunci i retro li porta già «Crea anche foto retro».
+// 🔄 v7.429 (Franco: «ho 10 ma pesca 20 foto … metti una altra opzione (default false) chiamata "Usa anche foto retro";
+//    estrai anche le foto dei retro solo in quel caso») - solo con la spunta (`_collageUsaRetro`), e allora anche per le
+//    figurine con retro. «Un articolo solo ?» le prende comunque: serve a quello
+function _collageUsaRetro() { return !!(document.getElementById('collage-usa-retro') || {}).checked; }
+// 🆕 v7.429 (Franco: «aggiungi una altra spunta "Usa solo foto retro"; default false; se true pesca solo le foto dei retro
+//    degli articoli») - i candidati diventano quelli col retro (`_collageCandidati`, come «Il fronte o il retro ?»). Le due
+//    spunte si escludono; il numero scende a quanti articoli il retro ce l'hanno
+function _collageSoloRetro() { return !!_collageBoxDest && !!(document.getElementById('collage-solo-retro') || {}).checked; }
+function _collageRetroSpunta(el) {
+  const altra = document.getElementById(el.id === 'collage-solo-retro' ? 'collage-usa-retro' : 'collage-solo-retro');
+  if (el.checked && altra) altra.checked = false;
+  const nn = document.getElementById('collage-n'), quanti = _collageCandidati().el.length;
+  if (nn && !nn.readOnly && quanti && Number(nn.value) > quanti) nn.value = quanti;
+  _collageStato();
+}
+function _collageFotoInPiu(f, fronte, tutti) {
+  if ((f.section || 'figurines') === 'figurines') return [_collageFotoCandidato(f, tutti, 'retro')].filter(u => u && u !== fronte);
+  const out = [];
+  if (_nFotoArticolo(f) !== '1' && f.unaFaccia !== true) out.push(_imgRetroDi(f));
+  if (_haFotoRuotata(f)) out.push(f.imgRuotato);
+  return [...new Set(out)].filter(u => u && u !== fronte);
+}
 async function _collagePesca() {
   const it = currentLang === 'it';
   // v7.294 - se il giro cambia, una risposta è cambiata durante la lettura (il `typeof` per i banchi di prova)
@@ -46916,7 +47007,8 @@ async function _collagePesca() {
     if (av) av.textContent = it ? 'Scegli l\'articolo in «Quale articolo ?».' : 'Choose the item in «Which item?».';
     return;
   }
-  const coppia = n === 1 && lato === 'fronte' && (sezSc === 'figurines' || !!uno);
+  // v7.429 - dalle card il retro lo porta `_collageFotoInPiu`
+  const coppia = !_collageBoxDest && n === 1 && lato === 'fronte' && (sezSc === 'figurines' || !!uno);
   if (!Number.isInteger(n) || n < (coppia || _collageBoxDest ? 1 : 2)) { _collageStato(); return; }   // v7.425: dalle card ne basta uno
   // v7.222 - oltre 40 si ferma qui, prima di leggere le foto (il numero può arrivare da `_collageSitoAggiorna`)
   // 🔄 v7.234 - il tetto è quello del tipo scelto (griglia 50, mazzo e ruota 40), o `COLLAGE_MAX_FOTO` se il tipo non
@@ -46962,12 +47054,35 @@ async function _collagePesca() {
   if (_giaInOrdine) { a.length = 0; a.push(...el); }
   const tutti = getData('figurines', []);
   // v7.223 - ogni foto ricorda il suo articolo (`fig`): serve alla foto dei retro
-  const lette = await Promise.all(a.slice(0, n).map(f =>
-    _collageLeggiFoto(_collageFotoCandidato(f, tutti, lato), (_numeroAschermo(f) ? _numeroAschermo(f) + ' ' : '') + (f.name || ''))
-      .then(x => x && Object.assign(x, { fig: f.id }))));
+  // v7.429 - dalle card, accanto al fronte le altre foto dell'articolo, segnate `diRetro` come il retro dell'articolo solo
+  const presi = a.slice(0, n).map(f => {
+    const src = _collageFotoCandidato(f, tutti, lato);
+    return { f, src, piu: _collageBoxDest && lato === 'fronte' && (uno || _collageUsaRetro()) ? _collageFotoInPiu(f, src, tutti) : [] };
+  });
+  const quante = presi.reduce((s, p) => s + 1 + p.piu.length, 0);
+  if (_collageBoxDest && quante > tetto) {   // prima di leggerle, come sopra
+    _collageFoto = [];
+    _collageMostraScelte();
+    _collageStato();
+    const av = document.getElementById('collage-avviso');
+    let entrano = 0, somma = 0;
+    for (const p of presi) { somma += 1 + p.piu.length; if (somma > tetto) break; entrano++; }
+    if (av) {
+      av.textContent = it ? 'Con tutte le loro foto, ' + n + ' articoli fanno ' + quante + ' foto: il collage ne unisce al massimo ' + tetto + '. Scrivi ' + entrano + ' o meno.'
+                          : n + ' items have ' + quante + ' photos: ' + tetto + ' at most. Type ' + entrano + ' or fewer.';
+      toast('⚠️ ' + av.textContent, 'error');
+    }
+    return;
+  }
+  const lette = await Promise.all(presi.map(async ({ f, src, piu }) => {
+    const nome = (_numeroAschermo(f) ? _numeroAschermo(f) + ' ' : '') + (f.name || '');
+    const l = await Promise.all([src, ...piu].map((u, i) => _collageLeggiFoto(u, nome + (i ? (it ? ' (altra foto)' : ' (other photo)') : ''))
+      .then(x => x && Object.assign(x, { fig: f.id }, i ? { diRetro: true } : {}))));
+    return l[0] ? l.filter(Boolean) : [];
+  }));
   if (giro !== giroOra()) return;   // v7.294 - risposte cambiate mentre leggeva: queste foto non valgono più
-  _collageFoto = lette.filter(Boolean);
-  if (_collageFoto.length !== n) toast(it ? '⚠️ Alcune foto non si sono caricate: riprova con «Rimescola»' : '⚠️ Some photos did not load', 'error');
+  _collageFoto = lette.flat();
+  if (_collageFoto.length !== quante) toast(it ? '⚠️ Alcune foto non si sono caricate: riprova con «Rimescola»' : '⚠️ Some photos did not load', 'error');
   // v7.236 - un articolo solo: accanto al fronte il SUO retro (`_retroEffettivo`), segnato `diRetro`. Senza retro si dice.
   if (coppia && _collageFoto.length === 1) {
     const f = a[0], src = _collageFotoCandidato(f, tutti, 'retro');
@@ -46997,25 +47112,45 @@ async function _collagePesca() {
 //    macchie, o su una foto non protetta, l'ORIGINALE così com'è, che non è una trasformazione; con le macchie su una
 //    foto protetta la scritta la mette Cloudinary, quindi una trasformazione a 1600 px al massimo (`c_limit` non
 //    ingrandisce), la prima volta. Dalla card tutto come prima, a 400.
-function _collageUrlFoto(src) {
-  const con = (document.querySelector('input[name="collage-sito-macchie"]:checked') || {}).value !== 'senza';
-  if (!_collageBoxDest && !con && typeof _apPulite !== 'undefined' && _apPulite.has(src)) return _apPulite.get(src);   // v7.422: «Senza» = la foto pulita
-  if (!_collageBoxDest && (!con || !_fotoProtette().has(src))) return src;
+// 🆕 v7.429 (Franco: «quando usata contro articolo a protezione avanzata, se si tratta di fare il collage, usa cmq sia le
+//    macchie standard, non la alta protezione») - «Con le macchie» una foto ad alta protezione parte dalla pulita, con sopra
+//    la scritta di Cloudinary nello stile della sua tipologia. L'indirizzo della pulita resta nel browser dell'admin: sul
+//    sito va solo il collage, un'immagine unica con le macchie dentro. L'elenco delle pulite si legge una volta sola
+//    (`_collagePulite`); se non si legge, si avvisa e resta la foto macchiata.
+let _collagePuliteAttesa = null;
+function _collagePulite(src) {
+  if (typeof _fotoAlte !== 'function' || _apStato === 'fatto' || !_fotoAlte().has(src)) return null;
+  if (!_collagePuliteAttesa) _collagePuliteAttesa = _apCaricaPulite().then(() => {
+    _collagePuliteAttesa = null;
+    if (_apStato === 'errore') toast(currentLang === 'it' ? '⚠️ Non riesco a leggere le foto pulite: nel collage resta l\'alta protezione' : '⚠️ Could not read the clean photos: high protection stays', 'error');
+  });
+  return _collagePuliteAttesa;
+}
+function _collageUrlFoto(src, card = _collageBoxDest) {
+  const scelta = (document.querySelector('input[name="collage-sito-macchie"]:checked') || {}).value, con = scelta !== 'senza';
+  if (!card && !con && typeof _apPulite !== 'undefined' && _apPulite.has(src)) return _apPulite.get(src);   // v7.422: «Senza» = la foto pulita
+  const opts = card ? 'w_400,h_400,c_fit,q_auto,f_auto' : 'w_1600,h_1600,c_limit,q_auto,f_auto';
+  const pulita = con && typeof _fotoAlte === 'function' && _fotoAlte().has(src) && _apPulite.has(src);
+  if (!card && !pulita && (!con || !_fotoProtette().has(src))) return src;
   const prima = _adminSenzaMacchie;
+  _fpColore = scelta === 'nere' ? 'nere' : scelta === 'con' ? 'bianche' : '';   // v7.429
   _fpSenzaScritta = !con;
   if (con) _adminSenzaMacchie = false;
-  try { return cloudinaryUrl(src, _collageBoxDest ? 'w_400,h_400,c_fit,q_auto,f_auto' : 'w_1600,h_1600,c_limit,q_auto,f_auto'); }
-  finally { _fpSenzaScritta = false; _adminSenzaMacchie = prima; }
+  try { return pulita ? _apConMacchiaStandard(src, opts) : cloudinaryUrl(src, opts); }
+  finally { _fpSenzaScritta = false; _adminSenzaMacchie = prima; _fpColore = ''; }
 }
 function _collageLeggiFoto(src, nome) {
-  return new Promise(ok => {
+  // v7.429 - la misura si decide adesso (`_fotoTastiDue` rimette subito `_collageBoxDest`), anche se poi si aspetta l'elenco
+  const card = _collageBoxDest, attesa = typeof _collagePulite === 'function' ? _collagePulite(src) : null;
+  const leggi = () => new Promise(ok => {
     const img = new Image();
     img.crossOrigin = 'anonymous';   // se no il canvas resta «sporco» e il PNG non si scarica
-    const url = _collageUrlFoto(src);
+    const url = _collageUrlFoto(src, card);
     img.onload = () => ok({ nome, img, url, src });
     img.onerror = () => ok(null);
     img.src = url;
   });
+  return attesa ? attesa.then(leggi) : leggi();
 }
 // 🔄 v7.236 - prima, cambiando la risposta, le foto già prese restavano e si rileggevano con o senza macchie; ora, come
 //    ogni risposta (Franco: «vanno resettate sia le foto caricate che il collage»), si tolgono: rileggerle per poi
@@ -47045,6 +47180,24 @@ async function _collageCarica(files) {
 // v7.241 - le miniature dell'anteprima, fronte e retro: il lato lungo a 52px, qualunque sia il verso
 const COLLAGE_ANT_LATO = 52;
 const COLLAGE_ANT_STILE = 'width:auto;height:auto;max-width:' + COLLAGE_ANT_LATO + 'px;max-height:' + COLLAGE_ANT_LATO + 'px;border:1px solid var(--border);border-radius:4px;background:var(--card2);';
+// 🆕 v7.429 (Franco: «quando ci sono sono solo 2 foto dammi la possibilità di cambiarne la posizione (quella sopra va sotto e
+//    viceversa)») - il tasto sta accanto alle foto prese e sotto il collage creato, che si rifà subito. Non col giro su
+//    tutte le famiglie: lì le foto si riprendono famiglia per famiglia.
+function _collageTastoScambia() {
+  if (_collageFoto.length !== 2 || (_collageBoxDest && _collageBoxDest.tutteFamiglie)) return '';
+  return '<button type="button" class="btn-primary" style="font-size:0.8rem;padding:0.25rem 0.7rem;" onclick="_collageScambia()">🔃 ' + (currentLang === 'it' ? 'Scambia le 2 foto' : 'Swap the 2 photos') + '</button>';
+}
+let _collageScambioInCorso = false;
+async function _collageScambia() {
+  if (_collageScambioInCorso || _collagePescaInCorso || _collageFoto.length !== 2) return;
+  _collageScambioInCorso = true;
+  try {
+    const fatto = !!_collageBlob;
+    _collageFoto.reverse();
+    _collageAzzera(true);
+    if (fatto) await _collageCrea();
+  } finally { _collageScambioInCorso = false; }
+}
 function _collageMostraScelte() {
   const box = document.getElementById('collage-scelte');
   if (!box) return;
@@ -47059,6 +47212,7 @@ function _collageMostraScelte() {
     (_collageFoto.length ? (_collageModo === 'sito'   // v7.212: dal sito si ripesca, dal PC si riscelgono i file
       ? '<button type="button" class="btn-primary" style="font-size:0.8rem;padding:0.25rem 0.7rem;' + (alfa ? 'opacity:0.5;' : '') + '"' + (alfa ? ' disabled title="' + (it ? 'In ordine alfabetico le foto sono sempre le stesse' : 'Alphabetical order: always the same photos') + '"' : '') + ' onclick="_collagePrendi()">🔀 ' + (it ? 'Rimescola' : 'Shuffle') + '</button>'
       : '<button type="button" class="btn-primary" style="font-size:0.8rem;padding:0.25rem 0.7rem;" onclick="_collageScegli()">' + (it ? 'Cambia le foto' : 'Change photos') + '</button>') : '') +
+    _collageTastoScambia() +
     _collageScelteRetro();
 }
 // 🆕 v7.224 (Franco: «se c'è la spunta "Crea anche foto retro", deve mostrare in anteprima anche le foto dei retro,
@@ -47084,7 +47238,9 @@ function _collageProblema() {
   const it = currentLang === 'it';
   let n = Number((document.getElementById('collage-n') || {}).value);
   // v7.236 - un articolo solo, col suo retro (`_collagePesca`): le foto da unire sono due
-  if (n === 1 && _collageFoto.length === 2 && _collageFoto[1] && _collageFoto[1].diRetro) n = 2;
+  // 🔄 v7.429 - o più, dalle card: ogni articolo con tutte le sue foto (`_collageFotoInPiu`)
+  const inPiu = _collageFoto.filter(x => x && x.diRetro).length;
+  if (Number.isInteger(n) && n > 0) n += inPiu;
   const tipo = COLLAGE_TIPI.find(t => t.k === (document.querySelector('input[name="collage-tipo"]:checked') || {}).value);
   if (!tipo) return it ? 'Scegli il tipo di collage.' : 'Choose a collage type.';
   // 🔄 v7.425 (Franco: «quando usata dalle card, non deve bloccarsi se c'è solo 1 articolo. deve generare una foto con 1
@@ -47103,7 +47259,7 @@ function _collageProblema() {
     ? 'Gli articoli in ogni foto vanno da 1 a ' + tipo.max + ' (collage ' + tipo.it.toLowerCase() + ').'
     : 'Items in each photo: 1 to ' + tipo.max + '.';
   if (!_collageFoto.length) return it ? 'Scegli le foto (domanda 1).' : 'Choose the photos (question 1).';
-  if (_collageFoto.length !== n) return it ? 'Hai scelto ' + _collageFoto.length + ' foto, ma ne devi unire ' + n + '.' : 'You chose ' + _collageFoto.length + ' photos, not ' + n + '.';
+  if (_collageFoto.length !== n) return it ? 'Hai scelto ' + (_collageFoto.length - inPiu) + ' foto, ma ne devi unire ' + (n - inPiu) + '.' : 'You chose ' + (_collageFoto.length - inPiu) + ' photos, not ' + (n - inPiu) + '.';
   // v7.220 - la texture è obbligatoria
   if (!document.querySelector('input[name="collage-texture"]:checked')) return it ? 'Scegli la texture di sfondo (domanda 4).' : 'Choose the background texture (question 4).';
   return '';
@@ -47664,7 +47820,10 @@ async function _collageCrea() {
   const peso = document.getElementById('collage-peso');
   if (peso) { peso.textContent = (retri ? (it ? 'Fronte · ' : 'Front · ') : '') + (blob.size / 1048576).toFixed(1).replace('.', it ? ',' : '.') + ' MB · ' + c.width + '×' + c.height + ' px'; peso.style.display = ''; }
   const ant = document.getElementById('collage-anteprima');
-  if (ant) { ant.innerHTML = '<img src="' + url + '" alt="" style="display:block;width:100%;height:auto;">'; ant.style.display = ''; }
+  if (ant) {
+    const sc = _collageTastoScambia();   // v7.429
+    ant.innerHTML = '<img src="' + url + '" alt="" style="display:block;width:100%;height:auto;">' + (sc ? '<div style="margin-top:0.5rem;">' + sc + '</div>' : ''); ant.style.display = '';
+  }
   await _collageCreaRetro(tipo, sfondo, grande, jpg, c, retri);
 }
 // 🆕 v7.223 - la seconda foto, coi retro delle base (`_collageRetroBase`), stesse posizioni, misura e formato del fronte.
@@ -47721,7 +47880,7 @@ function _collageTestoAnnuncio() {
     const t = document.getElementById('collage-sito-tda');
     if (!t || !t.value) return '';
     fam = val('collage-sito-tda-fam'); cat = val('collage-sito-tda-cat'); sub = cat ? val('collage-sito-tda-sub') : '';
-    tot = _collageArticoliDellaTda(t.value).length;
+    tot = _collageArticoliDellaTda(t.value, val('collage-sito-tda-ver')).length;
     parti.push(quanti(figurine(t.value) ? parolaFig : t.options[t.selectedIndex].textContent), su(fam), su(cat), su(sub));
   }
   const completo = !!fam || !!cat || (n > 0 && n === tot);
@@ -80429,10 +80588,15 @@ const _SPED_COLONNE = [
 ];
 // Franco: «disabilita le seguenti combinazioni: Album - Posta 4 (tutte e 3)»; «anche Album e le 2 "Postamail internazionale"» - la casella è spenta e vuota, il totale un
 // trattino; un costo già scritto resta nei dati ma non conta
-// poi (Franco): Pieghi di libri con Busta 10x16, Busta 15x21 e Busta da lettera
+// poi (Franco): Pieghi di libri con Busta 10x16, Busta 15x21 e Busta da lettera; v7.429: e Pieghi di libri raccomandata
 const _SPED_SPENTE = {
   album: ['posta4', 'posta4_50', 'posta4_100', 'intern50', 'intern100'],
-  bustaLettera: ['pieghi'], pacco: ['pieghi'], busta15x21: ['pieghi'],
+  bustaLettera: ['pieghi', 'pieghiRacc'],
+  // v7.429 (Franco): Posta 4 e Postamail internazionale solo con la Busta da lettera
+  pacco:      ['posta4', 'posta4_50', 'posta4_100', 'intern50', 'intern100', 'pieghi', 'pieghiRacc'],
+  busta15x21: ['posta4', 'posta4_50', 'posta4_100', 'intern50', 'intern100', 'pieghi', 'pieghiRacc'],
+  busta26x33: ['posta4', 'posta4_50', 'posta4_100', 'intern50', 'intern100'],
+  busta30x44: ['posta4', 'posta4_50', 'posta4_100', 'intern50', 'intern100'],
 };
 const _spedSpenta = (riga, colonna) => (_SPED_SPENTE[riga] || []).includes(colonna);
 let _spedCosti = null;   // null = non ancora letti
@@ -80443,9 +80607,17 @@ const _spedTesto = n => typeof n !== 'number' ? '' : (currentLang === 'it' ? n.t
 // Franco: «disabilita le combinazioni Album + Busta 10x16, Busta 15x21, Busta da lettera» - quei totali non ci sono
 const _SPED_BUSTE_NO = { album: ['pacco', 'busta15x21', 'bustaLettera'] };
 const _spedSpedite = () => _SPED_RIGHE.filter(r => !r.busta), _spedLeBuste = riga => _SPED_RIGHE.filter(r => r.busta && !(_SPED_BUSTE_NO[riga] || []).includes(r.k));
+// 🆕 v7.429 (Franco: «si» al prezzo della busta scritto una volta sola) - sta in `costi.<busta>.unico`. Finché non lo si
+// scrive valgono i prezzi per colonna della v7.428, se sono tutti uguali
+function _spedPrezzoBusta(busta) {
+  const o = _spedCosti[busta] || {};
+  if ('unico' in o) return o.unico;
+  const v = [...new Set(Object.values(o).filter(x => typeof x === 'number'))];
+  return v.length === 1 ? v[0] : null;
+}
 function _spedTotale(riga, busta, colonna) {
   if (_spedSpenta(riga, colonna) || _spedSpenta(busta, colonna)) return '—';
-  const a = (_spedCosti[riga] || {})[colonna], b = (_spedCosti[busta] || {})[colonna];
+  const a = (_spedCosti[riga] || {})[colonna], b = _spedPrezzoBusta(busta);
   return typeof a === 'number' && typeof b === 'number' ? _spedTesto(a + b) + ' €' : '—';
 }
 function _spedTotaliAggiorna() {
@@ -80453,6 +80625,10 @@ function _spedTotaliAggiorna() {
     const el = document.getElementById('sped-totale-' + r.k + '-' + b.k + '-' + c.k);
     if (el) el.textContent = _spedTotale(r.k, b.k, c.k);
   })));
+  _spedLeBuste().forEach(b => _SPED_COLONNE.forEach(c => {
+    const el = document.getElementById('sped-busta-' + b.k + '-' + c.k);
+    if (el) el.value = _spedTesto(_spedPrezzoBusta(b.k));
+  }));
 }
 async function renderAdminSpedizioni() {
   const box = document.getElementById('admin-spedizioni-box');
@@ -80478,14 +80654,21 @@ async function renderAdminSpedizioni() {
   const casella = (r, c) => '<input type="text" inputmode="decimal" class="form-input" style="width:5.5rem;text-align:right;' + (_spedSpenta(r.k, c.k) ? 'opacity:0.3;cursor:not-allowed;' : '') + '" aria-label="' + esc(it ? r.it + ', ' + c.it : r.en + ', ' + c.en) + '"'
     + ' data-riga="' + r.k + '" data-colonna="' + c.k + '" ' + (_spedSpenta(r.k, c.k) ? 'value="" disabled title="' + (it ? 'Combinazione non usata' : 'Combination not used') + '"><span style="visibility:hidden;"> €</span>'   // Franco: niente € nelle spente; il posto resta, se no la casella si sposta
       : 'value="' + _spedTesto((_spedCosti[r.k] || {})[c.k]) + '" onchange="salvaSpedizione(this)"> €');
+  // 🔄 v7.429 (Franco: «preferivo che la casella … fosse ripetuta sotto le tipologie che la ammettono ma semplicemente che il
+  //    suo valore non fosse editabile») - il prezzo si scrive accanto al nome della busta; sotto ogni spedizione ammessa si
+  //    rilegge e basta (`_spedTotaliAggiorna` lo tiene giusto), sotto le altre la casella spenta di sempre
+  const prezzoBusta = r => '<span style="white-space:nowrap;"><input type="text" inputmode="decimal" class="form-input" style="width:5.5rem;text-align:right;" aria-label="' + esc((it ? 'Prezzo ' : 'Price ') + (it ? r.it : r.en)) + '"'
+    + ' data-riga="' + r.k + '" data-colonna="unico" value="' + _spedTesto(_spedPrezzoBusta(r.k)) + '" onchange="salvaSpedizione(this)"> €</span>';
+  const ripetuta = (r, c) => _spedSpenta(r.k, c.k) ? casella(r, c)
+    : '<input type="text" class="form-input" readonly tabindex="-1" style="width:5.5rem;text-align:right;background:transparent;border-color:transparent;cursor:default;" id="sped-busta-' + r.k + '-' + c.k + '" aria-label="' + esc(it ? r.it + ', ' + c.it : r.en + ', ' + c.en) + '" value="' + _spedTesto(_spedPrezzoBusta(r.k)) + '"> €';
   box.innerHTML = '<h4 style="font-family:var(--font-ui);margin:1.6rem 0 0.5rem;color:var(--info);">📦 ' + (it ? 'Spedizioni' : 'Shipping') + '</h4>'
     + '<p style="font-size:0.85rem;color:var(--text);margin-bottom:0.9rem;line-height:1.5;">'
-    + (it ? 'I costi di spedizione, in euro. Ogni casella si salva da sola quando ne esci. In fondo i totali: la spedizione più la busta.' : 'Shipping costs, in euros. Each box is saved automatically when you leave it. At the bottom, the totals: shipping plus envelope.') + '</p>'
+    + (it ? 'I costi di spedizione, in euro. Ogni casella si salva da sola quando ne esci. Il prezzo di una busta si scrive accanto al suo nome. In fondo i totali: la spedizione più la busta.' : 'Shipping costs, in euros. Each box is saved automatically when you leave it. The price of an envelope goes next to its name. At the bottom, the totals: shipping plus envelope.') + '</p>'
     + '<div style="overflow-x:auto;"><table style="border-collapse:collapse;"><tr><th style="' + th + '"></th>'
     + _SPED_COLONNE.map(c => '<th style="' + th + 'text-align:center;">' + esc(it ? c.it : c.en) + '</th>').join('') + '</tr>'
     + _SPED_RIGHE.map(r => (r.linea ? linea : '')
-      + '<tr><td style="' + td + '">' + esc(it ? r.it : r.en) + '</td>'
-      + _SPED_COLONNE.map(c => '<td style="' + td + 'text-align:center;white-space:nowrap;">' + casella(r, c) + '</td>').join('') + '</tr>').join('')
+      + '<tr><td style="' + td + '">' + (r.busta ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.8rem;"><span>' + esc(it ? r.it : r.en) + '</span>' + prezzoBusta(r) + '</div>' : esc(it ? r.it : r.en)) + '</td>'
+      + _SPED_COLONNE.map(c => '<td style="' + td + 'text-align:center;white-space:nowrap;">' + (r.busta ? ripetuta : casella)(r, c) + '</td>').join('') + '</tr>').join('')
     + linea + _spedSpedite().map((r, i) => _spedLeBuste(r.k).map((b, n) => {
       const st = td + (i && !n ? 'border-top:2px solid var(--border);' : '');   // un filo più spesso fra un gruppo e l'altro
       return '<tr><td style="' + st + 'white-space:nowrap;"><b>' + (it ? 'Totale ' : 'Total ') + esc(it ? r.it : r.en) + '</b> + ' + esc(it ? b.it : b.en) + '</td>'
@@ -80498,7 +80681,7 @@ async function salvaSpedizione(el) {
   const it = currentLang === 'it', riga = el.dataset.riga, colonna = el.dataset.colonna;
   if (_spedSpenta(riga, colonna)) return;
   const esito = (testo, colore) => { const e = document.getElementById('spedizioni-esito'); if (e) { e.textContent = testo; e.style.color = colore; } };
-  const prima = (_spedCosti[riga] || {})[colonna] ?? null;
+  const prima = colonna === 'unico' ? _spedPrezzoBusta(riga) : (_spedCosti[riga] || {})[colonna] ?? null;
   const s = String(el.value || '').replace('€', '').trim().replace(',', '.');
   if (s && !/^\d{1,4}(\.\d{1,2})?$/.test(s)) {
     el.value = _spedTesto(prima);
@@ -83497,6 +83680,7 @@ async function deleteEvento(id) {
     _cache.eventi = getData('eventi', []).filter(e => e.id !== id);
     updateBellBadge(); // l'evento poteva essere non letto: il contatore va rifatto
     renderAdminEventi();
+    if (typeof _attivitaVista !== 'undefined' && _attivitaVista === 'login') _attivitaDisegna();   // v7.429
     toast(currentLang === 'it' ? 'Evento eliminato' : 'Event deleted', 'success');
   } catch(e) {
     console.error('deleteEvento', e);
@@ -83531,17 +83715,20 @@ async function markEventRead(id) {
 const ATTIVITA_RETENTION_MONTHS = 3;
 const ATTIVITA_PURGE_MAX_PER_RUN = 40;
 const _ATTIVITA_TIPI = [
+  // 🔄 v7.428 (Franco: «metti VISITE ARTICOLI sotto ATTIVITA' UTENTI») - era un tab della console. Non sono righe del
+  //    registro: la scheda la riempie `renderAdminVisite` dalla raccolta `visite`. v7.429 (Franco: «mettilo come primo sottotab») - la prima, e quella che si apre
+  { k: 'visite',   it: 'VISITE ARTICOLI',        en: 'ITEM VISITS' },
+  // 🆕 v7.429 (Franco: «e metti un tab anche per le login») - non sono righe di `attivita`: sono gli eventi «login» che
+  //    `_registraLogin` scrive già nel Registro eventi (`_attivitaLogin`), dove restano
+  { k: 'login',    it: 'LOGIN',                  en: 'LOGINS' },
   { k: 'cerco',    it: 'CIÒ CHE CERCO',          en: 'WHAT I\'M LOOKING FOR' },
   { k: 'lista',    it: '<em>MIA LISTA</em>',     en: '<em>MY LIST</em>' },
   { k: 'q_inizio', it: 'QUESTIONARI INIZIATI',   en: 'QUESTIONNAIRES STARTED' },
   { k: 'q_fine',   it: 'QUESTIONARI COMPLETATI', en: 'QUESTIONNAIRES COMPLETED' },
   { k: 'brochure', it: 'BROCHURE COMPLETATE',    en: 'BROCHURES COMPLETED' },   // v7.359 - il tasto «Stampa / Salva PDF»
-  // 🔄 v7.428 (Franco: «metti VISITE ARTICOLI sotto ATTIVITA' UTENTI») - era un tab della console. Non sono righe del
-  //    registro: la scheda la riempie `renderAdminVisite` dalla raccolta `visite`
-  { k: 'visite',   it: 'VISITE ARTICOLI',        en: 'ITEM VISITS' },
 ];
 // 🗑️ v7.328 - qui c'era la sotto-scheda «MANCOLISTE INVIATE» (v7.325): la mancolista ora è un messaggio dei Contatti
-let _attivitaVista = 'cerco';
+let _attivitaVista = 'visite';
 let _attivitaCaricate = false;
 
 // Scrive una riga. Non si aspetta e non ferma niente: se non riesce, la spunta resta fatta.
@@ -83699,6 +83886,7 @@ async function renderAdminAttivita(ricarica) {
   if (!_attivitaCaricate || ricarica) {
     box.innerHTML = '<p style="color:var(--text);">' + (currentLang === 'it' ? 'Caricamento…' : 'Loading…') + '</p>';
     _cache.attivita = await fsGetAll('attivita');
+    if (ricarica && _attivitaVista === 'login') _cache.eventi = await fsGetAll('eventi');   // v7.429: «Aggiorna» sulle login
     _attivitaCaricate = true;
     purgeOldAttivita();
   }
@@ -83749,11 +83937,20 @@ function _attivitaArticolo(r) {
   return { serie: esc(_nomeSerie(s)), tipo: esc(tipo), nome: esc(num + (f.fullName || f.name || '')) };
 }
 
+// Le login come righe di questa pagina. Il nome: quello dell'utente di adesso, o quello scritto nell'evento se non c'è più
+function _attivitaLogin() {
+  const perAuth = new Map(getData('users', []).filter(u => u.authUid).map(u => [u.authUid, u]));
+  return getData('eventi', []).filter(e => e.type === 'login').map(e => {
+    const u = e.authUid && perAuth.get(e.authUid), chi = u && String(u.chiE || '').trim();
+    const scritto = (String(e.description || '').match(/<strong>([\s\S]*?)<\/strong>/) || [])[1];
+    return { id: e.id, tipo: 'login', date: e.date, chi: (u ? bold(u.username || u.email || '?') : '<strong>' + (scritto || '?') + '</strong>') + (chi ? ' (' + esc(chi) + ')' : '') };
+  });
+}
 function _attivitaDisegna() {
   const box = document.getElementById('admin-attivita-box');
   if (!box) return;
   const it = currentLang === 'it';
-  const tutte = getData('attivita', []);
+  const tutte = getData('attivita', []).concat(_attivitaLogin());
   const th = 'color:var(--info);';
   const schede = '<div style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;margin:0.4rem 0 1rem;">'
     + _ATTIVITA_TIPI.map(t => '<button class="admin-subtab' + (t.k === _attivitaVista ? ' active' : '') + '" onclick="_attivitaScheda(\'' + t.k + '\')">'
@@ -83768,7 +83965,9 @@ function _attivitaDisegna() {
     renderAdminVisite();
     return;
   }
-  const nota = '<p style="color:var(--info);font-size:0.85rem;margin:0 0 0.75rem;">' + (it
+  const nota = '<p style="color:var(--info);font-size:0.85rem;margin:0 0 0.75rem;">' + (_attivitaVista === 'login' ? (it
+    ? 'Le righe più nuove in alto: una per ogni volta che un utente fa la login. Chi resta collegato e torna sul sito non ne fa una nuova. Si tengono ' + EVENTI_RETENTION_MONTHS + ' mesi. Non ci sono le tue. Sono le stesse del Registro eventi: eliminandone una qui sparisce anche lì.'
+    : 'Newest rows at the top: one each time a user logs in. Users who stay logged in do not make a new one. Kept for ' + EVENTI_RETENTION_MONTHS + ' months. Yours are not here. Same rows as the event log: deleting one here removes it there too.') : it
     ? 'Le righe più nuove in alto. Si tengono ' + ATTIVITA_RETENTION_MONTHS + ' mesi, poi si cancellano da sole. Non ci sono le tue azioni, né quelle fatte impersonando un utente.'
     : 'Newest rows at the top. They are kept for ' + ATTIVITA_RETENTION_MONTHS + ' months, then deleted automatically. Your own actions, and those made while impersonating a user, are not here.') + '</p>';
   const righe = tutte.filter(r => r.tipo === _attivitaVista).sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -83783,6 +83982,10 @@ function _attivitaDisegna() {
       + righe.map(r => { const a = _attivitaArticolo(r);
         const az = r.azione === 'tolta' ? '<span style="color:var(--danger);">➖ ' + (it ? 'tolta' : 'removed') + '</span>' : '<span style="color:var(--accent);">➕ ' + (it ? 'messa' : 'added') + '</span>';
         return '<tr>' + td1 + quando(r) + '</td><td>' + _attivitaUtente(r) + '</td><td style="white-space:nowrap;">' + az + '</td><td>' + a.serie + '</td><td>' + a.tipo + '</td><td>' + a.nome + '</td>' + _attivitaTastoCancella(r) + '</tr>'; }).join('')
+      + '</tbody></table>';
+  } else if (_attivitaVista === 'login') {
+    tab = '<table class="data-table compact"><thead><tr><th style="' + th + '">' + (it ? 'Data' : 'Date') + '</th><th style="' + th + '">' + (it ? 'Utente' : 'User') + '</th><th></th></tr></thead><tbody>'
+      + righe.map(r => '<tr>' + td1 + quando(r) + '</td><td>' + r.chi + '</td><td style="white-space:nowrap;"><button type="button" class="tbl-btn tbl-btn-del" onclick="deleteEvento(\'' + esc(r.id) + '\')" title="' + (it ? 'Elimina questa voce' : 'Delete this entry') + '">🗑️</button></td></tr>').join('')
       + '</tbody></table>';
   } else if (_attivitaVista === 'q_inizio') {
     tab = '<table class="data-table compact"><thead><tr><th style="' + th + '">' + (it ? 'Data' : 'Date') + '</th><th style="' + th + '">' + (it ? 'Utente' : 'User') + '</th>'
