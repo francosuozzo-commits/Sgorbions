@@ -1,6 +1,11 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.430 - Modificati index.html (solo i numeri di versione) e js/app.js. Console, Copie doppie, SET DOPPI, MANCOLISTE
+//          (Franco): via la tendina della serie, un sotto-tab per ogni serie del sito; «(con dati)» nel nome del tab dice
+//          dove c'è almeno una «Quantità» sopra zero (`_mlConDati`, `_mlNomeTab`), e si aggiorna salvando una riga.
+//          Griglie (Franco): via il vuoto fra le card e i pulsanti delle pagine; solo se la pagina è troppo corta per
+//          arrivare ai pulsanti in alto si aggiungono i px che mancano, sotto quelli in basso (`_spazioSottoPagine`).
 // v7.429 - Modificati index.html (solo i numeri di versione) e js/app.js. Console, Spedizioni (Franco): il prezzo di una busta
 //          si scrive una volta sola, accanto al suo nome, e si rilegge sotto le spedizioni che la ammettono (`_spedPrezzoBusta`);
 //          Busta da lettera, 10x16 e 15x21 disabilitate anche con Pieghi di libri raccomandata; Posta 4 e Postamail
@@ -33652,7 +33657,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.429';
+const JS_VERSION = 'v7.430';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -51920,7 +51925,17 @@ function _mlDopoRiga(id) {
   const f = getData('figurines', []).find(x => x.id === id), q = document.querySelector('#admin-mancoliste-box input[data-ml-q="' + id + '"]');
   if (f && q) { q.value = f.quante ?? ''; q.dataset.iniziale = String(f.quante ?? ''); }
   _mlColora();
+  // v7.430 - la prima (o l'ultima) Quantità della serie cambia il nome del suo tab
+  const con = _mlConDati();
+  document.querySelectorAll('#admin-mancoliste-box [data-ml-sid]').forEach(b => {
+    const s = getData('series', []).find(x => x.id === b.dataset.mlSid);
+    if (s) b.textContent = _mlNomeTab(s, con);
+  });
 }
+// 🆕 v7.430 (Franco: «nel nome del tab scrivi qualcosa per far capire che ci sono dati») - le serie con almeno un articolo
+//    di quelli in tabella con la «Quantità» sopra zero, e il nome del tab
+const _mlConDati = () => new Set(getData('figurines', []).filter(f => _mlConta(f) && f.quante > 0).map(f => f.seriesId));
+const _mlNomeTab = (s, con) => _nomeSerieTendina(s) + (con.has(s.id) ? (currentLang === 'it' ? ' (con dati)' : ' (with data)') : '');
 // 🆕 v7.254 (Franco: «dai un colore diverso alle celle che hanno un valore minore del valore massimo») - il massimo è il
 //    «Quante» più alto della tabella; le caselle sotto di lui (vuote comprese) prendono l'arancio (Franco: «arancione»).
 //    Si rifà dopo ogni riga salvata, perché il massimo può cambiare.
@@ -52122,12 +52137,11 @@ function renderAdminMancoliste() {
   const box = document.getElementById('admin-mancoliste-box');
   if (!box) return;
   const it = currentLang === 'it';
-  // 🔄 v7.406 (Franco: «nella tendina che ti permette di selezionare la serie, non ha senso mostrare serie per le quali non
-  //    sono definiti set doppi») - solo le serie con almeno un articolo che ha la «Quantità» scritta e sopra zero (oggi
-  //    Serie 1, 2 e 3). Una serie nuova entra quando le si scrive la Quantità dalla scheda di un suo articolo
-  const conSet = new Set(getData('figurines', []).filter(f => typeof f.quante === 'number' && f.quante > 0).map(f => f.seriesId));
-  const serie = getData('series', []).filter(s => conSet.has(s.id)).sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
-  if (!serie.some(s => s.id === _ml.sid)) _ml.sid = '';
+  // 🔄 v7.430 (Franco: «togli la domanda sulla serie e mostra direttamente un sotto tab per ogni serie del sito») - TUTTE le
+  //    serie, anche senza Quantità (la v7.406 le toglieva dalla tendina). La prima volta si apre la prima che ha dati
+  const conDati = _mlConDati();
+  const serie = getData('series', []).slice().sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
+  if (!serie.some(s => s.id === _ml.sid)) _ml.sid = (serie.find(s => conDati.has(s.id)) || serie[0] || {}).id || '';
   const s = serie.find(x => x.id === _ml.sid);
   const tipi = s ? _mlTipiDi(s.id) : [];
   if (!tipi.includes(_ml.tipo)) _ml.tipo = tipi[0] || '';
@@ -52139,12 +52153,12 @@ function renderAdminMancoliste() {
           + 'Solo le versioni base; fuori le figurine per album.'
         : '«Quantity» is how many copies you have of each item.') + '</p>'
     + '<div style="margin-bottom:1rem;">'
-    + '<label style="' + et + '">' + (it ? 'Serie' : 'Series') + '</label><select id="ml-serie" onchange="_mlScegli(\'sid\', this.value)" style="' + sel + '">'
-    + '<option value="">' + (it ? '— scegli —' : '— choose —') + '</option>'
-    + serie.map(x => '<option value="' + esc(x.id) + '"' + (x.id === _ml.sid ? ' selected' : '') + '>' + esc(_nomeSerieTendina(x)) + '</option>').join('') + '</select>'
-    // 🆕 v7.391 (Franco: «un tasto di export che crea un file xls con la mancolista di tutte le serie») - accanto alla tendina,
-    //    c'è anche senza una serie scelta: il file le prende tutte
-    + '<button type="button" class="btn-primary btn-admin admin-anche-telefono" onclick="_mlEsportaExcel()" style="margin-left:0.8rem;padding:0.3rem 0.9rem;font-size:0.85rem;">📥 ' + (it ? 'Esporta in Excel' : 'Export to Excel') + '</button></div>';
+    // 🆕 v7.391 (Franco: «un tasto di export che crea un file xls con la mancolista di tutte le serie») - sopra i tab delle
+    //    serie (v7.430), perché il file le prende tutte
+    + '<button type="button" class="btn-primary btn-admin admin-anche-telefono" onclick="_mlEsportaExcel()" style="padding:0.3rem 0.9rem;font-size:0.85rem;">📥 ' + (it ? 'Esporta in Excel' : 'Export to Excel') + '</button></div>'
+    + '<div style="' + _STILE_BARRA_LINGUETTE + 'margin-bottom:1rem;">'
+    + serie.map(x => '<button type="button" class="admin-subtab' + (x.id === _ml.sid ? ' active' : '') + '" data-ml-sid="' + esc(x.id) + '" onclick="_mlScegli(\'sid\', this.dataset.mlSid)"'
+      + (conDati.has(x.id) && x.id !== _ml.sid ? ' style="color:var(--text);"' : '') + '>' + esc(_mlNomeTab(x, conDati)) + '</button>').join('') + '</div>';
   if (!s) { box.innerHTML = html; return; }
   if (!_ml.tipo) { box.innerHTML = html + '<p style="color:var(--text);">' + (it ? 'Questa serie non ha articoli da contare.' : 'No items to count in this series.') + '</p>'; return; }
   // l'aggiornamento massivo, un tasto per tipologia (Franco: «serve un tasto per ogni tda»)
@@ -74604,7 +74618,7 @@ function renderItems() {
   //    toglie. Durante un cambio pagina resta (`dataset.tieni`): toglierlo qui accorciava la pagina prima che la nuova
   //    griglia ci fosse, e il browser saliva sui filtri prima di scendere ai bottoni (Franco: «la schermata si sposta
   //    prima su, mostrando la parte coi filtri di ricerca, e dopo si sposta»).
-  if (grid.dataset.tieni !== '1') { grid.style.paddingBottom = ''; delete grid.dataset.spazio; }
+  if (grid.dataset.tieni !== '1') { const _sp = document.getElementById('items-pagination'); if (_sp && _sp.style) _sp.style.paddingBottom = ''; }   // v7.430: lo spazio sta sotto i pulsanti
   // 🔄 v6.718 - prima di tutto il resto si controlla che la sottoserie in cui siamo esista
   //    ancora: decide quali articoli sono in gioco. Fino a ieri lo faceva la barra dei tab
   //    mentre si disegnava, ed era l'unico pezzo di quel blocco che non era disegno.
@@ -75310,6 +75324,19 @@ function _osservaCardRigheRetro(grid) {
   grid.querySelectorAll('.fig-card').forEach(c => _roCardRigheRetro.observe(c));
 }
 
+// v7.430 - dove si ferma lo scorrimento dopo un cambio pagina (la riga dei pulsanti in alto, sotto navbar e banner), e i px da
+//    aggiungere in fondo perché il browser ci arrivi: zero se la pagina è già alta abbastanza
+function _yRigaPagine() {
+  const anchor = document.getElementById('items-pagination-top') || document.getElementById('items-grid');
+  if (!anchor) return 0;
+  let offset = 8;
+  const nav = document.getElementById('navbar');
+  if (nav) offset += nav.offsetHeight;
+  const banner = document.getElementById('construction-banner');
+  if (banner && getComputedStyle(banner).display !== 'none') offset += banner.offsetHeight;
+  return Math.max(0, anchor.getBoundingClientRect().top + window.scrollY - offset);
+}
+function _spazioSottoPagine(y, finestra, documento) { return Math.max(0, Math.ceil(y + finestra - documento)); }
 function changeItemPage(page) {
   // v5.977 — il numero di pagine si legge dai confini dell'ultimo render (_itemPages). Prima si
   // ricalcolava qui dividendo l'elenco NON filtrato della sezione: con un filtro attivo dava un
@@ -75318,28 +75345,21 @@ function changeItemPage(page) {
   const totalPages = _itemPages.length;
   if (!totalPages || page < 1 || page > totalPages) return;
   // 🐛 v7.391 (Franco: «premendo i tanti Precedente/Successiva, si cambia di pagina ma la griglia si sposta … torna a far
-  //    vedere la sezione coi campi di ricerca»; Holidays › Trasferelli dopo «Mostra errori di stampa», computer) - 📏
-  //    misurato nella preview: la pagina 2 ha 15 card, il documento era alto 1774px con la finestra di 1271px, quindi
-  //    il browser non poteva scorrere oltre 503px e lo scorrimento qui sotto (v5.868) si fermava prima, con la ricerca
-  //    a schermo. Ora la griglia tiene l'altezza della pagina di prima se la nuova è più corta: lo scorrimento arriva
-  //    ai bottoni, e anche quelli in fondo restano dov'erano. Il prossimo disegno che non è un cambio pagina la toglie
-  //    (`renderItems`). Lo spazio è un `padding-bottom` e non un `min-height`: in una griglia a righe che vanno a capo
-  //    l'altezza in più stirerebbe le righe di card.
-  // 🔄 v7.391 (Franco: «se schiaccio Precedente, la schermata si sposta prima su, mostrando la parte coi filtri di
-  //    ricerca, e dopo si sposta») - lo spazio NON si toglie prima del disegno (la pagina si accorciava a metà e il
-  //    browser saliva): resta durante il disegno (`dataset.tieni`) e si ricalcola dopo, sulla griglia nuova.
-  //    `dataset.spazio` = i px aggiunti, per ritrovare l'altezza vera della griglia.
-  const _gridPrima = document.getElementById('items-grid');
-  const _altezzaPrima = _gridPrima ? _gridPrima.offsetHeight : 0;
+  //    vedere la sezione coi campi di ricerca») - con una pagina troppo corta il browser non arriva ai pulsanti in alto.
+  // 🔄 v7.430 (Franco: «c'è troppo spazio in tutte le pagine», fra le card e i pulsanti in basso) - prima la griglia teneva
+  //    l'altezza della pagina più alta vista: 📏 fcr della serie 2, da 24px di vuoto a 836 all'ottava pagina. Ora si
+  //    aggiungono solo i px che mancano per arrivare ai pulsanti in alto (di solito zero), e SOTTO quelli in basso.
+  //    ⚠️ Durante il disegno lo spazio è abbondante, e quello vero si scrive senza rimisurare in mezzo: se la pagina si
+  //    accorcia anche un attimo, il browser sale sui filtri e poi riscende.
+  const _gridPrima = document.getElementById('items-grid'), _sotto = document.getElementById('items-pagination');
+  const _spazioLargo = _gridPrima && _sotto ? document.documentElement.scrollHeight + window.innerHeight : 0;
   currentItemPage = page;
   if (_gridPrima) _gridPrima.dataset.tieni = '1';
+  if (_spazioLargo) _sotto.style.paddingBottom = _spazioLargo + 'px';
   try { renderItems(); } finally { if (_gridPrima) delete _gridPrima.dataset.tieni; }
-  if (_gridPrima) {
-    const _spazioPrima = parseFloat(_gridPrima.dataset.spazio) || 0;
-    const _manca = Math.max(0, _altezzaPrima - (_gridPrima.offsetHeight - _spazioPrima));
-    const _base = (parseFloat(getComputedStyle(_gridPrima).paddingBottom) || 0) - _spazioPrima;
-    _gridPrima.style.paddingBottom = _manca > 0 ? (_base + _manca) + 'px' : '';
-    if (_manca > 0) _gridPrima.dataset.spazio = String(_manca); else delete _gridPrima.dataset.spazio;
+  if (_spazioLargo) {
+    const _manca = _spazioSottoPagine(_yRigaPagine(), window.innerHeight, document.documentElement.scrollHeight - _spazioLargo);
+    _sotto.style.paddingBottom = _manca > 0 ? _manca + 'px' : '';
   }
   // v5.868 — Franco: dopo il cambio pagina il cursore torna in alto, ma NON in cima assoluta
   // (dove si vedono ricerca e filtri): si ferma sulla riga dei pulsanti di paginazione, così la
@@ -75347,15 +75367,7 @@ function changeItemPage(page) {
   // #items-pagination-top e sottraiamo l'ingombro di navbar + banner (misurati, non a mano, così
   // restano giusti se cambiano). requestAnimationFrame: aspetta che il nuovo layout sia calcolato.
   requestAnimationFrame(() => {
-    const anchor = document.getElementById('items-pagination-top') || document.getElementById('items-grid');
-    if (!anchor) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-    let offset = 8;
-    const nav = document.getElementById('navbar');
-    if (nav) offset += nav.offsetHeight;
-    const banner = document.getElementById('construction-banner');
-    if (banner && getComputedStyle(banner).display !== 'none') offset += banner.offsetHeight;
-    const y = anchor.getBoundingClientRect().top + window.scrollY - offset;
-    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    window.scrollTo({ top: _yRigaPagine(), behavior: 'smooth' });
   });
 }
 
