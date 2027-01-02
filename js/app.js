@@ -1,6 +1,11 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.431 - Modificati index.html e js/app.js. Console, Utenti (Franco): il tasto «Solo i dummy» (`toggleSoloDummy`). Attività utenti, VISITE ARTICOLI (Franco): prima
+//          la serie, poi la tipologia, poi l'articolo; il numero delle visite si clicca e dice chi ha visitato (`_visiteChi`).
+//          Ogni visita contata scrive anche una riga «visita» in `attivita`, col «Chi è ?» o, se è vuoto, il nome utente;
+//          Le visite contate prima restano senza nome. In tutto il registro il nome dura un mese (`ATTIVITA_NOME_MONTHS`),
+//          la riga tre (Franco); regola di `attivita` da incollare in Firebase. Pagina Privacy corretta di conseguenza.
 // v7.430 - Modificati index.html (solo i numeri di versione) e js/app.js. Console, Copie doppie, SET DOPPI, MANCOLISTE
 //          (Franco): via la tendina della serie, un sotto-tab per ogni serie del sito; «(con dati)» nel nome del tab dice
 //          dove c'è almeno una «Quantità» sopra zero (`_mlConDati`, `_mlNomeTab`), e si aggiorna salvando una riga.
@@ -33657,7 +33662,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.430';
+const JS_VERSION = 'v7.431';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -83063,8 +83068,17 @@ let _usersSort = { col: 'username', dir: 1 };
 //    era lasciata); se il browser non la tiene, si parte coi dummy in lista.
 let _usersNascondiDummy = false;
 try { _usersNascondiDummy = localStorage.getItem('sgorbions_nascondiDummy') === '1'; } catch (e) {}
-function toggleDummyUtenti() {
+// 🆕 v7.431 (Franco: «un tasto che mostra i soli utenti dummy») - premuto di nuovo, tornano tutti. Nasconderli e vedere
+//    solo loro si escludono: accenderne uno spegne l'altro. Questa scelta non si ricorda: riaprendo la console ci sono tutti.
+let _usersSoloDummy = false;
+function toggleSoloDummy() {
+  _usersSoloDummy = !_usersSoloDummy;
+  if (_usersSoloDummy && _usersNascondiDummy) toggleDummyUtenti(true);
+  else renderAdminUsers();
+}
+function toggleDummyUtenti(tieniSolo) {
   _usersNascondiDummy = !_usersNascondiDummy;
+  if (tieniSolo !== true) _usersSoloDummy = false;
   try { localStorage.setItem('sgorbions_nascondiDummy', _usersNascondiDummy ? '1' : '0'); } catch (e) {}
   renderAdminUsers();
 }
@@ -83080,7 +83094,12 @@ function renderAdminUsers() {
   let users = [...getData('users', [])];
   // 🆕 v7.221 - i dummy fuori dalla lista, e dal conteggio, quando il pulsantino è premuto
   const nDummy = users.filter(u => u.dummy === true).length;
-  if (_usersNascondiDummy) users = users.filter(u => u.dummy !== true);
+  if (_usersSoloDummy) users = users.filter(u => u.dummy === true);
+  else if (_usersNascondiDummy) users = users.filter(u => u.dummy !== true);
+  const sBtn = document.getElementById('admin-users-solo-dummy-btn');
+  if (sBtn) sBtn.textContent = currentLang === 'it'
+    ? (_usersSoloDummy ? '👥 Mostra tutti' : '🧪 Solo i dummy (' + nDummy + ')')
+    : (_usersSoloDummy ? '👥 Show all' : '🧪 Dummies only (' + nDummy + ')');
   const dBtn = document.getElementById('admin-users-dummy-btn');
   if (dBtn) dBtn.textContent = currentLang === 'it'
     ? (_usersNascondiDummy ? '👁️ Mostra i dummy (' + nDummy + ')' : '🙈 Nascondi i dummy (' + nDummy + ')')
@@ -83725,7 +83744,8 @@ async function markEventRead(id) {
 //     sue due righe (inizio e fine), con i totali.
 // ============================================================
 const ATTIVITA_RETENTION_MONTHS = 3;
-const ATTIVITA_PURGE_MAX_PER_RUN = 40;
+const ATTIVITA_NOME_MONTHS = 1;   // v7.431 (Franco: «il nome lo cancelliamo dopo 1 mese ma la azione dopo 3»)
+const ATTIVITA_PURGE_MAX_PER_RUN = 200;   // v7.431: era 40, ma le visite sono molte di più
 const _ATTIVITA_TIPI = [
   // 🔄 v7.428 (Franco: «metti VISITE ARTICOLI sotto ATTIVITA' UTENTI») - era un tab della console. Non sono righe del
   //    registro: la scheda la riempie `renderAdminVisite` dalla raccolta `visite`. v7.429 (Franco: «mettilo come primo sottotab») - la prima, e quella che si apre
@@ -83791,6 +83811,8 @@ function _registraVisita(f) {
   try { localStorage.setItem(chiave, JSON.stringify(mem)); } catch (e) {}
   const { doc, setDoc, increment } = window._fb;
   Promise.resolve().then(() => setDoc(doc(db, 'visite', _visiteDocId(f)), { n: { [f.id]: increment(1) }, u: f.id }, { merge: true }))
+    // 🆕 v7.431 - chi ha visitato, solo se la visita è stata contata: admin, impersonati e dummy sono già fuori
+    .then(() => { if (typeof _registraAttivita === 'function') _registraAttivita('visita', { figId: f.id, seriesId: f.seriesId || null, chi: String(currentUser?.chiE || '').trim() || currentUser?.username || '' }); })
     .catch(e => {
       console.warn('visite', e && e.message);
       // v7.428 - rifiutata: non è contata, quindi si dimentica e alla prossima apertura si riprova
@@ -83840,6 +83862,39 @@ function _visiteNellaScheda(f) {
 // La classifica della console: legge tutti i documenti di `visite` (uno per serie e per tipo), solo quando si apre il tab.
 // Fuori gli articoli invisibili e quelli in arrivo, come in ogni contatore del sito.
 let _visiteClassifica = null;
+// 🆕 v7.431 - le righe «visita» di un articolo, dalla più nuova
+function _mesiFa(n) { const d = new Date(); d.setMonth(d.getMonth() - n); return d; }
+// Senza nome: già tolto dalla pulizia, o più vecchio di un mese e ancora da togliere (a schermo non si vede comunque)
+function _attivitaSenzaNome(r) { return !(r.userId || r.username || r.chi) || new Date(r.date) < _mesiFa(ATTIVITA_NOME_MONTHS); }
+function _visiteRighe(figId) {
+  const limite = _mesiFa(ATTIVITA_RETENTION_MONTHS);
+  return getData('attivita', []).filter(r => r.tipo === 'visita' && r.figId === figId && new Date(r.date) >= limite)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+// Il nome: il «Chi è ?» di adesso, o il nome utente se è vuoto; se l'utente non c'è più, quello scritto nella riga
+function _visitaNome(r) {
+  if (_attivitaSenzaNome(r)) return currentLang === 'it' ? 'senza nome' : 'no name';
+  const u = getData('users', []).find(x => x.id === r.userId);
+  return (u && (String(u.chiE || '').trim() || u.username || u.email)) || r.chi || r.username || '?';
+}
+// La finestra che si apre cliccando sul numero
+function _visiteChi(figId, n) {
+  if (!currentUser || !currentUser.isAdmin) return;
+  const it = currentLang === 'it';
+  const f = getData('figurines', []).find(x => x.id === figId);
+  const righe = _visiteRighe(figId), senza = Math.max(0, n - righe.length);
+  const quando = r => { const d = new Date(r.date); return d.toLocaleDateString('it-IT') + ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); };
+  return _finestraConferma({
+    titolo: '👁️ ' + (it ? 'Chi ha visitato' : 'Who visited'),
+    testo: f ? (_numeroAschermo(f) ? _numeroAschermo(f) + ' — ' : '') + (f.fullName || f.name || '') : '',
+    colonne: it ? ['Utente', 'Data'] : ['User', 'Date'],
+    righe: righe.map(r => [_visitaNome(r), quando(r)]),
+    coda: !senza ? '' : it
+      ? (senza === 1 ? '1 altra visita' : senza + ' altre visite') + ' senza nome né data: più vecchie di tre mesi, o contate prima della v7.431.'
+      : (senza === 1 ? '1 more visit' : senza + ' more visits') + ' with no name or date: older than three months, or counted before v7.431.',
+    soloOk: true, ok: 'OK'
+  });
+}
 async function renderAdminVisite(ricarica) {
   if (!currentUser || !currentUser.isAdmin) return;
   const box = document.getElementById('admin-visite-box');
@@ -83849,6 +83904,7 @@ async function renderAdminVisite(ricarica) {
     box.innerHTML = '<p style="color:var(--text);">' + (it ? 'Caricamento…' : 'Loading…') + '</p>';
     try {
       const docs = await fsGetAll('visite');
+      if (ricarica) _cache.attivita = await fsGetAll('attivita');   // v7.431: «Aggiorna» rilegge anche i nomi
       _visiteClassifica = docs;
       docs.forEach(d => _visiteLette.set(d.id, { t: Date.now(), n: d.n || {} }));
     } catch (e) {
@@ -83878,14 +83934,16 @@ async function renderAdminVisite(ricarica) {
     + (it ? ', su ' : ', on ') + righe.length.toLocaleString('it-IT') + _paroleArticoli(righe.length) + '</span></div>'
     + (righe.length
       ? '<div style="overflow-x:auto;"><table style="border-collapse:collapse;min-width:520px;"><thead><tr>'
-        + '<th style="' + th + '">#</th><th style="' + th + '">' + (it ? 'Articolo' : 'Item') + '</th><th style="' + th + '">' + (it ? 'Serie' : 'Series') + '</th>'
-        + '<th style="' + th + '">' + (it ? 'Tipologia di articolo' : 'Item type') + '</th><th style="' + th + 'text-align:right;">' + (it ? 'Visite' : 'Visits') + '</th></tr></thead><tbody>'
+        // 🔄 v7.431 (Franco: «prima mettere la serie, dopo la tda e dopo l'articolo»)
+        + '<th style="' + th + '">#</th><th style="' + th + '">' + (it ? 'Serie' : 'Series') + '</th><th style="' + th + '">' + (it ? 'Tipologia di articolo' : 'Item type') + '</th>'
+        + '<th style="' + th + '">' + (it ? 'Articolo' : 'Item') + '</th><th style="' + th + 'text-align:right;">' + (it ? 'Visite' : 'Visits') + '</th></tr></thead><tbody>'
         + righe.slice(0, 500).map((r, i) => '<tr><td style="' + td + '">' + (i + 1) + '</td>'
-          + '<td style="' + td + '"><a href="#" onclick="openFigDetail(\'' + esc(r.f.id) + '\');return false;" style="color:var(--accent);">'
-          + esc((_numeroAschermo(r.f) ? _numeroAschermo(r.f) + ' — ' : '') + (r.f.fullName || r.f.name || '')) + '</a></td>'
           + '<td style="' + td + '">' + esc(r.f.seriesId && serie.get(r.f.seriesId) ? _nomeSerie(serie.get(r.f.seriesId)) : '') + '</td>'
           + '<td style="' + td + '">' + esc(nomeTda(r.f)) + '</td>'
-          + '<td style="' + td + 'text-align:right;font-weight:700;">' + r.n.toLocaleString('it-IT') + '</td></tr>').join('')
+          + '<td style="' + td + '"><a href="#" onclick="openFigDetail(\'' + esc(r.f.id) + '\');return false;" style="color:var(--accent);">'
+          + esc((_numeroAschermo(r.f) ? _numeroAschermo(r.f) + ' — ' : '') + (r.f.fullName || r.f.name || '')) + '</a></td>'
+          + '<td style="' + td + 'text-align:right;font-weight:700;"><a href="#" onclick="_visiteChi(\'' + esc(r.f.id) + '\',' + r.n + ');return false;" style="color:var(--accent);text-decoration:underline;" title="'
+          + (it ? 'Chi ha visitato' : 'Who visited') + '">' + r.n.toLocaleString('it-IT') + '</a></td></tr>').join('')
         + '</tbody></table></div>'
         + (righe.length > 500 ? '<p style="color:var(--text);font-size:0.8rem;">' + (it ? 'Mostrati i primi 500.' : 'First 500 shown.') + '</p>' : '')
       : '<p style="color:var(--text);">' + (it ? 'Ancora nessuna visita contata.' : 'No visits counted yet.') + '</p>');
@@ -83933,6 +83991,7 @@ async function _attivitaCancella(id) {
 
 // Il nome dell'utente, col suo «Chi è?» fra parentesi come nel registro eventi (v7.252)
 function _attivitaUtente(r) {
+  if (_attivitaSenzaNome(r)) return '<span style="color:var(--text);font-style:italic;">' + (currentLang === 'it' ? 'senza nome' : 'no name') + '</span>';   // v7.431
   const u = getData('users', []).find(x => x.id === r.userId);
   const nome = (u && (u.username || u.email)) || r.username || '?';
   const chi = u && String(u.chiE || '').trim();
@@ -83971,8 +84030,8 @@ function _attivitaDisegna() {
   // 🆕 v7.428 - la scheda delle visite: la classifica se la legge da sola
   if (_attivitaVista === 'visite') {
     box.innerHTML = schede + '<p style="color:var(--info);font-size:0.85rem;margin:0 0 0.75rem;">' + (it
-      ? 'Una visita è un utente con l\'accesso che apre la scheda di un articolo: se ne conta una al giorno per persona e articolo. Non ci sono le tue visite, quelle fatte impersonando un utente e quelle degli utenti dummy.'
-      : 'A visit is a logged-in user opening an item: one per day per person and item. Your own visits, those made while impersonating a user, and those of dummy users are not counted.') + '</p>'
+      ? 'Una visita è un utente con l\'accesso che apre la scheda di un articolo: se ne conta una al giorno per persona e articolo. Non ci sono le tue visite, quelle fatte impersonando un utente e quelle degli utenti dummy. Cliccando sul numero si vede chi ha visitato: il nome per un mese, la data per tre.'
+      : 'A visit is a logged-in user opening an item: one per day per person and item. Your own visits, those made while impersonating a user, and those of dummy users are not counted. Click the number to see who visited: names are kept for one month, dates for three.') + '</p>'
       + '<div id="admin-visite-box"></div>';
     renderAdminVisite();
     return;
@@ -83980,8 +84039,8 @@ function _attivitaDisegna() {
   const nota = '<p style="color:var(--info);font-size:0.85rem;margin:0 0 0.75rem;">' + (_attivitaVista === 'login' ? (it
     ? 'Le righe più nuove in alto: una per ogni volta che un utente fa la login. Chi resta collegato e torna sul sito non ne fa una nuova. Si tengono ' + EVENTI_RETENTION_MONTHS + ' mesi. Non ci sono le tue. Sono le stesse del Registro eventi: eliminandone una qui sparisce anche lì.'
     : 'Newest rows at the top: one each time a user logs in. Users who stay logged in do not make a new one. Kept for ' + EVENTI_RETENTION_MONTHS + ' months. Yours are not here. Same rows as the event log: deleting one here removes it there too.') : it
-    ? 'Le righe più nuove in alto. Si tengono ' + ATTIVITA_RETENTION_MONTHS + ' mesi, poi si cancellano da sole. Non ci sono le tue azioni, né quelle fatte impersonando un utente.'
-    : 'Newest rows at the top. They are kept for ' + ATTIVITA_RETENTION_MONTHS + ' months, then deleted automatically. Your own actions, and those made while impersonating a user, are not here.') + '</p>';
+    ? 'Le righe più nuove in alto. Si tengono ' + ATTIVITA_RETENTION_MONTHS + ' mesi, poi si cancellano da sole; il nome dell\'utente sparisce dopo un mese. Non ci sono le tue azioni, né quelle fatte impersonando un utente.'
+    : 'Newest rows at the top. They are kept for ' + ATTIVITA_RETENTION_MONTHS + ' months, then deleted automatically; the user\'s name goes after one month. Your own actions, and those made while impersonating a user, are not here.') + '</p>';
   const righe = tutte.filter(r => r.tipo === _attivitaVista).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const quando = r => { const d = new Date(r.date); return d.toLocaleDateString('it-IT') + ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); };
   const td1 = '<td style="white-space:nowrap;font-size:0.78rem;color:var(--text);">';
@@ -84027,11 +84086,18 @@ function _attivitaDisegna() {
 // come `purgeOldEventi`, per non consumare la quota in un colpo solo.
 async function purgeOldAttivita() {
   try {
-    const limite = new Date();
-    limite.setMonth(limite.getMonth() - ATTIVITA_RETENTION_MONTHS);
+    const limite = _mesiFa(ATTIVITA_RETENTION_MONTHS);
     const scadute = getData('attivita', []).filter(r => r.date && new Date(r.date) < limite);
-    if (!scadute.length) return;
     const lotto = scadute.slice(0, ATTIVITA_PURGE_MAX_PER_RUN);
+    // 🆕 v7.431 - dopo un mese la riga perde il nome e resta l'azione. `fsSave` unisce: si scrivono i soli campi da svuotare.
+    //    Al primo rifiuto ci si ferma: vuol dire che la regola nuova non è ancora in Firebase, e le altre farebbero lo stesso.
+    const conNome = getData('attivita', []).filter(r => r.date && new Date(r.date) >= limite && new Date(r.date) < _mesiFa(ATTIVITA_NOME_MONTHS)
+      && (r.userId || r.authUid || r.username || r.chi)).slice(0, ATTIVITA_PURGE_MAX_PER_RUN - lotto.length);
+    for (const r of conNome) {
+      const vuoti = { userId: null, authUid: null, username: null, chi: null };
+      try { await fsSave('attivita', Object.assign({ id: r.id }, vuoti)); Object.assign(r, vuoti); }
+      catch (err) { console.warn('[retention] nome non tolto', r.id, err.message); break; }
+    }
     const via = new Set();
     for (const r of lotto) {
       try { await fsDelete('attivita', r.id); via.add(r.id); }
