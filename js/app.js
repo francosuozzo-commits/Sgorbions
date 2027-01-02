@@ -1,6 +1,15 @@
 // ============================================================
 // CHANGELOG app.js
 // ------------------------------------------------------------
+// v7.432 - Modificati index.html (solo i numeri di versione) e js/app.js. Attività utenti, VISITE ARTICOLI (Franco): 250
+//          righe per pagina (`_visiteVaiPagina`), ogni colonna ordinabile (`_visiteOrdina`), e in fondo due colonne nuove,
+//          «Ultima visita» (solo il giorno) e «Utente». Il disegno sta in `_visiteDisegna`, la lettura in `renderAdminVisite`.
+//          Entrando nella sezione si rilegge da soli, se l'ultima lettura ha più di un minuto (`_ATTIVITA_FRESCA_MS`).
+//          Console, Spedizioni (Franco): colonna «Ebay spedizioni EU» dopo «Ebay spedizioni» (`ebayEU`), con tutte le buste.
+//          Scheda degli album, lettura e modifica (Franco): campo «Nome breve» (`nomeBreve`; lo scrive l'admin, lo vede anche il venditore, che ora
+//          vede pure il tab «Descrizioni per annunci» di ogni articolo, in lettura); finestra della copia, tab Annunci: sotto i
+//          link la tabella dei suoi annunci, da leggere e basta (`_cpAnnTabella`), e i link aprono l'annuncio solo da vedere; nella tabella degli
+//          annunci la colonna Articolo mostra quello, e se è vuoto il Nome come prima (`_annNomeTabella`).
 // v7.431 - Modificati index.html e js/app.js. Console, Utenti (Franco): il tasto «Solo i dummy» (`toggleSoloDummy`). Attività utenti, VISITE ARTICOLI (Franco): prima
 //          la serie, poi la tipologia, poi l'articolo; il numero delle visite si clicca e dice chi ha visitato (`_visiteChi`).
 //          Ogni visita contata scrive anche una riga «visita» in `attivita`, col «Chi è ?» o, se è vuoto, il nome utente;
@@ -33662,7 +33671,7 @@ let db = null;
 let fbApp = null;
 let fbAuth = null;
 
-const JS_VERSION = 'v7.431';
+const JS_VERSION = 'v7.432';
 const CSS_VERSION = JS_VERSION; // segue sempre JS_VERSION: nessun numero separato da tenere allineato a mano
 
 // 🆕 v7.370 (Franco: «lo spazio non deve contare mai negli ordinamenti; così come i caratteri speciali») - IN UN POSTO
@@ -48221,6 +48230,11 @@ function _annSerie() {
 function _annNomeArticolo(f) {
   return f ? (f.fullName || f.name || f.id) : '';
 }
+// 🆕 v7.432 (Franco: «un campo chiamato "Nome breve" solo nella maschera degli album; usiamo quel campo … nelle tabelle degli
+//    annunci; se vuoto continua ad usare il campo attuale») - il nome di un articolo come lo scrive la tabella degli annunci
+function _annNomeTabella(f) {
+  return (f && f.section === 'albums' && String(f.nomeBreve || '').trim()) || _annNomeArticolo(f);
+}
 // v7.187 (Franco: «quando un annuncio viene salvato per Vinted, il titolo non deve contenere tutte lettere maiuscole;
 //    convertire direttamente») - un titolo per Vinted scritto TUTTO MAIUSCOLO diventa «Ogni Parola Con L'iniziale
 //    Maiuscola». Uno che ha già delle minuscole resta com'è: è stato scritto così apposta.
@@ -48444,7 +48458,7 @@ function _annDisegna() {
   const valore = r => {
     const k = _annOrdine.col;
     if (k === 'serie') return nomeSerie(serie.get(r.seriesId));
-    if (k === 'articolo') { const f = figs.get(r.articoloId); return f ? _annNomeArticolo(f) : ''; }
+    if (k === 'articolo') { const f = figs.get(r.articoloId); return f ? _annNomeTabella(f) : ''; }
     if (k === 'tipologia') return tipoDi(r);   // v7.200
     return _annVisto(r, k, figs) ?? '';   // v7.263: N, Voto e Iniziale dalla copia, se collegata
   };
@@ -48471,7 +48485,7 @@ function _annDisegna() {
       const f = figs.get(r.articoloId), tipo = r.tipologia || (f ? _aggTipoDi(f) : '');
       const n = parseInt(String(_annVisto(r, 'n', figs) ?? '').trim(), 10);
       return [sOrd.get(r.seriesId) ?? 1e9, tipo ? posto(tipo) : 1e9, tipo ? _aggNomeTipo(tipo) : '￿',
-        f && !f.noNumber && Number.isFinite(parseInt(f.number, 10)) ? parseInt(f.number, 10) : 1e9, f ? _annNomeArticolo(f) : '￿',
+        f && !f.noNumber && Number.isFinite(parseInt(f.number, 10)) ? parseInt(f.number, 10) : 1e9, f ? _annNomeTabella(f) : '￿',
         Number.isFinite(n) ? n : 1e9, r.sito || '￿', r.account || '￿'];
     };
     const k = new Map(righe.map(([r]) => [r, chiave(r)]));
@@ -48497,7 +48511,7 @@ function _annDisegna() {
     const k = r.tipologia || (figs.get(r.articoloId) ? _aggTipoDi(figs.get(r.articoloId)) : '');
     return tel && k === 'albums' ? 'Alb.' : tipoDi(r);
   };
-  const nomeTel = f => tel ? _annNomeArticolo(f).replace(/versione standard/gi, 'std') : _annNomeArticolo(f);
+  const nomeTel = f => tel ? _annNomeTabella(f).replace(/versione standard/gi, 'std') : _annNomeTabella(f);
   box.innerHTML = '<div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px;">'
     + '<table class="data-table compact"><thead><tr>'
     // v7.200 - la spunta di tutte le righe che si vedono (coi filtri di adesso)
@@ -48894,6 +48908,8 @@ function _annApplicaCoppia() {
     : (it ? '⚠️ L’album non ha nessuno dei 4 campi scritto per ' + account + '.' : '⚠️ The album has none of the 4 fields for ' + account + '.'));
 }
 // La finestra: `i` = la riga da modificare, null = annuncio nuovo. Annulla / Salva, come le finestre gemelle.
+// 🆕 v7.432 - `sola` = 'vedi' (dalla finestra della copia, Franco: «da li non deve essere possibile modificare»): in
+//    lettura, senza «Modifica» e «Clona annuncio» e senza le frecce, che porterebbero agli annunci di altre copie
 function _annApriFinestra(i, sola) {
   const it = currentLang === 'it';
   const r = (i !== null && _annRighe[i]) ? _annRighe[i] : {};
@@ -48924,7 +48940,7 @@ function _annApriFinestra(i, sola) {
     // 🆕 v7.191 (Franco: «quando apro un annuncio vorrei vedere le frecce per andare al precedente ed al successivo») - ◀ ▶
     //    nell'ordine e coi filtri della tabella (`_annVisti`), nello stesso modo (lettura o modifica); spente ai capi.
     //    ⚠️ Non salvano: per salvare e andare avanti c'è «Salva e next».
-    + (i !== null ? (() => {
+    + (i !== null && sola !== 'vedi' ? (() => {
         const p = _annPrecedente(i), s = _annProssimo(i);
         const f = (dove, segno, tit) => '<button type="button" class="btn-secondary" id="ann-' + (segno === '◀' ? 'prec' : 'succ') + '"'
           + (dove === null ? ' disabled style="opacity:0.3;padding:0.2rem 0.7rem;"' : ' style="padding:0.2rem 0.7rem;" onclick="_annApriFinestra(' + dove + (sola ? ',true' : '') + ')"')
@@ -49028,7 +49044,7 @@ function _annComandiHTML(i, r, sola) {
   const it = currentLang === 'it';
   const clonaTesto = '&#10697; ' + (it ? 'Clona annuncio' : 'Clone listing');
   if (sola) {
-    if (!r.id) return '';
+    if (!r.id || sola === 'vedi') return '';   // v7.432
     return '<div class="ann-comandi" style="display:flex;gap:0.6rem;justify-content:flex-end;margin-bottom:0.8rem;">'
       + '<button type="button" class="btn-barra-admin pieno" id="ann-clona-lettura" style="margin-right:auto;" onclick="_annClona(' + i + ')">' + clonaTesto + '</button>'
       + '<button type="button" class="btn-barra-admin pieno" id="ann-modifica" onclick="_annApriFinestra(' + i + ')">✏️ ' + (it ? 'Modifica' : 'Edit') + '</button>'
@@ -80600,6 +80616,7 @@ const _SPED_COLONNE = [
   { k: 'pieghi',     it: 'Pieghi di libri',              en: 'Pieghi di libri' },
   { k: 'pieghiRacc', it: 'Pieghi di libri raccomandata', en: 'Pieghi di libri raccomandata' },
   { k: 'ebay',       it: 'Ebay spedizioni',              en: 'Ebay spedizioni' },
+  { k: 'ebayEU',     it: 'Ebay spedizioni EU',           en: 'Ebay spedizioni EU' },   // v7.432 (Franco)
   { k: 'intern50',   it: 'Postamail internazionale 50g',  en: 'Postamail internazionale 50g' },
   { k: 'intern100',  it: 'Postamail internazionale 100g', en: 'Postamail internazionale 100g' },
 ];
@@ -83762,6 +83779,10 @@ const _ATTIVITA_TIPI = [
 // 🗑️ v7.328 - qui c'era la sotto-scheda «MANCOLISTE INVIATE» (v7.325): la mancolista ora è un messaggio dei Contatti
 let _attivitaVista = 'visite';
 let _attivitaCaricate = false;
+// 🆕 v7.432 (Franco: «perche devo premere aggiorna?») - entrando nella sezione si rilegge da soli, ma non più di una volta al minuto
+const _ATTIVITA_FRESCA_MS = 60 * 1000;
+let _attivitaQuando = 0;   // quando è stata letta `attivita`
+function _attivitaVecchia(quando) { return Date.now() - quando > _ATTIVITA_FRESCA_MS; }
 
 // Scrive una riga. Non si aspetta e non ferma niente: se non riesce, la spunta resta fatta.
 function _registraAttivita(tipo, dati) {
@@ -83862,6 +83883,10 @@ function _visiteNellaScheda(f) {
 // La classifica della console: legge tutti i documenti di `visite` (uno per serie e per tipo), solo quando si apre il tab.
 // Fuori gli articoli invisibili e quelli in arrivo, come in ogni contatore del sito.
 let _visiteClassifica = null;
+let _visiteQuando = 0;   // v7.432 - quando è stata letta `visite`
+const VISITE_PER_PAGINA = 250;   // v7.432 (Franco: «non mostrare piu di 250 righe per pagina»)
+let _visitePagina = 1;
+let _visiteOrdine = { col: 'visite', su: false };
 // 🆕 v7.431 - le righe «visita» di un articolo, dalla più nuova
 function _mesiFa(n) { const d = new Date(); d.setMonth(d.getMonth() - n); return d; }
 // Senza nome: già tolto dalla pulizia, o più vecchio di un mese e ancora da togliere (a schermo non si vede comunque)
@@ -83900,52 +83925,106 @@ async function renderAdminVisite(ricarica) {
   const box = document.getElementById('admin-visite-box');
   if (!box) return;
   const it = currentLang === 'it';
-  if (!_visiteClassifica || ricarica) {
+  const nomi = ricarica || _attivitaVecchia(_attivitaQuando);
+  if (!_visiteClassifica || nomi || _attivitaVecchia(_visiteQuando)) {
     box.innerHTML = '<p style="color:var(--text);">' + (it ? 'Caricamento…' : 'Loading…') + '</p>';
     try {
       const docs = await fsGetAll('visite');
-      if (ricarica) _cache.attivita = await fsGetAll('attivita');   // v7.431: «Aggiorna» rilegge anche i nomi
+      if (nomi) { _cache.attivita = await fsGetAll('attivita'); _attivitaQuando = Date.now(); }   // v7.431: anche i nomi
       _visiteClassifica = docs;
+      _visiteQuando = Date.now();
       docs.forEach(d => _visiteLette.set(d.id, { t: Date.now(), n: d.n || {} }));
     } catch (e) {
       box.innerHTML = '<p style="color:var(--warn);">' + (it ? 'Lettura non riuscita: ' : 'Read failed: ') + esc(e?.message || String(e)) + '</p>';
       return;
     }
   }
-  const figs = getData('figurines', []);
-  const perId = new Map(figs.map(f => [f.id, f]));
+  _visiteDisegna();
+}
+// 🆕 v7.432 (Franco: «metti la tabella ordinabile per ogni sua colonna») - un clic ordina, il secondo rovescia, e si torna
+//    alla prima pagina. Visite e data partono dalla più alta, le parole dalla A.
+function _visiteOrdina(k) {
+  _visiteOrdine = _visiteOrdine.col === k ? { col: k, su: !_visiteOrdine.su } : { col: k, su: k !== 'visite' && k !== 'data' };
+  _visitePagina = 1;
+  _visiteDisegna();
+}
+// Dai pulsanti in fondo si torna in cima alla tabella, da quelli in alto la schermata non si muove
+function _visiteVaiPagina(p, dalFondo) {
+  _visitePagina = p;
+  _visiteDisegna();
+  const box = document.getElementById('admin-visite-box');
+  if (dalFondo && box) box.scrollIntoView({ block: 'start' });
+}
+// Le righe già in ordine. Chi non ha il valore (il «-») sta in fondo nei due versi; a pari valore, prima la visita più nuova.
+function _visiteInOrdine(righe) {
+  const k = _visiteOrdine.col, segno = _visiteOrdine.su ? 1 : -1;
+  const parola = (x, y) => String(x).localeCompare(String(y), 'it', { numeric: true, sensitivity: 'base' });
+  const vuoto = v => v === '' || v === null || v === undefined;
+  return righe.sort((a, b) => {
+    const x = a[k], y = b[k];
+    if (vuoto(x) !== vuoto(y)) return vuoto(x) ? 1 : -1;
+    const c = vuoto(x) ? 0 : k === 'visite' ? x - y : parola(x, y);
+    return c ? c * segno : parola(b.data, a.data) || parola(a.articolo, b.articolo);
+  });
+}
+// La tabella, dai dati già letti: ordinare e cambiare pagina non rilegge niente
+function _visiteDisegna() {
+  const box = document.getElementById('admin-visite-box');
+  if (!box || !_visiteClassifica) return;
+  const it = currentLang === 'it';
+  const perId = new Map(getData('figurines', []).map(f => [f.id, f]));
   const serie = new Map(getData('series', []).map(s => [s.id, s]));
-  const righe = [];
+  // L'ultima visita di ogni articolo: i conteggi più vecchi del registro non hanno né data né nome
+  const limite = _mesiFa(ATTIVITA_RETENTION_MONTHS), ultima = new Map();
+  getData('attivita', []).forEach(r => {
+    if (r.tipo !== 'visita' || !r.date || new Date(r.date) < limite) return;
+    const u = ultima.get(r.figId);
+    if (!u || String(r.date) > String(u.date)) ultima.set(r.figId, r);
+  });
+  const nomeTda = f => { const t = f.section === 'extras' && f.tipoProdotto ? _tipiProdotto().find(x => x.id === f.tipoProdotto) : null; return t ? _nomeTipo(t) : ((ARTICOLI[f.section || 'figurines'] || {})[it ? 'it' : 'en'] || ''); };
+  const tutte = [];
   _visiteClassifica.forEach(d => Object.entries(d.n || {}).forEach(([id, n]) => {
     const f = perId.get(id);
     const s = f && f.seriesId ? serie.get(f.seriesId) : null;
     if (!f || f.invisibile || (s && typeof _statoSerie === 'function' && _statoSerie(s) === 'in-arrivo')) return;
-    righe.push({ f, n: Number(n) || 0 });
+    const u = ultima.get(id);
+    tutte.push({ id, serie: s ? _nomeSerie(s) : '', tda: nomeTda(f),
+      articolo: (_numeroAschermo(f) ? _numeroAschermo(f) + ' — ' : '') + (f.fullName || f.name || ''),
+      visite: Number(n) || 0, data: u ? String(u.date) : '', utente: u ? _visitaNome(u) : '' });
   }));
-  righe.sort((a, b) => b.n - a.n);
-  const totale = righe.reduce((s, r) => s + r.n, 0);
+  const righe = _visiteInOrdine(tutte);
+  const totale = righe.reduce((s, r) => s + r.visite, 0);
   const nScheda = document.getElementById('attivita-visite-n');   // v7.428 - il numero sulla scheda, come le altre
   if (nScheda) nScheda.textContent = ' (' + righe.length + ')';
-  const th = 'padding:6px 10px;text-align:left;color:var(--info);border-bottom:1px solid var(--border);font-size:0.8rem;';
+  const pagine = Math.max(1, Math.ceil(righe.length / VISITE_PER_PAGINA));
+  _visitePagina = Math.min(Math.max(1, _visitePagina), pagine);
+  const da = (_visitePagina - 1) * VISITE_PER_PAGINA, mostrate = righe.slice(da, da + VISITE_PER_PAGINA);
+  const tasto = (p, scritta, giu) => '<button type="button" class="admin-subtab' + (scritta === p ? (p === _visitePagina ? ' active' : '') : '') + '"'
+    + (p < 1 || p > pagine ? ' disabled style="opacity:0.4;cursor:default;"' : ' onclick="_visiteVaiPagina(' + p + ',' + giu + ')"') + '>' + scritta + '</button>';
+  const barra = giu => pagine < 2 ? '' : '<div style="display:flex;flex-wrap:wrap;gap:0.3rem;align-items:center;margin:0.6rem 0;">'
+    + tasto(_visitePagina - 1, '‹', giu) + Array.from({ length: pagine }, (_, i) => tasto(i + 1, i + 1, giu)).join('') + tasto(_visitePagina + 1, '›', giu)
+    + '<span style="color:var(--text);font-size:0.85rem;margin-left:0.5rem;">' + (it ? 'Righe ' : 'Rows ') + (da + 1) + '-' + (da + mostrate.length) + (it ? ' di ' : ' of ') + righe.length.toLocaleString('it-IT') + '</span></div>';
+  const stTh = 'padding:6px 10px;text-align:left;color:var(--info);border-bottom:1px solid var(--border);font-size:0.8rem;white-space:nowrap;';
   const td = 'padding:5px 10px;color:var(--text);border-bottom:1px solid var(--border);font-size:0.85rem;';
-  const nomeTda = f => { const t = f.section === 'extras' && f.tipoProdotto ? _tipiProdotto().find(x => x.id === f.tipoProdotto) : null; return t ? _nomeTipo(t) : ((ARTICOLI[f.section || 'figurines'] || {})[it ? 'it' : 'en'] || ''); };
+  const th = (k, t, destra) => '<th style="' + stTh + 'cursor:pointer;user-select:none;' + (destra ? 'text-align:right;' : '') + '" onclick="_visiteOrdina(\'' + k + '\')" title="' + (it ? 'Ordina' : 'Sort') + '">'
+    + t + (_visiteOrdine.col === k ? (_visiteOrdine.su ? ' ▲' : ' ▼') : '') + '</th>';
   box.innerHTML = '<div style="display:flex;align-items:center;gap:0.8rem;flex-wrap:wrap;margin-bottom:0.8rem;">'
     + '<span style="color:var(--text);font-size:0.9rem;">' + (it ? 'Visite contate: ' : 'Visits counted: ') + '<b>' + totale.toLocaleString('it-IT') + '</b>'
     + (it ? ', su ' : ', on ') + righe.length.toLocaleString('it-IT') + _paroleArticoli(righe.length) + '</span></div>'
     + (righe.length
-      ? '<div style="overflow-x:auto;"><table style="border-collapse:collapse;min-width:520px;"><thead><tr>'
-        // 🔄 v7.431 (Franco: «prima mettere la serie, dopo la tda e dopo l'articolo»)
-        + '<th style="' + th + '">#</th><th style="' + th + '">' + (it ? 'Serie' : 'Series') + '</th><th style="' + th + '">' + (it ? 'Tipologia di articolo' : 'Item type') + '</th>'
-        + '<th style="' + th + '">' + (it ? 'Articolo' : 'Item') + '</th><th style="' + th + 'text-align:right;">' + (it ? 'Visite' : 'Visits') + '</th></tr></thead><tbody>'
-        + righe.slice(0, 500).map((r, i) => '<tr><td style="' + td + '">' + (i + 1) + '</td>'
-          + '<td style="' + td + '">' + esc(r.f.seriesId && serie.get(r.f.seriesId) ? _nomeSerie(serie.get(r.f.seriesId)) : '') + '</td>'
-          + '<td style="' + td + '">' + esc(nomeTda(r.f)) + '</td>'
-          + '<td style="' + td + '"><a href="#" onclick="openFigDetail(\'' + esc(r.f.id) + '\');return false;" style="color:var(--accent);">'
-          + esc((_numeroAschermo(r.f) ? _numeroAschermo(r.f) + ' — ' : '') + (r.f.fullName || r.f.name || '')) + '</a></td>'
-          + '<td style="' + td + 'text-align:right;font-weight:700;"><a href="#" onclick="_visiteChi(\'' + esc(r.f.id) + '\',' + r.n + ');return false;" style="color:var(--accent);text-decoration:underline;" title="'
-          + (it ? 'Chi ha visitato' : 'Who visited') + '">' + r.n.toLocaleString('it-IT') + '</a></td></tr>').join('')
-        + '</tbody></table></div>'
-        + (righe.length > 500 ? '<p style="color:var(--text);font-size:0.8rem;">' + (it ? 'Mostrati i primi 500.' : 'First 500 shown.') + '</p>' : '')
+      ? barra(false) + '<div style="overflow-x:auto;"><table style="border-collapse:collapse;min-width:760px;"><thead><tr>'
+        // 🔄 v7.431 (Franco: «prima mettere la serie, dopo la tda e dopo l'articolo»); v7.432: la data (senza l'ora) e l'utente in fondo
+        + '<th style="' + stTh + '">#</th>' + th('serie', it ? 'Serie' : 'Series') + th('tda', it ? 'Tipologia di articolo' : 'Item type') + th('articolo', it ? 'Articolo' : 'Item')
+        + th('visite', it ? 'Visite' : 'Visits', true) + th('data', it ? 'Ultima visita' : 'Last visit') + th('utente', it ? 'Utente' : 'User') + '</tr></thead><tbody>'
+        + mostrate.map((r, i) => '<tr><td style="' + td + '">' + (da + i + 1) + '</td>'
+          + '<td style="' + td + '">' + esc(r.serie) + '</td>'
+          + '<td style="' + td + '">' + esc(r.tda) + '</td>'
+          + '<td style="' + td + '"><a href="#" onclick="openFigDetail(\'' + esc(r.id) + '\');return false;" style="color:var(--accent);">' + esc(r.articolo) + '</a></td>'
+          + '<td style="' + td + 'text-align:right;font-weight:700;"><a href="#" onclick="_visiteChi(\'' + esc(r.id) + '\',' + r.visite + ');return false;" style="color:var(--accent);text-decoration:underline;" title="'
+          + (it ? 'Chi ha visitato' : 'Who visited') + '">' + r.visite.toLocaleString('it-IT') + '</a></td>'
+          + '<td style="' + td + 'white-space:nowrap;">' + (r.data ? new Date(r.data).toLocaleDateString('it-IT') : '-') + '</td>'
+          + '<td style="' + td + '">' + (r.utente ? esc(r.utente) : '-') + '</td></tr>').join('')
+        + '</tbody></table></div>' + barra(true)
       : '<p style="color:var(--text);">' + (it ? 'Ancora nessuna visita contata.' : 'No visits counted yet.') + '</p>');
 }
 
@@ -83953,9 +84032,10 @@ async function renderAdminAttivita(ricarica) {
   if (!currentUser || !currentUser.isAdmin) return;
   const box = document.getElementById('admin-attivita-box');
   if (!box) return;
-  if (!_attivitaCaricate || ricarica) {
+  if (!_attivitaCaricate || ricarica || _attivitaVecchia(_attivitaQuando)) {   // v7.432: anche se è passato un minuto
     box.innerHTML = '<p style="color:var(--text);">' + (currentLang === 'it' ? 'Caricamento…' : 'Loading…') + '</p>';
     _cache.attivita = await fsGetAll('attivita');
+    _attivitaQuando = Date.now();
     if (ricarica && _attivitaVista === 'login') _cache.eventi = await fsGetAll('eventi');   // v7.429: «Aggiorna» sulle login
     _attivitaCaricate = true;
     purgeOldAttivita();
@@ -85619,6 +85699,10 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     // v7.387 - la White: un nome per riga, senza il « - » (`_htmlNomiWhiteInColonna`)
     (_mobileDetail ? rowsTop : rows).push(_rowNome);
   }
+  // 🆕 v7.432 (Franco) - il «Nome breve» degli album, subito sotto il Nome come in modifica: serve alla tabella degli annunci
+  //    Lo vede anche il venditore (Franco), che usa quella tabella; gli altri utenti no. Lo scrive solo l'admin.
+  if (_puoAnnunci() && f.section === 'albums' && String(f.nomeBreve || '').trim())
+    (_mobileDetail ? rowsTop : rows).push(`<div class="detail-row"><span class="detail-label">${(currentLang === 'it' ? 'Nome breve' : 'Short name')}</span><span class="detail-value">${esc(f.nomeBreve.trim())}</span></div>`);
 
   // v5.980 — Sottonome: la seconda parte del nome, quella scritta altrove nel disegno. Si mostra
   // solo se c'e': una riga vuota su centinaia di retro che non ce l'hanno sarebbe rumore.
@@ -86307,10 +86391,15 @@ function openFigDetail(figId, elencoNav, senzaMemoria) {
     const _voci2 = [{ k: 'generale', et: '📋 ' + (currentLang === 'it' ? 'Generale' : 'General') }];
     if (_pagLett2) _voci2.push({ k: 'pagine', et: '📖 ' + (currentLang === 'it' ? 'Foto pagine' : 'Page photos') });
     // 🗑️ v7.312 - qui il tab «🧾 Copie» entrava nella barra: adesso ha la sua sezione sotto le foto (`_copieInRiga`)
+    // 🆕 v7.432 (Franco: il venditore non vede nemmeno il tab delle descrizioni) - lo stesso tab dell'admin, da leggere e
+    //    copiare: titolo e descrizione base, e sugli album i testi di ogni account. Gli altri utenti no.
+    const _annLett2 = _puoAnnunci() ? _rigaTitoloAnnuncioBase(f) + _bloccoEbayAlbumLettura(f) : '';
+    if (_annLett2) _voci2.push({ k: 'ebay', et: '🏷️ ' + (currentLang === 'it' ? 'Descrizioni per annunci' : 'Listing descriptions') });
     const _tabLett2 = _tabNavLettura(_voci2);
     document.getElementById('fig-detail-content').innerHTML = _barraAzioniDetail(bottomButtons) + _tabLett2
       + '<div id="figdetail-tab-generale">' + (typeof _rigaRotellinaHTML === 'function' ? _rigaRotellinaHTML(_vociRotellinaScheda(f)) : '') + rows.join('') + '</div>'   // v7.392: la rotellina
       + (_pagLett2 ? '<div id="figdetail-tab-pagine" style="display:none;">' + _pagLett2 + '</div>' : '')
+      + (_annLett2 ? '<div id="figdetail-tab-ebay" style="display:none;">' + _annLett2 + '</div>' : '')
       + _sfogliaCodaDetail() + _codaAzioniDetail(bottomButtons);
     _copieInRiga(_doppi2 ? _bloccoDoppiLettura(f) : '', 'figdetail-tab-doppi', f.id);   // v7.312 · v7.414: + il tab Annunci
   }
@@ -89537,7 +89626,8 @@ function _copiaApri(artId, chiave, sola) {
     // 🆕 v7.416 - «Crea annuncio Ebay / Vinted / Subito», venuti dalle linguette del tab Foto
     + _cpCreaAnnSitiHTML(artId, chiave)
     + '<div id="cp-annunci">' + lab(it ? 'Annunci' : 'Listings')
-    + '<table style="border-collapse:collapse;"><tr>' + _copiaCellaAnnunci(artId, chiave, null, 'riga') + '</tr></table></div>' + _copieAnnunciDopo()
+    + '<table style="border-collapse:collapse;"><tr>' + _copiaCellaAnnunci(artId, chiave, null, 'riga') + '</tr></table>'
+    + '<div id="cp-annunci-tabella" data-art="' + esc(artId) + '" data-chiave="' + esc(chiave || '') + '" style="margin:0.7rem 0;"></div></div>' + _copieAnnunciDopo()
     // 🔄 v7.337 (Franco: «il campo "Venditore (per i testi dell'annuncio)" mettilo nel tab "Annunci", sotto alla lista degli
     //    annunci. E rinomina … "Seleziona account per generare i testi dell'annuncio."») - account e tasti dei testi (v7.318)
     + _cpTestiHTML()
@@ -90150,6 +90240,58 @@ function _annFinaleTesto(prezzi) {
   const p = String(Math.min(...prezzi));
   return currentLang === 'it' ? p.replace('.', ',') : p;
 }
+// 🆕 v7.432 (Franco: «nel tab Annunci di una copia, vorrei vedere i dettagli degli annunci, con una tabella … oltre che
+//    all'attuale link all'annuncio»; «da li non deve essere possibile modificare») - LA TABELLA DEGLI ANNUNCI DELLA COPIA,
+//    sotto i link: le colonne della tabella generale senza Serie, TDA, Articolo e Copia (uguali in ogni riga), da leggere
+//    e basta. Un clic sul titolo ordina; si parte da sito e account. La riempie `_copieAnnunciRiempi`, in lettura e in modifica.
+let _cpAnnOrdine = { col: null, su: true };
+function _cpAnnOrdina(k) {
+  _cpAnnOrdine = _cpAnnOrdine.col === k ? { col: k, su: !_cpAnnOrdine.su } : { col: k, su: true };
+  _cpAnnTabella();
+}
+function _cpAnnTabella() {
+  const box = document.getElementById('cp-annunci-tabella');
+  if (!box) return;
+  const it = currentLang === 'it', tel = _isMobileViewport();
+  const righe = _annRighe.filter(r => r && r.articoloId === box.dataset.art && r.copiaId === box.dataset.chiave);
+  if (!righe.length) { box.innerHTML = ''; return; }
+  const k = _cpAnnOrdine.col, vuoto = v => v === null || v === undefined || v === '';
+  const valore = (r, c) => _annVisto(r, c);   // Voto e Iniziale vengono dalla copia, come nella tabella generale
+  const parola = (x, y) => String(x ?? '').localeCompare(String(y ?? ''), 'it', { numeric: true, sensitivity: 'base' });
+  righe.sort((a, b) => {
+    const x = k ? valore(a, k) : null, y = k ? valore(b, k) : null;
+    if (vuoto(x) !== vuoto(y)) return vuoto(x) ? 1 : -1;   // i vuoti in fondo nei due versi
+    const c = vuoto(x) ? 0 : typeof x === 'number' && typeof y === 'number' ? x - y : parola(x, y);
+    return c ? (_cpAnnOrdine.su ? c : -c) : parola(a.sito, b.sito) || parola(a.account, b.account);
+  });
+  const th = (c, t) => '<th style="white-space:nowrap;cursor:pointer;user-select:none;text-transform:none;letter-spacing:0;text-align:center;color:var(--info);" onclick="_cpAnnOrdina(\'' + c + '\')" title="' + (it ? 'Ordina' : 'Sort') + '">'
+    + t + (k === c ? (_cpAnnOrdine.su ? ' ▲' : ' ▼') : '') + '</th>';
+  const num = v => vuoto(v) ? '—' : esc(it ? String(v).replace('.', ',') : String(v));
+  box.innerHTML = '<div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px;"><table class="data-table compact" style="width:100%;"><thead><tr>'
+    + th('sito', it ? 'Sito' : 'Site') + th('account', tel ? 'Acc.' : 'Account') + th('voto', it ? 'Voto' : 'Rating')
+    + th('costo', it ? (tel ? 'Mio' : 'Iniziale') : (tel ? 'Mine' : 'Initial')) + th('prezzo', tel ? 'Fin.' : (it ? 'Finale' : 'Final')) + th('titolo', it ? 'Titolo' : 'Title') + th('link', 'Link')
+    + '</tr></thead><tbody>'
+    + righe.map(r => {
+        // «Da eliminare»: testi rossi e barra rossa a sinistra, come nella tabella generale (v7.274)
+        const del = r.daEliminare === true, rosso = del ? 'color:var(--danger);' : 'color:var(--text);';
+        const col = _annColoriSito(r.sito), nome = r.sito === 'Subito.it' ? 'Subito' : (r.sito || '—');
+        const sito = !col ? esc(nome) : '<span title="' + esc(nome) + '" style="display:inline-block;border-radius:6px;font-weight:600;background:' + col.bg + ';color:' + col.fg + ';' + (tel ? 'width:1.6rem;height:1.1rem;vertical-align:middle;"></span>' : 'padding:2px 10px;">' + esc(nome) + '</span>');
+        const costo = valore(r, 'costo'), http = /^https?:\/\//i.test(r.link || '');
+        const td = (v, s) => '<td style="' + rosso + (s || '') + '">' + v + '</td>';
+        return '<tr' + (del ? ' title="' + (it ? '🗑️ Da eliminare' : '🗑️ To be deleted') + '"' : '') + '>'
+          + td(sito, 'text-align:center;white-space:nowrap;' + (del ? 'box-shadow:inset 4px 0 0 var(--danger);' : ''))
+          + td(tel && _ANN_SIGLA[r.account] ? '<span title="' + esc(r.account) + '">' + esc(_ANN_SIGLA[r.account]) + '</span>' : esc(r.account || '—'), 'text-align:center;')
+          + td(num(valore(r, 'voto')), 'text-align:center;')
+          + td(tel && !vuoto(costo) && Number.isFinite(Number(costo)) ? String(Math.ceil(Number(costo))) : num(costo), 'text-align:right;white-space:nowrap;')
+          + td(num(r.prezzo), 'text-align:right;white-space:nowrap;')
+          + td(esc(r.titolo || '—'), 'white-space:normal;min-width:180px;')
+          + td(!r.link ? '—' : !http ? esc(r.link)
+              : '<a href="' + esc(r.link) + '" target="_blank" rel="noopener" title="' + esc(r.link) + '" style="display:flex;align-items:center;gap:0.3rem;text-decoration:none;color:' + (_annLinkSbagliato(r.sito, r.link) ? 'var(--danger)' : 'var(--info)') + ';">'
+                + '<span style="display:inline-block;max-width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(r.link.replace(/^https?:\/\/(www\.)?/i, '')) + '</span>🔗</a>')
+          + '</tr>';
+      }).join('')
+    + '</tbody></table></div>';
+}
 async function _copieAnnunciRiempi() {
   const celle = [...document.querySelectorAll('td[data-ann-art]')];
   if (!celle.length && !document.getElementById?.('fig-detail-annunci-btn')) return;   // v7.428: anche solo per il numero nel tab
@@ -90171,13 +90313,14 @@ async function _copieAnnunciRiempi() {
     //    riga è solo della finestra della copia: i suoi annunci sono quelli di questa copia
     const nTab = inRiga && document.getElementById?.('cp-tab-annunci-n');
     if (nTab) nTab.textContent = ' (' + qui.length + ')';
+    if (inRiga && document.getElementById?.('cp-annunci-tabella')) _cpAnnTabella();   // v7.432
     // 🆕 v7.310 (Franco: «alle copie che hanno foto, metti … una qualsiasi icona che faccia capire che sono state caricate
     //    delle foto nel tab associato all'annuncio; la relazione annuncio tab è data dalla domanda "Sito" dell'annuncio e dal
     //    nome del tab») - 📷 dopo il link, se la linguetta del sito dell'annuncio (`_cpFotoDelSito`) ha almeno una foto
     const copia = _annTrovaCopia(_articoloVivo(td.dataset.annArt), td.dataset.annChiave);
     const link = qui.map(x => {
       const ff = _cpFotoDelSito(copia, x.r.sito);
-      return '<a href="#" style="color:var(--info);' + (inRiga ? '' : 'display:block;') + '" onclick="_annApriFinestra(' + x.i + ');return false;">🔗 '
+      return '<a href="#" style="color:var(--info);' + (inRiga ? '' : 'display:block;') + '" onclick="_annApriFinestra(' + x.i + (inRiga ? ',\'vedi\'' : '') + ');return false;">🔗 '
         + esc([x.r.sito, x.r.account].filter(Boolean).join(' · ') || (it ? 'annuncio' : 'listing'))
         + (ff.n ? ' <span title="' + esc((it ? 'Foto caricate nel tab ' : 'Photos uploaded in the tab ') + ff.tab + ': ' + ff.n) + '">📷</span>' : '') + '</a>';
     });
@@ -91542,6 +91685,9 @@ function switchToEditMode(figId) {
   //    subito sotto il Nome. La riga si costruisce più giù (dove sta per le altre tipologie) e viene messa qui.
   // 🆕 v7.148 (Franco: «nome mobile deve andare sempre sotto Nome, in tutte le form di modifica») - e prima ancora il
   //    posto del Nome mobile, subito sotto il Nome per ogni tipologia (la riga si costruisce più giù e viene messa qui).
+  // 🆕 v7.432 (Franco) - il «Nome breve», solo sugli album: il nome nella tabella degli annunci; vuoto = il Nome
+  if (currentUser?.isAdmin && f.section === 'albums')
+    html += '<div class="detail-row"><span class="detail-label">' + (currentLang==='it'?'Nome breve':'Short name') + '</span><span class="detail-value"><input class="form-input" type="text" id="fe-nome-breve" value="' + esc(f.nomeBreve || '') + '" title="' + esc(currentLang==='it' ? 'Il nome nella tabella degli annunci. Vuoto = il Nome.' : 'The name in the listings table. Empty = the Name.') + '"></span></div>';
   html += '<!--fe-nome-mobile-->';
   html += '<!--fe-sottonome-retro-->';
   // v6.036 (Franco) - il SOTTONOME sta SOTTO IL NOME, di cui e' la seconda parte. Stava fra
@@ -95996,6 +96142,8 @@ async function saveFigFromDetail(figId, opzioni) {
         : document.getElementById('fe-nome-alternativo')
         ? { nomeAlternativo: document.getElementById('fe-nome-alternativo').value.split(',').map(s => s.trim()).filter(Boolean).join(', ') }
         : {}),
+      // 🆕 v7.432 - il «Nome breve» degli album, solo se la casella c'era; vuoto = null
+      ...(document.getElementById('fe-nome-breve') ? { nomeBreve: document.getElementById('fe-nome-breve').value.trim().replace(/\s+/g, ' ') || null } : {}),
       // 🆕 v6.991 - il «Nome carosello mobile», spazi ripuliti; stessa cautela del campo sopra
       ...(document.getElementById('fe-nome-carosello-mobile')
         ? { nomeCaroselloMobile: document.getElementById('fe-nome-carosello-mobile').value.trim().split(/\s+/).filter(Boolean).join(' ').replace(/\s*\|\s*/g, '|') }
